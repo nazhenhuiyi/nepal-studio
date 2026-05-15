@@ -9,6 +9,9 @@ import type {
 } from "@shared/types";
 
 export const nepalApi: NepalDesktopApi = {
+  loadLastProject() {
+    return ipcRenderer.invoke(projectIpcChannels.loadLastProject);
+  },
   createProject(input: CreateProjectInput) {
     return ipcRenderer.invoke(projectIpcChannels.createProject, input);
   },
@@ -40,4 +43,3 @@ export const nepalApi: NepalDesktopApi = {
     );
   },
 };
-

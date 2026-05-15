@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import { existsSync } from "node:fs";
 import {
   access,
   mkdir,
@@ -40,8 +39,7 @@ import {
 } from "@shared/types";
 import { renderCodexChatTurnPrompt } from "@shared/prompts/codex-chat-turn";
 
-const DEFAULT_PROJECT_ID = "default-nepal-memory-book";
-const DEFAULT_PROJECT_TITLE = "未命名记忆书";
+const FALLBACK_PROJECT_TITLE = "未命名记忆书";
 const CONVERSATIONS_SCHEMA_VERSION = 1;
 const RUN_TIMEOUT_MS = 30 * 60_000;
 const CHAT_IMAGE_MIME_TYPE_SET = new Set<string>(CHAT_IMAGE_ATTACHMENT_MIME_TYPES);
@@ -77,64 +75,8 @@ type CodexTurnResult = {
 export async function bootstrapChatWorkspace(
   dataDirectory: string
 ): Promise<BootstrapChatWorkspaceResult> {
-  const projectDirectory = getProjectDirectory(dataDirectory, DEFAULT_PROJECT_ID);
-  const now = new Date().toISOString();
-
-  await mkdir(projectDirectory, { recursive: true });
-  await Promise.all([
-    mkdir(path.join(projectDirectory, "assets", "original"), { recursive: true }),
-    mkdir(path.join(projectDirectory, "assets", "chat-inputs"), {
-      recursive: true,
-    }),
-    mkdir(path.join(projectDirectory, "notes"), { recursive: true }),
-    mkdir(getRunsDirectory(projectDirectory), { recursive: true }),
-    ensureFile(
-      path.join(projectDirectory, "project.json"),
-      `${JSON.stringify(
-        {
-          schemaVersion: 1,
-          assets: [],
-          pages: [],
-          createdAt: now,
-          updatedAt: now,
-        },
-        null,
-        2
-      )}\n`
-    ),
-    ensureFile(path.join(projectDirectory, "notes", "brief.md"), "# Brief\n\n"),
-    ensureFile(
-      path.join(projectDirectory, "notes", "memories.md"),
-      "# Memories\n\n"
-    ),
-    ensureFile(
-      path.join(projectDirectory, "notes", "asset-index.md"),
-      "# Asset Index\n\n"
-    ),
-    ensureFile(
-      path.join(projectDirectory, "notes", "arrangement.md"),
-      "# Arrangement\n\n"
-    ),
-  ]);
-
-  const projectStats = await readProjectMeta(projectDirectory);
-
-  return {
-    project: {
-      id: DEFAULT_PROJECT_ID,
-      title: DEFAULT_PROJECT_TITLE,
-      path: projectDirectory,
-      createdAt: projectStats.createdAt,
-      updatedAt: projectStats.updatedAt,
-    },
-    context: {
-      projectId: DEFAULT_PROJECT_ID,
-      projectTitle: DEFAULT_PROJECT_TITLE,
-      projectPath: projectDirectory,
-      currentTab: "Brief",
-      selectionPaths: ["notes/brief.md"],
-    },
-  };
+  await mkdir(path.join(dataDirectory, "projects"), { recursive: true });
+  throw new Error("请先在顶部选择或创建一个记忆书项目。");
 }
 
 export async function listConversations(
@@ -979,26 +921,6 @@ function getMessagesFilePath(projectDirectory: string, conversationId: string) {
   );
 }
 
-async function readProjectMeta(projectDirectory: string) {
-  type ProjectMeta = { createdAt?: string; updatedAt?: string };
-  const projectJson = await readJsonFile<ProjectMeta>(
-    path.join(projectDirectory, "project.json")
-  ).catch<ProjectMeta>(() => ({}));
-  const fallback = new Date().toISOString();
-
-  return {
-    createdAt: projectJson.createdAt ?? fallback,
-    updatedAt: projectJson.updatedAt ?? fallback,
-  };
-}
-
-async function ensureFile(filePath: string, content: string) {
-  await mkdir(path.dirname(filePath), { recursive: true });
-  if (!existsSync(filePath)) {
-    await writeFile(filePath, content, "utf8");
-  }
-}
-
 function normalizeRunTurnPayload(payload: unknown): RunTurnPayload {
   if (!isRecord(payload)) {
     throw new TypeError("Chat turn payload is invalid.");
@@ -1024,7 +946,7 @@ function normalizeCurrentProjectContext(value: unknown): CurrentProjectContext {
     projectTitle:
       typeof value.projectTitle === "string"
         ? value.projectTitle.slice(0, 160)
-        : DEFAULT_PROJECT_TITLE,
+        : FALLBACK_PROJECT_TITLE,
     projectPath: typeof value.projectPath === "string" ? value.projectPath : "",
     currentTab: normalizeWorkspaceTab(value.currentTab),
     ...(typeof value.pageId === "string" && value.pageId.trim()
@@ -1543,10 +1465,6 @@ function assertInsideDirectory(filePath: string, directory: string) {
 async function writeJsonFile(filePath: string, value: unknown) {
   await mkdir(path.dirname(filePath), { recursive: true });
   await writeFile(filePath, `${JSON.stringify(value, null, 2)}\n`, "utf8");
-}
-
-async function readJsonFile<T>(filePath: string): Promise<T> {
-  return JSON.parse(await readFile(filePath, "utf8")) as T;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

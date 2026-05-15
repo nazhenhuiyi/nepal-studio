@@ -15,6 +15,7 @@ import type {
   RunProgressEvent,
   WorkspaceTab,
 } from "@shared/types/chat";
+import type { ProjectHandle } from "@shared/types";
 import {
   CHAT_IMAGE_ATTACHMENT_LIMIT,
   CHAT_IMAGE_ATTACHMENT_MAX_BYTES,
@@ -35,7 +36,9 @@ export function WorkbenchShell() {
   const [chips, setChips] = useState<ContextChipSummary[]>(
     defaultChipsForTab("Brief")
   );
-  const [isBootstrapping, setIsBootstrapping] = useState(true);
+  const [workspaceError, setWorkspaceError] = useState<string | null>(null);
+  const [isBootstrapping, setIsBootstrapping] = useState(false);
+  const [isProjectLoading, setIsProjectLoading] = useState(true);
   const [isRunning, setIsRunning] = useState(false);
   const [isSavingAttachments, setIsSavingAttachments] = useState(false);
 
@@ -71,65 +74,127 @@ export function WorkbenchShell() {
     []
   );
 
+  const activateProject = useCallback(
+    async (project: ProjectHandle) => {
+      const context = contextForProject(project, "Brief");
+
+      setProjectContext(context);
+      setActiveTab(context.currentTab);
+      setDraft("");
+      setAttachments([]);
+      setProgressEvents([]);
+      setChips(defaultChipsForTab(context.currentTab));
+
+      const loadedConversations = await window.nepalChat.listConversations(
+        context.projectId
+      );
+      const visibleConversations = filterVisibleConversations(
+        loadedConversations
+      );
+
+      setConversations(visibleConversations);
+
+      if (visibleConversations[0]) {
+        await openConversation(context, visibleConversations[0].id);
+      } else {
+        beginDraftConversation(defaultChipsForTab(context.currentTab));
+      }
+    },
+    [beginDraftConversation, openConversation]
+  );
+
   useEffect(() => {
     let isMounted = true;
 
-    async function boot() {
+    async function restoreLastProject() {
+      setIsProjectLoading(true);
       setIsBootstrapping(true);
 
       try {
-        const bootResult = await window.nepalChat.bootstrapWorkspace();
+        const project = await window.nepal.loadLastProject();
 
         if (!isMounted) {
           return;
         }
 
-        setProjectContext(bootResult.context);
-        setActiveTab(bootResult.context.currentTab);
-        setChips(defaultChipsForTab(bootResult.context.currentTab));
-
-        const loadedConversations = await window.nepalChat.listConversations(
-          bootResult.context.projectId
-        );
-
-        if (!isMounted) {
-          return;
-        }
-
-        const visibleConversations = filterVisibleConversations(
-          loadedConversations
-        );
-
-        setConversations(visibleConversations);
-
-        if (visibleConversations[0]) {
-          await openConversation(bootResult.context, visibleConversations[0].id);
-        } else {
-          beginDraftConversation(defaultChipsForTab(bootResult.context.currentTab));
+        if (project) {
+          await activateProject(project);
         }
       } catch (error) {
-        setMessages([
-          {
-            id: "boot-error",
-            role: "assistant",
-            content: formatError(error, "打开 Nepal Studio 工作区失败。"),
-            createdAt: new Date().toISOString(),
-            conversationId: "local",
-          },
-        ]);
+        if (isMounted) {
+          setProjectContext(null);
+          setConversations([]);
+          setMessages([]);
+          setActiveConversationId(null);
+          setWorkspaceError(formatError(error, "恢复上次打开的项目失败。"));
+        }
       } finally {
         if (isMounted) {
+          setIsProjectLoading(false);
           setIsBootstrapping(false);
         }
       }
     }
 
-    void boot();
+    void restoreLastProject();
 
     return () => {
       isMounted = false;
     };
-  }, [beginDraftConversation, openConversation]);
+  }, [activateProject]);
+
+  async function runProjectSelection(
+    action: () => Promise<ProjectHandle | null>,
+    fallbackMessage: string
+  ) {
+    if (isProjectLoading || isRunning) {
+      return;
+    }
+
+    setIsProjectLoading(true);
+    setIsBootstrapping(true);
+    setWorkspaceError(null);
+
+    try {
+      const project = await action();
+
+      if (project) {
+        await activateProject(project);
+      }
+    } catch (error) {
+      setProjectContext(null);
+      setConversations([]);
+      setMessages([]);
+      setActiveConversationId(null);
+      setWorkspaceError(formatError(error, fallbackMessage));
+    } finally {
+      setIsProjectLoading(false);
+      setIsBootstrapping(false);
+    }
+  }
+
+  async function handleCreateProject() {
+    const name = window.prompt("记忆书名称", "未命名记忆书");
+
+    if (name === null) {
+      return;
+    }
+
+    await runProjectSelection(
+      () =>
+        window.nepal.createProject({
+          name: name.trim() || "未命名记忆书",
+        }),
+      "创建记忆书失败。"
+    );
+  }
+
+  async function handleOpenProject() {
+    await runProjectSelection(
+      () => window.nepal.openProject(),
+      "打开记忆书失败。"
+    );
+  }
 
   function handleSelectTab(tab: WorkspaceTab) {
     setActiveTab(tab);
@@ -140,7 +205,7 @@ export function WorkbenchShell() {
   }
 
   function handleNewConversation() {
-    if (isRunning) {
+    if (!projectContext || isRunning) {
       return;
     }
 
@@ -376,9 +441,9 @@ export function WorkbenchShell() {
               Nepal Studio
             </h1>
             <span className="max-w-48 truncate rounded-md border border-border bg-background px-2 py-0.5 text-xs text-muted-foreground">
-              {projectContext?.projectTitle ?? "新建记忆书项目"}
+              {projectContext?.projectTitle ?? "未选择记忆书"}
             </span>
-            <Badge variant="secondary">{activeTab}</Badge>
+            {projectContext ? <Badge variant="secondary">{activeTab}</Badge> : null}
           </div>
         </div>
 
@@ -387,67 +452,147 @@ export function WorkbenchShell() {
             <Settings2 aria-hidden="true" />
             设置
           </Button>
-          <Button variant="outline" size="sm">
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={isProjectLoading || isRunning}
+            onClick={() => void handleOpenProject()}
+          >
             <FolderOpen aria-hidden="true" />
             打开项目
           </Button>
-          <Button size="sm">
+          <Button
+            size="sm"
+            disabled={isProjectLoading || isRunning}
+            onClick={() => void handleCreateProject()}
+          >
             <FileText aria-hidden="true" />
             新建项目
           </Button>
-          <Button size="sm" disabled={isRunning} onClick={handleNewConversation}>
+          <Button
+            size="sm"
+            disabled={!projectContext || isProjectLoading || isRunning}
+            onClick={handleNewConversation}
+          >
             <Send aria-hidden="true" />
             开始收集
           </Button>
         </div>
       </header>
 
-      <section className="grid min-h-0 grid-cols-[300px_minmax(0,1fr)_400px] overflow-hidden">
-        <LeftSidebar
-          activeTab={activeTab}
-          isRunning={isRunning}
-          projectContext={projectContext}
-          onSelectTab={handleSelectTab}
-          onStartDraft={handleNewConversation}
-        />
-        <PreviewPanel activeTab={activeTab} projectContext={projectContext} />
-        <CodexChatPanel
-          activeConversationId={activeConversationId}
-          attachments={attachments}
-          chips={chips}
-          conversations={conversations}
-          draft={draft}
-          isBootstrapping={isBootstrapping}
-          isRunning={isRunning}
-          isSavingAttachments={isSavingAttachments}
-          messages={messages}
-          progressEvents={progressEvents}
-          projectContext={projectContext}
-          onAddAttachments={(files) => void handleAddAttachments(files)}
-          onDraftChange={setDraft}
-          onNewConversation={handleNewConversation}
-          onOpenCodexJsonl={() => void handleOpenCodexJsonl()}
-          onRemoveAttachment={(attachmentId) =>
-            setAttachments((currentAttachments) =>
-              currentAttachments.filter(
-                (attachment) => attachment.id !== attachmentId
+      {projectContext ? (
+        <section className="grid min-h-0 grid-cols-[300px_minmax(0,1fr)_400px] overflow-hidden">
+          <LeftSidebar
+            activeTab={activeTab}
+            isRunning={isRunning}
+            projectContext={projectContext}
+            onSelectTab={handleSelectTab}
+            onStartDraft={handleNewConversation}
+          />
+          <PreviewPanel activeTab={activeTab} projectContext={projectContext} />
+          <CodexChatPanel
+            activeConversationId={activeConversationId}
+            attachments={attachments}
+            chips={chips}
+            conversations={conversations}
+            draft={draft}
+            isBootstrapping={isBootstrapping}
+            isRunning={isRunning}
+            isSavingAttachments={isSavingAttachments}
+            messages={messages}
+            progressEvents={progressEvents}
+            projectContext={projectContext}
+            onAddAttachments={(files) => void handleAddAttachments(files)}
+            onDraftChange={setDraft}
+            onNewConversation={handleNewConversation}
+            onOpenCodexJsonl={() => void handleOpenCodexJsonl()}
+            onRemoveAttachment={(attachmentId) =>
+              setAttachments((currentAttachments) =>
+                currentAttachments.filter(
+                  (attachment) => attachment.id !== attachmentId
+                )
               )
-            )
-          }
-          onRemoveChip={(chipId) =>
-            setChips((currentChips) =>
-              currentChips.filter((chip) => chip.id !== chipId)
-            )
-          }
-          onRestoreRun={(runId) => void handleRestoreRun(runId)}
-          onSelectConversation={(conversationId) =>
-            void handleSelectConversation(conversationId)
-          }
-          onSend={() => void handleSend()}
+            }
+            onRemoveChip={(chipId) =>
+              setChips((currentChips) =>
+                currentChips.filter((chip) => chip.id !== chipId)
+              )
+            }
+            onRestoreRun={(runId) => void handleRestoreRun(runId)}
+            onSelectConversation={(conversationId) =>
+              void handleSelectConversation(conversationId)
+            }
+            onSend={() => void handleSend()}
+          />
+        </section>
+      ) : (
+        <ProjectSelectionEmptyState
+          error={workspaceError}
+          isLoading={isProjectLoading}
+          onCreate={() => void handleCreateProject()}
+          onOpen={() => void handleOpenProject()}
         />
-      </section>
+      )}
     </main>
   );
+}
+
+function ProjectSelectionEmptyState({
+  error,
+  isLoading,
+  onCreate,
+  onOpen,
+}: {
+  error: string | null;
+  isLoading: boolean;
+  onCreate: () => void;
+  onOpen: () => void;
+}) {
+  return (
+    <section className="grid min-h-0 place-items-center overflow-hidden bg-background p-6">
+      <div className="grid w-full max-w-[520px] gap-5 rounded-lg border border-border bg-card p-6 shadow-sm">
+        <div className="grid gap-2">
+          <BookOpenText className="size-6 text-primary" aria-hidden="true" />
+          <h2 className="m-0 text-lg font-semibold tracking-normal">
+            选择一个记忆书项目
+          </h2>
+          <p className="m-0 text-sm leading-6 text-muted-foreground">
+            数据目录：~/.nepal-studio
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Button disabled={isLoading} onClick={onCreate}>
+            <FileText aria-hidden="true" />
+            新建项目
+          </Button>
+          <Button variant="outline" disabled={isLoading} onClick={onOpen}>
+            <FolderOpen aria-hidden="true" />
+            打开项目
+          </Button>
+        </div>
+
+        {error ? (
+          <p className="m-0 rounded-md border border-destructive/25 bg-destructive/10 px-3 py-2 text-xs leading-5 text-destructive">
+            {error}
+          </p>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
+function contextForProject(
+  project: ProjectHandle,
+  tab: WorkspaceTab
+): CurrentProjectContext {
+  return {
+    projectId: project.id,
+    projectTitle: project.name,
+    projectPath: project.rootPath,
+    currentTab: tab,
+    selectionPaths: selectionPathsForTab(tab),
+  };
 }
 
 function contextForTab(

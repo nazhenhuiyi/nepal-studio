@@ -1,19 +1,48 @@
-import { ipcMain } from "electron";
+import { dialog, ipcMain } from "electron";
+import path from "node:path";
 import { projectIpcChannels } from "@shared/ipc/channels";
+import { createProject } from "../project/create-project";
+import {
+  assertInsideDirectory,
+  assertProjectId,
+  ensureProjectScaffold,
+  ensureProjectsDirectory,
+  getNepalDataDirectory,
+  getProjectsDirectory,
+  loadLastProject,
+  readProjectHandle,
+  rememberLastProject,
+} from "../project/project-paths";
+import { readProject } from "../project/read-project";
 
 function notImplemented(action: string): never {
   throw new Error(`${action} is scaffolded but not implemented yet.`);
 }
 
 export function registerProjectIpc() {
-  ipcMain.handle(projectIpcChannels.createProject, () =>
-    notImplemented("createProject")
+  ipcMain.handle(projectIpcChannels.loadLastProject, () =>
+    loadLastProject(getNepalDataDirectory())
   );
-  ipcMain.handle(projectIpcChannels.openProject, () =>
-    notImplemented("openProject")
-  );
-  ipcMain.handle(projectIpcChannels.readProject, () =>
-    notImplemented("readProject")
+  ipcMain.handle(projectIpcChannels.createProject, async (_event, input) => {
+    const dataDirectory = getNepalDataDirectory();
+    const project = await createProject(dataDirectory, input);
+
+    await rememberLastProject(dataDirectory, project.id);
+
+    return project;
+  });
+  ipcMain.handle(projectIpcChannels.openProject, async () => {
+    const dataDirectory = getNepalDataDirectory();
+    const project = await openProject(dataDirectory);
+
+    if (project) {
+      await rememberLastProject(dataDirectory, project.id);
+    }
+
+    return project;
+  });
+  ipcMain.handle(projectIpcChannels.readProject, (_event, projectId) =>
+    readProject(getNepalDataDirectory(), projectId)
   );
   ipcMain.handle(projectIpcChannels.writeProject, () =>
     notImplemented("writeProject")
@@ -29,3 +58,28 @@ export function registerProjectIpc() {
   );
 }
 
+async function openProject(dataDirectory: string) {
+  const projectsDirectory = await ensureProjectsDirectory(dataDirectory);
+  const result = await dialog.showOpenDialog({
+    title: "选择记忆书项目",
+    buttonLabel: "加载",
+    defaultPath: projectsDirectory,
+    properties: ["openDirectory"],
+  });
+
+  if (result.canceled || !result.filePaths[0]) {
+    return null;
+  }
+
+  const projectDirectory = path.resolve(result.filePaths[0]);
+
+  if (projectDirectory === path.resolve(getProjectsDirectory(dataDirectory))) {
+    throw new Error("请选择 projects 目录下的某个记忆书项目文件夹。");
+  }
+
+  assertInsideDirectory(projectDirectory, projectsDirectory);
+  assertProjectId(path.basename(projectDirectory));
+  await ensureProjectScaffold(projectDirectory, path.basename(projectDirectory));
+
+  return readProjectHandle(dataDirectory, projectDirectory);
+}

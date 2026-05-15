@@ -1,4 +1,5 @@
 export const projectIpcChannels = {
+  loadLastProject: "project:load-last",
   createProject: "project:create",
   openProject: "project:open",
   readProject: "project:read",

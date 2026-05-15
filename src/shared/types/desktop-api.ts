@@ -28,6 +28,7 @@ export type NotePath =
   | "plan.md";
 
 export type NepalDesktopApi = {
+  loadLastProject(): Promise<ProjectHandle | null>;
   createProject(input: CreateProjectInput): Promise<ProjectHandle>;
   openProject(): Promise<ProjectHandle | null>;
   readProject(projectId: string): Promise<NepalProjectDocument>;
@@ -43,4 +44,3 @@ export type NepalDesktopApi = {
     content: string
   ): Promise<void>;
 };
-

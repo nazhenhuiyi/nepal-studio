@@ -1,5 +1,4 @@
-import { app, ipcMain, shell } from "electron";
-import path from "node:path";
+import { ipcMain, shell } from "electron";
 import { chatIpcChannels } from "@shared/ipc/channels";
 import {
   bootstrapChatWorkspace,
@@ -11,6 +10,7 @@ import {
   saveChatImageAttachments,
   startConversation,
 } from "../chat/nepal-chat";
+import { getNepalDataDirectory } from "../project/project-paths";
 
 export function registerChatIpc() {
   ipcMain.handle(chatIpcChannels.bootstrapWorkspace, () =>
@@ -67,21 +67,6 @@ export function registerChatIpc() {
   );
 }
 
-function getNepalDataDirectory() {
-  const overrideDirectory = process.env.NEPAL_STUDIO_DATA_DIR?.trim();
-
-  if (overrideDirectory) {
-    if (!path.isAbsolute(overrideDirectory)) {
-      throw new Error("NEPAL_STUDIO_DATA_DIR must be an absolute path.");
-    }
-
-    return overrideDirectory;
-  }
-
-  return path.join(app.getPath("home"), ".nepal-studio");
-}
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
-
