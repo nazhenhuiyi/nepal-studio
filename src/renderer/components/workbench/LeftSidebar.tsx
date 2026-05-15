@@ -10,12 +10,22 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { getMechanismTemplate } from "@shared/mechanisms/templates";
 import { workspaceTabMetadata, workspaceTabs } from "./workspaceTabs";
-import type { WorkspaceTab } from "@shared/types/chat";
+import type {
+  NepalProjectDocument,
+  Page,
+  PageStatus,
+  SlotValue,
+  WorkspaceTab,
+} from "@shared/types";
 
 type LeftSidebarProps = {
   activeTab: WorkspaceTab;
   isRunning: boolean;
+  projectDocument: NepalProjectDocument | null;
+  selectedPageId?: string;
+  onSelectPage: (pageId: string | undefined) => void;
   onSelectTab: (tab: WorkspaceTab) => void;
   onStartDraft: () => void;
 };
@@ -23,18 +33,28 @@ type LeftSidebarProps = {
 export function LeftSidebar({
   activeTab,
   isRunning,
+  onSelectPage,
   onSelectTab,
   onStartDraft,
+  projectDocument,
+  selectedPageId,
 }: LeftSidebarProps) {
   const activeTabMeta = workspaceTabMetadata[activeTab];
   const isActionPending =
     activeTabMeta.value === "Assets" || activeTabMeta.value === "Arrangement";
+  const arrangementPages = [...(projectDocument?.pages ?? [])].sort(
+    (a, b) => a.order - b.order
+  );
+  const activeArrangementPageId =
+    selectedPageId ||
+    arrangementPages.find((page) => page.status !== "preview-ready")?.id ||
+    arrangementPages[0]?.id;
 
   return (
     <aside className="grid min-h-0 border-r border-border bg-sidebar">
-      <div className="grid min-h-0 content-start gap-3 p-4">
+      <div className="grid min-h-0 p-4">
         <Tabs
-          className="grid gap-2"
+          className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)] gap-2"
           value={activeTab}
           onValueChange={(value) => onSelectTab(value as WorkspaceTab)}
         >
@@ -54,9 +74,9 @@ export function LeftSidebar({
             <TabsContent
               key={tab.value}
               value={tab.value}
-              className="mt-2 rounded-md border border-border bg-background p-3"
+              className="mt-2 min-h-0 overflow-hidden rounded-md border border-border bg-background p-3"
             >
-              <div className="grid gap-3">
+              <div className="grid h-full min-h-0 grid-rows-[auto_auto_minmax(0,1fr)_auto] gap-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="grid min-w-0 gap-1">
                     <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
@@ -80,13 +100,19 @@ export function LeftSidebar({
                   ) : null}
                 </div>
 
-                <div className="grid gap-1.5 border-t border-border pt-3">
-                  {tab.focusItems.map((item) => (
-                    <FocusRow key={item} label={item} />
-                  ))}
-                </div>
-
-                {tab.value === "Arrangement" ? <MechanismStatus /> : null}
+                {tab.value === "Arrangement" ? (
+                  <ArrangementPageSelector
+                    pages={arrangementPages}
+                    selectedPageId={activeArrangementPageId}
+                    onSelectPage={onSelectPage}
+                  />
+                ) : (
+                  <div className="grid gap-1.5 border-t border-border pt-3">
+                    {tab.focusItems.map((item) => (
+                      <FocusRow key={item} label={item} />
+                    ))}
+                  </div>
+                )}
 
                 <Button
                   className="w-full justify-start"
@@ -132,14 +158,125 @@ function FocusRow({ label }: { label: string }) {
   );
 }
 
-function MechanismStatus() {
+function ArrangementPageSelector({
+  onSelectPage,
+  pages,
+  selectedPageId,
+}: {
+  onSelectPage: (pageId: string | undefined) => void;
+  pages: Page[];
+  selectedPageId?: string;
+}) {
   return (
-    <div className="grid gap-1.5 border-t border-border pt-3">
-      <FocusRow label="封面页" />
-      <FocusRow label="翻翻页" />
-      <FocusRow label="信封页" />
+    <div className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)] gap-2 border-t border-border pt-3">
+      <div className="flex items-center justify-between gap-2 text-xs">
+        <span className="font-semibold text-foreground">页面</span>
+        <span className="text-muted-foreground">{pages.length} 页</span>
+      </div>
+      {pages.length > 0 ? (
+        <div className="grid min-h-0 content-start gap-1 overflow-y-auto pr-1">
+          {pages.map((page) => (
+            <ArrangementPageButton
+              key={page.id}
+              isSelected={page.id === selectedPageId}
+              page={page}
+              onSelectPage={onSelectPage}
+            />
+          ))}
+        </div>
+      ) : (
+        <p className="m-0 rounded-md border border-dashed border-border px-3 py-2 text-xs leading-5 text-muted-foreground">
+          生成编排后，每一页会出现在这里。
+        </p>
+      )}
     </div>
   );
+}
+
+const pageStatusLabels: Record<PageStatus, string> = {
+  draft: "草稿",
+  "missing-assets": "缺素材",
+  "needs-confirmation": "待确认",
+  "preview-ready": "可预览",
+};
+
+function ArrangementPageButton({
+  isSelected,
+  onSelectPage,
+  page,
+}: {
+  isSelected: boolean;
+  onSelectPage: (pageId: string | undefined) => void;
+  page: Page;
+}) {
+  const mechanism = getMechanismTemplate(page.mechanism.templateId);
+  const missingSlots = countMissingSlotsForPage(page);
+  const detail = [
+    mechanism?.name ?? page.mechanism.templateId,
+    `${page.assetIds.length} 素材`,
+    missingSlots > 0 ? `缺 ${missingSlots}` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  return (
+    <button
+      className={`grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-2 rounded-md border px-2.5 py-2 text-left text-xs transition-colors ${
+        isSelected
+          ? "border-primary/35 bg-primary/5"
+          : "border-transparent hover:border-border hover:bg-muted/60"
+      }`}
+      type="button"
+      onClick={() => onSelectPage(page.id)}
+    >
+      <span
+        className={`grid size-5 place-items-center rounded border text-[0.65rem] font-semibold ${
+          isSelected
+            ? "border-primary/40 bg-background text-primary"
+            : "border-border bg-background text-foreground"
+        }`}
+      >
+        {page.order + 1}
+      </span>
+      <span className="grid min-w-0 gap-0.5">
+        <span className="truncate font-medium text-foreground">
+          {page.title.value || "未命名页面"}
+        </span>
+        <span className="truncate text-muted-foreground">{detail}</span>
+        <span className="text-[0.65rem] text-muted-foreground">
+          {pageStatusLabels[page.status]}
+        </span>
+      </span>
+    </button>
+  );
+}
+
+function countMissingSlotsForPage(page: Page) {
+  const template = getMechanismTemplate(page.mechanism.templateId);
+
+  if (!template) {
+    return 0;
+  }
+
+  return template.requiredSlots.filter(
+    (slot) => slot.required && !isSlotComplete(page.mechanism.slots[slot.id])
+  ).length;
+}
+
+function isSlotComplete(slot?: SlotValue) {
+  if (!slot) {
+    return false;
+  }
+
+  if (slot.type === "text") {
+    return slot.field.value.trim().length > 0;
+  }
+
+  if (slot.type === "asset") {
+    return slot.assetId.trim().length > 0;
+  }
+
+  return slot.assetIds.length > 0;
 }
 
 function tabActionIcon(tab: WorkspaceTab) {

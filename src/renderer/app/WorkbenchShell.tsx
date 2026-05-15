@@ -202,6 +202,12 @@ export function WorkbenchShell() {
     );
   }
 
+  const handleSelectPreviewPage = useCallback((pageId: string | undefined) => {
+    setProjectContext((currentContext) =>
+      currentContext ? { ...currentContext, pageId } : currentContext
+    );
+  }, []);
+
   function handleNewConversation() {
     if (!projectContext || isRunning) {
       return;
@@ -479,13 +485,18 @@ export function WorkbenchShell() {
           <LeftSidebar
             activeTab={activeTab}
             isRunning={isRunning}
+            onSelectPage={handleSelectPreviewPage}
             onSelectTab={handleSelectTab}
             onStartDraft={handleNewConversation}
+            projectDocument={projectDocument}
+            selectedPageId={projectContext.pageId}
           />
           <PreviewPanel
             activeTab={activeTab}
+            onSelectPage={handleSelectPreviewPage}
             projectContext={projectContext}
             projectDocument={projectDocument}
+            selectedPageId={projectContext.pageId}
           />
           <CodexChatPanel
             activeConversationId={activeConversationId}
@@ -650,8 +661,11 @@ function mergeProgressEvent(
 function formatContextTag(context: CurrentProjectContext) {
   return [
     `workspace: ${workspaceTabMetadata[context.currentTab].label}`,
+    context.pageId ? `page_id: ${context.pageId}` : null,
     `selected_paths: ${context.selectionPaths.join(", ") || "none"}`,
-  ].join("\n");
+  ]
+    .filter(Boolean)
+    .join("\n");
 }
 
 function formatError(error: unknown, fallback: string) {
