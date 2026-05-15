@@ -18,6 +18,13 @@ export const nepalApi: NepalDesktopApi = {
   openProject() {
     return ipcRenderer.invoke(projectIpcChannels.openProject);
   },
+  rememberProjectWorkspaceState(projectId, workspaceState) {
+    return ipcRenderer.invoke(
+      projectIpcChannels.rememberWorkspaceState,
+      projectId,
+      workspaceState
+    );
+  },
   readProject(projectId: string) {
     return ipcRenderer.invoke(projectIpcChannels.readProject, projectId);
   },

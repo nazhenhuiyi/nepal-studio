@@ -14,7 +14,11 @@ import type {
   RunProgressEvent,
   WorkspaceTab,
 } from "@shared/types/chat";
-import type { NepalProjectDocument, ProjectHandle } from "@shared/types";
+import type {
+  NepalProjectDocument,
+  ProjectHandle,
+  ProjectWorkspaceState,
+} from "@shared/types";
 import {
   CHAT_IMAGE_ATTACHMENT_LIMIT,
   CHAT_IMAGE_ATTACHMENT_MAX_BYTES,
@@ -39,6 +43,19 @@ export function WorkbenchShell() {
   const [isProjectLoading, setIsProjectLoading] = useState(true);
   const [isRunning, setIsRunning] = useState(false);
   const [isSavingAttachments, setIsSavingAttachments] = useState(false);
+  const projectId = projectContext?.projectId ?? null;
+  const selectedPageId = projectContext?.pageId;
+
+  useEffect(() => {
+    if (!projectId) {
+      return;
+    }
+
+    void window.nepal.rememberProjectWorkspaceState(
+      projectId,
+      workspaceStateForView(activeTab, selectedPageId)
+    );
+  }, [activeTab, projectId, selectedPageId]);
 
   const beginDraftConversation = useCallback(
     () => {
@@ -72,8 +89,16 @@ export function WorkbenchShell() {
 
   const activateProject = useCallback(
     async (project: ProjectHandle) => {
-      const context = contextForProject(project, "Memory");
       const document = await window.nepal.readProject(project.id);
+      const workspaceState = restoreWorkspaceState(
+        project.workspaceState,
+        document
+      );
+      const context = contextForProject(
+        project,
+        workspaceState.currentTab,
+        workspaceState.pageId
+      );
 
       setProjectContext(context);
       setProjectDocument(document);
@@ -281,7 +306,7 @@ export function WorkbenchShell() {
     }
 
     await submitCodexTurn({
-      context: contextForTab(projectContext, activeTab),
+      context: contextForChat(projectContext, activeTab),
       sentAttachments: attachments,
       userRequest: draft,
     });
@@ -354,7 +379,15 @@ export function WorkbenchShell() {
       setConversations(filterVisibleConversations(result.conversations));
       setActiveConversationId(result.conversation.id);
       setMessages(ensureSentMessage(result.messages, optimisticMessage));
-      setProjectContext(context);
+      setProjectContext((currentContext) =>
+        currentContext
+          ? {
+              ...currentContext,
+              currentTab: context.currentTab,
+              selectionPaths: selectionPathsForTab(context.currentTab),
+            }
+          : context
+      );
       setProjectDocument(await window.nepal.readProject(context.projectId));
     } catch (error) {
       setMessages((currentMessages) => [
@@ -586,13 +619,15 @@ function ProjectSelectionEmptyState({
 
 function contextForProject(
   project: ProjectHandle,
-  tab: WorkspaceTab
+  tab: WorkspaceTab,
+  pageId?: string
 ): CurrentProjectContext {
   return {
     projectId: project.id,
     projectTitle: project.name,
     projectPath: project.rootPath,
     currentTab: tab,
+    ...(pageId ? { pageId } : {}),
     selectionPaths: selectionPathsForTab(tab),
   };
 }
@@ -604,8 +639,49 @@ function contextForTab(
   return {
     ...currentContext,
     currentTab: tab,
-    pageId: undefined,
     selectionPaths: selectionPathsForTab(tab),
+  };
+}
+
+function contextForChat(
+  currentContext: CurrentProjectContext,
+  tab: WorkspaceTab
+): CurrentProjectContext {
+  return {
+    projectId: currentContext.projectId,
+    projectTitle: currentContext.projectTitle,
+    projectPath: currentContext.projectPath,
+    currentTab: tab,
+    selectionPaths: selectionPathsForTab(tab),
+    ...(tab === "Arrangement" && currentContext.pageId
+      ? { pageId: currentContext.pageId }
+      : {}),
+  };
+}
+
+function workspaceStateForView(
+  currentTab: WorkspaceTab,
+  pageId: string | undefined
+): ProjectWorkspaceState {
+  return {
+    currentTab,
+    ...(pageId ? { pageId } : {}),
+  };
+}
+
+function restoreWorkspaceState(
+  workspaceState: ProjectWorkspaceState | undefined,
+  projectDocument: NepalProjectDocument
+): ProjectWorkspaceState {
+  const pageId = projectDocument.pages.some(
+    (page) => page.id === workspaceState?.pageId
+  )
+    ? workspaceState?.pageId
+    : undefined;
+
+  return {
+    currentTab: workspaceState?.currentTab ?? "Memory",
+    ...(pageId ? { pageId } : {}),
   };
 }
 
@@ -661,7 +737,9 @@ function mergeProgressEvent(
 function formatContextTag(context: CurrentProjectContext) {
   return [
     `workspace: ${workspaceTabMetadata[context.currentTab].label}`,
-    context.pageId ? `page_id: ${context.pageId}` : null,
+    context.currentTab === "Arrangement" && context.pageId
+      ? `page_id: ${context.pageId}`
+      : null,
     `selected_paths: ${context.selectionPaths.join(", ") || "none"}`,
   ]
     .filter(Boolean)

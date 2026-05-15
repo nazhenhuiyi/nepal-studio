@@ -8,10 +8,13 @@ import type {
   Field,
   NepalProjectDocument,
   ProjectHandle,
+  ProjectWorkspaceState,
+  WorkspaceTab,
 } from "@shared/types";
 
 const FALLBACK_PROJECT_NAME = "未命名记忆书";
 const STATE_FILE_NAME = "state.json";
+const WORKSPACE_TABS: WorkspaceTab[] = ["Memory", "Assets", "Arrangement"];
 const NOTE_FILES = [
   ["brief.md", "# Memory Context\n\n"],
   ["memories.md", "# Memory Notes\n\n"],
@@ -22,6 +25,7 @@ const NOTE_FILES = [
 type NepalStudioState = {
   schemaVersion: 1;
   lastProjectId?: string;
+  projects?: Record<string, ProjectWorkspaceState>;
   updatedAt: string;
 };
 
@@ -56,20 +60,48 @@ export async function rememberLastProject(
   projectId: string
 ) {
   assertProjectId(projectId);
-  await mkdir(dataDirectory, { recursive: true });
-  await writeFile(
-    getStateFilePath(dataDirectory),
-    `${JSON.stringify(
-      {
-        schemaVersion: 1,
-        lastProjectId: projectId,
-        updatedAt: new Date().toISOString(),
-      } satisfies NepalStudioState,
-      null,
-      2
-    )}\n`,
-    "utf8"
-  );
+  const state = await readStateFile(dataDirectory);
+
+  await writeStateFile(dataDirectory, {
+    ...state,
+    lastProjectId: projectId,
+    updatedAt: new Date().toISOString(),
+  });
+}
+
+export async function rememberProjectWorkspaceState(
+  dataDirectory: string,
+  projectId: string,
+  workspaceState: ProjectWorkspaceState
+) {
+  assertProjectId(projectId);
+  const normalizedWorkspaceState =
+    normalizeProjectWorkspaceState(workspaceState);
+
+  if (!normalizedWorkspaceState) {
+    throw new TypeError("Workspace state is invalid.");
+  }
+
+  const state = await readStateFile(dataDirectory);
+
+  await writeStateFile(dataDirectory, {
+    ...state,
+    projects: {
+      ...(state.projects ?? {}),
+      [projectId]: normalizedWorkspaceState,
+    },
+    updatedAt: new Date().toISOString(),
+  });
+}
+
+export async function loadProjectWorkspaceState(
+  dataDirectory: string,
+  projectId: string
+) {
+  assertProjectId(projectId);
+  const state = await readStateFile(dataDirectory);
+
+  return state.projects?.[projectId] ?? null;
 }
 
 export async function loadLastProject(
@@ -87,7 +119,10 @@ export async function loadLastProject(
     return null;
   }
 
-  return readProjectHandle(dataDirectory, projectDirectory);
+  const project = await readProjectHandle(dataDirectory, projectDirectory);
+  const workspaceState = state.projects?.[project.id];
+
+  return workspaceState ? { ...project, workspaceState } : project;
 }
 
 export function getProjectDirectory(dataDirectory: string, projectId: string) {
@@ -204,10 +239,12 @@ async function readStateFile(dataDirectory: string): Promise<NepalStudioState> {
       /^[a-zA-Z0-9_-]{1,120}$/.test(parsed.lastProjectId)
         ? parsed.lastProjectId
         : undefined;
+    const projects = normalizeProjectWorkspaceStates(parsed.projects);
 
     return {
       schemaVersion: 1,
       ...(lastProjectId ? { lastProjectId } : {}),
+      ...(Object.keys(projects).length > 0 ? { projects } : {}),
       updatedAt:
         typeof parsed.updatedAt === "string"
           ? parsed.updatedAt
@@ -219,6 +256,80 @@ async function readStateFile(dataDirectory: string): Promise<NepalStudioState> {
       updatedAt: new Date().toISOString(),
     };
   }
+}
+
+async function writeStateFile(
+  dataDirectory: string,
+  state: NepalStudioState
+) {
+  await mkdir(dataDirectory, { recursive: true });
+  await writeFile(
+    getStateFilePath(dataDirectory),
+    `${JSON.stringify(
+      {
+        schemaVersion: 1,
+        ...(state.lastProjectId ? { lastProjectId: state.lastProjectId } : {}),
+        ...(state.projects && Object.keys(state.projects).length > 0
+          ? { projects: state.projects }
+          : {}),
+        updatedAt: state.updatedAt,
+      } satisfies NepalStudioState,
+      null,
+      2
+    )}\n`,
+    "utf8"
+  );
+}
+
+function normalizeProjectWorkspaceStates(value: unknown) {
+  if (!isRecord(value)) {
+    return {};
+  }
+
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([projectId]) => /^[a-zA-Z0-9_-]{1,120}$/.test(projectId))
+      .map(([projectId, workspaceState]) => [
+        projectId,
+        normalizeProjectWorkspaceState(workspaceState),
+      ])
+      .filter(
+        (entry): entry is [string, ProjectWorkspaceState] => entry[1] !== null
+      )
+  );
+}
+
+function normalizeProjectWorkspaceState(
+  value: unknown
+): ProjectWorkspaceState | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  const currentTab = normalizeWorkspaceTab(value.currentTab);
+
+  if (!currentTab) {
+    return null;
+  }
+
+  const pageId =
+    typeof value.pageId === "string" ? value.pageId.trim().slice(0, 120) : "";
+
+  return {
+    currentTab,
+    ...(pageId ? { pageId } : {}),
+  };
+}
+
+function normalizeWorkspaceTab(value: unknown): WorkspaceTab | null {
+  return typeof value === "string" &&
+    WORKSPACE_TABS.includes(value as WorkspaceTab)
+    ? (value as WorkspaceTab)
+    : null;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 async function pathExists(filePath: string) {

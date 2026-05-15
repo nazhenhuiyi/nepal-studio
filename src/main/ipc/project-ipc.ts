@@ -10,8 +10,10 @@ import {
   getNepalDataDirectory,
   getProjectsDirectory,
   loadLastProject,
+  loadProjectWorkspaceState,
   readProjectHandle,
   rememberLastProject,
+  rememberProjectWorkspaceState,
 } from "../project/project-paths";
 import { readProject } from "../project/read-project";
 
@@ -37,10 +39,25 @@ export function registerProjectIpc() {
 
     if (project) {
       await rememberLastProject(dataDirectory, project.id);
+      const workspaceState = await loadProjectWorkspaceState(
+        dataDirectory,
+        project.id
+      );
+
+      return workspaceState ? { ...project, workspaceState } : project;
     }
 
     return project;
   });
+  ipcMain.handle(
+    projectIpcChannels.rememberWorkspaceState,
+    (_event, projectId, workspaceState) =>
+      rememberProjectWorkspaceState(
+        getNepalDataDirectory(),
+        projectId,
+        workspaceState
+      )
+  );
   ipcMain.handle(projectIpcChannels.readProject, (_event, projectId) =>
     readProject(getNepalDataDirectory(), projectId)
   );

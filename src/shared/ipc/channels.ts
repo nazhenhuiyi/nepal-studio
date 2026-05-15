@@ -2,6 +2,7 @@ export const projectIpcChannels = {
   loadLastProject: "project:load-last",
   createProject: "project:create",
   openProject: "project:open",
+  rememberWorkspaceState: "project:workspace-state:remember",
   readProject: "project:read",
   writeProject: "project:write",
   importAssets: "project:assets:import",
