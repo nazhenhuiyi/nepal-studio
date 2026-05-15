@@ -2,14 +2,21 @@ import { useRef } from "react";
 import { ImagePlus, Send, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import type { ChatImageAttachment } from "@shared/types/chat";
+import {
+  CHAT_IMAGE_ATTACHMENT_MIME_TYPES,
+  type ChatImageAttachment,
+} from "@shared/types/chat";
 
 type ChatComposerProps = {
+  allowImageAttachments?: boolean;
   attachments: ChatImageAttachment[];
+  acceptedImageMimeTypes?: readonly string[];
   disabled?: boolean;
   draft: string;
+  footerHint?: string;
   isRunning: boolean;
   isSavingAttachments: boolean;
+  placeholder?: string;
   onAddAttachments: (files: File[]) => void | Promise<void>;
   onDraftChange: (draft: string) => void;
   onRemoveAttachment: (attachmentId: string) => void;
@@ -17,17 +24,22 @@ type ChatComposerProps = {
 };
 
 export function ChatComposer({
+  allowImageAttachments = true,
   attachments,
+  acceptedImageMimeTypes = CHAT_IMAGE_ATTACHMENT_MIME_TYPES,
   disabled = false,
   draft,
+  footerHint = "发送时会参考当前工作区和可见图片。",
   isRunning,
   isSavingAttachments,
+  placeholder = "和 Codex 说说这本记忆书...",
   onAddAttachments,
   onDraftChange,
   onRemoveAttachment,
   onSend,
 }: ChatComposerProps) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const acceptedImageMimeTypeSet = new Set(acceptedImageMimeTypes);
   const isTextDisabled = disabled || isRunning;
   const areAttachmentActionsDisabled =
     disabled || isRunning || isSavingAttachments;
@@ -38,7 +50,13 @@ export function ChatComposer({
     !isSavingAttachments;
 
   function addImageFiles(files: File[]) {
-    const imageFiles = files.filter((file) => file.type.startsWith("image/"));
+    if (!allowImageAttachments) {
+      return;
+    }
+
+    const imageFiles = files.filter((file) =>
+      acceptedImageMimeTypeSet.has(file.type)
+    );
 
     if (imageFiles.length === 0 || areAttachmentActionsDisabled) {
       return;
@@ -53,9 +71,9 @@ export function ChatComposer({
         ref={inputRef}
         type="file"
         className="hidden"
-        accept="image/png,image/jpeg,image/webp,image/gif"
+        accept={acceptedImageMimeTypes.join(",")}
         multiple
-        disabled={areAttachmentActionsDisabled}
+        disabled={!allowImageAttachments || areAttachmentActionsDisabled}
         onChange={(event) => {
           addImageFiles(Array.from(event.currentTarget.files ?? []));
           event.currentTarget.value = "";
@@ -97,10 +115,14 @@ export function ChatComposer({
       <Textarea
         className="min-h-24 resize-none border-transparent bg-transparent p-2 shadow-none focus-visible:ring-0"
         disabled={isTextDisabled}
-        placeholder="和 Codex 说说这本记忆书..."
+        placeholder={placeholder}
         value={draft}
         onChange={(event) => onDraftChange(event.target.value)}
         onPaste={(event) => {
+          if (!allowImageAttachments) {
+            return;
+          }
+
           const pastedFiles = Array.from(event.clipboardData.items)
             .filter(
               (item) => item.kind === "file" && item.type.startsWith("image/")
@@ -124,21 +146,21 @@ export function ChatComposer({
       />
       <div className="flex min-w-0 items-center justify-between gap-2">
         <span className="min-w-0 text-xs leading-5 text-muted-foreground">
-          {isSavingAttachments
-            ? "正在保存图片..."
-            : "发送时会参考当前工作区和可见图片。"}
+          {isSavingAttachments ? "正在保存图片..." : footerHint}
         </span>
         <div className="flex flex-none items-center gap-1">
-          <Button
-            type="button"
-            size="icon"
-            variant="ghost"
-            disabled={areAttachmentActionsDisabled}
-            aria-label="添加图片"
-            onClick={() => inputRef.current?.click()}
-          >
-            <ImagePlus aria-hidden="true" />
-          </Button>
+          {allowImageAttachments ? (
+            <Button
+              type="button"
+              size="icon"
+              variant="ghost"
+              disabled={areAttachmentActionsDisabled}
+              aria-label="添加图片"
+              onClick={() => inputRef.current?.click()}
+            >
+              <ImagePlus aria-hidden="true" />
+            </Button>
+          ) : null}
           <Button
             type="button"
             size="icon"

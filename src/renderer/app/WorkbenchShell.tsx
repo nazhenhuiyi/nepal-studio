@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
-import { BookOpenText, FileText, FolderOpen, Send, Settings2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { CodexChatPanel } from "@/components/chat/CodexChatPanel";
-import { LeftSidebar } from "@/components/workbench/LeftSidebar";
-import { PreviewPanel } from "@/components/workbench/PreviewPanel";
+import {
+  AppHeader,
+  type WorkbenchSurface,
+} from "@/app/AppHeader";
+import { BookWorkspacePage } from "@/app/BookWorkspacePage";
+import { AssetLibraryPage } from "@/components/library/AssetLibraryPage";
 import { workspaceTabMetadata } from "@/components/workbench/workspaceTabs";
 import { ensureSentMessage } from "@/lib/chatMessages";
 import type {
@@ -25,6 +26,8 @@ import {
 } from "@shared/types/chat";
 
 export function WorkbenchShell() {
+  const [activeSurface, setActiveSurface] =
+    useState<WorkbenchSurface>("Book");
   const [projectContext, setProjectContext] =
     useState<CurrentProjectContext | null>(null);
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("Memory");
@@ -452,6 +455,14 @@ export function WorkbenchShell() {
     }
   }
 
+  async function handleProjectAssetAdded() {
+    if (!projectContext) {
+      return;
+    }
+
+    setProjectDocument(await window.nepal.readProject(projectContext.projectId));
+  }
+
   function addAssistantMessage(content: string) {
     setMessages((currentMessages) => [
       ...currentMessages,
@@ -467,153 +478,62 @@ export function WorkbenchShell() {
 
   return (
     <main className="grid h-screen min-w-[var(--app-min-width)] grid-rows-[52px_1fr] overflow-hidden bg-background text-foreground">
-      <header className="flex items-center justify-between border-b border-border bg-sidebar px-4">
-        <div className="flex min-w-0 items-center gap-3">
-          <BookOpenText className="size-4 text-primary" aria-hidden="true" />
-          <div className="flex min-w-0 items-center gap-2">
-            <h1 className="m-0 text-lg font-semibold tracking-normal">
-              Nepal Studio
-            </h1>
-            <span className="max-w-48 truncate rounded-md border border-border bg-background px-2 py-0.5 text-xs text-muted-foreground">
-              {projectContext?.projectTitle ?? "未选择记忆书"}
-            </span>
-          </div>
-        </div>
+      <AppHeader
+        activeSurface={activeSurface}
+        hasProject={Boolean(projectContext)}
+        isProjectLoading={isProjectLoading}
+        isRunning={isRunning}
+        projectTitle={projectContext?.projectTitle ?? null}
+        onCreateProject={() => void handleCreateProject()}
+        onOpenProject={() => void handleOpenProject()}
+        onSelectSurface={setActiveSurface}
+        onStartCollect={handleNewConversation}
+      />
 
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm">
-            <Settings2 aria-hidden="true" />
-            设置
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={isProjectLoading || isRunning}
-            onClick={() => void handleOpenProject()}
-          >
-            <FolderOpen aria-hidden="true" />
-            打开项目
-          </Button>
-          <Button
-            size="sm"
-            disabled={isProjectLoading || isRunning}
-            onClick={() => void handleCreateProject()}
-          >
-            <FileText aria-hidden="true" />
-            新建项目
-          </Button>
-          <Button
-            size="sm"
-            disabled={!projectContext || isProjectLoading || isRunning}
-            onClick={handleNewConversation}
-          >
-            <Send aria-hidden="true" />
-            开始收集
-          </Button>
-        </div>
-      </header>
-
-      {projectContext ? (
-        <section className="grid min-h-0 grid-cols-[300px_minmax(0,1fr)_400px] overflow-hidden">
-          <LeftSidebar
-            activeTab={activeTab}
-            isRunning={isRunning}
-            onSelectPage={handleSelectPreviewPage}
-            onSelectTab={handleSelectTab}
-            onStartDraft={handleNewConversation}
-            projectDocument={projectDocument}
-            selectedPageId={projectContext.pageId}
-          />
-          <PreviewPanel
-            activeTab={activeTab}
-            onSelectPage={handleSelectPreviewPage}
-            projectContext={projectContext}
-            projectDocument={projectDocument}
-            selectedPageId={projectContext.pageId}
-          />
-          <CodexChatPanel
-            activeConversationId={activeConversationId}
-            attachments={attachments}
-            conversations={conversations}
-            draft={draft}
-            isBootstrapping={isBootstrapping}
-            isRunning={isRunning}
-            isSavingAttachments={isSavingAttachments}
-            messages={messages}
-            progressEvents={progressEvents}
-            projectContext={projectContext}
-            onAddAttachments={(files) => void handleAddAttachments(files)}
-            onDraftChange={setDraft}
-            onNewConversation={handleNewConversation}
-            onOpenCodexJsonl={() => void handleOpenCodexJsonl()}
-            onRemoveAttachment={(attachmentId) =>
-              setAttachments((currentAttachments) =>
-                currentAttachments.filter(
-                  (attachment) => attachment.id !== attachmentId
-                )
-              )
-            }
-            onRestoreRun={(runId) => void handleRestoreRun(runId)}
-            onSelectConversation={(conversationId) =>
-              void handleSelectConversation(conversationId)
-            }
-            onSend={() => void handleSend()}
-          />
-        </section>
+      {activeSurface === "Library" ? (
+        <AssetLibraryPage
+          projectContext={projectContext}
+          onProjectAssetAdded={handleProjectAssetAdded}
+        />
       ) : (
-        <ProjectSelectionEmptyState
-          error={workspaceError}
-          isLoading={isProjectLoading}
-          onCreate={() => void handleCreateProject()}
-          onOpen={() => void handleOpenProject()}
+        <BookWorkspacePage
+          activeConversationId={activeConversationId}
+          activeTab={activeTab}
+          attachments={attachments}
+          conversations={conversations}
+          draft={draft}
+          isBootstrapping={isBootstrapping}
+          isProjectLoading={isProjectLoading}
+          isRunning={isRunning}
+          isSavingAttachments={isSavingAttachments}
+          messages={messages}
+          progressEvents={progressEvents}
+          projectContext={projectContext}
+          projectDocument={projectDocument}
+          workspaceError={workspaceError}
+          onAddAttachments={(files) => void handleAddAttachments(files)}
+          onCreateProject={() => void handleCreateProject()}
+          onDraftChange={setDraft}
+          onNewConversation={handleNewConversation}
+          onOpenCodexJsonl={() => void handleOpenCodexJsonl()}
+          onOpenProject={() => void handleOpenProject()}
+          onRemoveAttachment={(attachmentId) =>
+            setAttachments((currentAttachments) =>
+              currentAttachments.filter(
+                (attachment) => attachment.id !== attachmentId
+              )
+            )
+          }
+          onRestoreRun={(runId) => void handleRestoreRun(runId)}
+          onSelectConversation={(conversationId) =>
+            void handleSelectConversation(conversationId)
+          }
+          onSelectPage={handleSelectPreviewPage}
+          onSelectTab={handleSelectTab}
+          onSend={() => void handleSend()}
         />
       )}
     </main>
-  );
-}
-
-function ProjectSelectionEmptyState({
-  error,
-  isLoading,
-  onCreate,
-  onOpen,
-}: {
-  error: string | null;
-  isLoading: boolean;
-  onCreate: () => void;
-  onOpen: () => void;
-}) {
-  return (
-    <section className="grid min-h-0 place-items-center overflow-hidden bg-background p-6">
-      <div className="grid w-full max-w-[520px] gap-5 rounded-lg border border-border bg-card p-6 shadow-sm">
-        <div className="grid gap-2">
-          <BookOpenText className="size-6 text-primary" aria-hidden="true" />
-          <h2 className="m-0 text-lg font-semibold tracking-normal">
-            选择一个记忆书项目
-          </h2>
-          <p className="m-0 text-sm leading-6 text-muted-foreground">
-            数据目录：~/.nepal-studio
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Button disabled={isLoading} onClick={onCreate}>
-            <FileText aria-hidden="true" />
-            新建项目
-          </Button>
-          <Button variant="outline" disabled={isLoading} onClick={onOpen}>
-            <FolderOpen aria-hidden="true" />
-            打开项目
-          </Button>
-        </div>
-
-        {error ? (
-          <p className="m-0 rounded-md border border-destructive/25 bg-destructive/10 px-3 py-2 text-xs leading-5 text-destructive">
-            {error}
-          </p>
-        ) : null}
-      </div>
-    </section>
   );
 }
 

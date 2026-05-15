@@ -1,3 +1,5 @@
+import { renderPromptTemplate } from "./render-template";
+
 type PromptVariables = {
   context: string;
   user_request: string;
@@ -51,10 +53,3 @@ export function renderCodexChatTurnPrompt(
     variables
   );
 }
-
-function renderPromptTemplate(template: string, variables: PromptVariables) {
-  return template.replace(/\{\{(context|user_request)\}\}/g, (_, key) => {
-    return variables[key as keyof PromptVariables];
-  });
-}
-

@@ -2,6 +2,7 @@ export * from "./asset";
 export * from "./chat";
 export * from "./desktop-api";
 export * from "./field";
+export * from "./library";
 export * from "./mechanism";
 export * from "./page";
 export * from "./project";

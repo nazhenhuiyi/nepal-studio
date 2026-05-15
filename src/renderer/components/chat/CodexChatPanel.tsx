@@ -20,15 +20,22 @@ import type {
 
 type CodexChatPanelProps = {
   activeConversationId: string | null;
+  allowImageAttachments?: boolean;
   attachments: ChatImageAttachment[];
+  acceptedImageMimeTypes?: readonly string[];
   conversations: ConversationSummary[];
   draft: string;
+  composerFooterHint?: string;
+  composerPlaceholder?: string;
   isBootstrapping: boolean;
+  isAvailable?: boolean;
   isRunning: boolean;
   isSavingAttachments: boolean;
   messages: ChatMessage[];
   progressEvents: RunProgressEvent[];
   projectContext: CurrentProjectContext | null;
+  showCodexJsonlButton?: boolean;
+  title?: string;
   onAddAttachments: (files: File[]) => void | Promise<void>;
   onDraftChange: (draft: string) => void;
   onNewConversation: () => void;
@@ -41,15 +48,22 @@ type CodexChatPanelProps = {
 
 export function CodexChatPanel({
   activeConversationId,
+  allowImageAttachments,
   attachments,
+  acceptedImageMimeTypes,
   conversations,
+  composerFooterHint,
+  composerPlaceholder,
   draft,
   isBootstrapping,
+  isAvailable,
   isRunning,
   isSavingAttachments,
   messages,
   progressEvents,
   projectContext,
+  showCodexJsonlButton = true,
+  title = "Codex 对话",
   onAddAttachments,
   onDraftChange,
   onNewConversation,
@@ -60,7 +74,7 @@ export function CodexChatPanel({
   onSend,
 }: CodexChatPanelProps) {
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
-  const disabled = isBootstrapping || !projectContext;
+  const disabled = isBootstrapping || !(isAvailable ?? Boolean(projectContext));
   const activeConversation =
     conversations.find((conversation) => conversation.id === activeConversationId) ??
     null;
@@ -75,7 +89,7 @@ export function CodexChatPanel({
           <header className="flex items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-2">
               <h2 className="m-0 truncate text-base font-semibold tracking-normal">
-                Codex 对话
+                {title}
               </h2>
             </div>
             <div className="flex flex-none items-center gap-1">
@@ -86,7 +100,8 @@ export function CodexChatPanel({
                 onOpenChange={setIsHistoryOpen}
                 onSelectConversation={onSelectConversation}
               />
-              <Tooltip>
+              {showCodexJsonlButton ? (
+                <Tooltip>
                 <TooltipTrigger asChild>
                   <Button
                     type="button"
@@ -100,7 +115,8 @@ export function CodexChatPanel({
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent side="bottom">打开 Codex JSONL</TooltipContent>
-              </Tooltip>
+                </Tooltip>
+              ) : null}
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button
@@ -127,11 +143,15 @@ export function CodexChatPanel({
           />
 
           <ChatComposer
+            allowImageAttachments={allowImageAttachments}
             attachments={attachments}
+            acceptedImageMimeTypes={acceptedImageMimeTypes}
             disabled={disabled}
             draft={draft}
+            footerHint={composerFooterHint}
             isRunning={isRunning}
             isSavingAttachments={isSavingAttachments}
+            placeholder={composerPlaceholder}
             onAddAttachments={onAddAttachments}
             onDraftChange={onDraftChange}
             onRemoveAttachment={onRemoveAttachment}

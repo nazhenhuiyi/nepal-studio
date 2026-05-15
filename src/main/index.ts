@@ -2,6 +2,7 @@ import { app, BrowserWindow, net, protocol, shell } from "electron";
 import { dirname, isAbsolute, join, normalize } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { registerChatIpc } from "./ipc/chat-ipc";
+import { registerLibraryIpc } from "./ipc/library-ipc";
 import { registerProjectIpc } from "./ipc/project-ipc";
 
 const currentDir = dirname(fileURLToPath(import.meta.url));
@@ -75,6 +76,7 @@ app.whenReady().then(() => {
   registerLocalFileProtocol();
   registerProjectIpc();
   registerChatIpc();
+  registerLibraryIpc();
   createMainWindow();
 
   app.on("activate", () => {
