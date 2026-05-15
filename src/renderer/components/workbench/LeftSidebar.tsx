@@ -76,7 +76,13 @@ export function LeftSidebar({
               value={tab.value}
               className="mt-2 min-h-0 overflow-hidden rounded-md border border-border bg-background p-3"
             >
-              <div className="grid h-full min-h-0 grid-rows-[auto_auto_minmax(0,1fr)_auto] gap-3">
+              <div
+                className={
+                  tab.value === "Arrangement"
+                    ? "grid h-full min-h-0 grid-rows-[auto_auto_minmax(0,1fr)_auto] gap-3"
+                    : "grid content-start gap-3"
+                }
+              >
                 <div className="flex items-start justify-between gap-2">
                   <div className="grid min-w-0 gap-1">
                     <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
@@ -107,7 +113,7 @@ export function LeftSidebar({
                     onSelectPage={onSelectPage}
                   />
                 ) : (
-                  <div className="grid gap-1.5 border-t border-border pt-3">
+                  <div className="grid content-start gap-1.5 border-t border-border pt-3">
                     {tab.focusItems.map((item) => (
                       <FocusRow key={item} label={item} />
                     ))}
