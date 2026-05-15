@@ -1,6 +1,13 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useMemo,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import {
   AlertCircle,
+  Check,
   CheckCircle2,
   CircleDashed,
   Images,
@@ -9,9 +16,17 @@ import {
   ShieldCheck,
   Target,
   UserRound,
+  Wallpaper,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import {
+  Popover,
+  PopoverContent,
+  PopoverHeader,
+  PopoverTitle,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { MechanismPreview } from "@/components/mechanisms/MechanismPreview";
 import { getMechanismTemplate } from "@shared/mechanisms/templates";
 import type {
@@ -19,6 +34,7 @@ import type {
   AssetType,
   AssetUse,
   BookTone,
+  CanvasPaperPresetId,
   CurrentProjectContext,
   Field,
   MechanismSlot,
@@ -34,6 +50,7 @@ type PreviewPanelProps = {
   projectContext: CurrentProjectContext | null;
   projectDocument: NepalProjectDocument | null;
   onSelectPage?: (pageId: string | undefined) => void;
+  onProjectDocumentChange?: (document: NepalProjectDocument) => void;
   selectedPageId?: string;
 };
 
@@ -45,6 +62,77 @@ type ReadinessItem = {
 };
 
 type PageDetailViewMode = "canvas" | "text";
+
+type CanvasPaperPreset = {
+  id: CanvasPaperPresetId;
+  description: string;
+  label: string;
+  swatch: string;
+  variables: Record<string, string>;
+};
+
+const canvasPaperPresets: CanvasPaperPreset[] = [
+  {
+    id: "clean",
+    description: "干净浅底，适合照片和文字密集页。",
+    label: "纸白",
+    swatch: "#f6f2e8",
+    variables: {
+      "--paper": "oklch(0.99 0.004 88)",
+      "--paper-texture-size": "430px 430px",
+      "--paper-texture-opacity": "0.26",
+      "--paper-edge-shadow": "rgba(86, 61, 29, 0.07)",
+      "--paper-wash-top": "rgba(255, 255, 251, 0.92)",
+      "--paper-wash-bottom": "rgba(244, 239, 226, 0.5)",
+      "--paper-speck-opacity": "0.14",
+    },
+  },
+  {
+    id: "warm",
+    description: "温暖手账纸感，适合作为默认内页。",
+    label: "暖纸",
+    swatch: "#efe3c7",
+    variables: {
+      "--paper": "oklch(0.962 0.02 88)",
+      "--paper-texture-size": "360px 360px",
+      "--paper-texture-opacity": "0.46",
+      "--paper-edge-shadow": "rgba(86, 61, 29, 0.14)",
+      "--paper-wash-top": "rgba(255, 250, 236, 0.82)",
+      "--paper-wash-bottom": "rgba(232, 215, 185, 0.72)",
+      "--paper-speck-opacity": "0.32",
+    },
+  },
+  {
+    id: "aged",
+    description: "更重的纤维和旧纸色，适合回忆感页面。",
+    label: "旧纸",
+    swatch: "#d9bf8b",
+    variables: {
+      "--paper": "oklch(0.84 0.07 80)",
+      "--paper-texture-size": "320px 320px",
+      "--paper-texture-opacity": "0.68",
+      "--paper-edge-shadow": "rgba(86, 55, 22, 0.3)",
+      "--paper-wash-top": "rgba(246, 224, 176, 0.72)",
+      "--paper-wash-bottom": "rgba(183, 139, 70, 0.4)",
+      "--paper-speck-opacity": "0.52",
+    },
+  },
+  {
+    id: "plain",
+    description: "保留纸色，关闭纤维和颗粒。",
+    label: "无纹理",
+    swatch: "#f6f2e8",
+    variables: {
+      "--paper": "oklch(0.985 0.007 88)",
+      "--paper-texture-size": "520px auto",
+      "--paper-texture-opacity": "0",
+      "--paper-edge-shadow": "rgba(86, 61, 29, 0.08)",
+      "--paper-wash-top": "rgba(255, 255, 255, 0.65)",
+      "--paper-wash-bottom": "rgba(255, 255, 255, 0)",
+      "--paper-speck-opacity": "0",
+    },
+  },
+];
 
 const assetTypeLabels: Record<AssetType, string> = {
   photo: "照片",
@@ -94,6 +182,7 @@ const memoryAssetTypes = new Set<AssetType>([
 
 export function PreviewPanel({
   activeTab,
+  onProjectDocumentChange,
   onSelectPage,
   projectContext,
   projectDocument,
@@ -131,6 +220,7 @@ export function PreviewPanel({
             {activeTab === "Arrangement" ? (
               <ArrangementWorkspace
                 onSelectPage={onSelectPage}
+                onProjectDocumentChange={onProjectDocumentChange}
                 pages={pages}
                 projectDocument={projectDocument}
                 readinessItems={readinessItems}
@@ -219,12 +309,14 @@ function AssetsWorkspace({
 }
 
 function ArrangementWorkspace({
+  onProjectDocumentChange,
   onSelectPage,
   pages,
   projectDocument,
   readinessItems,
   selectedPageId,
 }: {
+  onProjectDocumentChange?: (document: NepalProjectDocument) => void;
   onSelectPage?: (pageId: string | undefined) => void;
   pages: Page[];
   projectDocument: NepalProjectDocument | null;
@@ -269,6 +361,7 @@ function ArrangementWorkspace({
       ) : (
         <div className="min-h-[620px]">
           <PageDetailPanel
+            onProjectDocumentChange={onProjectDocumentChange}
             page={selectedPage}
             projectDocument={projectDocument}
           />
@@ -557,9 +650,11 @@ function AssetSummaryPanel({
 }
 
 function PageDetailPanel({
+  onProjectDocumentChange,
   page,
   projectDocument,
 }: {
+  onProjectDocumentChange?: (document: NepalProjectDocument) => void;
   page: Page | null;
   projectDocument: NepalProjectDocument | null;
 }) {
@@ -568,6 +663,14 @@ function PageDetailPanel({
   const missingSlotsForPage = page ? countMissingSlotsForPage(page) : 0;
   const pageAssets = page ? page.assetIds.map((assetId) => findAsset(assets, assetId)) : [];
   const [viewMode, setViewMode] = useState<PageDetailViewMode>("canvas");
+  const paperPresetId = getProjectPaperPresetId(projectDocument);
+  const paperPreset =
+    canvasPaperPresets.find((preset) => preset.id === paperPresetId) ??
+    canvasPaperPresets[1];
+
+  useEffect(() => {
+    applyCanvasPaperPreset(paperPreset);
+  }, [paperPreset]);
 
   if (!page) {
     return (
@@ -596,27 +699,40 @@ function PageDetailPanel({
             </span>
           ) : null}
         </div>
-        <div className="flex shrink-0 items-center gap-0.5 rounded-md bg-muted p-0.5">
-          <Button
-            aria-pressed={viewMode === "canvas"}
-            size="sm"
-            type="button"
-            variant={viewMode === "canvas" ? "secondary" : "ghost"}
-            onClick={() => setViewMode("canvas")}
-          >
-            <Images className="size-3" aria-hidden="true" />
-            画布
-          </Button>
-          <Button
-            aria-pressed={viewMode === "text"}
-            size="sm"
-            type="button"
-            variant={viewMode === "text" ? "secondary" : "ghost"}
-            onClick={() => setViewMode("text")}
-          >
-            <PenLine className="size-3" aria-hidden="true" />
-            文本
-          </Button>
+        <div className="flex shrink-0 items-center gap-2">
+          <CanvasPaperControls
+            preset={paperPreset}
+            presetId={paperPreset.id}
+            onPresetChange={(nextPresetId) =>
+              updateProjectPaperPreset(
+                projectDocument,
+                nextPresetId,
+                onProjectDocumentChange
+              )
+            }
+          />
+          <div className="flex items-center gap-0.5 rounded-md bg-muted p-0.5">
+            <Button
+              aria-pressed={viewMode === "canvas"}
+              size="sm"
+              type="button"
+              variant={viewMode === "canvas" ? "secondary" : "ghost"}
+              onClick={() => setViewMode("canvas")}
+            >
+              <Images className="size-3" aria-hidden="true" />
+              画布
+            </Button>
+            <Button
+              aria-pressed={viewMode === "text"}
+              size="sm"
+              type="button"
+              variant={viewMode === "text" ? "secondary" : "ghost"}
+              onClick={() => setViewMode("text")}
+            >
+              <PenLine className="size-3" aria-hidden="true" />
+              文本
+            </Button>
+          </div>
         </div>
       </header>
 
@@ -637,6 +753,132 @@ function PageDetailPanel({
       )}
     </section>
   );
+}
+
+function CanvasPaperControls({
+  preset,
+  presetId,
+  onPresetChange,
+}: {
+  preset: CanvasPaperPreset;
+  presetId: CanvasPaperPresetId;
+  onPresetChange: (presetId: CanvasPaperPresetId) => void;
+}) {
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button
+          aria-label={`画布纸张：${preset.label}`}
+          className={buttonVariants({ variant: "outline", size: "sm" })}
+          type="button"
+        >
+          <Wallpaper className="size-3" aria-hidden="true" />
+          <span
+            aria-hidden="true"
+            className="size-3 rounded-sm border border-border shadow-sm"
+            style={
+              {
+                backgroundColor: preset.swatch,
+              } satisfies CSSProperties
+            }
+          />
+          {preset.label}
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="z-[120] w-64 gap-2 p-2">
+        <PopoverHeader className="px-1.5 py-1">
+          <PopoverTitle>画布纸张</PopoverTitle>
+        </PopoverHeader>
+        <div className="grid gap-1">
+          {canvasPaperPresets.map((option) => (
+            <button
+              key={option.id}
+              aria-pressed={option.id === presetId}
+              className={`grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-md border px-2.5 py-2 text-left transition-colors ${
+                option.id === presetId
+                  ? "border-primary/30 bg-primary/5"
+                  : "border-transparent hover:border-border hover:bg-muted/60"
+              }`}
+              type="button"
+              onClick={() => onPresetChange(option.id)}
+            >
+              <span
+                aria-hidden="true"
+                className="size-6 rounded border border-border shadow-sm"
+                style={
+                  {
+                    backgroundColor: option.swatch,
+                  } satisfies CSSProperties
+                }
+              />
+              <span className="grid min-w-0 gap-0.5">
+                <span className="text-xs font-medium text-foreground">
+                  {option.label}
+                </span>
+                <span className="line-clamp-2 text-[0.6875rem] leading-4 text-muted-foreground">
+                  {option.description}
+                </span>
+              </span>
+              {option.id === presetId ? (
+                <Check className="size-3.5 text-primary" aria-hidden="true" />
+              ) : (
+                <span className="size-3.5" aria-hidden="true" />
+              )}
+            </button>
+          ))}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function applyCanvasPaperPreset(preset: CanvasPaperPreset) {
+  if (typeof document === "undefined") {
+    return;
+  }
+
+  const root = document.documentElement;
+
+  Object.entries(preset.variables).forEach(([name, value]) => {
+    root.style.setProperty(name, value);
+  });
+  root.dataset.canvasPaperPreset = preset.id;
+}
+
+function getProjectPaperPresetId(
+  projectDocument: NepalProjectDocument | null
+): CanvasPaperPresetId {
+  const presetId = projectDocument?.theme?.paperPresetId;
+  const matchedPreset = canvasPaperPresets.find(
+    (preset) => preset.id === presetId
+  );
+
+  return matchedPreset?.id ?? "warm";
+}
+
+function updateProjectPaperPreset(
+  projectDocument: NepalProjectDocument | null,
+  paperPresetId: CanvasPaperPresetId,
+  onProjectDocumentChange?: (document: NepalProjectDocument) => void
+) {
+  if (!projectDocument) {
+    return;
+  }
+
+  const currentPresetId = getProjectPaperPresetId(projectDocument);
+
+  if (currentPresetId === paperPresetId) {
+    return;
+  }
+
+  onProjectDocumentChange?.({
+    ...projectDocument,
+    theme: {
+      ...(projectDocument.theme ?? {}),
+      paperPresetId,
+    },
+    updatedAt: new Date().toISOString(),
+  });
 }
 
 function PageTextSection({ page }: { page: Page }) {

@@ -3,6 +3,11 @@ import type { Field } from "./field";
 import type { Page } from "./page";
 
 export type BookTone = "quiet" | "warm" | "playful" | "ritual" | "private";
+export type CanvasPaperPresetId = "clean" | "warm" | "aged" | "plain";
+
+export type ProjectTheme = {
+  paperPresetId: CanvasPaperPresetId;
+};
 
 export type BookProject = {
   id: string;
@@ -19,9 +24,9 @@ export type BookProject = {
 export type NepalProjectDocument = {
   schemaVersion: 1;
   project?: BookProject;
+  theme?: ProjectTheme;
   assets: Asset[];
   pages: Page[];
   createdAt: string;
   updatedAt: string;
 };
-

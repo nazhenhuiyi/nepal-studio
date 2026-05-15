@@ -12,6 +12,9 @@
     "project": {
       "$ref": "#/$defs/bookProject"
     },
+    "theme": {
+      "$ref": "#/$defs/projectTheme"
+    },
     "assets": {
       "type": "array",
       "items": {
@@ -137,6 +140,19 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "paperPresetId": {
+      "enum": ["clean", "warm", "aged", "plain"]
+    },
+    "projectTheme": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["paperPresetId"],
+      "properties": {
+        "paperPresetId": {
+          "$ref": "#/$defs/paperPresetId"
         }
       }
     },
@@ -432,4 +448,3 @@
     }
   }
 }
-

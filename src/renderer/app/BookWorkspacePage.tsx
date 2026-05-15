@@ -34,6 +34,7 @@ type BookWorkspacePageProps = {
   onNewConversation: () => void;
   onOpenCodexJsonl: () => void;
   onOpenProject: () => void;
+  onProjectDocumentChange: (document: NepalProjectDocument) => void;
   onRemoveAttachment: (attachmentId: string) => void;
   onRestoreRun: (runId: string) => void;
   onSelectConversation: (conversationId: string) => void;
@@ -59,6 +60,7 @@ export function BookWorkspacePage({
   onNewConversation,
   onOpenCodexJsonl,
   onOpenProject,
+  onProjectDocumentChange,
   onRemoveAttachment,
   onRestoreRun,
   onSelectConversation,
@@ -98,6 +100,7 @@ export function BookWorkspacePage({
         projectContext={projectContext}
         projectDocument={projectDocument}
         selectedPageId={projectContext.pageId}
+        onProjectDocumentChange={onProjectDocumentChange}
       />
       <CodexChatPanel
         activeConversationId={activeConversationId}

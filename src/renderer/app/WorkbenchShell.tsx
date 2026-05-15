@@ -463,6 +463,21 @@ export function WorkbenchShell() {
     setProjectDocument(await window.nepal.readProject(projectContext.projectId));
   }
 
+  async function handleProjectDocumentChange(document: NepalProjectDocument) {
+    if (!projectContext) {
+      return;
+    }
+
+    setProjectDocument(document);
+
+    try {
+      await window.nepal.writeProject(projectContext.projectId, document);
+    } catch (error) {
+      addAssistantMessage(formatError(error, "保存项目设置失败。"));
+      setProjectDocument(await window.nepal.readProject(projectContext.projectId));
+    }
+  }
+
   function addAssistantMessage(content: string) {
     setMessages((currentMessages) => [
       ...currentMessages,
@@ -517,6 +532,9 @@ export function WorkbenchShell() {
           onNewConversation={handleNewConversation}
           onOpenCodexJsonl={() => void handleOpenCodexJsonl()}
           onOpenProject={() => void handleOpenProject()}
+          onProjectDocumentChange={(document) =>
+            void handleProjectDocumentChange(document)
+          }
           onRemoveAttachment={(attachmentId) =>
             setAttachments((currentAttachments) =>
               currentAttachments.filter(

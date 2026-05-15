@@ -16,6 +16,7 @@ import {
   rememberProjectWorkspaceState,
 } from "../project/project-paths";
 import { readProject } from "../project/read-project";
+import { writeProject } from "../project/write-project";
 
 function notImplemented(action: string): never {
   throw new Error(`${action} is scaffolded but not implemented yet.`);
@@ -61,8 +62,8 @@ export function registerProjectIpc() {
   ipcMain.handle(projectIpcChannels.readProject, (_event, projectId) =>
     readProject(getNepalDataDirectory(), projectId)
   );
-  ipcMain.handle(projectIpcChannels.writeProject, () =>
-    notImplemented("writeProject")
+  ipcMain.handle(projectIpcChannels.writeProject, (_event, projectId, document) =>
+    writeProject(getNepalDataDirectory(), projectId, document)
   );
   ipcMain.handle(projectIpcChannels.importAssets, () =>
     notImplemented("importAssets")

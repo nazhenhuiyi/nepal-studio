@@ -397,8 +397,8 @@ function SpotlightGlow({ isDragging }: { isDragging: boolean }) {
 function PaperTexture() {
   return (
     <>
-      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(255,250,236,0.86),rgba(232,215,185,0.78))]" />
-      <div className="absolute inset-0 opacity-[0.28] [background-image:radial-gradient(circle_at_20%_18%,rgba(79,61,35,0.14)_0_1px,transparent_1px),radial-gradient(circle_at_70%_44%,rgba(79,61,35,0.12)_0_1px,transparent_1px),radial-gradient(circle_at_46%_82%,rgba(79,61,35,0.12)_0_1px,transparent_1px)] [background-size:18px_22px,24px_27px,20px_26px]" />
+      <div className="absolute inset-0 bg-[linear-gradient(180deg,var(--paper-wash-top),var(--paper-wash-bottom))]" />
+      <div className="absolute inset-0 opacity-[var(--paper-speck-opacity)] [background-image:radial-gradient(circle_at_20%_18%,rgba(79,61,35,0.14)_0_1px,transparent_1px),radial-gradient(circle_at_70%_44%,rgba(79,61,35,0.12)_0_1px,transparent_1px),radial-gradient(circle_at_46%_82%,rgba(79,61,35,0.12)_0_1px,transparent_1px)] [background-size:18px_22px,24px_27px,20px_26px]" />
       <div className="absolute inset-x-0 bottom-0 h-[18%] bg-[linear-gradient(180deg,transparent,rgba(113,79,37,0.08))]" />
     </>
   );

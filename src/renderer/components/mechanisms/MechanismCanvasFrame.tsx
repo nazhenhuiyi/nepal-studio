@@ -72,16 +72,16 @@ export const MechanismCanvasFrame = forwardRef<
   };
 
   return (
-    <section ref={viewportRef} className={cn("grid w-full justify-center", outerClassName)}>
-      <div
-        className="relative min-h-0"
-        style={wrapperStyle}
-      >
+    <section
+      ref={viewportRef}
+      className={cn("grid w-full justify-center", outerClassName)}
+    >
+      <div className="relative min-h-0" style={wrapperStyle}>
         <div
           ref={ref}
           {...frameProps}
           className={cn(
-            "absolute left-0 top-0 min-h-0 overflow-hidden rounded-lg border border-border bg-[var(--paper)] shadow-sm",
+            "paper-surface absolute left-0 top-0 min-h-0 overflow-hidden rounded-lg border border-border bg-[var(--paper)] shadow-sm",
             className
           )}
           style={stageStyle}

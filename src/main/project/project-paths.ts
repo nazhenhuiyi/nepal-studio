@@ -379,6 +379,9 @@ function createInitialProjectDocument(
       creatorGoal: field(""),
       styleIntent: field(""),
     },
+    theme: {
+      paperPresetId: "warm",
+    },
     assets: [],
     pages: [],
     createdAt: now,
