@@ -1550,7 +1550,10 @@ function withLibraryAssetUrl(
 ): GeneratedLibraryAsset {
   return {
     ...asset,
-    url: localFileUrl(resolveLibraryAssetPath(libraryDirectory, asset.path)),
+    url: localFileUrl(
+      resolveLibraryAssetPath(libraryDirectory, asset.path),
+      asset.updatedAt
+    ),
   };
 }
 
@@ -1603,8 +1606,10 @@ function resolveLibraryReferenceAttachmentPath(
   return absolutePath;
 }
 
-function localFileUrl(filePath: string) {
-  return `nepal-local://asset?path=${encodeURIComponent(filePath)}`;
+function localFileUrl(filePath: string, version?: string) {
+  const url = `nepal-local://asset?path=${encodeURIComponent(filePath)}`;
+
+  return version ? `${url}&v=${encodeURIComponent(version)}` : url;
 }
 
 function field<T>(

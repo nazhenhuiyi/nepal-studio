@@ -1,5 +1,6 @@
 import { app, BrowserWindow, net, protocol, shell } from "electron";
-import { dirname, isAbsolute, join, normalize } from "node:path";
+import { readFile } from "node:fs/promises";
+import { dirname, extname, isAbsolute, join, normalize } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { registerChatIpc } from "./ipc/chat-ipc";
 import { registerLibraryIpc } from "./ipc/library-ipc";
@@ -15,15 +16,17 @@ protocol.registerSchemesAsPrivileged([
     privileges: {
       secure: true,
       standard: true,
+      supportFetchAPI: true,
       stream: true,
     },
   },
 ]);
 
 function registerLocalFileProtocol() {
-  protocol.handle(localFileProtocol, (request) => {
+  protocol.handle(localFileProtocol, async (request) => {
     const url = new URL(request.url);
     const path = url.searchParams.get("path");
+    const hasVersion = url.searchParams.has("v");
 
     if (!path) {
       return new Response("Missing local file path.", { status: 400 });
@@ -35,8 +38,40 @@ function registerLocalFileProtocol() {
       return new Response("Local file path must be absolute.", { status: 400 });
     }
 
-    return net.fetch(pathToFileURL(normalizedPath).toString());
+    try {
+      const content = await readFile(normalizedPath);
+
+      return new Response(content, {
+        headers: {
+          "Cache-Control": hasVersion
+            ? "public, max-age=31536000, immutable"
+            : "no-cache",
+          "Content-Length": String(content.byteLength),
+          "Content-Type": mimeTypeForPath(normalizedPath),
+        },
+      });
+    } catch {
+      return net.fetch(pathToFileURL(normalizedPath).toString());
+    }
   });
+}
+
+function mimeTypeForPath(filePath: string) {
+  switch (extname(filePath).toLowerCase()) {
+    case ".png":
+      return "image/png";
+    case ".jpg":
+    case ".jpeg":
+      return "image/jpeg";
+    case ".webp":
+      return "image/webp";
+    case ".gif":
+      return "image/gif";
+    case ".svg":
+      return "image/svg+xml";
+    default:
+      return "application/octet-stream";
+  }
 }
 
 function createMainWindow() {
