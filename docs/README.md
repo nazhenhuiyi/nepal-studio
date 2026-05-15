@@ -4,6 +4,7 @@
 
 - [产品哲学](./product-philosophy.md)
 - [MVP 需求文档](./mvp-requirements.md)
+- [技术栈约定](./tech-stack.md)
 - [互动机关设计文档](./mechanisms.md)
 - [数据模型草案](./data-model.md)
 - [Codex 工作区](./codex-workspace.md)
