@@ -22,6 +22,10 @@ export default defineConfig({
           },
           build: {
             outDir: "dist-electron/main",
+            emptyOutDir: true,
+            rollupOptions: {
+              external: ["@openai/codex-sdk"],
+            },
           },
         },
       },
@@ -33,6 +37,7 @@ export default defineConfig({
           },
           build: {
             outDir: "dist-electron/preload",
+            emptyOutDir: true,
             rollupOptions: {
               output: {
                 entryFileNames: "[name].cjs",
