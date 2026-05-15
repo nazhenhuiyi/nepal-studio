@@ -2,12 +2,10 @@ import { useRef } from "react";
 import { ImagePlus, Send, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { ContextChipTray } from "./ContextChipTray";
-import type { ChatImageAttachment, ContextChipSummary } from "@shared/types/chat";
+import type { ChatImageAttachment } from "@shared/types/chat";
 
 type ChatComposerProps = {
   attachments: ChatImageAttachment[];
-  chips: ContextChipSummary[];
   disabled?: boolean;
   draft: string;
   isRunning: boolean;
@@ -15,13 +13,11 @@ type ChatComposerProps = {
   onAddAttachments: (files: File[]) => void | Promise<void>;
   onDraftChange: (draft: string) => void;
   onRemoveAttachment: (attachmentId: string) => void;
-  onRemoveChip: (chipId: string) => void;
   onSend: () => void;
 };
 
 export function ChatComposer({
   attachments,
-  chips,
   disabled = false,
   draft,
   isRunning,
@@ -29,7 +25,6 @@ export function ChatComposer({
   onAddAttachments,
   onDraftChange,
   onRemoveAttachment,
-  onRemoveChip,
   onSend,
 }: ChatComposerProps) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -54,11 +49,6 @@ export function ChatComposer({
 
   return (
     <div className="grid min-w-0 gap-2 overflow-hidden rounded-lg border border-border bg-card p-2.5 shadow-sm">
-      <ContextChipTray
-        chips={chips}
-        disabled={isTextDisabled}
-        onRemoveChip={onRemoveChip}
-      />
       <input
         ref={inputRef}
         type="file"
@@ -136,7 +126,7 @@ export function ChatComposer({
         <span className="min-w-0 text-xs leading-5 text-muted-foreground">
           {isSavingAttachments
             ? "正在保存图片..."
-            : "发送时会携带当前 tab、可见图片和 chips。"}
+            : "发送时会参考当前工作区和可见图片。"}
         </span>
         <div className="flex flex-none items-center gap-1">
           <Button

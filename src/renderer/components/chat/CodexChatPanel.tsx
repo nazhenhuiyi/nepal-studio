@@ -13,7 +13,6 @@ import { ChatMessageList } from "./ChatMessageList";
 import type {
   ChatImageAttachment,
   ChatMessage,
-  ContextChipSummary,
   ConversationSummary,
   CurrentProjectContext,
   RunProgressEvent,
@@ -22,7 +21,6 @@ import type {
 type CodexChatPanelProps = {
   activeConversationId: string | null;
   attachments: ChatImageAttachment[];
-  chips: ContextChipSummary[];
   conversations: ConversationSummary[];
   draft: string;
   isBootstrapping: boolean;
@@ -36,7 +34,6 @@ type CodexChatPanelProps = {
   onNewConversation: () => void;
   onOpenCodexJsonl: () => void;
   onRemoveAttachment: (attachmentId: string) => void;
-  onRemoveChip: (chipId: string) => void;
   onRestoreRun: (runId: string) => void;
   onSelectConversation: (conversationId: string) => void;
   onSend: () => void;
@@ -45,7 +42,6 @@ type CodexChatPanelProps = {
 export function CodexChatPanel({
   activeConversationId,
   attachments,
-  chips,
   conversations,
   draft,
   isBootstrapping,
@@ -59,7 +55,6 @@ export function CodexChatPanel({
   onNewConversation,
   onOpenCodexJsonl,
   onRemoveAttachment,
-  onRemoveChip,
   onRestoreRun,
   onSelectConversation,
   onSend,
@@ -82,9 +77,6 @@ export function CodexChatPanel({
               <h2 className="m-0 truncate text-base font-semibold tracking-normal">
                 Codex 对话
               </h2>
-              <span className="max-w-28 truncate rounded-md border border-border bg-background px-1.5 py-0.5 text-xs text-muted-foreground">
-                {contextHint(projectContext)}
-              </span>
             </div>
             <div className="flex flex-none items-center gap-1">
               <ChatHistoryPopover
@@ -136,7 +128,6 @@ export function CodexChatPanel({
 
           <ChatComposer
             attachments={attachments}
-            chips={chips}
             disabled={disabled}
             draft={draft}
             isRunning={isRunning}
@@ -144,26 +135,10 @@ export function CodexChatPanel({
             onAddAttachments={onAddAttachments}
             onDraftChange={onDraftChange}
             onRemoveAttachment={onRemoveAttachment}
-            onRemoveChip={onRemoveChip}
             onSend={onSend}
           />
         </div>
       </aside>
     </TooltipProvider>
   );
-}
-
-function contextHint(context: CurrentProjectContext | null) {
-  if (!context) {
-    return "正在打开项目";
-  }
-
-  switch (context.currentTab) {
-    case "Memory":
-      return "记忆";
-    case "Assets":
-      return "素材";
-    case "Arrangement":
-      return "编排";
-  }
 }

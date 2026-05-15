@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
 import { BookOpenText, FileText, FolderOpen, Send, Settings2 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CodexChatPanel } from "@/components/chat/CodexChatPanel";
 import { LeftSidebar } from "@/components/workbench/LeftSidebar";
@@ -10,7 +9,6 @@ import { ensureSentMessage } from "@/lib/chatMessages";
 import type {
   ChatImageAttachment,
   ChatMessage,
-  ContextChipSummary,
   ConversationSummary,
   CurrentProjectContext,
   RunProgressEvent,
@@ -34,9 +32,6 @@ export function WorkbenchShell() {
   const [progressEvents, setProgressEvents] = useState<RunProgressEvent[]>([]);
   const [draft, setDraft] = useState("");
   const [attachments, setAttachments] = useState<ChatImageAttachment[]>([]);
-  const [chips, setChips] = useState<ContextChipSummary[]>(
-    defaultChipsForTab("Memory")
-  );
   const [workspaceError, setWorkspaceError] = useState<string | null>(null);
   const [isBootstrapping, setIsBootstrapping] = useState(false);
   const [isProjectLoading, setIsProjectLoading] = useState(true);
@@ -44,14 +39,13 @@ export function WorkbenchShell() {
   const [isSavingAttachments, setIsSavingAttachments] = useState(false);
 
   const beginDraftConversation = useCallback(
-    (contextChips: ContextChipSummary[] = defaultChipsForTab("Memory")) => {
+    () => {
       const conversationId = createDraftConversationId();
 
       setActiveConversationId(conversationId);
       setMessages([]);
       setProgressEvents([]);
       setAttachments([]);
-      setChips(contextChips);
 
       return conversationId;
     },
@@ -69,7 +63,6 @@ export function WorkbenchShell() {
       setMessages(detail.messages);
       setDraft("");
       setAttachments([]);
-      setChips(detail.conversation.context?.chips ?? []);
       setProgressEvents([]);
     },
     []
@@ -84,7 +77,6 @@ export function WorkbenchShell() {
       setDraft("");
       setAttachments([]);
       setProgressEvents([]);
-      setChips(defaultChipsForTab(context.currentTab));
 
       const loadedConversations = await window.nepalChat.listConversations(
         context.projectId
@@ -98,7 +90,7 @@ export function WorkbenchShell() {
       if (visibleConversations[0]) {
         await openConversation(context, visibleConversations[0].id);
       } else {
-        beginDraftConversation(defaultChipsForTab(context.currentTab));
+        beginDraftConversation();
       }
     },
     [beginDraftConversation, openConversation]
@@ -199,7 +191,6 @@ export function WorkbenchShell() {
 
   function handleSelectTab(tab: WorkspaceTab) {
     setActiveTab(tab);
-    setChips(defaultChipsForTab(tab));
     setProjectContext((currentContext) =>
       currentContext ? contextForTab(currentContext, tab) : currentContext
     );
@@ -210,7 +201,7 @@ export function WorkbenchShell() {
       return;
     }
 
-    beginDraftConversation(defaultChipsForTab(activeTab));
+    beginDraftConversation();
     setDraft("");
   }
 
@@ -280,7 +271,6 @@ export function WorkbenchShell() {
     await submitCodexTurn({
       context: contextForTab(projectContext, activeTab),
       sentAttachments: attachments,
-      sentChips: chips,
       userRequest: draft,
     });
   }
@@ -288,12 +278,10 @@ export function WorkbenchShell() {
   async function submitCodexTurn({
     context,
     sentAttachments,
-    sentChips,
     userRequest,
   }: {
     context: CurrentProjectContext;
     sentAttachments: ChatImageAttachment[];
-    sentChips: ContextChipSummary[];
     userRequest: string;
   }) {
     const trimmedRequest =
@@ -306,7 +294,7 @@ export function WorkbenchShell() {
 
     const existingConversationId = activeConversationId;
     const conversationId =
-      existingConversationId ?? beginDraftConversation(sentChips);
+      existingConversationId ?? beginDraftConversation();
     const optimisticMessage: ChatMessage = {
       id: `optimistic-${Date.now()}`,
       role: "user",
@@ -317,8 +305,8 @@ export function WorkbenchShell() {
       contextTags: [
         {
           type: "environment_context",
-          label: workspaceTabMetadata[context.currentTab].label,
-          content: formatContextTag(context, sentChips),
+          label: "发送上下文",
+          content: formatContextTag(context),
         },
       ],
     };
@@ -331,7 +319,6 @@ export function WorkbenchShell() {
     );
     setDraft("");
     setAttachments([]);
-    setChips([]);
     setProgressEvents([]);
     setIsRunning(true);
 
@@ -342,7 +329,7 @@ export function WorkbenchShell() {
           conversationId,
           userRequest: trimmedRequest,
           context,
-          chips: sentChips,
+          chips: [],
           attachments: stripAttachmentPreviewUrls(sentAttachments),
         },
         (event) => {
@@ -444,11 +431,6 @@ export function WorkbenchShell() {
             <span className="max-w-48 truncate rounded-md border border-border bg-background px-2 py-0.5 text-xs text-muted-foreground">
               {projectContext?.projectTitle ?? "未选择记忆书"}
             </span>
-            {projectContext ? (
-              <Badge variant="secondary">
-                {workspaceTabMetadata[activeTab].label}
-              </Badge>
-            ) : null}
           </div>
         </div>
 
@@ -497,7 +479,6 @@ export function WorkbenchShell() {
           <CodexChatPanel
             activeConversationId={activeConversationId}
             attachments={attachments}
-            chips={chips}
             conversations={conversations}
             draft={draft}
             isBootstrapping={isBootstrapping}
@@ -515,11 +496,6 @@ export function WorkbenchShell() {
                 currentAttachments.filter(
                   (attachment) => attachment.id !== attachmentId
                 )
-              )
-            }
-            onRemoveChip={(chipId) =>
-              setChips((currentChips) =>
-                currentChips.filter((chip) => chip.id !== chipId)
               )
             }
             onRestoreRun={(runId) => void handleRestoreRun(runId)}
@@ -622,50 +598,6 @@ function selectionPathsForTab(tab: WorkspaceTab) {
   }
 }
 
-function defaultChipsForTab(tab: WorkspaceTab): ContextChipSummary[] {
-  const filePaths = selectionPathsForTab(tab);
-
-  return [
-    {
-      id: `intent-${tab.toLowerCase()}`,
-      type: "intent",
-      label: tabIntentLabel(tab),
-      removable: true,
-    },
-    {
-      id: `scope-${tab.toLowerCase()}`,
-      type: "scope",
-      label: workspaceTabMetadata[tab].label,
-      value: tab,
-      removable: true,
-    },
-    ...filePaths.map((filePath) => ({
-      id: `file-${filePath}`,
-      type: "file" as const,
-      label: filePath,
-      sourcePath: filePath,
-      removable: true,
-    })),
-    {
-      id: `boundary-${tab.toLowerCase()}`,
-      type: "boundary",
-      label: "默认先给建议，确认后再写文件",
-      removable: true,
-    },
-  ];
-}
-
-function tabIntentLabel(tab: WorkspaceTab) {
-  switch (tab) {
-    case "Memory":
-      return "整理创作记忆";
-    case "Assets":
-      return "盘点素材线索";
-    case "Arrangement":
-      return "规划页面编排";
-  }
-}
-
 function createDraftConversationId() {
   const randomPart = Math.random().toString(36).slice(2, 10);
 
@@ -704,14 +636,10 @@ function mergeProgressEvent(
   );
 }
 
-function formatContextTag(
-  context: CurrentProjectContext,
-  sentChips: ContextChipSummary[]
-) {
+function formatContextTag(context: CurrentProjectContext) {
   return [
-    `tab: ${workspaceTabMetadata[context.currentTab].label}`,
+    `workspace: ${workspaceTabMetadata[context.currentTab].label}`,
     `selected_paths: ${context.selectionPaths.join(", ") || "none"}`,
-    `chips: ${sentChips.map((chip) => chip.label).join(", ") || "none"}`,
   ].join("\n");
 }
 
