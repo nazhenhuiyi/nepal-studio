@@ -14,7 +14,7 @@ import type {
   RunProgressEvent,
   WorkspaceTab,
 } from "@shared/types/chat";
-import type { ProjectHandle } from "@shared/types";
+import type { NepalProjectDocument, ProjectHandle } from "@shared/types";
 import {
   CHAT_IMAGE_ATTACHMENT_LIMIT,
   CHAT_IMAGE_ATTACHMENT_MAX_BYTES,
@@ -32,6 +32,8 @@ export function WorkbenchShell() {
   const [progressEvents, setProgressEvents] = useState<RunProgressEvent[]>([]);
   const [draft, setDraft] = useState("");
   const [attachments, setAttachments] = useState<ChatImageAttachment[]>([]);
+  const [projectDocument, setProjectDocument] =
+    useState<NepalProjectDocument | null>(null);
   const [workspaceError, setWorkspaceError] = useState<string | null>(null);
   const [isBootstrapping, setIsBootstrapping] = useState(false);
   const [isProjectLoading, setIsProjectLoading] = useState(true);
@@ -71,8 +73,10 @@ export function WorkbenchShell() {
   const activateProject = useCallback(
     async (project: ProjectHandle) => {
       const context = contextForProject(project, "Memory");
+      const document = await window.nepal.readProject(project.id);
 
       setProjectContext(context);
+      setProjectDocument(document);
       setActiveTab(context.currentTab);
       setDraft("");
       setAttachments([]);
@@ -116,6 +120,7 @@ export function WorkbenchShell() {
       } catch (error) {
         if (isMounted) {
           setProjectContext(null);
+          setProjectDocument(null);
           setConversations([]);
           setMessages([]);
           setActiveConversationId(null);
@@ -156,6 +161,7 @@ export function WorkbenchShell() {
       }
     } catch (error) {
       setProjectContext(null);
+      setProjectDocument(null);
       setConversations([]);
       setMessages([]);
       setActiveConversationId(null);
@@ -343,6 +349,7 @@ export function WorkbenchShell() {
       setActiveConversationId(result.conversation.id);
       setMessages(ensureSentMessage(result.messages, optimisticMessage));
       setProjectContext(context);
+      setProjectDocument(await window.nepal.readProject(context.projectId));
     } catch (error) {
       setMessages((currentMessages) => [
         ...currentMessages,
@@ -475,7 +482,11 @@ export function WorkbenchShell() {
             onSelectTab={handleSelectTab}
             onStartDraft={handleNewConversation}
           />
-          <PreviewPanel activeTab={activeTab} projectContext={projectContext} />
+          <PreviewPanel
+            activeTab={activeTab}
+            projectContext={projectContext}
+            projectDocument={projectDocument}
+          />
           <CodexChatPanel
             activeConversationId={activeConversationId}
             attachments={attachments}
