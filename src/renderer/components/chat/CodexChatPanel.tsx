@@ -158,5 +158,12 @@ function contextHint(context: CurrentProjectContext | null) {
     return "正在打开项目";
   }
 
-  return context.currentTab;
+  switch (context.currentTab) {
+    case "Memory":
+      return "记忆";
+    case "Assets":
+      return "素材";
+    case "Arrangement":
+      return "编排";
+  }
 }

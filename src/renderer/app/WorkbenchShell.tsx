@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { CodexChatPanel } from "@/components/chat/CodexChatPanel";
 import { LeftSidebar } from "@/components/workbench/LeftSidebar";
 import { PreviewPanel } from "@/components/workbench/PreviewPanel";
+import { workspaceTabMetadata } from "@/components/workbench/workspaceTabs";
 import { ensureSentMessage } from "@/lib/chatMessages";
 import type {
   ChatImageAttachment,
@@ -24,7 +25,7 @@ import {
 export function WorkbenchShell() {
   const [projectContext, setProjectContext] =
     useState<CurrentProjectContext | null>(null);
-  const [activeTab, setActiveTab] = useState<WorkspaceTab>("Brief");
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>("Memory");
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
   const [activeConversationId, setActiveConversationId] = useState<string | null>(
     null
@@ -34,7 +35,7 @@ export function WorkbenchShell() {
   const [draft, setDraft] = useState("");
   const [attachments, setAttachments] = useState<ChatImageAttachment[]>([]);
   const [chips, setChips] = useState<ContextChipSummary[]>(
-    defaultChipsForTab("Brief")
+    defaultChipsForTab("Memory")
   );
   const [workspaceError, setWorkspaceError] = useState<string | null>(null);
   const [isBootstrapping, setIsBootstrapping] = useState(false);
@@ -43,7 +44,7 @@ export function WorkbenchShell() {
   const [isSavingAttachments, setIsSavingAttachments] = useState(false);
 
   const beginDraftConversation = useCallback(
-    (contextChips: ContextChipSummary[] = defaultChipsForTab("Brief")) => {
+    (contextChips: ContextChipSummary[] = defaultChipsForTab("Memory")) => {
       const conversationId = createDraftConversationId();
 
       setActiveConversationId(conversationId);
@@ -76,7 +77,7 @@ export function WorkbenchShell() {
 
   const activateProject = useCallback(
     async (project: ProjectHandle) => {
-      const context = contextForProject(project, "Brief");
+      const context = contextForProject(project, "Memory");
 
       setProjectContext(context);
       setActiveTab(context.currentTab);
@@ -316,7 +317,7 @@ export function WorkbenchShell() {
       contextTags: [
         {
           type: "environment_context",
-          label: context.currentTab,
+          label: workspaceTabMetadata[context.currentTab].label,
           content: formatContextTag(context, sentChips),
         },
       ],
@@ -443,7 +444,11 @@ export function WorkbenchShell() {
             <span className="max-w-48 truncate rounded-md border border-border bg-background px-2 py-0.5 text-xs text-muted-foreground">
               {projectContext?.projectTitle ?? "未选择记忆书"}
             </span>
-            {projectContext ? <Badge variant="secondary">{activeTab}</Badge> : null}
+            {projectContext ? (
+              <Badge variant="secondary">
+                {workspaceTabMetadata[activeTab].label}
+              </Badge>
+            ) : null}
           </div>
         </div>
 
@@ -485,7 +490,6 @@ export function WorkbenchShell() {
           <LeftSidebar
             activeTab={activeTab}
             isRunning={isRunning}
-            projectContext={projectContext}
             onSelectTab={handleSelectTab}
             onStartDraft={handleNewConversation}
           />
@@ -609,10 +613,8 @@ function contextForTab(
 
 function selectionPathsForTab(tab: WorkspaceTab) {
   switch (tab) {
-    case "Brief":
-      return ["notes/brief.md"];
-    case "Memories":
-      return ["notes/memories.md"];
+    case "Memory":
+      return ["notes/brief.md", "notes/memories.md"];
     case "Assets":
       return ["notes/asset-index.md", "assets/original"];
     case "Arrangement":
@@ -633,7 +635,7 @@ function defaultChipsForTab(tab: WorkspaceTab): ContextChipSummary[] {
     {
       id: `scope-${tab.toLowerCase()}`,
       type: "scope",
-      label: tab,
+      label: workspaceTabMetadata[tab].label,
       value: tab,
       removable: true,
     },
@@ -655,10 +657,8 @@ function defaultChipsForTab(tab: WorkspaceTab): ContextChipSummary[] {
 
 function tabIntentLabel(tab: WorkspaceTab) {
   switch (tab) {
-    case "Brief":
-      return "整理创作简报";
-    case "Memories":
-      return "梳理真实记忆";
+    case "Memory":
+      return "整理创作记忆";
     case "Assets":
       return "盘点素材线索";
     case "Arrangement":
@@ -709,7 +709,7 @@ function formatContextTag(
   sentChips: ContextChipSummary[]
 ) {
   return [
-    `tab: ${context.currentTab}`,
+    `tab: ${workspaceTabMetadata[context.currentTab].label}`,
     `selected_paths: ${context.selectionPaths.join(", ") || "none"}`,
     `chips: ${sentChips.map((chip) => chip.label).join(", ") || "none"}`,
   ].join("\n");

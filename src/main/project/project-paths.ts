@@ -13,8 +13,8 @@ import type {
 const FALLBACK_PROJECT_NAME = "未命名记忆书";
 const STATE_FILE_NAME = "state.json";
 const NOTE_FILES = [
-  ["brief.md", "# Brief\n\n"],
-  ["memories.md", "# Memories\n\n"],
+  ["brief.md", "# Memory Context\n\n"],
+  ["memories.md", "# Memory Notes\n\n"],
   ["asset-index.md", "# Asset Index\n\n"],
   ["arrangement.md", "# Arrangement\n\n"],
 ] as const;

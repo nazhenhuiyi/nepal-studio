@@ -1,4 +1,4 @@
-export type WorkspaceTab = "Brief" | "Memories" | "Assets" | "Arrangement";
+export type WorkspaceTab = "Memory" | "Assets" | "Arrangement";
 
 export const CHAT_IMAGE_ATTACHMENT_LIMIT = 4;
 export const CHAT_IMAGE_ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024;
@@ -192,4 +192,3 @@ export type NepalChatApi = {
   ): Promise<RunTurnResult>;
   restoreRun(projectId: string, runId: string): Promise<RestoreRunResult>;
 };
-

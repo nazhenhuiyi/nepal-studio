@@ -962,7 +962,7 @@ function normalizeCurrentProjectContext(value: unknown): CurrentProjectContext {
 
 function normalizeConversationContext(value: unknown): ConversationContext {
   if (!isRecord(value)) {
-    return { tab: "Brief", selectionPaths: [], chips: [] };
+    return { tab: "Memory", selectionPaths: [], chips: [] };
   }
 
   return {
@@ -1167,11 +1167,11 @@ function safeAssetBaseName(value: string) {
 }
 
 function normalizeWorkspaceTab(value: unknown): CurrentProjectContext["currentTab"] {
-  return value === "Memories" ||
+  return value === "Memory" ||
     value === "Assets" ||
     value === "Arrangement"
     ? value
-    : "Brief";
+    : "Memory";
 }
 
 function sortConversations(conversations: ConversationSummary[]) {
