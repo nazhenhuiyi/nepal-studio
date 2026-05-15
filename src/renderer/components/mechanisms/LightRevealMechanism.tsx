@@ -211,7 +211,6 @@ export function LightRevealMechanism({ assets, page }: MechanismRendererProps) {
       ref={stageRef}
       aria-label={`${fieldText(page.title) || "光照揭示页"}，移动黄色光片查看隐藏文字`}
       className="cursor-grab select-none bg-[#eee3cf] outline-none active:cursor-grabbing"
-      outerClassName="max-w-[700px]"
       role="application"
       style={spotlightStyle}
       tabIndex={0}

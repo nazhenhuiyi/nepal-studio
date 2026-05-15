@@ -240,7 +240,6 @@ function ArrangementWorkspace({
     orderedPages[0]?.id ??
     null;
   const pageGap = readinessItems.find((item) => item.label === "页面草稿" && !item.ready);
-  const missingSlotCount = countMissingRequiredSlots(projectDocument);
   const selectedPage =
     orderedPages.find((page) => page.id === selectedPageId) ??
     orderedPages.find((page) => page.id === defaultSelectedPageId) ??
@@ -270,7 +269,6 @@ function ArrangementWorkspace({
       ) : (
         <div className="min-h-[620px]">
           <PageDetailPanel
-            missingSlotCount={missingSlotCount}
             page={selectedPage}
             projectDocument={projectDocument}
           />
@@ -559,11 +557,9 @@ function AssetSummaryPanel({
 }
 
 function PageDetailPanel({
-  missingSlotCount,
   page,
   projectDocument,
 }: {
-  missingSlotCount: number;
   page: Page | null;
   projectDocument: NepalProjectDocument | null;
 }) {
@@ -582,66 +578,54 @@ function PageDetailPanel({
   }
 
   return (
-    <section className="min-h-0 rounded-lg border border-border bg-card p-5">
-      <header className="flex items-start justify-between gap-4">
-        <div className="grid min-w-0 gap-1">
-          <p className="m-0 flex items-center gap-2 text-xs font-medium text-muted-foreground">
-            <ShieldCheck className="size-3.5" aria-hidden="true" />
-            当前页面
-          </p>
-          <h3 className="m-0 truncate text-lg font-semibold tracking-normal">
+    <section className="min-h-0 rounded-lg border border-border bg-card p-4">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <h3 className="m-0 min-w-0 truncate text-base font-semibold tracking-normal">
             {page.order + 1}. {fieldText(page.title) || "未命名页面"}
           </h3>
-          <p className="m-0 text-xs text-muted-foreground">
-            {template?.name ?? page.mechanism.templateId} · {pageAssets.length} 个素材 · 全书还缺 {missingSlotCount} 个槽位
-          </p>
-        </div>
-        <div className="grid shrink-0 justify-items-end gap-2">
           <Badge variant={page.status === "preview-ready" ? "default" : "secondary"}>
             {pageStatusLabels[page.status]}
           </Badge>
-          <div className="flex items-center gap-1 rounded-md bg-muted p-1">
-            <Button
-              aria-pressed={viewMode === "canvas"}
-              size="sm"
-              type="button"
-              variant={viewMode === "canvas" ? "secondary" : "ghost"}
-              onClick={() => setViewMode("canvas")}
-            >
-              <Images className="size-3" aria-hidden="true" />
-              画布
-            </Button>
-            <Button
-              aria-pressed={viewMode === "text"}
-              size="sm"
-              type="button"
-              variant={viewMode === "text" ? "secondary" : "ghost"}
-              onClick={() => setViewMode("text")}
-            >
-              <PenLine className="size-3" aria-hidden="true" />
-              文本
-            </Button>
-          </div>
+          <span className="shrink-0 text-xs text-muted-foreground">
+            {template?.name ?? page.mechanism.templateId} · {pageAssets.length} 素材
+          </span>
+          {missingSlotsForPage > 0 ? (
+            <span className="shrink-0 text-xs text-destructive">
+              缺 {missingSlotsForPage} 槽位
+            </span>
+          ) : null}
+        </div>
+        <div className="flex shrink-0 items-center gap-0.5 rounded-md bg-muted p-0.5">
+          <Button
+            aria-pressed={viewMode === "canvas"}
+            size="sm"
+            type="button"
+            variant={viewMode === "canvas" ? "secondary" : "ghost"}
+            onClick={() => setViewMode("canvas")}
+          >
+            <Images className="size-3" aria-hidden="true" />
+            画布
+          </Button>
+          <Button
+            aria-pressed={viewMode === "text"}
+            size="sm"
+            type="button"
+            variant={viewMode === "text" ? "secondary" : "ghost"}
+            onClick={() => setViewMode("text")}
+          >
+            <PenLine className="size-3" aria-hidden="true" />
+            文本
+          </Button>
         </div>
       </header>
 
-      {page.status !== "preview-ready" ? (
-        <div className="mt-4 flex items-center gap-2 rounded-md bg-muted/45 px-3 py-2 text-xs text-muted-foreground">
-          <AlertCircle className="size-3.5 shrink-0" aria-hidden="true" />
-          <span>
-            {missingSlotsForPage > 0
-              ? `这一页还缺 ${missingSlotsForPage} 个机关槽位。`
-              : "这一页还需要确认文案或素材绑定。"}
-          </span>
-        </div>
-      ) : null}
-
       {viewMode === "canvas" ? (
-        <div className="mt-5">
+        <div className="mt-4">
           <MechanismPreview assets={assets} page={page} />
         </div>
       ) : (
-        <div className="mt-5 grid gap-5">
+        <div className="mt-4 grid gap-5">
           <PageTextSection page={page} />
           <MechanismSlotSection
             assets={assets}
