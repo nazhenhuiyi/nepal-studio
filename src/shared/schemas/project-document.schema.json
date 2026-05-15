@@ -1,0 +1,435 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nepal.studio/schemas/project-document.schema.json",
+  "title": "NepalProjectDocument",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "assets", "pages", "createdAt", "updatedAt"],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "project": {
+      "$ref": "#/$defs/bookProject"
+    },
+    "assets": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/asset"
+      }
+    },
+    "pages": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/page"
+      }
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "$defs": {
+    "origin": {
+      "enum": ["user", "ai"]
+    },
+    "fieldString": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "origin", "confirmedByUser"],
+      "properties": {
+        "value": {
+          "type": "string"
+        },
+        "origin": {
+          "$ref": "#/$defs/origin"
+        },
+        "confirmedByUser": {
+          "type": "boolean"
+        },
+        "sourceIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "fieldStringArray": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "origin", "confirmedByUser"],
+      "properties": {
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "origin": {
+          "$ref": "#/$defs/origin"
+        },
+        "confirmedByUser": {
+          "type": "boolean"
+        },
+        "sourceIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "fieldTone": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "origin", "confirmedByUser"],
+      "properties": {
+        "value": {
+          "enum": ["quiet", "warm", "playful", "ritual", "private"]
+        },
+        "origin": {
+          "$ref": "#/$defs/origin"
+        },
+        "confirmedByUser": {
+          "type": "boolean"
+        },
+        "sourceIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "fieldAssetUses": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "origin", "confirmedByUser"],
+      "properties": {
+        "value": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "cover",
+              "timeline",
+              "pocket",
+              "flip",
+              "accordion",
+              "envelope",
+              "ending",
+              "decoration"
+            ]
+          }
+        },
+        "origin": {
+          "$ref": "#/$defs/origin"
+        },
+        "confirmedByUser": {
+          "type": "boolean"
+        },
+        "sourceIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "bookProject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "recipient",
+        "occasion",
+        "relationship",
+        "tone",
+        "targetPageCount",
+        "creatorGoal",
+        "styleIntent"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "$ref": "#/$defs/fieldString"
+        },
+        "recipient": {
+          "$ref": "#/$defs/fieldString"
+        },
+        "occasion": {
+          "$ref": "#/$defs/fieldString"
+        },
+        "relationship": {
+          "$ref": "#/$defs/fieldString"
+        },
+        "tone": {
+          "$ref": "#/$defs/fieldTone"
+        },
+        "targetPageCount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "creatorGoal": {
+          "$ref": "#/$defs/fieldString"
+        },
+        "styleIntent": {
+          "$ref": "#/$defs/fieldString"
+        }
+      }
+    },
+    "asset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "origin",
+        "title",
+        "people",
+        "tags",
+        "suggestedUses",
+        "linkedPageIds",
+        "createdAt",
+        "updatedAt"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "photo",
+            "chat",
+            "ticket",
+            "text",
+            "place",
+            "voice-note",
+            "decoration",
+            "other"
+          ]
+        },
+        "origin": {
+          "$ref": "#/$defs/origin"
+        },
+        "title": {
+          "$ref": "#/$defs/fieldString"
+        },
+        "description": {
+          "$ref": "#/$defs/fieldString"
+        },
+        "file": {
+          "$ref": "#/$defs/assetFile"
+        },
+        "text": {
+          "$ref": "#/$defs/fieldString"
+        },
+        "dateHint": {
+          "$ref": "#/$defs/fieldString"
+        },
+        "people": {
+          "$ref": "#/$defs/fieldStringArray"
+        },
+        "tags": {
+          "$ref": "#/$defs/fieldStringArray"
+        },
+        "suggestedUses": {
+          "$ref": "#/$defs/fieldAssetUses"
+        },
+        "linkedPageIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "assetFile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "mimeType"],
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "mimeType": {
+          "type": "string"
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sizeBytes": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "page": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "order",
+        "title",
+        "chapter",
+        "story",
+        "assetIds",
+        "mechanism",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "order": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "title": {
+          "$ref": "#/$defs/fieldString"
+        },
+        "chapter": {
+          "$ref": "#/$defs/fieldString"
+        },
+        "story": {
+          "$ref": "#/$defs/fieldString"
+        },
+        "assetIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "caption": {
+          "$ref": "#/$defs/fieldString"
+        },
+        "hiddenNote": {
+          "$ref": "#/$defs/fieldString"
+        },
+        "mechanism": {
+          "$ref": "#/$defs/mechanismInstance"
+        },
+        "visualNote": {
+          "$ref": "#/$defs/fieldString"
+        },
+        "creatorNote": {
+          "$ref": "#/$defs/fieldString"
+        },
+        "status": {
+          "enum": [
+            "draft",
+            "missing-assets",
+            "needs-confirmation",
+            "preview-ready"
+          ]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "mechanismInstance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "templateId", "slots"],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "templateId": {
+          "enum": [
+            "cover",
+            "flip",
+            "envelope",
+            "pocket",
+            "accordion",
+            "timeline",
+            "pull-tab",
+            "light-reveal",
+            "stop-motion-fireworks"
+          ]
+        },
+        "slots": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/slotValue"
+          }
+        }
+      }
+    },
+    "slotValue": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "field"],
+          "properties": {
+            "type": {
+              "const": "text"
+            },
+            "field": {
+              "$ref": "#/$defs/fieldString"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "assetId"],
+          "properties": {
+            "type": {
+              "const": "asset"
+            },
+            "assetId": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "assetIds"],
+          "properties": {
+            "type": {
+              "const": "assetGroup"
+            },
+            "assetIds": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
+

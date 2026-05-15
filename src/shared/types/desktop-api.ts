@@ -1,0 +1,46 @@
+import type { Asset } from "./asset";
+import type { NepalProjectDocument } from "./project";
+import type { ProjectValidation } from "./validation";
+
+export type ProjectHandle = {
+  id: string;
+  name: string;
+  rootPath: string;
+};
+
+export type CreateProjectInput = {
+  name: string;
+  parentDirectory?: string;
+};
+
+export type FileImportInput = {
+  name: string;
+  path: string;
+  mimeType: string;
+  sizeBytes?: number;
+};
+
+export type NotePath =
+  | "brief.md"
+  | "memories.md"
+  | "asset-index.md"
+  | "arrangement.md"
+  | "plan.md";
+
+export type NepalDesktopApi = {
+  createProject(input: CreateProjectInput): Promise<ProjectHandle>;
+  openProject(): Promise<ProjectHandle | null>;
+  readProject(projectId: string): Promise<NepalProjectDocument>;
+  writeProject(
+    projectId: string,
+    document: NepalProjectDocument
+  ): Promise<ProjectValidation>;
+  importAssets(projectId: string, files: FileImportInput[]): Promise<Asset[]>;
+  readNote(projectId: string, path: NotePath): Promise<string>;
+  writeNote(
+    projectId: string,
+    path: NotePath,
+    content: string
+  ): Promise<void>;
+};
+

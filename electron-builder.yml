@@ -1,0 +1,12 @@
+appId: studio.nepal.app
+productName: Nepal Studio
+directories:
+  output: release
+files:
+  - dist/renderer/**
+  - dist-electron/**
+mac:
+  category: public.app-category.graphics-design
+  target:
+    - dmg
+

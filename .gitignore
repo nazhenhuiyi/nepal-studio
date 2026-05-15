@@ -1,0 +1,9 @@
+node_modules
+dist
+dist-electron
+release
+coverage
+.DS_Store
+*.local
+*.log
+*.tsbuildinfo

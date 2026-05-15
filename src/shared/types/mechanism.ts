@@ -1,0 +1,42 @@
+import type { Field } from "./field";
+
+export type MechanismTemplateId =
+  | "cover"
+  | "flip"
+  | "envelope"
+  | "pocket"
+  | "accordion"
+  | "timeline"
+  | "pull-tab"
+  | "light-reveal"
+  | "stop-motion-fireworks";
+
+export type SlotValue =
+  | { type: "text"; field: Field<string> }
+  | { type: "asset"; assetId: string }
+  | { type: "assetGroup"; assetIds: string[] };
+
+export type MechanismInstance = {
+  id: string;
+  templateId: MechanismTemplateId;
+  slots: Record<string, SlotValue>;
+};
+
+export type MechanismSlot = {
+  id: string;
+  label: string;
+  type: "text" | "image" | "asset" | "assetGroup" | "date" | "caption";
+  required: boolean;
+  originRequirement: "user" | "ai" | "any";
+};
+
+export type MechanismTemplate = {
+  id: MechanismTemplateId;
+  name: string;
+  bestFor: string[];
+  requiredSlots: MechanismSlot[];
+  interactionMode: "click" | "drag" | "toggle" | "none";
+  animationPattern: "cover-open" | "flip-card" | "envelope-open" | "static";
+  difficulty: 1 | 2 | 3;
+};
+
