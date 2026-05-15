@@ -1,11 +1,42 @@
-import { app, BrowserWindow, shell } from "electron";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { app, BrowserWindow, net, protocol, shell } from "electron";
+import { dirname, isAbsolute, join, normalize } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { registerChatIpc } from "./ipc/chat-ipc";
 import { registerProjectIpc } from "./ipc/project-ipc";
 
 const currentDir = dirname(fileURLToPath(import.meta.url));
 const isDevelopment = !app.isPackaged;
+const localFileProtocol = "nepal-local";
+
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: localFileProtocol,
+    privileges: {
+      secure: true,
+      standard: true,
+      stream: true,
+    },
+  },
+]);
+
+function registerLocalFileProtocol() {
+  protocol.handle(localFileProtocol, (request) => {
+    const url = new URL(request.url);
+    const path = url.searchParams.get("path");
+
+    if (!path) {
+      return new Response("Missing local file path.", { status: 400 });
+    }
+
+    const normalizedPath = normalize(path);
+
+    if (!isAbsolute(normalizedPath)) {
+      return new Response("Local file path must be absolute.", { status: 400 });
+    }
+
+    return net.fetch(pathToFileURL(normalizedPath).toString());
+  });
+}
 
 function createMainWindow() {
   const mainWindow = new BrowserWindow({
@@ -41,6 +72,7 @@ function createMainWindow() {
 }
 
 app.whenReady().then(() => {
+  registerLocalFileProtocol();
   registerProjectIpc();
   registerChatIpc();
   createMainWindow();

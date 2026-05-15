@@ -108,9 +108,46 @@ export const mechanismTemplates: MechanismTemplate[] = [
     animationPattern: "envelope-open",
     difficulty: 2,
   },
+  {
+    id: "light-reveal",
+    name: "光照揭示页",
+    bestFor: ["隐藏短句", "普通日子", "慢慢发现"],
+    requiredSlots: [
+      {
+        id: "backgroundAsset",
+        label: "背景素材",
+        type: "asset",
+        required: true,
+        originRequirement: "any",
+      },
+      {
+        id: "darkLayerText",
+        label: "明面短句",
+        type: "text",
+        required: true,
+        originRequirement: "any",
+      },
+      {
+        id: "revealText",
+        label: "光照显露文字",
+        type: "text",
+        required: true,
+        originRequirement: "any",
+      },
+      {
+        id: "revealHint",
+        label: "交互提示",
+        type: "text",
+        required: false,
+        originRequirement: "any",
+      },
+    ],
+    interactionMode: "drag",
+    animationPattern: "light-reveal",
+    difficulty: 2,
+  },
 ];
 
 export function getMechanismTemplate(templateId: MechanismTemplateId) {
   return mechanismTemplates.find((template) => template.id === templateId);
 }
-

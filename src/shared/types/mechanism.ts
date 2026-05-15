@@ -36,7 +36,11 @@ export type MechanismTemplate = {
   bestFor: string[];
   requiredSlots: MechanismSlot[];
   interactionMode: "click" | "drag" | "toggle" | "none";
-  animationPattern: "cover-open" | "flip-card" | "envelope-open" | "static";
+  animationPattern:
+    | "cover-open"
+    | "flip-card"
+    | "envelope-open"
+    | "light-reveal"
+    | "static";
   difficulty: 1 | 2 | 3;
 };
-

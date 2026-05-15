@@ -1,4 +1,4 @@
-import { useEffect, useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   AlertCircle,
   CheckCircle2,
@@ -11,6 +11,8 @@ import {
   UserRound,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { MechanismPreview } from "@/components/mechanisms/MechanismPreview";
 import { getMechanismTemplate } from "@shared/mechanisms/templates";
 import type {
   Asset,
@@ -41,6 +43,8 @@ type ReadinessItem = {
   prompt: string;
   ready: boolean;
 };
+
+type PageDetailViewMode = "canvas" | "text";
 
 const assetTypeLabels: Record<AssetType, string> = {
   photo: "照片",
@@ -567,6 +571,7 @@ function PageDetailPanel({
   const template = page ? getMechanismTemplate(page.mechanism.templateId) : undefined;
   const missingSlotsForPage = page ? countMissingSlotsForPage(page) : 0;
   const pageAssets = page ? page.assetIds.map((assetId) => findAsset(assets, assetId)) : [];
+  const [viewMode, setViewMode] = useState<PageDetailViewMode>("canvas");
 
   if (!page) {
     return (
@@ -591,9 +596,33 @@ function PageDetailPanel({
             {template?.name ?? page.mechanism.templateId} · {pageAssets.length} 个素材 · 全书还缺 {missingSlotCount} 个槽位
           </p>
         </div>
-        <Badge variant={page.status === "preview-ready" ? "default" : "secondary"}>
-          {pageStatusLabels[page.status]}
-        </Badge>
+        <div className="grid shrink-0 justify-items-end gap-2">
+          <Badge variant={page.status === "preview-ready" ? "default" : "secondary"}>
+            {pageStatusLabels[page.status]}
+          </Badge>
+          <div className="flex items-center gap-1 rounded-md bg-muted p-1">
+            <Button
+              aria-pressed={viewMode === "canvas"}
+              size="sm"
+              type="button"
+              variant={viewMode === "canvas" ? "secondary" : "ghost"}
+              onClick={() => setViewMode("canvas")}
+            >
+              <Images className="size-3" aria-hidden="true" />
+              画布
+            </Button>
+            <Button
+              aria-pressed={viewMode === "text"}
+              size="sm"
+              type="button"
+              variant={viewMode === "text" ? "secondary" : "ghost"}
+              onClick={() => setViewMode("text")}
+            >
+              <PenLine className="size-3" aria-hidden="true" />
+              文本
+            </Button>
+          </div>
+        </div>
       </header>
 
       {page.status !== "preview-ready" ? (
@@ -607,15 +636,21 @@ function PageDetailPanel({
         </div>
       ) : null}
 
-      <div className="mt-5 grid gap-5">
-        <PageTextSection page={page} />
-        <MechanismSlotSection
-          assets={assets}
-          page={page}
-          requiredSlots={template?.requiredSlots ?? []}
-        />
-        <PageAssetSection assets={pageAssets} />
-      </div>
+      {viewMode === "canvas" ? (
+        <div className="mt-5">
+          <MechanismPreview assets={assets} page={page} />
+        </div>
+      ) : (
+        <div className="mt-5 grid gap-5">
+          <PageTextSection page={page} />
+          <MechanismSlotSection
+            assets={assets}
+            page={page}
+            requiredSlots={template?.requiredSlots ?? []}
+          />
+          <PageAssetSection assets={pageAssets} />
+        </div>
+      )}
     </section>
   );
 }
