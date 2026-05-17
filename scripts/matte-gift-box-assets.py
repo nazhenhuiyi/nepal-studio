@@ -15,6 +15,7 @@ CUTOUT_ASSETS = [
     ("pull-card-bear", "pull-card-bear-chroma.png", 360),
     ("ribbon-bow", "ribbon-bow-chroma.png", 940),
     ("top-guide", "top-guide-chroma.png", 784),
+    ("top-lid-parallelogram", "top-lid-parallelogram-chroma.png", 820),
 ]
 BACKGROUND_ASSET = ("paper-page", "paper-page.png", 720, 960)
 PNG_COMPRESSION = [cv2.IMWRITE_PNG_COMPRESSION, 9]

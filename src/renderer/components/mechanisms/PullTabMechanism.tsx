@@ -10,7 +10,7 @@ import giftPocketImage from "@/assets/mechanisms/gift-box-pull/gift-pocket.png";
 import paperPageImage from "@/assets/mechanisms/gift-box-pull/paper-page.png";
 import pullCardBearImage from "@/assets/mechanisms/gift-box-pull/pull-card-bear.png";
 import ribbonBowImage from "@/assets/mechanisms/gift-box-pull/ribbon-bow.png";
-import topGuideImage from "@/assets/mechanisms/gift-box-pull/top-guide.png";
+import topLidParallelogramImage from "@/assets/mechanisms/gift-box-pull/top-lid-parallelogram.png";
 import { cn } from "@/lib/utils";
 import { MechanismCanvasFrame } from "./MechanismCanvasFrame";
 import type { MechanismRendererProps } from "./MechanismPreview";
@@ -37,12 +37,37 @@ type DragState = {
 
 const closedProgress = 0;
 const openProgress = 1;
-const cardClosedTop = 408;
-const cardOpenTop = 136;
-const guideClosedTop = 352;
-const guideOpenTop = 158;
+const cardRevealTop = 104;
+const cardRevealHeight = 430;
+const cardLeft = 284;
+const cardClosedTop = 530;
+const cardOpenTop = 110;
+const lidClosedLeft = 132;
+const lidOpenLeft = 118;
+const lidClosedTop = 350;
+const lidOpenTop = 38;
 const bowClosedTop = 250;
-const bowOpenTop = 40;
+const bowOpenTop = 2;
+const pullCardTextColumnLimit = 10;
+const pullCardTextMaxColumnLength = 12;
+const pullCardTextMinColumnLength = 3;
+const pullCardTextLimit = 30;
+const pullCardTextMaxColumns = 3;
+const pullCardTextBreakPunctuation = new Set([
+  "，",
+  "。",
+  "、",
+  "；",
+  "：",
+  "！",
+  "？",
+  ",",
+  ".",
+  ";",
+  ":",
+  "!",
+  "?",
+]);
 
 export function PullTabMechanism({
   assets,
@@ -72,7 +97,27 @@ export function PullTabMechanism({
   const hintHidden =
     (hasExplicitHint && hasMechanismSlotDoodle(page, "pullHint")) ||
     (!hasExplicitHint && hasPageFieldDoodle(page, "caption"));
-  const textNodes = createPullTabTextNodes(page, {
+  const explicitCardText = slotText(slots, "pullCardText");
+  const hasExplicitCardText = Boolean(explicitCardText);
+  const cardText = formatPullCardText(
+    explicitCardText || fieldText(page.hiddenNote)
+  );
+  const cardTextBinding: PageTextBinding = hasExplicitCardText
+    ? {
+        type: "mechanismSlot",
+        slotId: "pullCardText",
+      }
+    : {
+        type: "pageField",
+        field: "hiddenNote",
+      };
+  const cardTextHidden = hasExplicitCardText
+    ? hasMechanismSlotDoodle(page, "pullCardText")
+    : hasPageFieldDoodle(page, "hiddenNote");
+  const { allTextNodes, cardTextNodes, hintTextNodes } = createPullTabTextNodes(page, {
+    cardText,
+    cardTextBinding,
+    cardTextHidden,
     hintBinding,
     hintHidden,
     hintText,
@@ -85,15 +130,22 @@ export function PullTabMechanism({
   const giftSource =
     assetImageSource(slotAsset(assets, slots, "giftPocket")) || giftPocketImage;
   const guideSource =
-    assetImageSource(slotAsset(assets, slots, "guideStrip")) || topGuideImage;
+    assetImageSource(slotAsset(assets, slots, "guideStrip")) ||
+    topLidParallelogramImage;
   const bowSource =
     assetImageSource(slotAsset(assets, slots, "ribbonBow")) || ribbonBowImage;
 
   const boundedProgress = clamp(progress, 0, 1);
-  const cardTop = interpolate(cardClosedTop, cardOpenTop, boundedProgress);
-  const guideTop = interpolate(guideClosedTop, guideOpenTop, boundedProgress);
+  const cardOffsetY = interpolate(
+    cardClosedTop - cardOpenTop,
+    0,
+    boundedProgress
+  );
+  const lidLeft = interpolate(lidClosedLeft, lidOpenLeft, boundedProgress);
+  const lidTop = interpolate(lidClosedTop, lidOpenTop, boundedProgress);
+  const lidRotation = interpolate(0, -8, boundedProgress);
   const bowTop = interpolate(bowClosedTop, bowOpenTop, boundedProgress);
-  const bowRotation = -2 + boundedProgress * 4;
+  const bowRotation = interpolate(-2, -6, boundedProgress);
 
   function setBoundedProgress(nextProgress: number) {
     setProgress(clamp(nextProgress, 0, 1));
@@ -166,7 +218,7 @@ export function PullTabMechanism({
       didDragRef.current = true;
     }
 
-    setBoundedProgress(dragState.startProgress + delta / 260);
+    setBoundedProgress(dragState.startProgress + delta / 300);
   }
 
   function handleBowPointerUp(event: PointerEvent<HTMLButtonElement>) {
@@ -183,7 +235,7 @@ export function PullTabMechanism({
       event.currentTarget.releasePointerCapture(event.pointerId);
     }
 
-    const finalProgress = dragState.startProgress + (dragState.startY - event.clientY) / 260;
+    const finalProgress = dragState.startProgress + (dragState.startY - event.clientY) / 300;
     dragStateRef.current = null;
     setBoundedProgress(finalProgress > 0.58 ? openProgress : closedProgress);
   }
@@ -210,27 +262,41 @@ export function PullTabMechanism({
       />
       <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(255,255,255,0.1),rgba(94,62,22,0.04))]" />
 
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 h-[408px] overflow-hidden">
-        <motion.img
-          alt=""
-          aria-hidden="true"
-          animate={{ top: cardTop }}
-          className="absolute h-auto w-[154px] drop-shadow-[0_12px_15px_rgba(56,39,18,0.18)]"
-          draggable={false}
+      <div
+        className="pointer-events-none absolute inset-x-0 z-20 overflow-hidden"
+        style={{ height: cardRevealHeight, top: cardRevealTop }}
+      >
+        <motion.div
+          animate={{ y: cardOffsetY }}
+          className="absolute left-0 h-[960px] w-[720px]"
           initial={false}
-          src={cardSource}
-          style={{ left: 284 }}
+          style={{ top: -cardRevealTop }}
           transition={{ type: "spring", stiffness: 330, damping: 33 }}
-        />
+        >
+          <img
+            alt=""
+            aria-hidden="true"
+            className="absolute h-auto w-[154px] drop-shadow-[0_12px_15px_rgba(56,39,18,0.18)]"
+            draggable={false}
+            src={cardSource}
+            style={{ left: cardLeft, top: cardOpenTop }}
+          />
+          <PageTextLayer
+            className="z-[45]"
+            layerName="pull-tab-card"
+            nodes={cardTextNodes}
+          />
+        </motion.div>
       </div>
       <motion.img
         alt=""
         aria-hidden="true"
-        animate={{ top: guideTop }}
-        className="absolute left-[164px] z-[35] h-auto w-[392px] drop-shadow-[0_8px_12px_rgba(56,39,18,0.14)]"
+        animate={{ left: lidLeft, rotate: lidRotation, top: lidTop }}
+        className="absolute z-[35] h-auto w-[456px] drop-shadow-[0_12px_14px_rgba(56,39,18,0.15)]"
         draggable={false}
         initial={false}
         src={guideSource}
+        style={{ transformOrigin: "center bottom" }}
         transition={{ type: "spring", stiffness: 330, damping: 33 }}
       />
       <img
@@ -276,13 +342,13 @@ export function PullTabMechanism({
         />
       </motion.button>
 
-      <PageTextLayer layerName="pull-tab" nodes={textNodes} />
+      <PageTextLayer layerName="pull-tab" nodes={hintTextNodes} />
 
       {canEditCanvas ? (
         <PageCanvasEditLayer
           doodles={page.doodles}
           page={page}
-          textNodes={textNodes}
+          textNodes={allTextNodes}
           onCommitPageChange={onCommitPageChange}
           onDraftPageChange={onDraftPageChange}
           onEditDoodle={onEditDoodle}
@@ -296,30 +362,178 @@ export function PullTabMechanism({
 function createPullTabTextNodes(
   page: MechanismRendererProps["page"],
   {
+    cardText,
+    cardTextBinding,
+    cardTextHidden,
     hintBinding,
     hintHidden,
     hintText,
   }: {
+    cardText: string;
+    cardTextBinding: PageTextBinding;
+    cardTextHidden: boolean;
     hintBinding: PageTextBinding;
     hintHidden: boolean;
     hintText: string;
   }
-): PageTextLayerNode[] {
-  return [
-    {
+): {
+  allTextNodes: PageTextLayerNode[];
+  cardTextNodes: PageTextLayerNode[];
+  hintTextNodes: PageTextLayerNode[];
+} {
+  const hintTextNodes: PageTextLayerNode[] = [
+    createTextNode(page, {
       binding: hintBinding,
       hidden: hintHidden,
       label: "抽拉提示",
-      placement: resolvePageTextPlacement(
-        page,
-        hintBinding,
-        defaultPageTextPlacement(page, hintBinding)
-      ),
-      style: resolvePageTextStyle(page, hintBinding),
       text: hintText,
       variant: "gift-hint",
-    },
+    }),
   ];
+  const cardTextNodes: PageTextLayerNode[] = [
+    createTextNode(page, {
+      binding: cardTextBinding,
+      hidden: cardTextHidden,
+      label: "卡片竖排文字",
+      text: cardText,
+      variant: "pull-card-vertical",
+    }),
+  ];
+
+  return {
+    allTextNodes: [...hintTextNodes, ...cardTextNodes],
+    cardTextNodes,
+    hintTextNodes,
+  };
+}
+
+function createTextNode(
+  page: MechanismRendererProps["page"],
+  {
+    binding,
+    hidden,
+    label,
+    text,
+    variant,
+  }: Pick<PageTextLayerNode, "binding" | "hidden" | "label" | "text" | "variant">
+): PageTextLayerNode {
+  return {
+    binding,
+    hidden,
+    label,
+    placement: resolvePageTextPlacement(
+      page,
+      binding,
+      defaultPageTextPlacement(page, binding)
+    ),
+    style: resolvePageTextStyle(page, binding),
+    text,
+    variant,
+  };
+}
+
+function formatPullCardText(text: string) {
+  const lines = text
+    .replace(/\r\n/g, "\n")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+  if (lines.length > 1) {
+    let remaining = pullCardTextLimit;
+
+    return lines
+      .slice(0, pullCardTextMaxColumns)
+      .map((line) => {
+        const nextLine = sliceGraphemes(line, remaining);
+        remaining -= Array.from(nextLine).length;
+        return nextLine;
+      })
+      .filter(Boolean)
+      .join("\n");
+  }
+
+  return chunkPullCardText(lines[0] ?? text.trim());
+}
+
+function chunkPullCardText(text: string) {
+  const graphemes = Array.from(text).slice(0, pullCardTextLimit);
+  const columnCount = Math.min(
+    pullCardTextMaxColumns,
+    Math.max(1, Math.ceil(graphemes.length / pullCardTextColumnLimit))
+  );
+
+  return splitBalancedColumns(graphemes, columnCount).join("\n");
+}
+
+function splitBalancedColumns(graphemes: string[], columnCount: number) {
+  const chunks: string[] = [];
+  let remaining = graphemes;
+  let remainingColumns = columnCount;
+
+  while (remainingColumns > 1 && remaining.length > 0) {
+    const breakIndex = bestColumnBreakIndex(remaining, remainingColumns);
+
+    chunks.push(remaining.slice(0, breakIndex).join(""));
+    remaining = remaining.slice(breakIndex);
+    remainingColumns -= 1;
+  }
+
+  if (remaining.length > 0) {
+    chunks.push(remaining.join(""));
+  }
+
+  return chunks;
+}
+
+function bestColumnBreakIndex(graphemes: string[], remainingColumns: number) {
+  const idealLength = Math.ceil(graphemes.length / remainingColumns);
+  const remainingSlots = remainingColumns - 1;
+  const minIndex = Math.max(
+    pullCardTextMinColumnLength,
+    graphemes.length - remainingSlots * pullCardTextMaxColumnLength
+  );
+  const maxIndex = Math.min(
+    pullCardTextMaxColumnLength,
+    graphemes.length - remainingSlots * pullCardTextMinColumnLength
+  );
+  let bestIndex = clamp(Math.min(idealLength, maxIndex), minIndex, maxIndex);
+  let bestScore = Number.POSITIVE_INFINITY;
+
+  for (let index = minIndex; index <= maxIndex; index += 1) {
+    const score = columnBreakScore(graphemes, index, idealLength);
+
+    if (score < bestScore) {
+      bestScore = score;
+      bestIndex = index;
+    }
+  }
+
+  return bestIndex;
+}
+
+function columnBreakScore(
+  graphemes: string[],
+  breakIndex: number,
+  idealLength: number
+) {
+  const previous = graphemes[breakIndex - 1];
+  const next = graphemes[breakIndex];
+  let score = Math.abs(breakIndex - idealLength) * 4;
+
+  if (pullCardTextBreakPunctuation.has(previous)) {
+    score -= 12;
+  }
+
+  if (next && pullCardTextBreakPunctuation.has(next)) {
+    score += 10;
+  }
+
+  return score;
+}
+
+function sliceGraphemes(value: string, limit: number) {
+  return Array.from(value).slice(0, Math.max(0, limit)).join("");
 }
 
 function clamp(value: number, min: number, max: number) {

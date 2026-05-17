@@ -12,6 +12,7 @@ export type PageTextLayerVariant =
   | "title"
   | "body"
   | "gift-hint"
+  | "pull-card-vertical"
   | "light-surface"
   | "light-reveal"
   | "hint";
@@ -45,7 +46,16 @@ const variantClassNames: Record<PageTextLayerVariant, string> = {
     "text-left text-[1.32rem] font-bold leading-[1.24] text-[#15120d] drop-shadow-[0_1px_0_rgba(255,249,183,0.65)]",
   "light-surface":
     "grid gap-1 text-[1.24rem] font-semibold leading-[1.28] text-[#2a231b]",
+  "pull-card-vertical":
+    "text-[0.82rem] font-semibold leading-[1.18] text-[#2b241d] drop-shadow-[0_1px_0_rgba(255,255,255,0.62)]",
   title: "text-center text-2xl font-semibold leading-tight text-foreground",
+};
+
+const variantStyles: Partial<Record<PageTextLayerVariant, CSSProperties>> = {
+  "pull-card-vertical": {
+    textOrientation: "mixed",
+    writingMode: "vertical-rl",
+  },
 };
 
 export function PageTextLayer({
@@ -81,6 +91,7 @@ function RenderedTextNode({ node }: { node: PageTextLayerNode }) {
     transformOrigin: "center",
     width: placement.width,
     zIndex: 100 + placement.zIndex,
+    ...variantStyles[node.variant],
   };
   const nodeTextStyle = styleForPageText(node.style);
   const useDefaultHandwrittenStyle =
@@ -88,7 +99,8 @@ function RenderedTextNode({ node }: { node: PageTextLayerNode }) {
     (node.variant === "hint" ||
       node.variant === "gift-hint" ||
       node.variant === "light-reveal" ||
-      node.variant === "light-surface");
+      node.variant === "light-surface" ||
+      node.variant === "pull-card-vertical");
 
   return (
     <div

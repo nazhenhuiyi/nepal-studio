@@ -135,6 +135,13 @@ export const mechanismTemplates: MechanismTemplate[] = [
         originRequirement: "any",
       },
       {
+        id: "pullCardText",
+        label: "卡片竖排文字",
+        type: "text",
+        required: false,
+        originRequirement: "any",
+      },
+      {
         id: "giftPocket",
         label: "礼盒口袋",
         type: "asset",
@@ -150,7 +157,7 @@ export const mechanismTemplates: MechanismTemplate[] = [
       },
       {
         id: "guideStrip",
-        label: "顶部限位条",
+        label: "顶部盒盖",
         type: "asset",
         required: false,
         originRequirement: "any",

@@ -69,6 +69,14 @@ const lightRevealTextPlacements = {
 } satisfies Record<string, PageLayoutPlacement>;
 
 const pullTabTextPlacements = {
+  card: {
+    height: 148,
+    rotation: -1,
+    width: 112,
+    x: 306,
+    y: 346,
+    zIndex: 42,
+  },
   hint: {
     height: 64,
     rotation: -1,
@@ -346,6 +354,14 @@ function hasTextSlot(page: Page, slotId: string) {
 }
 
 function defaultPullTabTextPlacement(binding: PageTextBinding) {
+  if (binding.type === "mechanismSlot" && binding.slotId === "pullCardText") {
+    return pullTabTextPlacements.card;
+  }
+
+  if (binding.type === "pageField" && binding.field === "hiddenNote") {
+    return pullTabTextPlacements.card;
+  }
+
   if (binding.type === "mechanismSlot" && binding.slotId === "pullHint") {
     return pullTabTextPlacements.hint;
   }

@@ -130,6 +130,24 @@ describe("page canvas layout helpers", () => {
       })
     ).toMatchObject({ height: 170, width: 300, x: 256, y: 236, zIndex: 62 });
   });
+
+  it("uses pull-tab card text defaults for vertical card copy", () => {
+    const page = {
+      ...createPage(),
+      mechanism: {
+        id: "mechanism-pull-tab",
+        templateId: "pull-tab" as const,
+        slots: {},
+      },
+    };
+
+    expect(
+      resolveCurrentPageTextPlacement(page, {
+        type: "mechanismSlot",
+        slotId: "pullCardText",
+      })
+    ).toMatchObject({ height: 148, width: 112, x: 306, y: 346, zIndex: 42 });
+  });
 });
 
 function createPage(): Page {

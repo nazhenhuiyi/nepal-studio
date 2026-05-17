@@ -90,6 +90,41 @@ describe("doodle renderer smoke", () => {
     expect(revealTextStart).toBeGreaterThan(revealLayerStart);
     expect(html.slice(revealTextStart, revealTextStart + 320)).toContain("left:321px");
   });
+
+  it("renders pull-tab card text vertically in the moving card layer", () => {
+    const html = renderToString(
+      <MechanismPreview assets={[]} page={createPullTabPageWithCardText()} />
+    );
+    const cardLayerStart = html.indexOf('data-text-layer="pull-tab-card"');
+    const cardTextStart = html.indexOf(
+      'data-text-binding="mechanismSlot:pullCardText"'
+    );
+
+    expect(cardLayerStart).toBeGreaterThan(-1);
+    expect(cardTextStart).toBeGreaterThan(cardLayerStart);
+    expect(html.slice(cardTextStart, cardTextStart + 420)).toContain(
+      "writing-mode:vertical-rl"
+    );
+    expect(html).toContain("1234567890");
+    expect(html).not.toContain("XYZ");
+  });
+
+  it("falls back to hidden note text for pull-tab card copy", () => {
+    const html = renderToString(
+      <MechanismPreview assets={[]} page={createPullTabPageWithHiddenNote()} />
+    );
+    const cardLayerStart = html.indexOf('data-text-layer="pull-tab-card"');
+    const cardTextStart = html.indexOf('data-text-binding="pageField:hiddenNote"');
+
+    expect(cardLayerStart).toBeGreaterThan(-1);
+    expect(cardTextStart).toBeGreaterThan(cardLayerStart);
+    expect(html.slice(cardTextStart, cardTextStart + 420)).toContain(
+      "writing-mode:vertical-rl"
+    );
+    expect(html).toContain(
+      "所以我一直偷偷觉得，\n认识你是一件\n很幸运的事。"
+    );
+  });
 });
 
 function createPageWithDoodle(): Page {
@@ -290,6 +325,44 @@ function createLightRevealPageWithTextLayout(): Page {
           },
         },
       ],
+    },
+  };
+}
+
+function createPullTabPageWithCardText(): Page {
+  return {
+    ...createPageWithDoodle(),
+    doodles: [],
+    mechanism: {
+      id: "mechanism-pull-tab",
+      templateId: "pull-tab",
+      slots: {
+        pullCardText: {
+          type: "text",
+          field: {
+            value: "123456789012345678901234567890XYZ",
+            origin: "user",
+            confirmedByUser: true,
+          },
+        },
+      },
+    },
+  };
+}
+
+function createPullTabPageWithHiddenNote(): Page {
+  return {
+    ...createPageWithDoodle(),
+    doodles: [],
+    hiddenNote: {
+      value: "所以我一直偷偷觉得，认识你是一件很幸运的事。",
+      origin: "user",
+      confirmedByUser: true,
+    },
+    mechanism: {
+      id: "mechanism-pull-tab",
+      templateId: "pull-tab",
+      slots: {},
     },
   };
 }

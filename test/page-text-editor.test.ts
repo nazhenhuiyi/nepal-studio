@@ -22,6 +22,19 @@ describe("page text editor data helpers", () => {
     });
   });
 
+  it("collects the pull-tab card text slot", () => {
+    const items = collectPageTextEditorItems(createPullTabPage());
+
+    expect(
+      items.find((item) => item.key === "mechanismSlot:pullCardText")
+    ).toMatchObject({
+      group: "机关文字",
+      label: "卡片竖排文字",
+      required: false,
+      value: "",
+    });
+  });
+
   it("saves page field text without touching layout", () => {
     const page = createLightRevealPage();
     const nextPage = updatePageTextValue(
@@ -124,6 +137,27 @@ function createLightRevealPage(): Page {
           },
         },
       },
+    },
+    status: "preview-ready",
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+function createPullTabPage(): Page {
+  const now = "2026-05-17T00:00:00.000Z";
+
+  return {
+    id: "page-pull-tab",
+    order: 0,
+    title: { value: "标题", origin: "ai", confirmedByUser: false },
+    chapter: { value: "章节", origin: "ai", confirmedByUser: false },
+    story: { value: "故事", origin: "ai", confirmedByUser: false },
+    assetIds: [],
+    mechanism: {
+      id: "mechanism-pull-tab",
+      templateId: "pull-tab",
+      slots: {},
     },
     status: "preview-ready",
     createdAt: now,
