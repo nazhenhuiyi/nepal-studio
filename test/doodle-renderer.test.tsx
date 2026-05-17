@@ -55,6 +55,19 @@ describe("doodle renderer smoke", () => {
     expect(html.slice(titleStart, titleStart + 300)).toContain("rotate(0deg)");
   });
 
+  it("puts text and doodles in the same visual z-index range", () => {
+    const html = renderToString(
+      <MechanismPreview assets={[]} page={createPageWithDoodle()} />
+    );
+    const titleStart = html.indexOf('data-text-binding="pageField:title"');
+    const doodleStart = html.indexOf("left:96px");
+
+    expect(titleStart).toBeGreaterThan(-1);
+    expect(doodleStart).toBeGreaterThan(-1);
+    expect(html.slice(titleStart, titleStart + 320)).toContain("z-index:124");
+    expect(html.slice(doodleStart, doodleStart + 260)).toContain("z-index:101");
+  });
+
   it("renders light reveal text layout inside the reveal text layer", () => {
     const html = renderToString(
       <MechanismPreview assets={[]} page={createLightRevealPageWithTextLayout()} />

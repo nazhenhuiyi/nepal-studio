@@ -31,7 +31,10 @@ import {
   MECHANISM_CANVAS_HEIGHT,
   MECHANISM_CANVAS_WIDTH,
 } from "@/components/mechanisms/MechanismCanvasFrame";
-import { normalizePlacementRotation } from "@/components/mechanisms/page-layout";
+import {
+  normalizePlacementRotation,
+  resolveCurrentPageTextPlacement,
+} from "@/components/mechanisms/page-layout";
 import { pageDoodleLabel } from "./doodle-utils";
 import { getMechanismTemplate } from "@shared/mechanisms/templates";
 import { deriveSketchState, sketchReducer } from "@shared/sketch/reducer";
@@ -149,7 +152,7 @@ export function PageDoodleEditor({
     }
 
     const now = new Date().toISOString();
-    const nextDoodle = createPageDoodle(binding, currentDoodles, now);
+    const nextDoodle = createPageDoodle(page, binding, currentDoodles, now);
     const nextDoodles = [...currentDoodles, nextDoodle];
 
     setLocalDoodlesSnapshot(nextDoodles);
@@ -1039,6 +1042,7 @@ function getMechanismTextSlots(page: Page) {
 }
 
 function createPageDoodle(
+  page: Page,
   binding: PageDoodleBinding,
   existingDoodles: PageDoodle[],
   now: string
@@ -1047,7 +1051,7 @@ function createPageDoodle(
     id: createId("doodle"),
     title: titleForBinding(binding),
     canvas: canvasForBinding(binding),
-    placement: placementForBinding(binding, existingDoodles),
+    placement: placementForBinding(page, binding, existingDoodles),
     binding,
     events: [],
     createdAt: now,
@@ -1068,37 +1072,23 @@ function canvasForBinding(binding: PageDoodleBinding) {
 }
 
 function placementForBinding(
+  page: Page,
   binding: PageDoodleBinding,
   existingDoodles: PageDoodle[]
 ) {
-  const zIndex =
-    Math.max(0, ...existingDoodles.map((doodle) => doodle.placement.zIndex)) + 1;
-
   if (binding.type === "pageField") {
-    const placements = {
-      title: { x: 84, y: 86, width: 552, height: 128, rotation: 0 },
-      story: { x: 86, y: 244, width: 548, height: 176, rotation: 0 },
-      caption: { x: 96, y: 716, width: 528, height: 132, rotation: 0 },
-      hiddenNote: { x: 120, y: 470, width: 480, height: 150, rotation: 0 },
-    };
-
-    return { ...placements[binding.field], zIndex };
+    return resolveCurrentPageTextPlacement(page, binding);
   }
 
   if (binding.type === "mechanismSlot") {
-    return {
-      x: 118,
-      y: 360,
-      width: 484,
-      height: 150,
-      rotation: 0,
-      zIndex,
-    };
+    return resolveCurrentPageTextPlacement(page, binding);
   }
 
   const offset = existingDoodles.filter(
     (doodle) => doodle.binding.type === "freeform"
   ).length;
+  const zIndex =
+    Math.max(0, ...existingDoodles.map((doodle) => doodle.placement.zIndex)) + 1;
 
   return {
     x: clamp(116 + offset * 24, 0, MECHANISM_CANVAS_WIDTH - 240),

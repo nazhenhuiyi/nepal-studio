@@ -3,6 +3,7 @@ import {
   applyCanvasNodePlacement,
   clampPlacementToCanvas,
   normalizePlacementRotation,
+  resolveCurrentPageTextPlacement,
   scalePlacementFromCorner,
 } from "../src/renderer/components/mechanisms/page-layout";
 import type { Page, PageLayoutPlacement } from "../src/shared/types";
@@ -92,6 +93,42 @@ describe("page canvas layout helpers", () => {
   it("normalizes rotation values for canvas controls", () => {
     expect(normalizePlacementRotation(185)).toBe(-175);
     expect(normalizePlacementRotation(-540.25)).toBe(179.8);
+  });
+
+  it("uses generic preview defaults for bound text placement", () => {
+    expect(
+      resolveCurrentPageTextPlacement(createPage(), {
+        type: "pageField",
+        field: "title",
+      })
+    ).toMatchObject({ height: 82, width: 560, x: 80, y: 292, zIndex: 24 });
+  });
+
+  it("uses light reveal layer defaults for reveal text bindings", () => {
+    const page = {
+      ...createPage(),
+      mechanism: {
+        id: "mechanism-light-reveal",
+        templateId: "light-reveal" as const,
+        slots: {
+          revealText: {
+            type: "text" as const,
+            field: {
+              value: "显露文字",
+              origin: "user" as const,
+              confirmedByUser: true,
+            },
+          },
+        },
+      },
+    };
+
+    expect(
+      resolveCurrentPageTextPlacement(page, {
+        type: "mechanismSlot",
+        slotId: "revealText",
+      })
+    ).toMatchObject({ height: 170, width: 300, x: 256, y: 236, zIndex: 62 });
   });
 });
 

@@ -52,7 +52,7 @@ export function PageTextLayer({
 
   return (
     <div
-      className={cn("pointer-events-none absolute inset-0 z-[55]", className)}
+      className={cn("pointer-events-none absolute inset-0", className)}
       data-text-layer={layerName}
     >
       {visibleNodes.map((node) => (
@@ -71,7 +71,7 @@ function RenderedTextNode({ node }: { node: PageTextLayerNode }) {
     transform: `rotate(${placement.rotation}deg)`,
     transformOrigin: "center",
     width: placement.width,
-    zIndex: placement.zIndex,
+    zIndex: 100 + placement.zIndex,
   };
   const useHandwrittenStyle =
     node.variant === "hint" ||

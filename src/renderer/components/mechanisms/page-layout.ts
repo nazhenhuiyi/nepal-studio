@@ -13,6 +13,60 @@ export type CanvasNodeRef =
   | { type: "text"; binding: PageTextBinding }
   | { type: "doodle"; doodleId: string };
 
+const genericTextPlacements = {
+  body: {
+    height: 112,
+    rotation: 0,
+    width: 500,
+    x: 110,
+    y: 374,
+    zIndex: 25,
+  },
+  story: {
+    height: 176,
+    rotation: 0,
+    width: 548,
+    x: 86,
+    y: 244,
+    zIndex: 26,
+  },
+  title: {
+    height: 82,
+    rotation: 0,
+    width: 560,
+    x: 80,
+    y: 292,
+    zIndex: 24,
+  },
+} satisfies Record<string, PageLayoutPlacement>;
+
+const lightRevealTextPlacements = {
+  hint: {
+    height: 48,
+    rotation: 0,
+    width: 230,
+    x: 16,
+    y: 894,
+    zIndex: 44,
+  },
+  reveal: {
+    height: 170,
+    rotation: 0,
+    width: 300,
+    x: 256,
+    y: 236,
+    zIndex: 62,
+  },
+  surface: {
+    height: 154,
+    rotation: 0,
+    width: 310,
+    x: 132,
+    y: 614,
+    zIndex: 38,
+  },
+} satisfies Record<string, PageLayoutPlacement>;
+
 export function applyCanvasNodePlacement(
   page: Page,
   node: CanvasNodeRef,
@@ -35,6 +89,51 @@ export function resolvePageTextPlacement(
     page.layout?.textNodes?.find((node) => isSameTextBinding(node.binding, binding))
       ?.placement ?? fallbackPlacement
   );
+}
+
+export function resolveCurrentPageTextPlacement(
+  page: Page,
+  binding: PageTextBinding
+) {
+  return resolvePageTextPlacement(
+    page,
+    binding,
+    defaultPageTextPlacement(page, binding)
+  );
+}
+
+export function defaultPageTextPlacement(
+  page: Page,
+  binding: PageTextBinding
+): PageLayoutPlacement {
+  if (page.mechanism.templateId === "light-reveal") {
+    const lightRevealPlacement = defaultLightRevealTextPlacement(page, binding);
+
+    if (lightRevealPlacement) {
+      return clonePlacement(lightRevealPlacement);
+    }
+  }
+
+  if (binding.type === "pageField") {
+    if (binding.field === "title") {
+      return clonePlacement(genericTextPlacements.title);
+    }
+
+    if (binding.field === "story") {
+      return clonePlacement(genericTextPlacements.story);
+    }
+
+    return clonePlacement(genericTextPlacements.body);
+  }
+
+  return {
+    height: 150,
+    rotation: 0,
+    width: 484,
+    x: 118,
+    y: 360,
+    zIndex: 30,
+  };
 }
 
 export function upsertPageTextPlacement(
@@ -170,6 +269,54 @@ export function textNodeId(binding: PageTextBinding) {
 
 function withOptionalUpdatedAt(page: Page, updatedAt?: string) {
   return updatedAt ? { ...page, updatedAt } : page;
+}
+
+function defaultLightRevealTextPlacement(
+  page: Page,
+  binding: PageTextBinding
+) {
+  if (
+    binding.type === "mechanismSlot" &&
+    binding.slotId === "darkLayerText"
+  ) {
+    return lightRevealTextPlacements.surface;
+  }
+
+  if (binding.type === "mechanismSlot" && binding.slotId === "revealText") {
+    return lightRevealTextPlacements.reveal;
+  }
+
+  if (binding.type === "mechanismSlot" && binding.slotId === "revealHint") {
+    return lightRevealTextPlacements.hint;
+  }
+
+  if (
+    binding.type === "pageField" &&
+    binding.field === "caption" &&
+    !hasTextSlot(page, "darkLayerText")
+  ) {
+    return lightRevealTextPlacements.surface;
+  }
+
+  if (
+    binding.type === "pageField" &&
+    binding.field === "hiddenNote" &&
+    !hasTextSlot(page, "revealText")
+  ) {
+    return lightRevealTextPlacements.reveal;
+  }
+
+  return null;
+}
+
+function hasTextSlot(page: Page, slotId: string) {
+  const slot = page.mechanism.slots[slotId];
+
+  return slot?.type === "text" && slot.field.value.trim().length > 0;
+}
+
+function clonePlacement(placement: PageLayoutPlacement): PageLayoutPlacement {
+  return { ...placement };
 }
 
 function clamp(value: number, min: number, max: number) {

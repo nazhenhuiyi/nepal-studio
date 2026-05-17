@@ -223,7 +223,7 @@ export function PageCanvasEditLayer({
   return (
     <div
       ref={layerRef}
-      className="absolute inset-0 z-[80] cursor-default"
+      className="absolute inset-0 z-[500] cursor-default"
       data-canvas-mode="edit"
       onPointerCancel={endTransform}
       onPointerMove={continueTransform}

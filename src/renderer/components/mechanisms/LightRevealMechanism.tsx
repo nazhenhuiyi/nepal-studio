@@ -28,7 +28,10 @@ import {
   slotAsset,
   slotText,
 } from "./mechanism-data";
-import { resolvePageTextPlacement } from "./page-layout";
+import {
+  defaultPageTextPlacement,
+  resolvePageTextPlacement,
+} from "./page-layout";
 import type { Page, PageTextBinding } from "@shared/types";
 
 type SpotlightPosition = {
@@ -256,7 +259,6 @@ export function LightRevealMechanism({
         "select-none bg-[#eee3cf] outline-none",
         isCanvasEditing ? "cursor-default" : "cursor-grab active:cursor-grabbing"
       )}
-      doodles={stageDoodles}
       outerClassName={canvasOuterClassName}
       role={isCanvasEditing ? "img" : "application"}
       style={spotlightStyle}
@@ -293,7 +295,13 @@ export function LightRevealMechanism({
 
       <PaperTexture />
       <SingleRevealPage />
-      <PageTextLayer layerName="light-stage" nodes={stageTextNodes} />
+      <div
+        className="pointer-events-none absolute inset-0 z-[55]"
+        data-stage-overlay-layer="light-stage"
+      >
+        <PageTextLayer layerName="light-stage" nodes={stageTextNodes} />
+        <PageDoodleLayer doodles={stageDoodles} layerName="light-stage" />
+      </div>
       <FlashlightPaper isDragging={isDragging} />
       <SpotlightGlow isDragging={isDragging} />
       <RevealTextLayer
@@ -405,14 +413,11 @@ function createLightRevealTextNodes(
         binding: revealBinding,
         hidden: revealTextHidden,
         label: "光照显露文字",
-        placement: resolvePageTextPlacement(page, revealBinding, {
-          height: 170,
-          rotation: 0,
-          width: 300,
-          x: 256,
-          y: 236,
-          zIndex: 62,
-        }),
+        placement: resolvePageTextPlacement(
+          page,
+          revealBinding,
+          defaultPageTextPlacement(page, revealBinding)
+        ),
         text: splitText(revealText, 10).join("\n"),
         variant: "light-reveal",
       },
@@ -422,14 +427,11 @@ function createLightRevealTextNodes(
         binding: surfaceBinding,
         hidden: surfaceTextHidden,
         label: "明面短句",
-        placement: resolvePageTextPlacement(page, surfaceBinding, {
-          height: 154,
-          rotation: 0,
-          width: 310,
-          x: 132,
-          y: 614,
-          zIndex: 38,
-        }),
+        placement: resolvePageTextPlacement(
+          page,
+          surfaceBinding,
+          defaultPageTextPlacement(page, surfaceBinding)
+        ),
         text: [
           ...splitText(surfaceText, 10).slice(0, 3),
           "也是我生命里的",
@@ -441,14 +443,11 @@ function createLightRevealTextNodes(
         binding: hintBinding,
         hidden: revealHintHidden,
         label: "交互提示",
-        placement: resolvePageTextPlacement(page, hintBinding, {
-          height: 48,
-          rotation: 0,
-          width: 230,
-          x: 16,
-          y: 894,
-          zIndex: 44,
-        }),
+        placement: resolvePageTextPlacement(
+          page,
+          hintBinding,
+          defaultPageTextPlacement(page, hintBinding)
+        ),
         text: revealHint,
         variant: "hint",
       },

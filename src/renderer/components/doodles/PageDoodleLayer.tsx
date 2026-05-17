@@ -32,7 +32,7 @@ export function PageDoodleLayer({
   return (
     <div
       aria-hidden="true"
-      className={cn("pointer-events-none absolute inset-0 z-[58]", className)}
+      className={cn("pointer-events-none absolute inset-0", className)}
       data-doodle-layer={layerName}
     >
       {orderedDoodles.map((doodle) => (
@@ -79,7 +79,7 @@ function RenderedPageDoodle({ doodle }: { doodle: PageDoodle }) {
     transform: `rotate(${placement.rotation}deg)`,
     transformOrigin: "center",
     width: placement.width,
-    zIndex: placement.zIndex,
+    zIndex: 100 + placement.zIndex,
   };
 
   return (

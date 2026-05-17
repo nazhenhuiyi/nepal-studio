@@ -16,7 +16,10 @@ import { MechanismCanvasFrame } from "./MechanismCanvasFrame";
 import { LightRevealMechanism } from "./LightRevealMechanism";
 import { hasPageFieldDoodle } from "@/components/doodles/doodle-utils";
 import { fieldText, findAsset } from "./mechanism-data";
-import { resolvePageTextPlacement } from "./page-layout";
+import {
+  defaultPageTextPlacement,
+  resolvePageTextPlacement,
+} from "./page-layout";
 
 export type PageCanvasMode = "preview" | "edit";
 
@@ -207,14 +210,11 @@ function createGenericTextNodes(
       binding: titleBinding,
       hidden: titleHidden,
       label: "标题",
-      placement: resolvePageTextPlacement(page, titleBinding, {
-        height: 82,
-        rotation: 0,
-        width: 560,
-        x: 80,
-        y: 292,
-        zIndex: 24,
-      }),
+      placement: resolvePageTextPlacement(
+        page,
+        titleBinding,
+        defaultPageTextPlacement(page, titleBinding)
+      ),
       text: title,
       variant: "title",
     },
@@ -222,14 +222,11 @@ function createGenericTextNodes(
       binding: bodyBinding,
       hidden: bodyHidden,
       label: bodyField === "hiddenNote" ? "隐藏文字" : "页面短句",
-      placement: resolvePageTextPlacement(page, bodyBinding, {
-        height: 112,
-        rotation: 0,
-        width: 500,
-        x: 110,
-        y: 374,
-        zIndex: 25,
-      }),
+      placement: resolvePageTextPlacement(
+        page,
+        bodyBinding,
+        defaultPageTextPlacement(page, bodyBinding)
+      ),
       text: bodyText,
       variant: "body",
     },
