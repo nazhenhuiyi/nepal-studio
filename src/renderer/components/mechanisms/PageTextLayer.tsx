@@ -1,0 +1,97 @@
+import type { CSSProperties } from "react";
+import { cn } from "@/lib/utils";
+import type { PageLayoutPlacement, PageTextBinding } from "@shared/types";
+import { textBindingKey } from "./page-layout";
+
+export type PageTextLayerVariant =
+  | "title"
+  | "body"
+  | "light-surface"
+  | "light-reveal"
+  | "hint";
+
+export type PageTextLayerNode = {
+  binding: PageTextBinding;
+  hidden?: boolean;
+  label: string;
+  placement: PageLayoutPlacement;
+  text: string;
+  variant: PageTextLayerVariant;
+};
+
+type PageTextLayerProps = {
+  className?: string;
+  layerName?: string;
+  nodes: PageTextLayerNode[];
+};
+
+const handwrittenStyle: CSSProperties = {
+  fontFamily: '"Kaiti SC", "STKaiti", "KaiTi", "Songti SC", serif',
+};
+
+const variantClassNames: Record<PageTextLayerVariant, string> = {
+  body: "text-center text-sm leading-6 text-muted-foreground",
+  hint: "rounded-[5px] bg-[#17120d]/80 px-3 py-2 text-xs leading-5 text-white/[0.84] shadow-sm",
+  "light-reveal":
+    "text-left text-[1.32rem] font-bold leading-[1.24] text-[#15120d] drop-shadow-[0_1px_0_rgba(255,249,183,0.65)]",
+  "light-surface":
+    "grid gap-1 text-[1.24rem] font-semibold leading-[1.28] text-[#2a231b]",
+  title: "text-center text-2xl font-semibold leading-tight text-foreground",
+};
+
+export function PageTextLayer({
+  className,
+  layerName = "page",
+  nodes,
+}: PageTextLayerProps) {
+  const visibleNodes = nodes.filter((node) => node.text.trim());
+
+  if (visibleNodes.length === 0) {
+    return null;
+  }
+
+  return (
+    <div
+      className={cn("pointer-events-none absolute inset-0 z-[55]", className)}
+      data-text-layer={layerName}
+    >
+      {visibleNodes.map((node) => (
+        <RenderedTextNode key={textBindingKey(node.binding)} node={node} />
+      ))}
+    </div>
+  );
+}
+
+function RenderedTextNode({ node }: { node: PageTextLayerNode }) {
+  const { placement } = node;
+  const style: CSSProperties = {
+    height: placement.height,
+    left: placement.x,
+    top: placement.y,
+    transform: `rotate(${placement.rotation}deg)`,
+    transformOrigin: "center",
+    width: placement.width,
+    zIndex: placement.zIndex,
+  };
+  const useHandwrittenStyle =
+    node.variant === "hint" ||
+    node.variant === "light-reveal" ||
+    node.variant === "light-surface";
+
+  return (
+    <div
+      aria-label={node.label}
+      className={cn(
+        "absolute m-0 overflow-hidden whitespace-pre-wrap tracking-normal transition-opacity",
+        variantClassNames[node.variant],
+        node.hidden ? "opacity-0" : ""
+      )}
+      data-text-binding={textBindingKey(node.binding)}
+      style={style}
+    >
+      <span style={useHandwrittenStyle ? handwrittenStyle : undefined}>
+        {node.text}
+      </span>
+    </div>
+  );
+}

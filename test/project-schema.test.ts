@@ -73,6 +73,34 @@ describe("project document schema", () => {
               updatedAt: now,
             },
           ],
+          layout: {
+            textNodes: [
+              {
+                id: "text-pageField-title",
+                binding: { type: "pageField", field: "title" },
+                placement: {
+                  x: 80,
+                  y: 92,
+                  width: 560,
+                  height: 96,
+                  rotation: -1,
+                  zIndex: 2,
+                },
+              },
+              {
+                id: "text-mechanismSlot-revealText",
+                binding: { type: "mechanismSlot", slotId: "revealText" },
+                placement: {
+                  x: 118,
+                  y: 360,
+                  width: 484,
+                  height: 150,
+                  rotation: 0,
+                  zIndex: 3,
+                },
+              },
+            ],
+          },
           mechanism: {
             id: "mechanism-1",
             templateId: "flip",
@@ -88,6 +116,55 @@ describe("project document schema", () => {
     };
 
     expect(validate(project), JSON.stringify(validate.errors)).toBe(true);
+  });
+
+  it("rejects invalid page text layout bindings", () => {
+    const ajv = new Ajv2020({ allErrors: true });
+    addFormats(ajv);
+    const validate = ajv.compile(schema);
+    const now = "2026-05-17T00:00:00.000Z";
+    const project = {
+      schemaVersion: 1,
+      assets: [],
+      pages: [
+        {
+          id: "page-layout",
+          order: 0,
+          title: field("布局页"),
+          chapter: field("章节"),
+          story: field("故事"),
+          assetIds: [],
+          layout: {
+            textNodes: [
+              {
+                id: "bad-text-node",
+                binding: { type: "freeform" },
+                placement: {
+                  x: 0,
+                  y: 0,
+                  width: 100,
+                  height: 40,
+                  rotation: 0,
+                  zIndex: 1,
+                },
+              },
+            ],
+          },
+          mechanism: {
+            id: "mechanism-1",
+            templateId: "flip",
+            slots: {},
+          },
+          status: "preview-ready",
+          createdAt: now,
+          updatedAt: now,
+        },
+      ],
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    expect(validate(project)).toBe(false);
   });
 });
 

@@ -1,19 +1,43 @@
-import type { ComponentType } from "react";
+import { useEffect, useState, type ComponentType } from "react";
 import { Badge } from "@/components/ui/badge";
 import { getMechanismTemplate } from "@shared/mechanisms/templates";
-import type { Asset, MechanismTemplateId, Page } from "@shared/types";
+import type {
+  Asset,
+  MechanismTemplateId,
+  Page,
+  PageTextBinding,
+} from "@shared/types";
+import { PageCanvasEditLayer } from "./PageCanvasEditLayer";
+import {
+  PageTextLayer,
+  type PageTextLayerNode,
+} from "./PageTextLayer";
 import { MechanismCanvasFrame } from "./MechanismCanvasFrame";
 import { LightRevealMechanism } from "./LightRevealMechanism";
 import { hasPageFieldDoodle } from "@/components/doodles/doodle-utils";
 import { fieldText, findAsset } from "./mechanism-data";
+import { resolvePageTextPlacement } from "./page-layout";
+
+export type PageCanvasMode = "preview" | "edit";
 
 export type MechanismRendererProps = {
   assets: Asset[];
+  canvasMode?: PageCanvasMode;
   canvasOuterClassName?: string;
+  onCommitPageChange?: (page: Page) => void;
+  onDraftPageChange?: (page: Page) => void;
+  onEditDoodle?: (doodleId: string) => void;
   page: Page;
 };
 
-type MechanismPreviewProps = MechanismRendererProps;
+type MechanismPreviewProps = {
+  assets: Asset[];
+  canvasMode?: PageCanvasMode;
+  canvasOuterClassName?: string;
+  onEditDoodle?: (doodleId: string) => void;
+  onPageChange?: (page: Page) => void;
+  page: Page;
+};
 
 const mechanismRenderers: Partial<
   Record<MechanismTemplateId, ComponentType<MechanismRendererProps>>
@@ -23,17 +47,30 @@ const mechanismRenderers: Partial<
 
 export function MechanismPreview({
   assets,
+  canvasMode = "preview",
   canvasOuterClassName,
+  onEditDoodle,
+  onPageChange,
   page,
 }: MechanismPreviewProps) {
+  const [draftPage, setDraftPage] = useState<Page | null>(null);
+  const effectivePage = draftPage ?? page;
   const Renderer = mechanismRenderers[page.mechanism.templateId];
+
+  useEffect(() => {
+    setDraftPage(null);
+  }, [page.doodles, page.id, page.layout, page.updatedAt]);
 
   if (Renderer) {
     return (
       <Renderer
         assets={assets}
+        canvasMode={canvasMode}
         canvasOuterClassName={canvasOuterClassName}
-        page={page}
+        onCommitPageChange={onPageChange}
+        onDraftPageChange={setDraftPage}
+        onEditDoodle={onEditDoodle}
+        page={effectivePage}
       />
     );
   }
@@ -41,15 +78,23 @@ export function MechanismPreview({
   return (
     <GenericMechanismPreview
       assets={assets}
+      canvasMode={canvasMode}
       canvasOuterClassName={canvasOuterClassName}
-      page={page}
+      onCommitPageChange={onPageChange}
+      onDraftPageChange={setDraftPage}
+      onEditDoodle={onEditDoodle}
+      page={effectivePage}
     />
   );
 }
 
 function GenericMechanismPreview({
   assets,
+  canvasMode = "preview",
   canvasOuterClassName,
+  onCommitPageChange,
+  onDraftPageChange,
+  onEditDoodle,
   page,
 }: MechanismRendererProps) {
   const template = getMechanismTemplate(page.mechanism.templateId);
@@ -71,6 +116,15 @@ function GenericMechanismPreview({
       : bodyField === "hiddenNote"
         ? hasHiddenNoteDoodle
         : false;
+  const textNodes = createGenericTextNodes(page, {
+    bodyField,
+    bodyHidden: hasBodyDoodle,
+    bodyText,
+    title,
+    titleHidden: hasTitleDoodle,
+  });
+  const canEditCanvas =
+    canvasMode === "edit" && onCommitPageChange && onDraftPageChange;
 
   return (
     <MechanismCanvasFrame
@@ -88,20 +142,6 @@ function GenericMechanismPreview({
           <div className="grid gap-2">
             <p className="m-0 text-xs font-medium text-muted-foreground">
               画布预览占位
-            </p>
-            <h3
-              className={`m-0 text-2xl font-semibold tracking-normal text-foreground ${
-                hasTitleDoodle ? "opacity-0" : ""
-              }`}
-            >
-              {title}
-            </h3>
-            <p
-              className={`m-0 text-sm leading-6 text-muted-foreground ${
-                hasBodyDoodle ? "opacity-0" : ""
-              }`}
-            >
-              {bodyText}
             </p>
           </div>
           <div className="grid grid-cols-3 gap-2 text-left">
@@ -125,6 +165,73 @@ function GenericMechanismPreview({
           </div>
         </div>
       </div>
+      <PageTextLayer nodes={textNodes} />
+      {canEditCanvas ? (
+        <PageCanvasEditLayer
+          doodles={page.doodles}
+          page={page}
+          textNodes={textNodes}
+          onCommitPageChange={onCommitPageChange}
+          onDraftPageChange={onDraftPageChange}
+          onEditDoodle={onEditDoodle}
+        />
+      ) : null}
     </MechanismCanvasFrame>
   );
+}
+
+function createGenericTextNodes(
+  page: Page,
+  {
+    bodyField,
+    bodyHidden,
+    bodyText,
+    title,
+    titleHidden,
+  }: {
+    bodyField: "caption" | "hiddenNote" | null;
+    bodyHidden: boolean;
+    bodyText: string;
+    title: string;
+    titleHidden: boolean;
+  }
+): PageTextLayerNode[] {
+  const titleBinding: PageTextBinding = { type: "pageField", field: "title" };
+  const bodyBinding: PageTextBinding = {
+    type: "pageField",
+    field: bodyField ?? "caption",
+  };
+
+  return [
+    {
+      binding: titleBinding,
+      hidden: titleHidden,
+      label: "标题",
+      placement: resolvePageTextPlacement(page, titleBinding, {
+        height: 82,
+        rotation: 0,
+        width: 560,
+        x: 80,
+        y: 292,
+        zIndex: 24,
+      }),
+      text: title,
+      variant: "title",
+    },
+    {
+      binding: bodyBinding,
+      hidden: bodyHidden,
+      label: bodyField === "hiddenNote" ? "隐藏文字" : "页面短句",
+      placement: resolvePageTextPlacement(page, bodyBinding, {
+        height: 112,
+        rotation: 0,
+        width: 500,
+        x: 110,
+        y: 374,
+        zIndex: 25,
+      }),
+      text: bodyText,
+      variant: "body",
+    },
+  ];
 }

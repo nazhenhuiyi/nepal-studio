@@ -1,0 +1,135 @@
+import { describe, expect, it } from "vitest";
+import {
+  applyCanvasNodePlacement,
+  clampPlacementToCanvas,
+  normalizePlacementRotation,
+  scalePlacementFromCorner,
+} from "../src/renderer/components/mechanisms/page-layout";
+import type { Page, PageLayoutPlacement } from "../src/shared/types";
+
+describe("page canvas layout helpers", () => {
+  it("commits text node placement into page layout", () => {
+    const placement: PageLayoutPlacement = {
+      height: 72,
+      rotation: -2,
+      width: 320,
+      x: 144,
+      y: 288,
+      zIndex: 7,
+    };
+    const nextPage = applyCanvasNodePlacement(
+      createPage(),
+      { type: "text", binding: { type: "pageField", field: "title" } },
+      placement,
+      "2026-05-17T00:00:01.000Z"
+    );
+
+    expect(nextPage.layout?.textNodes).toEqual([
+      {
+        id: "text-pageField-title",
+        binding: { type: "pageField", field: "title" },
+        placement,
+      },
+    ]);
+    expect(nextPage.updatedAt).toBe("2026-05-17T00:00:01.000Z");
+  });
+
+  it("commits doodle placement without creating text layout", () => {
+    const placement: PageLayoutPlacement = {
+      height: 120,
+      rotation: 1,
+      width: 220,
+      x: 88,
+      y: 144,
+      zIndex: 4,
+    };
+    const nextPage = applyCanvasNodePlacement(
+      createPage(),
+      { type: "doodle", doodleId: "doodle-1" },
+      placement,
+      "2026-05-17T00:00:01.000Z"
+    );
+
+    expect(nextPage.layout).toBeUndefined();
+    expect(nextPage.doodles?.[0]?.placement).toEqual(placement);
+    expect(nextPage.doodles?.[0]?.updatedAt).toBe("2026-05-17T00:00:01.000Z");
+  });
+
+  it("keeps dragged nodes inside the page canvas", () => {
+    expect(
+      clampPlacementToCanvas({
+        height: 120,
+        rotation: 0,
+        width: 220,
+        x: 650,
+        y: -40,
+        zIndex: 1,
+      })
+    ).toMatchObject({ x: 500, y: 0 });
+  });
+
+  it("scales a placement from the corner and keeps it in bounds", () => {
+    const placement = scalePlacementFromCorner(
+      {
+        height: 120,
+        rotation: 0,
+        width: 220,
+        x: 520,
+        y: 820,
+        zIndex: 1,
+      },
+      1.5
+    );
+
+    expect(placement).toMatchObject({
+      height: 180,
+      width: 330,
+      x: 390,
+      y: 780,
+    });
+  });
+
+  it("normalizes rotation values for canvas controls", () => {
+    expect(normalizePlacementRotation(185)).toBe(-175);
+    expect(normalizePlacementRotation(-540.25)).toBe(179.8);
+  });
+});
+
+function createPage(): Page {
+  const now = "2026-05-17T00:00:00.000Z";
+
+  return {
+    id: "page-1",
+    order: 0,
+    title: { value: "标题", origin: "user", confirmedByUser: true },
+    chapter: { value: "章节", origin: "user", confirmedByUser: true },
+    story: { value: "故事", origin: "user", confirmedByUser: true },
+    assetIds: [],
+    doodles: [
+      {
+        id: "doodle-1",
+        binding: { type: "freeform" },
+        canvas: { width: 320, height: 160 },
+        createdAt: now,
+        events: [],
+        placement: {
+          height: 100,
+          rotation: 0,
+          width: 200,
+          x: 40,
+          y: 60,
+          zIndex: 1,
+        },
+        updatedAt: now,
+      },
+    ],
+    mechanism: {
+      id: "mechanism-1",
+      templateId: "flip",
+      slots: {},
+    },
+    status: "preview-ready",
+    createdAt: now,
+    updatedAt: now,
+  };
+}

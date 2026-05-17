@@ -10,8 +10,11 @@ import {
   Check,
   CheckCircle2,
   CircleDashed,
+  Eye,
+  FileText,
   Images,
   MessageSquareQuote,
+  MousePointer2,
   PenLine,
   ShieldCheck,
   Target,
@@ -35,7 +38,10 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { PageDoodleEditor } from "@/components/doodles/PageDoodleEditor";
-import { MechanismPreview } from "@/components/mechanisms/MechanismPreview";
+import {
+  MechanismPreview,
+  type PageCanvasMode,
+} from "@/components/mechanisms/MechanismPreview";
 import { getMechanismTemplate } from "@shared/mechanisms/templates";
 import type {
   Asset,
@@ -69,7 +75,7 @@ type ReadinessItem = {
   ready: boolean;
 };
 
-type PageDetailViewMode = "canvas" | "text";
+type PageDetailViewMode = "layout" | "preview" | "text";
 
 type CanvasPaperPreset = {
   id: CanvasPaperPresetId;
@@ -670,8 +676,9 @@ function PageDetailPanel({
   const template = page ? getMechanismTemplate(page.mechanism.templateId) : undefined;
   const missingSlotsForPage = page ? countMissingSlotsForPage(page) : 0;
   const pageAssets = page ? page.assetIds.map((assetId) => findAsset(assets, assetId)) : [];
-  const [viewMode, setViewMode] = useState<PageDetailViewMode>("canvas");
+  const [viewMode, setViewMode] = useState<PageDetailViewMode>("preview");
   const [isDoodleEditorOpen, setIsDoodleEditorOpen] = useState(false);
+  const [requestedDoodleId, setRequestedDoodleId] = useState("");
   const paperPresetId = getProjectPaperPresetId(projectDocument);
   const paperPreset =
     canvasPaperPresets.find((preset) => preset.id === paperPresetId) ??
@@ -681,6 +688,10 @@ function PageDetailPanel({
     applyCanvasPaperPreset(paperPreset);
   }, [paperPreset]);
 
+  useEffect(() => {
+    setRequestedDoodleId("");
+  }, [page?.id]);
+
   if (!page) {
     return (
       <section className="rounded-lg border border-border bg-card p-5">
@@ -689,62 +700,77 @@ function PageDetailPanel({
     );
   }
 
+  function writePage(nextPage: Page) {
+    if (!projectDocument || !onProjectDocumentChange) {
+      return;
+    }
+
+    onProjectDocumentChange({
+      ...projectDocument,
+      pages: projectDocument.pages.map((candidate) =>
+        candidate.id === nextPage.id ? nextPage : candidate
+      ),
+      updatedAt: new Date().toISOString(),
+    });
+  }
+
+  function openDoodleEditor(doodleId?: string) {
+    setViewMode("layout");
+    setIsDoodleEditorOpen(true);
+
+    if (doodleId) {
+      setRequestedDoodleId(doodleId);
+    }
+  }
+
+  const canEditCanvas = Boolean(projectDocument && onProjectDocumentChange);
+  const canvasMode: PageCanvasMode = viewMode === "layout" ? "edit" : "preview";
+
   return (
     <section className="min-h-0 rounded-lg border border-border bg-card p-4">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 flex-1 items-center gap-2">
-          <h3 className="m-0 min-w-0 truncate text-base font-semibold tracking-normal">
-            {page.order + 1}. {fieldText(page.title) || "未命名页面"}
-          </h3>
-          <Badge variant={page.status === "preview-ready" ? "default" : "secondary"}>
-            {pageStatusLabels[page.status]}
-          </Badge>
-          <span className="shrink-0 text-xs text-muted-foreground">
-            {template?.name ?? page.mechanism.templateId} · {pageAssets.length} 素材
-          </span>
-          {missingSlotsForPage > 0 ? (
-            <span className="shrink-0 text-xs text-destructive">
-              缺 {missingSlotsForPage} 槽位
+      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-3">
+        <div className="grid min-w-0 flex-1 gap-1">
+          <div className="flex min-w-0 items-center gap-2">
+            <h3 className="m-0 min-w-0 truncate text-base font-semibold tracking-normal">
+              {page.order + 1}. {fieldText(page.title) || "未命名页面"}
+            </h3>
+            <Badge variant={page.status === "preview-ready" ? "default" : "secondary"}>
+              {pageStatusLabels[page.status]}
+            </Badge>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="shrink-0 text-xs text-muted-foreground">
+              {template?.name ?? page.mechanism.templateId} · {pageAssets.length} 素材
             </span>
-          ) : null}
+            {missingSlotsForPage > 0 ? (
+              <span className="shrink-0 text-xs text-destructive">
+                缺 {missingSlotsForPage} 槽位
+              </span>
+            ) : null}
+          </div>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
-          {projectDocument && onProjectDocumentChange ? (
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+          <div className="flex items-center gap-0.5 rounded-md border border-border bg-muted/60 p-0.5">
             <Button
-              aria-expanded={isDoodleEditorOpen}
+              aria-pressed={viewMode === "preview"}
               size="sm"
               type="button"
-              variant={isDoodleEditorOpen ? "secondary" : "outline"}
-              onClick={() => {
-                setViewMode("canvas");
-                setIsDoodleEditorOpen(true);
-              }}
+              variant={viewMode === "preview" ? "secondary" : "ghost"}
+              onClick={() => setViewMode("preview")}
             >
-              <PenLine className="size-3" aria-hidden="true" />
-              涂鸦
+              <Eye className="size-3" aria-hidden="true" />
+              预览
             </Button>
-          ) : null}
-          <CanvasPaperControls
-            preset={paperPreset}
-            presetId={paperPreset.id}
-            onPresetChange={(nextPresetId) =>
-              updateProjectPaperPreset(
-                projectDocument,
-                nextPresetId,
-                onProjectDocumentChange
-              )
-            }
-          />
-          <div className="flex items-center gap-0.5 rounded-md bg-muted p-0.5">
             <Button
-              aria-pressed={viewMode === "canvas"}
+              aria-pressed={viewMode === "layout"}
+              disabled={!canEditCanvas}
               size="sm"
               type="button"
-              variant={viewMode === "canvas" ? "secondary" : "ghost"}
-              onClick={() => setViewMode("canvas")}
+              variant={viewMode === "layout" ? "secondary" : "ghost"}
+              onClick={() => setViewMode("layout")}
             >
-              <Images className="size-3" aria-hidden="true" />
-              画布
+              <MousePointer2 className="size-3" aria-hidden="true" />
+              布局
             </Button>
             <Button
               aria-pressed={viewMode === "text"}
@@ -753,21 +779,49 @@ function PageDetailPanel({
               variant={viewMode === "text" ? "secondary" : "ghost"}
               onClick={() => setViewMode("text")}
             >
-              <PenLine className="size-3" aria-hidden="true" />
+              <FileText className="size-3" aria-hidden="true" />
               文本
             </Button>
+          </div>
+          <div className="flex items-center gap-2 rounded-md border border-border bg-background p-1">
+            {projectDocument && onProjectDocumentChange ? (
+              <Button
+                aria-expanded={isDoodleEditorOpen}
+                size="sm"
+                type="button"
+                variant={isDoodleEditorOpen ? "secondary" : "outline"}
+                onClick={() => openDoodleEditor()}
+              >
+                <PenLine className="size-3" aria-hidden="true" />
+                涂鸦
+              </Button>
+            ) : null}
+            <CanvasPaperControls
+              preset={paperPreset}
+              presetId={paperPreset.id}
+              onPresetChange={(nextPresetId) =>
+                updateProjectPaperPreset(
+                  projectDocument,
+                  nextPresetId,
+                  onProjectDocumentChange
+                )
+              }
+            />
           </div>
         </div>
       </header>
 
-      {viewMode === "canvas" ? (
+      {viewMode !== "text" ? (
         <div className="mt-4">
           <MechanismPreview
             assets={assets}
+            canvasMode={canvasMode}
             canvasOuterClassName={
               isDoodleEditorOpen ? "justify-start transition-all" : undefined
             }
             page={page}
+            onEditDoodle={openDoodleEditor}
+            onPageChange={canEditCanvas ? writePage : undefined}
           />
         </div>
       ) : (
@@ -789,7 +843,7 @@ function PageDetailPanel({
           onOpenChange={setIsDoodleEditorOpen}
         >
           <SheetContent
-            className="gap-0 border-border bg-card p-0"
+            className="w-[650px] max-w-[calc(100vw-48px)] gap-0 border-border bg-card p-0 data-[side=right]:w-[650px] data-[side=right]:max-w-[calc(100vw-48px)] sm:max-w-[calc(100vw-48px)]"
             side="right"
             showOverlay={false}
             style={{
@@ -806,6 +860,7 @@ function PageDetailPanel({
               </SheetDescription>
             </SheetHeader>
             <PageDoodleEditor
+              preferredDoodleId={requestedDoodleId}
               onProjectDocumentChange={onProjectDocumentChange}
               page={page}
               projectDocument={projectDocument}

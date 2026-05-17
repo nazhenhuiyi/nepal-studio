@@ -13,6 +13,7 @@ import {
   PenLine,
   Plus,
   Redo2,
+  RotateCcw,
   Trash2,
   Undo2,
 } from "lucide-react";
@@ -30,6 +31,7 @@ import {
   MECHANISM_CANVAS_HEIGHT,
   MECHANISM_CANVAS_WIDTH,
 } from "@/components/mechanisms/MechanismCanvasFrame";
+import { normalizePlacementRotation } from "@/components/mechanisms/page-layout";
 import { pageDoodleLabel } from "./doodle-utils";
 import { getMechanismTemplate } from "@shared/mechanisms/templates";
 import { deriveSketchState, sketchReducer } from "@shared/sketch/reducer";
@@ -46,6 +48,7 @@ import type {
 type PageDoodleEditorProps = {
   onProjectDocumentChange?: (document: NepalProjectDocument) => void;
   page: Page;
+  preferredDoodleId?: string;
   projectDocument: NepalProjectDocument;
 };
 
@@ -56,6 +59,7 @@ const pointStep = 2.2;
 export function PageDoodleEditor({
   onProjectDocumentChange,
   page,
+  preferredDoodleId,
   projectDocument,
 }: PageDoodleEditorProps) {
   const [activeDoodleId, setActiveDoodleId] = useState(
@@ -78,6 +82,12 @@ export function PageDoodleEditor({
     () => deriveSketchState(activeDoodle?.events ?? []),
     [activeDoodle?.events]
   );
+  const activeScalePercent = activeDoodle
+    ? Math.round(
+        (activeDoodle.placement.width / Math.max(1, activeDoodle.canvas.width)) *
+          100
+      )
+    : 100;
   const mechanismTextSlots = useMemo(() => getMechanismTextSlots(page), [page]);
 
   useEffect(() => {
@@ -91,6 +101,12 @@ export function PageDoodleEditor({
       setActiveDoodleId(doodles[0]?.id ?? "");
     }
   }, [activeDoodleId, doodles]);
+
+  useEffect(() => {
+    if (preferredDoodleId && doodles.some((doodle) => doodle.id === preferredDoodleId)) {
+      setActiveDoodleId(preferredDoodleId);
+    }
+  }, [doodles, preferredDoodleId]);
 
   useEffect(() => {
     if (!activeDoodle) {
@@ -166,6 +182,31 @@ export function PageDoodleEditor({
     commitDoodles(nextDoodles);
   }
 
+  function updateActiveDoodlePlacement(
+    placementUpdates: Partial<PageDoodle["placement"]>
+  ) {
+    if (!activeDoodle) {
+      return;
+    }
+
+    updateActiveDoodle({
+      placement: { ...activeDoodle.placement, ...placementUpdates },
+    });
+  }
+
+  function updateActiveDoodleScale(scalePercent: number) {
+    if (!activeDoodle) {
+      return;
+    }
+
+    const scale = clamp(scalePercent, 10, 300) / 100;
+
+    updateActiveDoodlePlacement({
+      height: Math.max(40, activeDoodle.canvas.height * scale),
+      width: Math.max(40, activeDoodle.canvas.width * scale),
+    });
+  }
+
   function emitSketchEvent(event: SketchEvent) {
     const currentDoodles = localDoodlesRef.current;
     const currentActiveDoodle =
@@ -226,7 +267,7 @@ export function PageDoodleEditor({
 
   return (
     <section className="flex h-full min-h-0 flex-col overflow-hidden bg-card">
-      <header className="shrink-0 border-b border-border px-5 pb-3 pt-4">
+      <header className="shrink-0 border-b border-border bg-card px-5 pb-3 pt-4">
         <div className="flex items-start justify-between gap-4 pr-8">
           <div className="grid min-w-0 gap-1">
             <p className="m-0 text-xs font-medium text-muted-foreground">
@@ -241,61 +282,62 @@ export function PageDoodleEditor({
           </span>
         </div>
 
-        <div className="mt-3 flex flex-wrap gap-2">
-          <Button
-            size="sm"
-            type="button"
-            variant="outline"
-            onClick={() => createOrSelectDoodle({ type: "freeform" })}
-          >
-            <Plus className="size-3" aria-hidden="true" />
-            自由贴片
-          </Button>
-          <BindingButton
-            label="标题"
-            onClick={() =>
-              createOrSelectDoodle({ type: "pageField", field: "title" })
-            }
-          />
-          <BindingButton
-            label="短句"
-            onClick={() =>
-              createOrSelectDoodle({ type: "pageField", field: "caption" })
-            }
-          />
-          <BindingButton
-            label="隐藏字"
-            onClick={() =>
-              createOrSelectDoodle({ type: "pageField", field: "hiddenNote" })
-            }
-          />
-          <BindingButton
-            label="故事"
-            onClick={() =>
-              createOrSelectDoodle({ type: "pageField", field: "story" })
-            }
-          />
-        </div>
-
-        {mechanismTextSlots.length > 0 ? (
-          <div className="mt-2 flex flex-wrap gap-2">
-            <span className="self-center text-xs text-muted-foreground">
-              机关文字
-            </span>
-            {mechanismTextSlots.map((slot) => (
-              <BindingButton
-                key={slot.id}
-                label={slot.label}
-                onClick={() =>
-                  createOrSelectDoodle({
-                    type: "mechanismSlot",
-                    slotId: slot.id,
-                  })
-                }
-              />
-            ))}
+        <div className="mt-3 grid gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="w-12 text-xs text-muted-foreground">新建</span>
+            <Button
+              size="sm"
+              type="button"
+              variant="outline"
+              onClick={() => createOrSelectDoodle({ type: "freeform" })}
+            >
+              <Plus className="size-3" aria-hidden="true" />
+              自由贴片
+            </Button>
+            <BindingButton
+              label="标题"
+              onClick={() =>
+                createOrSelectDoodle({ type: "pageField", field: "title" })
+              }
+            />
+            <BindingButton
+              label="短句"
+              onClick={() =>
+                createOrSelectDoodle({ type: "pageField", field: "caption" })
+              }
+            />
+            <BindingButton
+              label="隐藏字"
+              onClick={() =>
+                createOrSelectDoodle({ type: "pageField", field: "hiddenNote" })
+              }
+            />
+            <BindingButton
+              label="故事"
+              onClick={() =>
+                createOrSelectDoodle({ type: "pageField", field: "story" })
+              }
+            />
           </div>
-        ) : null}
+
+          {mechanismTextSlots.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="w-12 text-xs text-muted-foreground">机关</span>
+              {mechanismTextSlots.map((slot) => (
+                <BindingButton
+                  key={slot.id}
+                  label={slot.label}
+                  onClick={() =>
+                    createOrSelectDoodle({
+                      type: "mechanismSlot",
+                      slotId: slot.id,
+                    })
+                  }
+                />
+              ))}
+            </div>
+          ) : null}
+        </div>
       </header>
 
       <div className="shrink-0 border-b border-border bg-muted/30 px-5 py-3">
@@ -446,8 +488,8 @@ export function PageDoodleEditor({
           </div>
 
           <div className="shrink-0 border-t border-border bg-card px-5 py-4">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <ControlSection title="画纸尺寸">
+            <div className="grid gap-3 lg:grid-cols-3">
+              <ControlSection title="画纸">
                 <NumberControl
                   integer
                   label="宽"
@@ -476,47 +518,41 @@ export function PageDoodleEditor({
                 <NumberControl
                   label="X"
                   value={activeDoodle.placement.x}
-                  onChange={(x) =>
-                    updateActiveDoodle({
-                      placement: { ...activeDoodle.placement, x },
-                    })
-                  }
+                  onChange={(x) => updateActiveDoodlePlacement({ x })}
                 />
                 <NumberControl
                   label="Y"
                   value={activeDoodle.placement.y}
-                  onChange={(y) =>
-                    updateActiveDoodle({
-                      placement: { ...activeDoodle.placement, y },
-                    })
-                  }
+                  onChange={(y) => updateActiveDoodlePlacement({ y })}
                 />
                 <NumberControl
                   label="宽"
                   min={40}
                   value={activeDoodle.placement.width}
-                  onChange={(width) =>
-                    updateActiveDoodle({
-                      placement: { ...activeDoodle.placement, width },
-                    })
-                  }
+                  onChange={(width) => updateActiveDoodlePlacement({ width })}
                 />
                 <NumberControl
                   label="高"
                   min={40}
                   value={activeDoodle.placement.height}
-                  onChange={(height) =>
-                    updateActiveDoodle({
-                      placement: { ...activeDoodle.placement, height },
-                    })
-                  }
+                  onChange={(height) => updateActiveDoodlePlacement({ height })}
+                />
+              </ControlSection>
+
+              <ControlSection title="变换">
+                <NumberControl
+                  integer
+                  label="缩放%"
+                  min={10}
+                  value={activeScalePercent}
+                  onChange={updateActiveDoodleScale}
                 />
                 <NumberControl
                   label="角度"
                   value={activeDoodle.placement.rotation}
                   onChange={(rotation) =>
-                    updateActiveDoodle({
-                      placement: { ...activeDoodle.placement, rotation },
+                    updateActiveDoodlePlacement({
+                      rotation: normalizePlacementRotation(rotation),
                     })
                   }
                 />
@@ -524,12 +560,19 @@ export function PageDoodleEditor({
                   integer
                   label="层级"
                   value={activeDoodle.placement.zIndex}
-                  onChange={(zIndex) =>
-                    updateActiveDoodle({
-                      placement: { ...activeDoodle.placement, zIndex },
-                    })
-                  }
+                  onChange={(zIndex) => updateActiveDoodlePlacement({ zIndex })}
                 />
+                <Button
+                  className="h-8 self-end"
+                  disabled={activeDoodle.placement.rotation === 0}
+                  size="sm"
+                  type="button"
+                  variant="outline"
+                  onClick={() => updateActiveDoodlePlacement({ rotation: 0 })}
+                >
+                  <RotateCcw className="size-3" aria-hidden="true" />
+                  角度归零
+                </Button>
               </ControlSection>
             </div>
 
@@ -1033,10 +1076,10 @@ function placementForBinding(
 
   if (binding.type === "pageField") {
     const placements = {
-      title: { x: 84, y: 86, width: 552, height: 128, rotation: -1.2 },
-      story: { x: 86, y: 244, width: 548, height: 176, rotation: 0.8 },
-      caption: { x: 96, y: 716, width: 528, height: 132, rotation: -1.4 },
-      hiddenNote: { x: 120, y: 470, width: 480, height: 150, rotation: 1.1 },
+      title: { x: 84, y: 86, width: 552, height: 128, rotation: 0 },
+      story: { x: 86, y: 244, width: 548, height: 176, rotation: 0 },
+      caption: { x: 96, y: 716, width: 528, height: 132, rotation: 0 },
+      hiddenNote: { x: 120, y: 470, width: 480, height: 150, rotation: 0 },
     };
 
     return { ...placements[binding.field], zIndex };
@@ -1048,7 +1091,7 @@ function placementForBinding(
       y: 360,
       width: 484,
       height: 150,
-      rotation: -1,
+      rotation: 0,
       zIndex,
     };
   }
@@ -1062,7 +1105,7 @@ function placementForBinding(
     y: clamp(160 + offset * 22, 0, MECHANISM_CANVAS_HEIGHT - 120),
     width: 320,
     height: 150,
-    rotation: -2 + (offset % 4),
+    rotation: 0,
     zIndex,
   };
 }

@@ -350,6 +350,9 @@
             "$ref": "#/$defs/pageDoodle"
           }
         },
+        "layout": {
+          "$ref": "#/$defs/pageLayout"
+        },
         "mechanism": {
           "$ref": "#/$defs/mechanismInstance"
         },
@@ -376,6 +379,91 @@
           "format": "date-time"
         }
       }
+    },
+    "pageLayout": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "textNodes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/pageTextLayoutNode"
+          }
+        }
+      }
+    },
+    "pageTextLayoutNode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "binding", "placement"],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "binding": {
+          "$ref": "#/$defs/pageTextBinding"
+        },
+        "placement": {
+          "$ref": "#/$defs/pageLayoutPlacement"
+        }
+      }
+    },
+    "pageLayoutPlacement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y", "width", "height", "rotation", "zIndex"],
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "width": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "height": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "rotation": {
+          "type": "number"
+        },
+        "zIndex": {
+          "type": "integer"
+        }
+      }
+    },
+    "pageTextBinding": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "field"],
+          "properties": {
+            "type": {
+              "const": "pageField"
+            },
+            "field": {
+              "enum": ["title", "caption", "hiddenNote", "story"]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "slotId"],
+          "properties": {
+            "type": {
+              "const": "mechanismSlot"
+            },
+            "slotId": {
+              "type": "string"
+            }
+          }
+        }
+      ]
     },
     "pageDoodle": {
       "type": "object",

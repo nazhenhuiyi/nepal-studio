@@ -26,9 +26,45 @@ describe("doodle renderer smoke", () => {
     const html = renderToString(
       <MechanismPreview assets={[]} page={createPageWithHiddenNoteDoodle()} />
     );
+    const captionStart = html.indexOf('data-text-binding="pageField:caption"');
 
-    expect(html).toContain(">可见短句</p>");
-    expect(html).not.toContain("opacity-0\">可见短句</p>");
+    expect(captionStart).toBeGreaterThan(-1);
+    expect(html.slice(captionStart, captionStart + 300)).toContain("可见短句");
+    expect(html.slice(captionStart, captionStart + 300)).not.toContain("opacity-0");
+  });
+
+  it("uses saved page text layout for preview text", () => {
+    const html = renderToString(
+      <MechanismPreview assets={[]} page={createPageWithTextLayout()} />
+    );
+    const titleStart = html.indexOf('data-text-binding="pageField:title"');
+
+    expect(titleStart).toBeGreaterThan(-1);
+    expect(html.slice(titleStart, titleStart + 300)).toContain("left:123px");
+    expect(html.slice(titleStart, titleStart + 300)).toContain("top:234px");
+    expect(html.slice(titleStart, titleStart + 300)).toContain("rotate(-3deg)");
+  });
+
+  it("renders default preview text without a tilt", () => {
+    const html = renderToString(
+      <MechanismPreview assets={[]} page={{ ...createPageWithDoodle(), doodles: [] }} />
+    );
+    const titleStart = html.indexOf('data-text-binding="pageField:title"');
+
+    expect(titleStart).toBeGreaterThan(-1);
+    expect(html.slice(titleStart, titleStart + 300)).toContain("rotate(0deg)");
+  });
+
+  it("renders light reveal text layout inside the reveal text layer", () => {
+    const html = renderToString(
+      <MechanismPreview assets={[]} page={createLightRevealPageWithTextLayout()} />
+    );
+    const revealLayerStart = html.indexOf('data-text-layer="light-reveal"');
+    const revealTextStart = html.indexOf('data-text-binding="mechanismSlot:revealText"');
+
+    expect(revealLayerStart).toBeGreaterThan(-1);
+    expect(revealTextStart).toBeGreaterThan(revealLayerStart);
+    expect(html.slice(revealTextStart, revealTextStart + 320)).toContain("left:321px");
   });
 });
 
@@ -182,5 +218,50 @@ function createPageWithHiddenNoteDoodle(): Page {
         binding: { type: "pageField", field: "hiddenNote" },
       },
     ],
+  };
+}
+
+function createPageWithTextLayout(): Page {
+  return {
+    ...createPageWithDoodle(),
+    layout: {
+      textNodes: [
+        {
+          id: "text-pageField-title",
+          binding: { type: "pageField", field: "title" },
+          placement: {
+            x: 123,
+            y: 234,
+            width: 410,
+            height: 88,
+            rotation: -3,
+            zIndex: 12,
+          },
+        },
+      ],
+    },
+  };
+}
+
+function createLightRevealPageWithTextLayout(): Page {
+  return {
+    ...createLightRevealPageWithDoodle(),
+    doodles: [],
+    layout: {
+      textNodes: [
+        {
+          id: "text-mechanismSlot-revealText",
+          binding: { type: "mechanismSlot", slotId: "revealText" },
+          placement: {
+            x: 321,
+            y: 222,
+            width: 260,
+            height: 150,
+            rotation: 1,
+            zIndex: 9,
+          },
+        },
+      ],
+    },
   };
 }

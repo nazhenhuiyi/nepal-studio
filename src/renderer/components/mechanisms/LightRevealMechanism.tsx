@@ -16,6 +16,11 @@ import {
 import { cn } from "@/lib/utils";
 import { MechanismCanvasFrame } from "./MechanismCanvasFrame";
 import type { MechanismRendererProps } from "./MechanismPreview";
+import { PageCanvasEditLayer } from "./PageCanvasEditLayer";
+import {
+  PageTextLayer,
+  type PageTextLayerNode,
+} from "./PageTextLayer";
 import {
   assetDescription,
   assetImageSource,
@@ -23,6 +28,8 @@ import {
   slotAsset,
   slotText,
 } from "./mechanism-data";
+import { resolvePageTextPlacement } from "./page-layout";
+import type { Page, PageTextBinding } from "@shared/types";
 
 type SpotlightPosition = {
   x: number;
@@ -46,13 +53,13 @@ const spotlightBounds = {
 const spotlightMask =
   "radial-gradient(ellipse 122px 148px at var(--reveal-x) var(--reveal-y), black 0%, black 44%, rgba(0,0,0,0.72) 56%, transparent 76%)";
 
-const handwrittenStyle: CSSProperties = {
-  fontFamily: '"Kaiti SC", "STKaiti", "KaiTi", "Songti SC", serif',
-};
-
 export function LightRevealMechanism({
   assets,
+  canvasMode = "preview",
   canvasOuterClassName,
+  onCommitPageChange,
+  onDraftPageChange,
+  onEditDoodle,
   page,
 }: MechanismRendererProps) {
   const stageRef = useRef<HTMLDivElement>(null);
@@ -85,12 +92,25 @@ export function LightRevealMechanism({
   const hasRevealTextDoodle =
     hasMechanismSlotDoodle(page, "revealText") ||
     (!hasExplicitRevealText && hasPageFieldDoodle(page, "hiddenNote"));
+  const hasRevealHintDoodle = hasMechanismSlotDoodle(page, "revealHint");
   const revealLayerDoodles = (page.doodles ?? []).filter((doodle) =>
     isRevealLayerDoodle(doodle, hasExplicitRevealText)
   );
   const stageDoodles = (page.doodles ?? []).filter(
     (doodle) => !isRevealLayerDoodle(doodle, hasExplicitRevealText)
   );
+  const { revealTextNodes, stageTextNodes } = createLightRevealTextNodes(page, {
+    hasExplicitRevealText,
+    revealHint,
+    revealHintHidden: hasRevealHintDoodle,
+    revealText,
+    revealTextHidden: hasRevealTextDoodle,
+    surfaceText: visibleText,
+    surfaceTextHidden: hasSurfaceTextDoodle,
+  });
+  const textNodes = [...stageTextNodes, ...revealTextNodes];
+  const isCanvasEditing = canvasMode === "edit";
+  const canEditCanvas = isCanvasEditing && onCommitPageChange && onDraftPageChange;
   const backgroundTitle = fieldText(backgroundAsset?.title) || "空教室和窗边光";
   const backgroundDetail =
     assetDescription(backgroundAsset) ||
@@ -98,7 +118,7 @@ export function LightRevealMechanism({
   const spotlightStyle: SpotlightStyle = {
     "--reveal-x": `${spotlight.x}%`,
     "--reveal-y": `${spotlight.y}%`,
-    touchAction: "none",
+    touchAction: isCanvasEditing ? "auto" : "none",
   };
   const revealStyle: RevealMaskStyle = {
     WebkitMaskImage: spotlightMask,
@@ -232,28 +252,33 @@ export function LightRevealMechanism({
     <MechanismCanvasFrame
       ref={stageRef}
       aria-label={`${fieldText(page.title) || "光照揭示页"}，移动黄色光片查看隐藏文字`}
-      className="cursor-grab select-none bg-[#eee3cf] outline-none active:cursor-grabbing"
+      className={cn(
+        "select-none bg-[#eee3cf] outline-none",
+        isCanvasEditing ? "cursor-default" : "cursor-grab active:cursor-grabbing"
+      )}
       doodles={stageDoodles}
       outerClassName={canvasOuterClassName}
-      role="application"
+      role={isCanvasEditing ? "img" : "application"}
       style={spotlightStyle}
-      tabIndex={0}
-      onClick={(event) =>
-        moveSpotlight(event.clientX, event.clientY, event.currentTarget)
+      tabIndex={isCanvasEditing ? -1 : 0}
+      onClick={
+        isCanvasEditing
+          ? undefined
+          : (event) => moveSpotlight(event.clientX, event.clientY, event.currentTarget)
       }
-      onKeyDown={handleKeyDown}
-      onMouseDown={handleMouseDown}
-      onMouseLeave={handleMouseUp}
-      onMouseMove={handleMouseMove}
-      onMouseUp={handleMouseUp}
-      onPointerCancel={handlePointerUp}
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
-      onTouchCancel={handleTouchEnd}
-      onTouchEnd={handleTouchEnd}
-      onTouchMove={handleTouchMove}
-      onTouchStart={handleTouchStart}
+      onKeyDown={isCanvasEditing ? undefined : handleKeyDown}
+      onMouseDown={isCanvasEditing ? undefined : handleMouseDown}
+      onMouseLeave={isCanvasEditing ? undefined : handleMouseUp}
+      onMouseMove={isCanvasEditing ? undefined : handleMouseMove}
+      onMouseUp={isCanvasEditing ? undefined : handleMouseUp}
+      onPointerCancel={isCanvasEditing ? undefined : handlePointerUp}
+      onPointerDown={isCanvasEditing ? undefined : handlePointerDown}
+      onPointerMove={isCanvasEditing ? undefined : handlePointerMove}
+      onPointerUp={isCanvasEditing ? undefined : handlePointerUp}
+      onTouchCancel={isCanvasEditing ? undefined : handleTouchEnd}
+      onTouchEnd={isCanvasEditing ? undefined : handleTouchEnd}
+      onTouchMove={isCanvasEditing ? undefined : handleTouchMove}
+      onTouchStart={isCanvasEditing ? undefined : handleTouchStart}
     >
       {canRenderBackgroundImage ? (
         <img
@@ -267,50 +292,37 @@ export function LightRevealMechanism({
       )}
 
       <PaperTexture />
-      <SingleRevealPage
-        hideRevealText={hasRevealTextDoodle}
-        hideVisibleText={hasSurfaceTextDoodle}
-        revealText={revealText}
-        visibleText={visibleText}
-      />
+      <SingleRevealPage />
+      <PageTextLayer layerName="light-stage" nodes={stageTextNodes} />
       <FlashlightPaper isDragging={isDragging} />
       <SpotlightGlow isDragging={isDragging} />
       <RevealTextLayer
         doodles={revealLayerDoodles}
-        hideRevealText={hasRevealTextDoodle}
         revealStyle={revealStyle}
-        revealText={revealText}
+        textNodes={revealTextNodes}
       />
 
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-40 flex items-end justify-between gap-3 p-4">
-        <p
-          className="m-0 rotate-[-1deg] rounded-[5px] bg-[#17120d]/80 px-3 py-2 text-xs leading-5 text-white/[0.84] shadow-sm"
-          style={handwrittenStyle}
-        >
-          {revealHint}
-        </p>
+        <span />
         <p className="m-0 rounded-[5px] bg-[#fff8df]/80 px-2.5 py-1.5 text-[0.6875rem] text-[#6a5536] shadow-sm">
           方向键也可以移动
         </p>
       </div>
+      {canEditCanvas ? (
+        <PageCanvasEditLayer
+          doodles={page.doodles}
+          page={page}
+          textNodes={textNodes}
+          onCommitPageChange={onCommitPageChange}
+          onDraftPageChange={onDraftPageChange}
+          onEditDoodle={onEditDoodle}
+        />
+      ) : null}
     </MechanismCanvasFrame>
   );
 }
 
-function SingleRevealPage({
-  hideRevealText,
-  hideVisibleText,
-  revealText,
-  visibleText,
-}: {
-  hideRevealText: boolean;
-  hideVisibleText: boolean;
-  revealText: string;
-  visibleText: string;
-}) {
-  const hiddenLines = splitText(revealText, 10);
-  const visibleLines = splitText(visibleText, 10).slice(0, 3);
-
+function SingleRevealPage() {
   return (
     <section className="absolute inset-[5%] z-10 overflow-hidden rounded-[8px] border border-[#e2d0ad] bg-[#fff8ea] shadow-[0_26px_58px_rgba(74,52,26,0.24)]">
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_8%,rgba(255,255,255,0.86),transparent_23%),linear-gradient(180deg,rgba(255,252,239,0.96),rgba(249,239,216,0.98))]" />
@@ -321,36 +333,8 @@ function SingleRevealPage({
 
       <div className="absolute inset-x-[10%] top-[15%] h-[38%] rotate-[0.7deg] rounded-[3px] border border-[#675f4b]/45 bg-[#25241f] shadow-[inset_0_0_32px_rgba(0,0,0,0.48),0_12px_24px_rgba(49,40,22,0.14)]">
         <div className="absolute inset-0 rounded-[3px] bg-[radial-gradient(circle_at_54%_42%,rgba(255,255,255,0.07),transparent_26%),linear-gradient(135deg,rgba(255,255,255,0.1),transparent_18%,rgba(0,0,0,0.18)_76%)]" />
-        <div className="absolute inset-[6%] overflow-hidden">
-          <div
-            className={cn(
-              "absolute left-[30%] right-[8%] top-[18%] grid gap-1.5 text-[1.18rem] font-semibold leading-[1.24] text-black/24",
-              hideRevealText ? "opacity-0" : ""
-            )}
-            style={handwrittenStyle}
-          >
-            {hiddenLines.map((line, index) => (
-              <span key={`${line}-${index}`}>{line}</span>
-            ))}
-          </div>
-        </div>
+        <div className="absolute inset-[6%] overflow-hidden" />
         <div className="absolute inset-x-[7%] bottom-[9%] h-px bg-white/10" />
-      </div>
-
-      <div className="absolute bottom-[15%] left-[15%] w-[42%] rotate-[-2deg]">
-        <p
-          className={cn(
-            "m-0 grid gap-1 text-[1.24rem] font-semibold leading-[1.28] text-[#2a231b]",
-            hideVisibleText ? "opacity-0" : ""
-          )}
-          style={handwrittenStyle}
-        >
-          {visibleLines.map((line, index) => (
-            <span key={`${line}-${index}`}>{line}</span>
-          ))}
-          <span>也是我生命里的</span>
-          <span>一束光</span>
-        </p>
       </div>
 
       <div className="absolute bottom-[8%] left-[11%] h-px w-[78%] bg-[#e6d8ba]" />
@@ -362,17 +346,13 @@ function SingleRevealPage({
 
 function RevealTextLayer({
   doodles,
-  hideRevealText,
   revealStyle,
-  revealText,
+  textNodes,
 }: {
   doodles: NonNullable<MechanismRendererProps["page"]["doodles"]>;
-  hideRevealText: boolean;
   revealStyle: RevealMaskStyle;
-  revealText: string;
+  textNodes: PageTextLayerNode[];
 }) {
-  const revealLines = splitText(revealText, 10);
-
   return (
     <div
       aria-hidden="true"
@@ -380,23 +360,100 @@ function RevealTextLayer({
       style={revealStyle}
     >
       <div className="absolute left-[14%] right-[14%] top-[18.5%] h-[34.2%] rotate-[0.7deg] overflow-hidden rounded-[3px]">
-        <div
-          className={cn(
-            "absolute left-[30%] right-[8%] top-[18%] grid gap-1.5 text-left text-[1.32rem] font-bold leading-[1.24] text-[#15120d] drop-shadow-[0_1px_0_rgba(255,249,183,0.65)]",
-            hideRevealText ? "opacity-0" : ""
-          )}
-        >
-          {revealLines.map((line, index) => (
-            <span key={`${line}-${index}`} style={handwrittenStyle}>
-              {line}
-            </span>
-          ))}
-        </div>
         <DoodleStar className="bottom-[10%] right-[10%] h-6 w-6 rotate-[14deg] text-[#fff19d]" />
       </div>
+      <PageTextLayer layerName="light-reveal" nodes={textNodes} />
       <PageDoodleLayer doodles={doodles} layerName="light-reveal" />
     </div>
   );
+}
+
+function createLightRevealTextNodes(
+  page: Page,
+  {
+    hasExplicitRevealText,
+    revealHint,
+    revealHintHidden,
+    revealText,
+    revealTextHidden,
+    surfaceText,
+    surfaceTextHidden,
+  }: {
+    hasExplicitRevealText: boolean;
+    revealHint: string;
+    revealHintHidden: boolean;
+    revealText: string;
+    revealTextHidden: boolean;
+    surfaceText: string;
+    surfaceTextHidden: boolean;
+  }
+): { revealTextNodes: PageTextLayerNode[]; stageTextNodes: PageTextLayerNode[] } {
+  const surfaceBinding: PageTextBinding = slotText(
+    page.mechanism.slots,
+    "darkLayerText"
+  )
+    ? { type: "mechanismSlot", slotId: "darkLayerText" }
+    : { type: "pageField", field: "caption" };
+  const revealBinding: PageTextBinding = hasExplicitRevealText
+    ? { type: "mechanismSlot", slotId: "revealText" }
+    : { type: "pageField", field: "hiddenNote" };
+  const hintBinding: PageTextBinding = { type: "mechanismSlot", slotId: "revealHint" };
+
+  return {
+    revealTextNodes: [
+      {
+        binding: revealBinding,
+        hidden: revealTextHidden,
+        label: "光照显露文字",
+        placement: resolvePageTextPlacement(page, revealBinding, {
+          height: 170,
+          rotation: 0,
+          width: 300,
+          x: 256,
+          y: 236,
+          zIndex: 62,
+        }),
+        text: splitText(revealText, 10).join("\n"),
+        variant: "light-reveal",
+      },
+    ],
+    stageTextNodes: [
+      {
+        binding: surfaceBinding,
+        hidden: surfaceTextHidden,
+        label: "明面短句",
+        placement: resolvePageTextPlacement(page, surfaceBinding, {
+          height: 154,
+          rotation: 0,
+          width: 310,
+          x: 132,
+          y: 614,
+          zIndex: 38,
+        }),
+        text: [
+          ...splitText(surfaceText, 10).slice(0, 3),
+          "也是我生命里的",
+          "一束光",
+        ].join("\n"),
+        variant: "light-surface",
+      },
+      {
+        binding: hintBinding,
+        hidden: revealHintHidden,
+        label: "交互提示",
+        placement: resolvePageTextPlacement(page, hintBinding, {
+          height: 48,
+          rotation: 0,
+          width: 230,
+          x: 16,
+          y: 894,
+          zIndex: 44,
+        }),
+        text: revealHint,
+        variant: "hint",
+      },
+    ],
+  };
 }
 
 function FlashlightPaper({ isDragging }: { isDragging: boolean }) {
