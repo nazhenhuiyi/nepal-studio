@@ -31,6 +31,7 @@ import {
 import {
   defaultPageTextPlacement,
   resolvePageTextPlacement,
+  resolvePageTextStyle,
 } from "./page-layout";
 import type { Page, PageTextBinding } from "@shared/types";
 
@@ -63,6 +64,7 @@ export function LightRevealMechanism({
   onCommitPageChange,
   onDraftPageChange,
   onEditDoodle,
+  onEditText,
   page,
 }: MechanismRendererProps) {
   const stageRef = useRef<HTMLDivElement>(null);
@@ -324,6 +326,7 @@ export function LightRevealMechanism({
           onCommitPageChange={onCommitPageChange}
           onDraftPageChange={onDraftPageChange}
           onEditDoodle={onEditDoodle}
+          onEditText={onEditText}
         />
       ) : null}
     </MechanismCanvasFrame>
@@ -418,6 +421,7 @@ function createLightRevealTextNodes(
           revealBinding,
           defaultPageTextPlacement(page, revealBinding)
         ),
+        style: resolvePageTextStyle(page, revealBinding),
         text: splitText(revealText, 10).join("\n"),
         variant: "light-reveal",
       },
@@ -432,6 +436,7 @@ function createLightRevealTextNodes(
           surfaceBinding,
           defaultPageTextPlacement(page, surfaceBinding)
         ),
+        style: resolvePageTextStyle(page, surfaceBinding),
         text: [
           ...splitText(surfaceText, 10).slice(0, 3),
           "也是我生命里的",
@@ -448,6 +453,7 @@ function createLightRevealTextNodes(
           hintBinding,
           defaultPageTextPlacement(page, hintBinding)
         ),
+        style: resolvePageTextStyle(page, hintBinding),
         text: revealHint,
         variant: "hint",
       },

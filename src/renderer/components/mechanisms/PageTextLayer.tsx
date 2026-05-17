@@ -1,7 +1,12 @@
 import type { CSSProperties } from "react";
 import { cn } from "@/lib/utils";
-import type { PageLayoutPlacement, PageTextBinding } from "@shared/types";
+import type {
+  PageLayoutPlacement,
+  PageTextBinding,
+  PageTextStyle,
+} from "@shared/types";
 import { textBindingKey } from "./page-layout";
+import { styleForPageText } from "./page-text-style";
 
 export type PageTextLayerVariant =
   | "title"
@@ -15,6 +20,7 @@ export type PageTextLayerNode = {
   hidden?: boolean;
   label: string;
   placement: PageLayoutPlacement;
+  style?: PageTextStyle;
   text: string;
   variant: PageTextLayerVariant;
 };
@@ -73,10 +79,12 @@ function RenderedTextNode({ node }: { node: PageTextLayerNode }) {
     width: placement.width,
     zIndex: 100 + placement.zIndex,
   };
-  const useHandwrittenStyle =
-    node.variant === "hint" ||
-    node.variant === "light-reveal" ||
-    node.variant === "light-surface";
+  const nodeTextStyle = styleForPageText(node.style);
+  const useDefaultHandwrittenStyle =
+    !node.style?.fontFamily &&
+    (node.variant === "hint" ||
+      node.variant === "light-reveal" ||
+      node.variant === "light-surface");
 
   return (
     <div
@@ -89,7 +97,12 @@ function RenderedTextNode({ node }: { node: PageTextLayerNode }) {
       data-text-binding={textBindingKey(node.binding)}
       style={style}
     >
-      <span style={useHandwrittenStyle ? handwrittenStyle : undefined}>
+      <span
+        style={{
+          ...(useDefaultHandwrittenStyle ? handwrittenStyle : undefined),
+          ...nodeTextStyle,
+        }}
+      >
         {node.text}
       </span>
     </div>

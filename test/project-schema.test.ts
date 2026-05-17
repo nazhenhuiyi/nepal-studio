@@ -86,6 +86,10 @@ describe("project document schema", () => {
                   rotation: -1,
                   zIndex: 2,
                 },
+                style: {
+                  fontFamily: "kaiti",
+                  fontSize: 28,
+                },
               },
               {
                 id: "text-mechanismSlot-revealText",

@@ -38,6 +38,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { PageDoodleEditor } from "@/components/doodles/PageDoodleEditor";
+import { PageTextEditor } from "@/components/workbench/PageTextEditor";
 import {
   MechanismPreview,
   type PageCanvasMode,
@@ -51,10 +52,10 @@ import type {
   CanvasPaperPresetId,
   CurrentProjectContext,
   Field,
-  MechanismSlot,
   NepalProjectDocument,
   Page,
   PageStatus,
+  PageTextBinding,
   SlotValue,
   WorkspaceTab,
 } from "@shared/types";
@@ -678,7 +679,10 @@ function PageDetailPanel({
   const pageAssets = page ? page.assetIds.map((assetId) => findAsset(assets, assetId)) : [];
   const [viewMode, setViewMode] = useState<PageDetailViewMode>("preview");
   const [isDoodleEditorOpen, setIsDoodleEditorOpen] = useState(false);
+  const [isTextEditorOpen, setIsTextEditorOpen] = useState(false);
   const [requestedDoodleId, setRequestedDoodleId] = useState("");
+  const [requestedTextBinding, setRequestedTextBinding] =
+    useState<PageTextBinding | null>(null);
   const paperPresetId = getProjectPaperPresetId(projectDocument);
   const paperPreset =
     canvasPaperPresets.find((preset) => preset.id === paperPresetId) ??
@@ -690,6 +694,7 @@ function PageDetailPanel({
 
   useEffect(() => {
     setRequestedDoodleId("");
+    setRequestedTextBinding(null);
   }, [page?.id]);
 
   if (!page) {
@@ -716,6 +721,7 @@ function PageDetailPanel({
 
   function openDoodleEditor(doodleId?: string) {
     setViewMode("layout");
+    setIsTextEditorOpen(false);
     setIsDoodleEditorOpen(true);
 
     if (doodleId) {
@@ -723,8 +729,25 @@ function PageDetailPanel({
     }
   }
 
+  function openTextEditor(binding?: PageTextBinding) {
+    setViewMode(binding ? "layout" : "text");
+    setIsDoodleEditorOpen(false);
+    setIsTextEditorOpen(true);
+    setRequestedTextBinding(binding ?? null);
+  }
+
+  function handleTextEditorOpenChange(open: boolean) {
+    setIsTextEditorOpen(open);
+
+    if (!open && viewMode === "text") {
+      setViewMode("layout");
+    }
+  }
+
   const canEditCanvas = Boolean(projectDocument && onProjectDocumentChange);
-  const canvasMode: PageCanvasMode = viewMode === "layout" ? "edit" : "preview";
+  const canvasMode: PageCanvasMode =
+    viewMode === "preview" ? "preview" : "edit";
+  const hasSideEditorOpen = isDoodleEditorOpen || isTextEditorOpen;
 
   return (
     <section className="min-h-0 rounded-lg border border-border bg-card p-4">
@@ -774,10 +797,11 @@ function PageDetailPanel({
             </Button>
             <Button
               aria-pressed={viewMode === "text"}
+              disabled={!canEditCanvas}
               size="sm"
               type="button"
-              variant={viewMode === "text" ? "secondary" : "ghost"}
-              onClick={() => setViewMode("text")}
+              variant={viewMode === "text" || isTextEditorOpen ? "secondary" : "ghost"}
+              onClick={() => openTextEditor()}
             >
               <FileText className="size-3" aria-hidden="true" />
               文本
@@ -811,30 +835,19 @@ function PageDetailPanel({
         </div>
       </header>
 
-      {viewMode !== "text" ? (
-        <div className="mt-4">
-          <MechanismPreview
-            assets={assets}
-            canvasMode={canvasMode}
-            canvasOuterClassName={
-              isDoodleEditorOpen ? "justify-start transition-all" : undefined
-            }
-            page={page}
-            onEditDoodle={openDoodleEditor}
-            onPageChange={canEditCanvas ? writePage : undefined}
-          />
-        </div>
-      ) : (
-        <div className="mt-4 grid gap-5">
-          <PageTextSection page={page} />
-          <MechanismSlotSection
-            assets={assets}
-            page={page}
-            requiredSlots={template?.requiredSlots ?? []}
-          />
-          <PageAssetSection assets={pageAssets} />
-        </div>
-      )}
+      <div className="mt-4">
+        <MechanismPreview
+          assets={assets}
+          canvasMode={canvasMode}
+          canvasOuterClassName={
+            hasSideEditorOpen ? "justify-start transition-all" : undefined
+          }
+          page={page}
+          onEditDoodle={openDoodleEditor}
+          onEditText={openTextEditor}
+          onPageChange={canEditCanvas ? writePage : undefined}
+        />
+      </div>
 
       {projectDocument ? (
         <Sheet
@@ -861,6 +874,39 @@ function PageDetailPanel({
             </SheetHeader>
             <PageDoodleEditor
               preferredDoodleId={requestedDoodleId}
+              onProjectDocumentChange={onProjectDocumentChange}
+              page={page}
+              projectDocument={projectDocument}
+            />
+          </SheetContent>
+        </Sheet>
+      ) : null}
+
+      {projectDocument ? (
+        <Sheet
+          modal={false}
+          open={isTextEditorOpen}
+          onOpenChange={handleTextEditorOpenChange}
+        >
+          <SheetContent
+            className="w-[650px] max-w-[calc(100vw-48px)] gap-0 border-border bg-card p-0 data-[side=right]:w-[650px] data-[side=right]:max-w-[calc(100vw-48px)] sm:max-w-[calc(100vw-48px)]"
+            side="right"
+            showOverlay={false}
+            style={{
+              maxWidth: "none",
+              width: "min(650px, calc(100vw - 48px))",
+            }}
+            onEscapeKeyDown={(event) => event.preventDefault()}
+            onInteractOutside={(event) => event.preventDefault()}
+          >
+            <SheetHeader className="sr-only">
+              <SheetTitle>页面文字编辑</SheetTitle>
+              <SheetDescription>
+                编辑当前页面的页面文字和机关文字槽位。
+              </SheetDescription>
+            </SheetHeader>
+            <PageTextEditor
+              preferredBinding={requestedTextBinding}
               onProjectDocumentChange={onProjectDocumentChange}
               page={page}
               projectDocument={projectDocument}
@@ -996,129 +1042,6 @@ function updateProjectPaperPreset(
     },
     updatedAt: new Date().toISOString(),
   });
-}
-
-function PageTextSection({ page }: { page: Page }) {
-  const rows = [
-    { label: "章节", value: fieldText(page.chapter) },
-    { label: "故事线索", value: fieldText(page.story) },
-    { label: "页面短句", value: fieldText(page.caption) },
-    { label: "隐藏文字", value: fieldText(page.hiddenNote) },
-    { label: "视觉备注", value: fieldText(page.visualNote) },
-    { label: "制作备注", value: fieldText(page.creatorNote) },
-  ].filter((row) => row.value.length > 0);
-
-  return (
-    <section className="grid gap-3 border-t border-border pt-4">
-      <ColumnTitle title="内容结构" meta={`${rows.length} 条`} />
-      {rows.length > 0 ? (
-        <div className="grid gap-3">
-          {rows.map((row) => (
-            <div
-              key={row.label}
-              className="grid min-w-0 grid-cols-[80px_minmax(0,1fr)] gap-3 text-sm"
-            >
-              <span className="text-xs text-muted-foreground">{row.label}</span>
-              <span className="line-clamp-2 text-foreground">{row.value}</span>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <EmptyLine text="这一页还没有故事、短句或制作备注。" />
-      )}
-    </section>
-  );
-}
-
-function MechanismSlotSection({
-  assets,
-  page,
-  requiredSlots,
-}: {
-  assets: Asset[];
-  page: Page;
-  requiredSlots: MechanismSlot[];
-}) {
-  return (
-    <section className="grid gap-3 border-t border-border pt-4">
-      <ColumnTitle title="机关槽位" meta={`${requiredSlots.length} 个必填/可选`} />
-      {requiredSlots.length > 0 ? (
-        <div className="grid divide-y divide-border">
-          {requiredSlots.map((slot) => (
-            <SlotLine
-              key={slot.id}
-              assets={assets}
-              slot={slot}
-              value={page.mechanism.slots[slot.id]}
-            />
-          ))}
-        </div>
-      ) : (
-        <EmptyLine text="当前机关模板还没有定义槽位。" />
-      )}
-    </section>
-  );
-}
-
-function SlotLine({
-  assets,
-  slot,
-  value,
-}: {
-  assets: Asset[];
-  slot: MechanismSlot;
-  value?: SlotValue;
-}) {
-  const isComplete = !slot.required || isSlotComplete(value);
-
-  return (
-    <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 py-2.5 text-xs">
-      {isComplete ? (
-        <CheckCircle2 className="size-3.5 text-primary" aria-hidden="true" />
-      ) : (
-        <CircleDashed className="size-3.5 text-muted-foreground" aria-hidden="true" />
-      )}
-      <span className="grid min-w-0 gap-0.5">
-        <span className="font-medium text-foreground">{slot.label}</span>
-        <span className="truncate text-muted-foreground">
-          {slotValueText(value, assets) || (slot.required ? "待补充" : "可选")}
-        </span>
-      </span>
-      <span className="text-muted-foreground">
-        {slot.required ? "必填" : "可选"}
-      </span>
-    </div>
-  );
-}
-
-function PageAssetSection({
-  assets,
-}: {
-  assets: Array<Asset | undefined>;
-}) {
-  return (
-    <section className="grid gap-3 border-t border-border pt-4">
-      <ColumnTitle title="绑定素材" meta={`${assets.length} 个`} />
-      {assets.length > 0 ? (
-        <div className="grid divide-y divide-border">
-          {assets.map((asset, index) =>
-            asset ? (
-              <AssetLine key={asset.id} asset={asset} />
-            ) : (
-              <div
-                key={`missing-${index}`}
-                className="py-2.5 text-xs text-muted-foreground"
-              >
-                素材引用已失效
-              </div>
-            )
-          )}
-        </div>
-      ) : (
-        <EmptyLine text="这一页还没有绑定素材。" />
-      )}
-    </section>
-  );
 }
 
 function PanelHeader({
@@ -1346,24 +1269,6 @@ function arrayFieldValues<T extends string>(field?: Field<T[]>) {
 
 function findAsset(assets: Asset[], assetId: string) {
   return assets.find((asset) => asset.id === assetId);
-}
-
-function slotValueText(slot: SlotValue | undefined, assets: Asset[]) {
-  if (!slot) {
-    return "";
-  }
-
-  if (slot.type === "text") {
-    return fieldText(slot.field);
-  }
-
-  if (slot.type === "asset") {
-    return findAsset(assets, slot.assetId)?.title.value || slot.assetId;
-  }
-
-  return slot.assetIds
-    .map((assetId) => findAsset(assets, assetId)?.title.value || assetId)
-    .join(" / ");
 }
 
 function getMemoryEvidenceAssets(assets: Asset[]) {

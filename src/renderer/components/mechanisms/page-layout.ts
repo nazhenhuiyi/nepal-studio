@@ -3,6 +3,7 @@ import type {
   PageLayoutPlacement,
   PageTextBinding,
   PageTextLayoutNode,
+  PageTextStyle,
 } from "@shared/types";
 import {
   MECHANISM_CANVAS_HEIGHT,
@@ -99,6 +100,16 @@ export function resolveCurrentPageTextPlacement(
     page,
     binding,
     defaultPageTextPlacement(page, binding)
+  );
+}
+
+export function resolvePageTextStyle(
+  page: Page,
+  binding: PageTextBinding
+): PageTextStyle {
+  return (
+    page.layout?.textNodes?.find((node) => isSameTextBinding(node.binding, binding))
+      ?.style ?? {}
   );
 }
 

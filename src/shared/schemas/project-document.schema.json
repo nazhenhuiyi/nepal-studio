@@ -405,6 +405,23 @@
         },
         "placement": {
           "$ref": "#/$defs/pageLayoutPlacement"
+        },
+        "style": {
+          "$ref": "#/$defs/pageTextStyle"
+        }
+      }
+    },
+    "pageTextStyle": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "fontFamily": {
+          "enum": ["default", "songti", "kaiti", "heiti", "mono"]
+        },
+        "fontSize": {
+          "type": "number",
+          "minimum": 8,
+          "maximum": 96
         }
       }
     },

@@ -45,6 +45,17 @@ describe("doodle renderer smoke", () => {
     expect(html.slice(titleStart, titleStart + 300)).toContain("rotate(-3deg)");
   });
 
+  it("renders saved page text font choices", () => {
+    const html = renderToString(
+      <MechanismPreview assets={[]} page={createPageWithTextLayout()} />
+    );
+    const titleStart = html.indexOf('data-text-binding="pageField:title"');
+
+    expect(titleStart).toBeGreaterThan(-1);
+    expect(html.slice(titleStart, titleStart + 600)).toContain("font-size:30px");
+    expect(html.slice(titleStart, titleStart + 600)).toContain("Kaiti SC");
+  });
+
   it("renders default preview text without a tilt", () => {
     const html = renderToString(
       <MechanismPreview assets={[]} page={{ ...createPageWithDoodle(), doodles: [] }} />
@@ -249,6 +260,10 @@ function createPageWithTextLayout(): Page {
             height: 88,
             rotation: -3,
             zIndex: 12,
+          },
+          style: {
+            fontFamily: "kaiti",
+            fontSize: 30,
           },
         },
       ],

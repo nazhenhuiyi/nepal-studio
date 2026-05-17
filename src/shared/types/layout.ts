@@ -11,10 +11,23 @@ export type PageLayoutPlacement = {
   zIndex: number;
 };
 
+export type PageTextFontFamily =
+  | "default"
+  | "songti"
+  | "kaiti"
+  | "heiti"
+  | "mono";
+
+export type PageTextStyle = {
+  fontFamily?: PageTextFontFamily;
+  fontSize?: number;
+};
+
 export type PageTextLayoutNode = {
   id: string;
   binding: PageTextBinding;
   placement: PageLayoutPlacement;
+  style?: PageTextStyle;
 };
 
 export type PageLayout = {

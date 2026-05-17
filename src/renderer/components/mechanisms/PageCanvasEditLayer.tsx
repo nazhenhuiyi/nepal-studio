@@ -9,7 +9,12 @@ import {
 import { PenLine, RotateCw } from "lucide-react";
 import { pageDoodleLabel } from "@/components/doodles/doodle-utils";
 import { cn } from "@/lib/utils";
-import type { Page, PageDoodle, PageLayoutPlacement } from "@shared/types";
+import type {
+  Page,
+  PageDoodle,
+  PageLayoutPlacement,
+  PageTextBinding,
+} from "@shared/types";
 import type { PageTextLayerNode } from "./PageTextLayer";
 import {
   applyCanvasNodePlacement,
@@ -29,6 +34,7 @@ type PageCanvasEditLayerProps = {
   onCommitPageChange: (page: Page) => void;
   onDraftPageChange: (page: Page) => void;
   onEditDoodle?: (doodleId: string) => void;
+  onEditText?: (binding: PageTextBinding) => void;
   page: Page;
   textNodes: PageTextLayerNode[];
 };
@@ -59,6 +65,7 @@ export function PageCanvasEditLayer({
   onCommitPageChange,
   onDraftPageChange,
   onEditDoodle,
+  onEditText,
   page,
   textNodes,
 }: PageCanvasEditLayerProps) {
@@ -229,39 +236,41 @@ export function PageCanvasEditLayer({
       onPointerMove={continueTransform}
       onPointerUp={endTransform}
     >
-      {editableTextNodes.map((node) => (
-        <EditHandle
-          key={textBindingKey(node.binding)}
-          isSelected={selectedKey === canvasNodeKey({ type: "text", binding: node.binding })}
-          label={node.label}
-          placement={node.placement}
-          typeLabel="文字"
-          onMovePointerDown={(event) =>
-            beginTransform(
-              event,
-              { type: "text", binding: node.binding },
-              node.placement,
-              "move"
-            )
-          }
-          onRotatePointerDown={(event) =>
-            beginTransform(
-              event,
-              { type: "text", binding: node.binding },
-              node.placement,
-              "rotate"
-            )
-          }
-          onScalePointerDown={(event) =>
-            beginTransform(
-              event,
-              { type: "text", binding: node.binding },
-              node.placement,
-              "scale"
-            )
-          }
-        />
-      ))}
+      {editableTextNodes.map((textNode) => {
+        const node: CanvasNodeRef = {
+          type: "text",
+          binding: textNode.binding,
+        };
+        const isSelected = selectedKey === canvasNodeKey(node);
+
+        return (
+          <EditHandle
+            key={textBindingKey(textNode.binding)}
+            isSelected={isSelected}
+            label={textNode.label}
+            placement={textNode.placement}
+            typeLabel="文字"
+            onDoubleClick={() => onEditText?.(textNode.binding)}
+            onMovePointerDown={(event) =>
+              beginTransform(event, node, textNode.placement, "move")
+            }
+            onRotatePointerDown={(event) =>
+              beginTransform(event, node, textNode.placement, "rotate")
+            }
+            onScalePointerDown={(event) =>
+              beginTransform(event, node, textNode.placement, "scale")
+            }
+          >
+            {isSelected && onEditText ? (
+              <EditNodeButton
+                label={textNode.label}
+                typeLabel="文字"
+                onEdit={() => onEditText(textNode.binding)}
+              />
+            ) : null}
+          </EditHandle>
+        );
+      })}
 
       {doodles.map((doodle) => {
         const node: CanvasNodeRef = { type: "doodle", doodleId: doodle.id };
@@ -286,23 +295,42 @@ export function PageCanvasEditLayer({
             }
           >
             {isSelected && onEditDoodle ? (
-              <button
-                className="absolute right-1 top-1 inline-flex h-6 items-center gap-1 rounded-[5px] border border-primary/30 bg-card/95 px-1.5 text-[0.6875rem] font-medium text-foreground shadow-sm"
-                type="button"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onEditDoodle(doodle.id);
-                }}
-                onPointerDown={(event) => event.stopPropagation()}
-              >
-                <PenLine className="size-3" aria-hidden="true" />
-                编辑
-              </button>
+              <EditNodeButton
+                label={pageDoodleLabel(doodle)}
+                typeLabel="涂鸦"
+                onEdit={() => onEditDoodle(doodle.id)}
+              />
             ) : null}
           </EditHandle>
         );
       })}
     </div>
+  );
+}
+
+function EditNodeButton({
+  label,
+  onEdit,
+  typeLabel,
+}: {
+  label: string;
+  onEdit: () => void;
+  typeLabel: string;
+}) {
+  return (
+    <button
+      aria-label={`编辑${typeLabel}：${label}`}
+      className="absolute right-1 top-1 inline-flex h-6 items-center gap-1 rounded-[5px] border border-primary/30 bg-card/95 px-1.5 text-[0.6875rem] font-medium text-foreground shadow-sm"
+      type="button"
+      onClick={(event) => {
+        event.stopPropagation();
+        onEdit();
+      }}
+      onPointerDown={(event) => event.stopPropagation()}
+    >
+      <PenLine className="size-3" aria-hidden="true" />
+      编辑
+    </button>
   );
 }
 

@@ -19,6 +19,7 @@ import { fieldText, findAsset } from "./mechanism-data";
 import {
   defaultPageTextPlacement,
   resolvePageTextPlacement,
+  resolvePageTextStyle,
 } from "./page-layout";
 
 export type PageCanvasMode = "preview" | "edit";
@@ -30,6 +31,7 @@ export type MechanismRendererProps = {
   onCommitPageChange?: (page: Page) => void;
   onDraftPageChange?: (page: Page) => void;
   onEditDoodle?: (doodleId: string) => void;
+  onEditText?: (binding: PageTextBinding) => void;
   page: Page;
 };
 
@@ -38,6 +40,7 @@ type MechanismPreviewProps = {
   canvasMode?: PageCanvasMode;
   canvasOuterClassName?: string;
   onEditDoodle?: (doodleId: string) => void;
+  onEditText?: (binding: PageTextBinding) => void;
   onPageChange?: (page: Page) => void;
   page: Page;
 };
@@ -53,6 +56,7 @@ export function MechanismPreview({
   canvasMode = "preview",
   canvasOuterClassName,
   onEditDoodle,
+  onEditText,
   onPageChange,
   page,
 }: MechanismPreviewProps) {
@@ -73,6 +77,7 @@ export function MechanismPreview({
         onCommitPageChange={onPageChange}
         onDraftPageChange={setDraftPage}
         onEditDoodle={onEditDoodle}
+        onEditText={onEditText}
         page={effectivePage}
       />
     );
@@ -86,6 +91,7 @@ export function MechanismPreview({
       onCommitPageChange={onPageChange}
       onDraftPageChange={setDraftPage}
       onEditDoodle={onEditDoodle}
+      onEditText={onEditText}
       page={effectivePage}
     />
   );
@@ -98,6 +104,7 @@ function GenericMechanismPreview({
   onCommitPageChange,
   onDraftPageChange,
   onEditDoodle,
+  onEditText,
   page,
 }: MechanismRendererProps) {
   const template = getMechanismTemplate(page.mechanism.templateId);
@@ -177,6 +184,7 @@ function GenericMechanismPreview({
           onCommitPageChange={onCommitPageChange}
           onDraftPageChange={onDraftPageChange}
           onEditDoodle={onEditDoodle}
+          onEditText={onEditText}
         />
       ) : null}
     </MechanismCanvasFrame>
@@ -215,6 +223,7 @@ function createGenericTextNodes(
         titleBinding,
         defaultPageTextPlacement(page, titleBinding)
       ),
+      style: resolvePageTextStyle(page, titleBinding),
       text: title,
       variant: "title",
     },
@@ -227,6 +236,7 @@ function createGenericTextNodes(
         bodyBinding,
         defaultPageTextPlacement(page, bodyBinding)
       ),
+      style: resolvePageTextStyle(page, bodyBinding),
       text: bodyText,
       variant: "body",
     },

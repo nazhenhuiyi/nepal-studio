@@ -1,0 +1,75 @@
+import type { CSSProperties } from "react";
+import type { PageTextFontFamily, PageTextStyle } from "@shared/types";
+
+export const pageTextFontOptions: Array<{
+  id: PageTextFontFamily;
+  label: string;
+  previewFamily?: string;
+}> = [
+  { id: "default", label: "默认" },
+  {
+    id: "kaiti",
+    label: "手写楷体",
+    previewFamily: '"Kaiti SC", "STKaiti", "KaiTi", "Songti SC", serif',
+  },
+  {
+    id: "songti",
+    label: "宋体",
+    previewFamily: '"Songti SC", "STSong", "SimSun", serif',
+  },
+  {
+    id: "heiti",
+    label: "黑体",
+    previewFamily: '"Heiti SC", "PingFang SC", "Microsoft YaHei", sans-serif',
+  },
+  {
+    id: "mono",
+    label: "等宽",
+    previewFamily: '"SFMono-Regular", Consolas, "Liberation Mono", monospace',
+  },
+];
+
+const fontFamilies: Record<PageTextFontFamily, string | undefined> = {
+  default: undefined,
+  heiti: '"Heiti SC", "PingFang SC", "Microsoft YaHei", sans-serif',
+  kaiti: '"Kaiti SC", "STKaiti", "KaiTi", "Songti SC", serif',
+  mono: '"SFMono-Regular", Consolas, "Liberation Mono", monospace',
+  songti: '"Songti SC", "STSong", "SimSun", serif',
+};
+
+export function styleForPageText(style?: PageTextStyle): CSSProperties {
+  const cssStyle: CSSProperties = {};
+  const fontFamily = style?.fontFamily
+    ? fontFamilies[style.fontFamily]
+    : undefined;
+
+  if (fontFamily) {
+    cssStyle.fontFamily = fontFamily;
+  }
+
+  if (style?.fontSize) {
+    cssStyle.fontSize = `${style.fontSize}px`;
+    cssStyle.lineHeight = 1.35;
+  }
+
+  return cssStyle;
+}
+
+export function normalizePageTextStyle(style: PageTextStyle): PageTextStyle {
+  const nextStyle: PageTextStyle = {};
+  const fontFamily = style.fontFamily ?? "default";
+  const fontSize =
+    typeof style.fontSize === "number" && Number.isFinite(style.fontSize)
+      ? Math.round(style.fontSize)
+      : undefined;
+
+  if (fontFamily !== "default") {
+    nextStyle.fontFamily = fontFamily;
+  }
+
+  if (fontSize) {
+    nextStyle.fontSize = Math.min(Math.max(fontSize, 8), 96);
+  }
+
+  return nextStyle;
+}
