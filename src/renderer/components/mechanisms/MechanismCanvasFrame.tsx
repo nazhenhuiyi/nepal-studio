@@ -1,5 +1,6 @@
 import {
   forwardRef,
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -8,26 +9,31 @@ import {
   type ReactNode,
 } from "react";
 import { cn } from "@/lib/utils";
+import { PageDoodleLayer } from "@/components/doodles/PageDoodleLayer";
+import type { PageDoodle } from "@shared/types";
 
 type MechanismCanvasFrameProps = HTMLAttributes<HTMLDivElement> & {
   children: ReactNode;
+  doodles?: PageDoodle[];
   outerClassName?: string;
 };
 
-const CANVAS_WIDTH = 720;
-const CANVAS_HEIGHT = 960;
+export const MECHANISM_CANVAS_WIDTH = 720;
+export const MECHANISM_CANVAS_HEIGHT = 960;
+const useIsomorphicLayoutEffect =
+  typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 export const MechanismCanvasFrame = forwardRef<
   HTMLDivElement,
   MechanismCanvasFrameProps
 >(function MechanismCanvasFrame(
-  { children, className, outerClassName, style, ...frameProps },
+  { children, className, doodles, outerClassName, style, ...frameProps },
   ref
 ) {
   const viewportRef = useRef<HTMLElement>(null);
   const [scale, setScale] = useState(1);
 
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const viewportElement = viewportRef.current;
 
     if (!viewportElement) {
@@ -36,7 +42,7 @@ export const MechanismCanvasFrame = forwardRef<
 
     const updateScale = () => {
       const availableWidth = viewportElement.getBoundingClientRect().width;
-      const nextScale = Math.min(1, availableWidth / CANVAS_WIDTH);
+      const nextScale = Math.min(1, availableWidth / MECHANISM_CANVAS_WIDTH);
       const boundedScale =
         Number.isFinite(nextScale) && nextScale > 0 ? nextScale : 1;
 
@@ -60,15 +66,15 @@ export const MechanismCanvasFrame = forwardRef<
   }, []);
 
   const wrapperStyle: CSSProperties = {
-    height: CANVAS_HEIGHT * scale,
-    width: CANVAS_WIDTH * scale,
+    height: MECHANISM_CANVAS_HEIGHT * scale,
+    width: MECHANISM_CANVAS_WIDTH * scale,
   };
   const stageStyle: CSSProperties = {
     ...style,
-    height: CANVAS_HEIGHT,
+    height: MECHANISM_CANVAS_HEIGHT,
     transform: `scale(${scale})`,
     transformOrigin: "top left",
-    width: CANVAS_WIDTH,
+    width: MECHANISM_CANVAS_WIDTH,
   };
 
   return (
@@ -87,6 +93,7 @@ export const MechanismCanvasFrame = forwardRef<
           style={stageStyle}
         >
           {children}
+          <PageDoodleLayer doodles={doodles} />
         </div>
       </div>
     </section>

@@ -4,10 +4,12 @@ import { getMechanismTemplate } from "@shared/mechanisms/templates";
 import type { Asset, MechanismTemplateId, Page } from "@shared/types";
 import { MechanismCanvasFrame } from "./MechanismCanvasFrame";
 import { LightRevealMechanism } from "./LightRevealMechanism";
+import { hasPageFieldDoodle } from "@/components/doodles/doodle-utils";
 import { fieldText, findAsset } from "./mechanism-data";
 
 export type MechanismRendererProps = {
   assets: Asset[];
+  canvasOuterClassName?: string;
   page: Page;
 };
 
@@ -19,17 +21,37 @@ const mechanismRenderers: Partial<
   "light-reveal": LightRevealMechanism,
 };
 
-export function MechanismPreview({ assets, page }: MechanismPreviewProps) {
+export function MechanismPreview({
+  assets,
+  canvasOuterClassName,
+  page,
+}: MechanismPreviewProps) {
   const Renderer = mechanismRenderers[page.mechanism.templateId];
 
   if (Renderer) {
-    return <Renderer assets={assets} page={page} />;
+    return (
+      <Renderer
+        assets={assets}
+        canvasOuterClassName={canvasOuterClassName}
+        page={page}
+      />
+    );
   }
 
-  return <GenericMechanismPreview assets={assets} page={page} />;
+  return (
+    <GenericMechanismPreview
+      assets={assets}
+      canvasOuterClassName={canvasOuterClassName}
+      page={page}
+    />
+  );
 }
 
-function GenericMechanismPreview({ assets, page }: MechanismRendererProps) {
+function GenericMechanismPreview({
+  assets,
+  canvasOuterClassName,
+  page,
+}: MechanismRendererProps) {
   const template = getMechanismTemplate(page.mechanism.templateId);
   const title = fieldText(page.title) || "未命名页面";
   const caption = fieldText(page.caption);
@@ -38,8 +60,23 @@ function GenericMechanismPreview({ assets, page }: MechanismRendererProps) {
     .map((assetId) => findAsset(assets, assetId))
     .filter((asset): asset is Asset => Boolean(asset));
 
+  const hasTitleDoodle = hasPageFieldDoodle(page, "title");
+  const hasCaptionDoodle = hasPageFieldDoodle(page, "caption");
+  const hasHiddenNoteDoodle = hasPageFieldDoodle(page, "hiddenNote");
+  const bodyText = caption || hiddenNote || "这个机关还没有专属画布渲染器。";
+  const bodyField = caption ? "caption" : hiddenNote ? "hiddenNote" : null;
+  const hasBodyDoodle =
+    bodyField === "caption"
+      ? hasCaptionDoodle
+      : bodyField === "hiddenNote"
+        ? hasHiddenNoteDoodle
+        : false;
+
   return (
-    <MechanismCanvasFrame>
+    <MechanismCanvasFrame
+      doodles={page.doodles}
+      outerClassName={canvasOuterClassName}
+    >
       <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(255,255,255,0.72),rgba(245,238,221,0.86)),repeating-linear-gradient(0deg,rgba(23,23,23,0.035)_0_1px,transparent_1px_18px)]" />
       <div className="relative z-10 grid size-full place-items-center p-8">
         <div className="grid w-full max-w-[560px] gap-5 text-center">
@@ -52,11 +89,19 @@ function GenericMechanismPreview({ assets, page }: MechanismRendererProps) {
             <p className="m-0 text-xs font-medium text-muted-foreground">
               画布预览占位
             </p>
-            <h3 className="m-0 text-2xl font-semibold tracking-normal text-foreground">
+            <h3
+              className={`m-0 text-2xl font-semibold tracking-normal text-foreground ${
+                hasTitleDoodle ? "opacity-0" : ""
+              }`}
+            >
               {title}
             </h3>
-            <p className="m-0 text-sm leading-6 text-muted-foreground">
-              {caption || hiddenNote || "这个机关还没有专属画布渲染器。"}
+            <p
+              className={`m-0 text-sm leading-6 text-muted-foreground ${
+                hasBodyDoodle ? "opacity-0" : ""
+              }`}
+            >
+              {bodyText}
             </p>
           </div>
           <div className="grid grid-cols-3 gap-2 text-left">

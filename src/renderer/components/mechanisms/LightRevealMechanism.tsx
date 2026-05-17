@@ -8,6 +8,11 @@ import {
   type TouchEvent,
 } from "react";
 import { motion } from "motion/react";
+import { PageDoodleLayer } from "@/components/doodles/PageDoodleLayer";
+import {
+  hasMechanismSlotDoodle,
+  hasPageFieldDoodle,
+} from "@/components/doodles/doodle-utils";
 import { cn } from "@/lib/utils";
 import { MechanismCanvasFrame } from "./MechanismCanvasFrame";
 import type { MechanismRendererProps } from "./MechanismPreview";
@@ -45,7 +50,11 @@ const handwrittenStyle: CSSProperties = {
   fontFamily: '"Kaiti SC", "STKaiti", "KaiTi", "Songti SC", serif',
 };
 
-export function LightRevealMechanism({ assets, page }: MechanismRendererProps) {
+export function LightRevealMechanism({
+  assets,
+  canvasOuterClassName,
+  page,
+}: MechanismRendererProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const isDraggingRef = useRef(false);
   const [spotlight, setSpotlight] = useState<SpotlightPosition>({
@@ -67,8 +76,21 @@ export function LightRevealMechanism({ assets, page }: MechanismRendererProps) {
     slotText(slots, "revealText") ||
     fieldText(page.hiddenNote) ||
     "但它后来会发光。";
+  const hasExplicitRevealText = Boolean(slotText(slots, "revealText"));
   const revealHint = slotText(slots, "revealHint") || "移开这片光";
   const visibleText = surfaceText;
+  const hasSurfaceTextDoodle =
+    hasMechanismSlotDoodle(page, "darkLayerText") ||
+    (!slotText(slots, "darkLayerText") && hasPageFieldDoodle(page, "caption"));
+  const hasRevealTextDoodle =
+    hasMechanismSlotDoodle(page, "revealText") ||
+    (!hasExplicitRevealText && hasPageFieldDoodle(page, "hiddenNote"));
+  const revealLayerDoodles = (page.doodles ?? []).filter((doodle) =>
+    isRevealLayerDoodle(doodle, hasExplicitRevealText)
+  );
+  const stageDoodles = (page.doodles ?? []).filter(
+    (doodle) => !isRevealLayerDoodle(doodle, hasExplicitRevealText)
+  );
   const backgroundTitle = fieldText(backgroundAsset?.title) || "空教室和窗边光";
   const backgroundDetail =
     assetDescription(backgroundAsset) ||
@@ -211,6 +233,8 @@ export function LightRevealMechanism({ assets, page }: MechanismRendererProps) {
       ref={stageRef}
       aria-label={`${fieldText(page.title) || "光照揭示页"}，移动黄色光片查看隐藏文字`}
       className="cursor-grab select-none bg-[#eee3cf] outline-none active:cursor-grabbing"
+      doodles={stageDoodles}
+      outerClassName={canvasOuterClassName}
       role="application"
       style={spotlightStyle}
       tabIndex={0}
@@ -244,12 +268,19 @@ export function LightRevealMechanism({ assets, page }: MechanismRendererProps) {
 
       <PaperTexture />
       <SingleRevealPage
+        hideRevealText={hasRevealTextDoodle}
+        hideVisibleText={hasSurfaceTextDoodle}
         revealText={revealText}
         visibleText={visibleText}
       />
       <FlashlightPaper isDragging={isDragging} />
       <SpotlightGlow isDragging={isDragging} />
-      <RevealTextLayer revealStyle={revealStyle} revealText={revealText} />
+      <RevealTextLayer
+        doodles={revealLayerDoodles}
+        hideRevealText={hasRevealTextDoodle}
+        revealStyle={revealStyle}
+        revealText={revealText}
+      />
 
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-40 flex items-end justify-between gap-3 p-4">
         <p
@@ -267,9 +298,13 @@ export function LightRevealMechanism({ assets, page }: MechanismRendererProps) {
 }
 
 function SingleRevealPage({
+  hideRevealText,
+  hideVisibleText,
   revealText,
   visibleText,
 }: {
+  hideRevealText: boolean;
+  hideVisibleText: boolean;
   revealText: string;
   visibleText: string;
 }) {
@@ -288,7 +323,10 @@ function SingleRevealPage({
         <div className="absolute inset-0 rounded-[3px] bg-[radial-gradient(circle_at_54%_42%,rgba(255,255,255,0.07),transparent_26%),linear-gradient(135deg,rgba(255,255,255,0.1),transparent_18%,rgba(0,0,0,0.18)_76%)]" />
         <div className="absolute inset-[6%] overflow-hidden">
           <div
-            className="absolute left-[30%] right-[8%] top-[18%] grid gap-1.5 text-[1.18rem] font-semibold leading-[1.24] text-black/24"
+            className={cn(
+              "absolute left-[30%] right-[8%] top-[18%] grid gap-1.5 text-[1.18rem] font-semibold leading-[1.24] text-black/24",
+              hideRevealText ? "opacity-0" : ""
+            )}
             style={handwrittenStyle}
           >
             {hiddenLines.map((line, index) => (
@@ -301,7 +339,10 @@ function SingleRevealPage({
 
       <div className="absolute bottom-[15%] left-[15%] w-[42%] rotate-[-2deg]">
         <p
-          className="m-0 grid gap-1 text-[1.24rem] font-semibold leading-[1.28] text-[#2a231b]"
+          className={cn(
+            "m-0 grid gap-1 text-[1.24rem] font-semibold leading-[1.28] text-[#2a231b]",
+            hideVisibleText ? "opacity-0" : ""
+          )}
           style={handwrittenStyle}
         >
           {visibleLines.map((line, index) => (
@@ -320,9 +361,13 @@ function SingleRevealPage({
 }
 
 function RevealTextLayer({
+  doodles,
+  hideRevealText,
   revealStyle,
   revealText,
 }: {
+  doodles: NonNullable<MechanismRendererProps["page"]["doodles"]>;
+  hideRevealText: boolean;
   revealStyle: RevealMaskStyle;
   revealText: string;
 }) {
@@ -335,7 +380,12 @@ function RevealTextLayer({
       style={revealStyle}
     >
       <div className="absolute left-[14%] right-[14%] top-[18.5%] h-[34.2%] rotate-[0.7deg] overflow-hidden rounded-[3px]">
-        <div className="absolute left-[30%] right-[8%] top-[18%] grid gap-1.5 text-left text-[1.32rem] font-bold leading-[1.24] text-[#15120d] drop-shadow-[0_1px_0_rgba(255,249,183,0.65)]">
+        <div
+          className={cn(
+            "absolute left-[30%] right-[8%] top-[18%] grid gap-1.5 text-left text-[1.32rem] font-bold leading-[1.24] text-[#15120d] drop-shadow-[0_1px_0_rgba(255,249,183,0.65)]",
+            hideRevealText ? "opacity-0" : ""
+          )}
+        >
           {revealLines.map((line, index) => (
             <span key={`${line}-${index}`} style={handwrittenStyle}>
               {line}
@@ -344,6 +394,7 @@ function RevealTextLayer({
         </div>
         <DoodleStar className="bottom-[10%] right-[10%] h-6 w-6 rotate-[14deg] text-[#fff19d]" />
       </div>
+      <PageDoodleLayer doodles={doodles} layerName="light-reveal" />
     </div>
   );
 }
@@ -478,4 +529,22 @@ function splitText(text: string, size: number) {
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max);
+}
+
+function isRevealLayerDoodle(
+  doodle: NonNullable<MechanismRendererProps["page"]["doodles"]>[number],
+  hasExplicitRevealText: boolean
+) {
+  if (
+    doodle.binding.type === "mechanismSlot" &&
+    doodle.binding.slotId === "revealText"
+  ) {
+    return true;
+  }
+
+  return (
+    !hasExplicitRevealText &&
+    doodle.binding.type === "pageField" &&
+    doodle.binding.field === "hiddenNote"
+  );
 }

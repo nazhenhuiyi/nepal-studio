@@ -1,5 +1,6 @@
 import type { Field } from "./field";
 import type { MechanismInstance } from "./mechanism";
+import type { PageDoodle } from "./doodle";
 
 export type PageStatus =
   | "draft"
@@ -16,6 +17,7 @@ export type Page = {
   assetIds: string[];
   caption?: Field<string>;
   hiddenNote?: Field<string>;
+  doodles?: PageDoodle[];
   mechanism: MechanismInstance;
   visualNote?: Field<string>;
   creatorNote?: Field<string>;
@@ -23,4 +25,3 @@ export type Page = {
   createdAt: string;
   updatedAt: string;
 };
-

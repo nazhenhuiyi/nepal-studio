@@ -1,6 +1,7 @@
 export * from "./asset";
 export * from "./chat";
 export * from "./desktop-api";
+export * from "./doodle";
 export * from "./field";
 export * from "./library";
 export * from "./mechanism";

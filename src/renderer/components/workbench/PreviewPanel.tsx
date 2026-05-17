@@ -27,6 +27,14 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import { PageDoodleEditor } from "@/components/doodles/PageDoodleEditor";
 import { MechanismPreview } from "@/components/mechanisms/MechanismPreview";
 import { getMechanismTemplate } from "@shared/mechanisms/templates";
 import type {
@@ -663,6 +671,7 @@ function PageDetailPanel({
   const missingSlotsForPage = page ? countMissingSlotsForPage(page) : 0;
   const pageAssets = page ? page.assetIds.map((assetId) => findAsset(assets, assetId)) : [];
   const [viewMode, setViewMode] = useState<PageDetailViewMode>("canvas");
+  const [isDoodleEditorOpen, setIsDoodleEditorOpen] = useState(false);
   const paperPresetId = getProjectPaperPresetId(projectDocument);
   const paperPreset =
     canvasPaperPresets.find((preset) => preset.id === paperPresetId) ??
@@ -700,6 +709,21 @@ function PageDetailPanel({
           ) : null}
         </div>
         <div className="flex shrink-0 items-center gap-2">
+          {projectDocument && onProjectDocumentChange ? (
+            <Button
+              aria-expanded={isDoodleEditorOpen}
+              size="sm"
+              type="button"
+              variant={isDoodleEditorOpen ? "secondary" : "outline"}
+              onClick={() => {
+                setViewMode("canvas");
+                setIsDoodleEditorOpen(true);
+              }}
+            >
+              <PenLine className="size-3" aria-hidden="true" />
+              涂鸦
+            </Button>
+          ) : null}
           <CanvasPaperControls
             preset={paperPreset}
             presetId={paperPreset.id}
@@ -738,7 +762,13 @@ function PageDetailPanel({
 
       {viewMode === "canvas" ? (
         <div className="mt-4">
-          <MechanismPreview assets={assets} page={page} />
+          <MechanismPreview
+            assets={assets}
+            canvasOuterClassName={
+              isDoodleEditorOpen ? "justify-start transition-all" : undefined
+            }
+            page={page}
+          />
         </div>
       ) : (
         <div className="mt-4 grid gap-5">
@@ -751,6 +781,38 @@ function PageDetailPanel({
           <PageAssetSection assets={pageAssets} />
         </div>
       )}
+
+      {projectDocument ? (
+        <Sheet
+          modal={false}
+          open={isDoodleEditorOpen}
+          onOpenChange={setIsDoodleEditorOpen}
+        >
+          <SheetContent
+            className="gap-0 border-border bg-card p-0"
+            side="right"
+            showOverlay={false}
+            style={{
+              maxWidth: "none",
+              width: "min(650px, calc(100vw - 48px))",
+            }}
+            onEscapeKeyDown={(event) => event.preventDefault()}
+            onInteractOutside={(event) => event.preventDefault()}
+          >
+            <SheetHeader className="sr-only">
+              <SheetTitle>页面手写涂鸦</SheetTitle>
+              <SheetDescription>
+                编辑当前页面的自由涂鸦贴片和绑定到文字节点的手写覆盖层。
+              </SheetDescription>
+            </SheetHeader>
+            <PageDoodleEditor
+              onProjectDocumentChange={onProjectDocumentChange}
+              page={page}
+              projectDocument={projectDocument}
+            />
+          </SheetContent>
+        </Sheet>
+      ) : null}
     </section>
   );
 }
