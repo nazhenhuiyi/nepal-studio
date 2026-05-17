@@ -9,3 +9,4 @@
 - [数据模型草案](./data-model.md)
 - [Codex 工作区](./codex-workspace.md)
 - [素材生成与抠图经验](./asset-generation-and-cutout.md)
+- [Agent 效果优化方法论草稿](./agent-effect-optimization.md)
