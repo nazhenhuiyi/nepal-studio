@@ -14,6 +14,7 @@ import {
 } from "./PageTextLayer";
 import { MechanismCanvasFrame } from "./MechanismCanvasFrame";
 import { LightRevealMechanism } from "./LightRevealMechanism";
+import { PullTabMechanism } from "./PullTabMechanism";
 import { hasPageFieldDoodle } from "@/components/doodles/doodle-utils";
 import { fieldText, findAsset } from "./mechanism-data";
 import {
@@ -49,6 +50,7 @@ const mechanismRenderers: Partial<
   Record<MechanismTemplateId, ComponentType<MechanismRendererProps>>
 > = {
   "light-reveal": LightRevealMechanism,
+  "pull-tab": PullTabMechanism,
 };
 
 export function MechanismPreview({

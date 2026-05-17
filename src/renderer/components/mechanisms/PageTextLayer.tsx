@@ -11,6 +11,7 @@ import { styleForPageText } from "./page-text-style";
 export type PageTextLayerVariant =
   | "title"
   | "body"
+  | "gift-hint"
   | "light-surface"
   | "light-reveal"
   | "hint";
@@ -37,6 +38,8 @@ const handwrittenStyle: CSSProperties = {
 
 const variantClassNames: Record<PageTextLayerVariant, string> = {
   body: "text-center text-sm leading-6 text-muted-foreground",
+  "gift-hint":
+    "text-center text-[2.25rem] font-bold leading-tight text-[#0b4e9f] drop-shadow-[0_1px_0_rgba(255,255,255,0.72)]",
   hint: "rounded-[5px] bg-[#17120d]/80 px-3 py-2 text-xs leading-5 text-white/[0.84] shadow-sm",
   "light-reveal":
     "text-left text-[1.32rem] font-bold leading-[1.24] text-[#15120d] drop-shadow-[0_1px_0_rgba(255,249,183,0.65)]",
@@ -83,6 +86,7 @@ function RenderedTextNode({ node }: { node: PageTextLayerNode }) {
   const useDefaultHandwrittenStyle =
     !node.style?.fontFamily &&
     (node.variant === "hint" ||
+      node.variant === "gift-hint" ||
       node.variant === "light-reveal" ||
       node.variant === "light-surface");
 

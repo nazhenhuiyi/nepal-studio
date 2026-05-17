@@ -68,6 +68,17 @@ const lightRevealTextPlacements = {
   },
 } satisfies Record<string, PageLayoutPlacement>;
 
+const pullTabTextPlacements = {
+  hint: {
+    height: 64,
+    rotation: -1,
+    width: 300,
+    x: 210,
+    y: 764,
+    zIndex: 48,
+  },
+} satisfies Record<string, PageLayoutPlacement>;
+
 export function applyCanvasNodePlacement(
   page: Page,
   node: CanvasNodeRef,
@@ -122,6 +133,14 @@ export function defaultPageTextPlacement(
 
     if (lightRevealPlacement) {
       return clonePlacement(lightRevealPlacement);
+    }
+  }
+
+  if (page.mechanism.templateId === "pull-tab") {
+    const pullTabPlacement = defaultPullTabTextPlacement(binding);
+
+    if (pullTabPlacement) {
+      return clonePlacement(pullTabPlacement);
     }
   }
 
@@ -324,6 +343,18 @@ function hasTextSlot(page: Page, slotId: string) {
   const slot = page.mechanism.slots[slotId];
 
   return slot?.type === "text" && slot.field.value.trim().length > 0;
+}
+
+function defaultPullTabTextPlacement(binding: PageTextBinding) {
+  if (binding.type === "mechanismSlot" && binding.slotId === "pullHint") {
+    return pullTabTextPlacements.hint;
+  }
+
+  if (binding.type === "pageField" && binding.field === "caption") {
+    return pullTabTextPlacements.hint;
+  }
+
+  return null;
 }
 
 function clonePlacement(placement: PageLayoutPlacement): PageLayoutPlacement {
