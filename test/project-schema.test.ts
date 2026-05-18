@@ -170,6 +170,49 @@ describe("project document schema", () => {
 
     expect(validate(project)).toBe(false);
   });
+
+  it("accepts a fortune draw mechanism page", () => {
+    const ajv = new Ajv2020({ allErrors: true });
+    addFormats(ajv);
+    const validate = ajv.compile(schema);
+    const now = "2026-05-17T00:00:00.000Z";
+    const project = {
+      schemaVersion: 1,
+      assets: [],
+      pages: [
+        {
+          id: "page-fortune-draw",
+          order: 1,
+          title: field("我的幸运签"),
+          chapter: field("好运"),
+          story: field("抽出一支给朋友的好运签"),
+          assetIds: [],
+          caption: field("我的幸运签"),
+          mechanism: {
+            id: "mechanism-fortune-draw",
+            templateId: "fortune-draw",
+            slots: {
+              drawHint: {
+                type: "text",
+                field: field("抽一支看看"),
+              },
+              fortuneText: {
+                type: "text",
+                field: field("上上签一切都顺顺顺"),
+              },
+            },
+          },
+          status: "preview-ready",
+          createdAt: now,
+          updatedAt: now,
+        },
+      ],
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    expect(validate(project), JSON.stringify(validate.errors)).toBe(true);
+  });
 });
 
 function field(value: string) {

@@ -11,6 +11,9 @@ import { styleForPageText } from "./page-text-style";
 export type PageTextLayerVariant =
   | "title"
   | "body"
+  | "fortune-caption"
+  | "fortune-hint"
+  | "fortune-stick-vertical"
   | "gift-hint"
   | "pull-card-vertical"
   | "light-surface"
@@ -39,6 +42,12 @@ const handwrittenStyle: CSSProperties = {
 
 const variantClassNames: Record<PageTextLayerVariant, string> = {
   body: "text-center text-sm leading-6 text-muted-foreground",
+  "fortune-caption":
+    "text-center text-[2rem] font-bold leading-tight text-[#114f9d] drop-shadow-[0_1px_0_rgba(255,255,255,0.7)]",
+  "fortune-hint":
+    "text-center text-sm font-semibold leading-5 text-[#2a5e9f]",
+  "fortune-stick-vertical":
+    "text-[1.22rem] font-bold leading-none text-[#2c2116] drop-shadow-[0_1px_0_rgba(255,244,205,0.62)]",
   "gift-hint":
     "text-center text-[2.25rem] font-bold leading-tight text-[#0b4e9f] drop-shadow-[0_1px_0_rgba(255,255,255,0.72)]",
   hint: "rounded-[5px] bg-[#17120d]/80 px-3 py-2 text-xs leading-5 text-white/[0.84] shadow-sm",
@@ -52,6 +61,10 @@ const variantClassNames: Record<PageTextLayerVariant, string> = {
 };
 
 const variantStyles: Partial<Record<PageTextLayerVariant, CSSProperties>> = {
+  "fortune-stick-vertical": {
+    textOrientation: "mixed",
+    writingMode: "vertical-rl",
+  },
   "pull-card-vertical": {
     textOrientation: "mixed",
     writingMode: "vertical-rl",
@@ -97,6 +110,9 @@ function RenderedTextNode({ node }: { node: PageTextLayerNode }) {
   const useDefaultHandwrittenStyle =
     !node.style?.fontFamily &&
     (node.variant === "hint" ||
+      node.variant === "fortune-caption" ||
+      node.variant === "fortune-hint" ||
+      node.variant === "fortune-stick-vertical" ||
       node.variant === "gift-hint" ||
       node.variant === "light-reveal" ||
       node.variant === "light-surface" ||

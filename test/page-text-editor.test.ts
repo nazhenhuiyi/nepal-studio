@@ -35,6 +35,27 @@ describe("page text editor data helpers", () => {
     });
   });
 
+  it("collects fortune draw text slots", () => {
+    const items = collectPageTextEditorItems(createFortuneDrawPage());
+
+    expect(
+      items.find((item) => item.key === "mechanismSlot:fortuneText")
+    ).toMatchObject({
+      group: "机关文字",
+      label: "签文",
+      required: true,
+      value: "上上签一切都顺顺顺",
+    });
+    expect(
+      items.find((item) => item.key === "mechanismSlot:drawHint")
+    ).toMatchObject({
+      group: "机关文字",
+      label: "抽签提示",
+      required: false,
+      value: "抽一支看看",
+    });
+  });
+
   it("saves page field text without touching layout", () => {
     const page = createLightRevealPage();
     const nextPage = updatePageTextValue(
@@ -158,6 +179,44 @@ function createPullTabPage(): Page {
       id: "mechanism-pull-tab",
       templateId: "pull-tab",
       slots: {},
+    },
+    status: "preview-ready",
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+function createFortuneDrawPage(): Page {
+  const now = "2026-05-17T00:00:00.000Z";
+
+  return {
+    id: "page-fortune-draw",
+    order: 0,
+    title: { value: "标题", origin: "ai", confirmedByUser: false },
+    chapter: { value: "章节", origin: "ai", confirmedByUser: false },
+    story: { value: "故事", origin: "ai", confirmedByUser: false },
+    assetIds: [],
+    mechanism: {
+      id: "mechanism-fortune-draw",
+      templateId: "fortune-draw",
+      slots: {
+        drawHint: {
+          type: "text",
+          field: {
+            value: "抽一支看看",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        fortuneText: {
+          type: "text",
+          field: {
+            value: "上上签一切都顺顺顺",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+      },
     },
     status: "preview-ready",
     createdAt: now,

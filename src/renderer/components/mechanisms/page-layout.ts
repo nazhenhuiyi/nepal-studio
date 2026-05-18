@@ -87,6 +87,33 @@ const pullTabTextPlacements = {
   },
 } satisfies Record<string, PageLayoutPlacement>;
 
+const fortuneDrawTextPlacements = {
+  caption: {
+    height: 58,
+    rotation: -1,
+    width: 300,
+    x: 210,
+    y: 770,
+    zIndex: 48,
+  },
+  fortune: {
+    height: 270,
+    rotation: 0,
+    width: 56,
+    x: 332,
+    y: 176,
+    zIndex: 34,
+  },
+  hint: {
+    height: 34,
+    rotation: 0,
+    width: 260,
+    x: 230,
+    y: 838,
+    zIndex: 49,
+  },
+} satisfies Record<string, PageLayoutPlacement>;
+
 export function applyCanvasNodePlacement(
   page: Page,
   node: CanvasNodeRef,
@@ -149,6 +176,14 @@ export function defaultPageTextPlacement(
 
     if (pullTabPlacement) {
       return clonePlacement(pullTabPlacement);
+    }
+  }
+
+  if (page.mechanism.templateId === "fortune-draw") {
+    const fortuneDrawPlacement = defaultFortuneDrawTextPlacement(binding);
+
+    if (fortuneDrawPlacement) {
+      return clonePlacement(fortuneDrawPlacement);
     }
   }
 
@@ -368,6 +403,26 @@ function defaultPullTabTextPlacement(binding: PageTextBinding) {
 
   if (binding.type === "pageField" && binding.field === "caption") {
     return pullTabTextPlacements.hint;
+  }
+
+  return null;
+}
+
+function defaultFortuneDrawTextPlacement(binding: PageTextBinding) {
+  if (binding.type === "pageField" && binding.field === "caption") {
+    return fortuneDrawTextPlacements.caption;
+  }
+
+  if (binding.type !== "mechanismSlot") {
+    return null;
+  }
+
+  if (binding.slotId === "fortuneText") {
+    return fortuneDrawTextPlacements.fortune;
+  }
+
+  if (binding.slotId === "drawHint") {
+    return fortuneDrawTextPlacements.hint;
   }
 
   return null;

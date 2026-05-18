@@ -13,6 +13,7 @@ import {
   type PageTextLayerNode,
 } from "./PageTextLayer";
 import { MechanismCanvasFrame } from "./MechanismCanvasFrame";
+import { FortuneDrawMechanism } from "./FortuneDrawMechanism";
 import { LightRevealMechanism } from "./LightRevealMechanism";
 import { PullTabMechanism } from "./PullTabMechanism";
 import { hasPageFieldDoodle } from "@/components/doodles/doodle-utils";
@@ -49,6 +50,7 @@ type MechanismPreviewProps = {
 const mechanismRenderers: Partial<
   Record<MechanismTemplateId, ComponentType<MechanismRendererProps>>
 > = {
+  "fortune-draw": FortuneDrawMechanism,
   "light-reveal": LightRevealMechanism,
   "pull-tab": PullTabMechanism,
 };

@@ -148,6 +148,30 @@ describe("page canvas layout helpers", () => {
       })
     ).toMatchObject({ height: 148, width: 112, x: 306, y: 346, zIndex: 42 });
   });
+
+  it("uses fortune draw defaults for the fortune text and hint", () => {
+    const page = {
+      ...createPage(),
+      mechanism: {
+        id: "mechanism-fortune-draw",
+        templateId: "fortune-draw" as const,
+        slots: {},
+      },
+    };
+
+    expect(
+      resolveCurrentPageTextPlacement(page, {
+        type: "mechanismSlot",
+        slotId: "fortuneText",
+      })
+    ).toMatchObject({ height: 270, width: 56, x: 332, y: 176, zIndex: 34 });
+    expect(
+      resolveCurrentPageTextPlacement(page, {
+        type: "mechanismSlot",
+        slotId: "drawHint",
+      })
+    ).toMatchObject({ height: 34, width: 260, x: 230, y: 838, zIndex: 49 });
+  });
 });
 
 function createPage(): Page {

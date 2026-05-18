@@ -125,6 +125,24 @@ describe("doodle renderer smoke", () => {
       "所以我一直偷偷觉得，\n认识你是一件\n很幸运的事。"
     );
   });
+
+  it("renders fortune draw stick text vertically in the moving stick layer", () => {
+    const html = renderToString(
+      <MechanismPreview assets={[]} page={createFortuneDrawPage()} />
+    );
+    const stickLayerStart = html.indexOf('data-text-layer="fortune-draw-stick"');
+    const fortuneTextStart = html.indexOf(
+      'data-text-binding="mechanismSlot:fortuneText"'
+    );
+
+    expect(stickLayerStart).toBeGreaterThan(-1);
+    expect(fortuneTextStart).toBeGreaterThan(stickLayerStart);
+    expect(html.slice(fortuneTextStart, fortuneTextStart + 420)).toContain(
+      "writing-mode:vertical-rl"
+    );
+    expect(html).toContain("上上签一切都顺顺顺");
+    expect(html).toContain('data-text-layer="fortune-draw"');
+  });
 });
 
 function createPageWithDoodle(): Page {
@@ -363,6 +381,40 @@ function createPullTabPageWithHiddenNote(): Page {
       id: "mechanism-pull-tab",
       templateId: "pull-tab",
       slots: {},
+    },
+  };
+}
+
+function createFortuneDrawPage(): Page {
+  return {
+    ...createPageWithDoodle(),
+    caption: {
+      value: "我的幸运签",
+      origin: "user",
+      confirmedByUser: true,
+    },
+    doodles: [],
+    mechanism: {
+      id: "mechanism-fortune-draw",
+      templateId: "fortune-draw",
+      slots: {
+        drawHint: {
+          type: "text",
+          field: {
+            value: "抽一支看看",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        fortuneText: {
+          type: "text",
+          field: {
+            value: "上上签一切都顺顺顺",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+      },
     },
   };
 }
