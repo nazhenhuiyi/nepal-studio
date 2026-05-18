@@ -1,4 +1,5 @@
 import {
+  useId,
   useState,
   type KeyboardEvent,
   type MouseEvent,
@@ -6,7 +7,6 @@ import {
 } from "react";
 import { motion } from "motion/react";
 import { hasMechanismSlotDoodle, hasPageFieldDoodle } from "@/components/doodles/doodle-utils";
-import polaroidCameraImage from "@/assets/mechanisms/polaroid/camera.png";
 import polaroidPaperImage from "@/assets/mechanisms/polaroid/paper-page.jpg";
 import polaroidSamplePhotoImage from "@/assets/mechanisms/polaroid/sample-photo.jpg";
 import { cn } from "@/lib/utils";
@@ -28,17 +28,17 @@ import {
   resolvePageTextStyle,
 } from "./page-layout";
 
-const cameraLeft = 146;
-const cameraTop = 72;
-const cameraSize = 428;
-const cardLeft = 248;
-const cardTop = 416;
-const cardWidth = 224;
-const cardHeight = 336;
-const printViewportTop = 408;
+const cameraLeft = 130;
+const cameraTop = 110;
+const cameraWidth = 460;
+const cameraHeight = 360;
+const cardWidth = 300;
+const cardHeight = 400;
+const cardLeft = cameraLeft + (cameraWidth - cardWidth) / 2;
+const cardTop = cameraTop + 314;
 const stageWidth = 720;
 const stageHeight = 960;
-const cardHiddenOffsetY = -360;
+const cardHiddenOffsetY = -176;
 const photoCaptionLimit = 24;
 const backNoteLimit = 64;
 const dateLabelLimit = 12;
@@ -59,6 +59,7 @@ export function PolaroidMechanism({
   const canEditCanvas = isCanvasEditing && onCommitPageChange && onDraftPageChange;
   const slots = page.mechanism.slots;
   const isCardVisible = isCanvasEditing || isPrinted;
+  const cameraSvgId = useId().replace(/:/g, "");
 
   const explicitCaption = slotText(slots, "photoCaption");
   const captionText = limitText(
@@ -185,162 +186,179 @@ export function PolaroidMechanism({
       />
       <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(255,255,255,0.1),rgba(37,89,159,0.05))]" />
 
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute z-20 select-none drop-shadow-[0_18px_22px_rgba(37,89,159,0.12)]"
+        style={{
+          height: cameraHeight,
+          left: cameraLeft,
+          top: cameraTop,
+          width: cameraWidth,
+        }}
+      >
+        <PolaroidCameraBackLayer idPrefix={`${cameraSvgId}-back`} />
+      </div>
+
+      <motion.button
+        aria-hidden={!isCardVisible}
+        aria-label={isFlipped ? "翻回拍立得正面" : "翻到拍立得背面"}
+        className="absolute z-[65] border-0 bg-transparent p-0 outline-none focus-visible:ring-2 focus-visible:ring-[#2459bc]/45"
+        disabled={isCanvasEditing || !isCardVisible}
+        animate={{
+          opacity: isCardVisible ? 1 : 0,
+          rotate: isCardVisible ? -0.8 : -2.4,
+          y: isCardVisible ? 0 : cardHiddenOffsetY,
+        }}
+        initial={false}
+        style={{
+          height: cardHeight,
+          left: cardLeft,
+          perspective: 1100,
+          pointerEvents: isCardVisible ? "auto" : "none",
+          top: cardTop,
+          width: cardWidth,
+        }}
+        transition={{
+          opacity: { duration: isCardVisible ? 0.22 : 0.12 },
+          rotate: { damping: 19, stiffness: 92, type: "spring" },
+          y: { damping: 18, stiffness: 76, type: "spring" },
+        }}
+        type="button"
+        onClick={handleCardClick}
+      >
+        <div
+          className="relative size-full transition-transform duration-500 ease-out"
+          style={{
+            transform: isFlipped ? "rotateY(180deg)" : "rotateY(0deg)",
+            transformStyle: "preserve-3d",
+          }}
+        >
+          <div className="absolute inset-0 overflow-hidden rounded-[6px] border border-[#886f4c]/15 bg-[#fffaf0] p-[22px_22px_28px] shadow-[0_18px_28px_rgba(86,58,35,0.17),0_7px_10px_rgba(86,58,35,0.08),inset_0_0_0_6px_rgba(255,255,255,0.34)] [backface-visibility:hidden]">
+            <div className="relative h-[238px] overflow-hidden rounded-[4px] bg-[#ddd5c1] shadow-[inset_0_0_0_1px_rgba(47,38,31,0.14)]">
+              <motion.img
+                alt={captionText || fieldText(photoAsset?.title) || "拍立得照片"}
+                animate={{
+                  filter: isCardVisible
+                    ? [
+                        "brightness(1.64) contrast(0.62) saturate(0.14) sepia(0.26)",
+                        "brightness(1.22) contrast(0.82) saturate(0.46) sepia(0.2)",
+                        "brightness(1.04) contrast(0.94) saturate(0.78) sepia(0.13)",
+                      ]
+                    : "brightness(1.64) contrast(0.62) saturate(0.14) sepia(0.26)",
+                }}
+                className="size-full object-cover"
+                draggable={false}
+                initial={false}
+                src={photoSource}
+                transition={{ duration: 3.1, ease: "easeOut", times: [0, 0.45, 1] }}
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 opacity-70 mix-blend-overlay"
+                style={{
+                  background:
+                    "radial-gradient(circle at 16% 22%, rgba(255, 247, 218, 0.42), transparent 32%), radial-gradient(circle at 82% 72%, rgba(58, 122, 164, 0.22), transparent 34%), linear-gradient(180deg, rgba(255,255,255,0.1), rgba(112,84,55,0.18))",
+                }}
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 opacity-35 mix-blend-multiply"
+                style={{
+                  background:
+                    "repeating-radial-gradient(circle at 28% 32%, rgba(38, 29, 20, 0.14) 0 1px, transparent 1px 5px), repeating-linear-gradient(0deg, rgba(255,255,255,0.12) 0 1px, transparent 1px 9px)",
+                }}
+              />
+              <motion.span
+                aria-hidden="true"
+                animate={{
+                  opacity: isCardVisible ? [0.94, 0.74, 0.28, 0.1] : 0.94,
+                }}
+                className="pointer-events-none absolute inset-0 mix-blend-lighten"
+                initial={false}
+                style={{
+                  background:
+                    "radial-gradient(circle at 48% 34%, rgba(255,255,255,0.86), transparent 118px), linear-gradient(180deg, rgba(255,253,244,0.96), rgba(235,232,220,0.82) 58%, rgba(54,45,32,0.12))",
+                }}
+                transition={{
+                  duration: 2.8,
+                  ease: "easeOut",
+                  times: [0, 0.35, 0.72, 1],
+                }}
+              />
+              <motion.span
+                aria-hidden="true"
+                animate={{
+                  opacity: isCardVisible ? [0, 0.58, 0.16] : 0,
+                  y: isCardVisible ? [18, 2, -8] : 18,
+                }}
+                className="pointer-events-none absolute inset-x-[-14px] top-[-24px] h-[112px] blur-[9px] mix-blend-screen"
+                initial={false}
+                style={{
+                  background:
+                    "linear-gradient(105deg, transparent 0 18%, rgba(255,255,255,0.46) 36%, rgba(179,211,229,0.28) 50%, transparent 72% 100%)",
+                }}
+                transition={{ duration: 2.4, delay: 0.18, ease: "easeOut" }}
+              />
+            </div>
+            <CanvasOffsetLayer>
+              <PageTextLayer layerName="polaroid-front" nodes={frontTextNodes} />
+            </CanvasOffsetLayer>
+          </div>
+
+          <div
+            className="absolute inset-0 overflow-hidden rounded-[6px] border border-[#886f4c]/15 bg-[linear-gradient(135deg,#fffdf4,#f3ead8_72%,#e6d6ba)] shadow-[0_18px_28px_rgba(86,58,35,0.17),0_7px_10px_rgba(86,58,35,0.08),inset_0_0_0_6px_rgba(255,255,255,0.34)] [backface-visibility:hidden]"
+            style={{ transform: "rotateY(180deg)" }}
+          >
+            <div
+              aria-hidden="true"
+              className="absolute inset-[20px] rounded-[5px] border border-dashed border-[#7a4f32]/25"
+            />
+            <span
+              aria-hidden="true"
+              className="absolute left-[28px] top-[34px] rounded-full border border-[#2459bc]/20 bg-[#2459bc]/10 px-2.5 py-1 text-[0.62rem] font-bold tracking-[0.08em] text-[#2459bc]"
+            >
+              MEMORY SNAPSHOT
+            </span>
+            <CanvasOffsetLayer>
+              <PageTextLayer layerName="polaroid-back" nodes={backTextNodes} />
+            </CanvasOffsetLayer>
+          </div>
+        </div>
+      </motion.button>
+
       <motion.button
         aria-label="按下拍立得快门"
         className="absolute z-50 grid place-items-center border-0 bg-transparent p-0 outline-none"
         disabled={isCanvasEditing}
         style={{
-          height: cameraSize,
+          height: cameraHeight,
           left: cameraLeft,
           top: cameraTop,
-          width: cameraSize,
+          width: cameraWidth,
         }}
         type="button"
         whileTap={isCanvasEditing ? undefined : { scale: 0.985 }}
         onClick={handleShutterClick}
       >
-        <img
-          alt=""
+        <div
           aria-hidden="true"
-          className="h-auto w-full select-none drop-shadow-[0_20px_24px_rgba(37,89,159,0.18)]"
-          draggable={false}
-          src={polaroidCameraImage}
-        />
-        <motion.span
-          aria-hidden="true"
-          animate={{
-            opacity: isCardVisible ? 0.92 : 0,
-            scaleY: isCardVisible ? 1 : 0.35,
-            y: isCardVisible ? 8 : 0,
-          }}
-          className="pointer-events-none absolute rounded-[3px] bg-[#fffaf0] shadow-[0_2px_5px_rgba(23,18,13,0.28),inset_0_0_0_1px_rgba(137,111,76,0.18)]"
-          initial={false}
-          style={{
-            height: 8,
-            left: 112,
-            top: 331,
-            transformOrigin: "top",
-            width: 205,
-          }}
-          transition={{ duration: 0.42, ease: "easeOut" }}
-        />
+          className="size-full select-none drop-shadow-[0_20px_24px_rgba(37,89,159,0.18)]"
+        >
+          <PolaroidCameraFrontLayer idPrefix={`${cameraSvgId}-front`} />
+        </div>
       </motion.button>
 
       <div
-        className="absolute left-0 z-30 overflow-hidden"
+        aria-hidden="true"
+        className="pointer-events-none absolute z-[75] select-none"
         style={{
-          height: stageHeight - printViewportTop,
-          top: printViewportTop,
-          width: stageWidth,
+          height: cameraHeight,
+          left: cameraLeft,
+          top: cameraTop,
+          width: cameraWidth,
         }}
       >
-        <button
-          aria-hidden={!isCardVisible}
-          aria-label={isFlipped ? "翻回拍立得正面" : "翻到拍立得背面"}
-          className="absolute border-0 bg-transparent p-0 outline-none focus-visible:ring-2 focus-visible:ring-[#2459bc]/45"
-          disabled={isCanvasEditing || !isCardVisible}
-          style={{
-            height: cardHeight,
-            left: cardLeft,
-            opacity: isCardVisible ? 1 : 0,
-            perspective: 1100,
-            top: cardTop - printViewportTop,
-            transform: `translateY(${isCardVisible ? 0 : cardHiddenOffsetY}px) rotate(${
-              isCardVisible ? -0.8 : -2.4
-            }deg)`,
-            width: cardWidth,
-          }}
-          type="button"
-          onClick={handleCardClick}
-        >
-          <div
-            className="relative size-full transition-transform duration-500 ease-out"
-            style={{
-              transform: isFlipped ? "rotateY(180deg)" : "rotateY(0deg)",
-              transformStyle: "preserve-3d",
-            }}
-          >
-            <div className="absolute inset-0 overflow-hidden rounded-[6px] border border-[#886f4c]/15 bg-[#fffaf0] p-[18px_18px_24px] shadow-[0_18px_28px_rgba(86,58,35,0.17),0_7px_10px_rgba(86,58,35,0.08),inset_0_0_0_6px_rgba(255,255,255,0.34)] [backface-visibility:hidden]">
-              <div className="relative h-[196px] overflow-hidden rounded-[4px] bg-[#ddd5c1] shadow-[inset_0_0_0_1px_rgba(47,38,31,0.14)]">
-                <img
-                  alt={captionText || fieldText(photoAsset?.title) || "拍立得照片"}
-                  className="size-full object-cover brightness-[1.04] contrast-[0.94] saturate-[0.78] sepia-[0.13]"
-                  draggable={false}
-                  src={photoSource}
-                />
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 opacity-70 mix-blend-overlay"
-                  style={{
-                    background:
-                      "radial-gradient(circle at 16% 22%, rgba(255, 247, 218, 0.42), transparent 32%), radial-gradient(circle at 82% 72%, rgba(58, 122, 164, 0.22), transparent 34%), linear-gradient(180deg, rgba(255,255,255,0.1), rgba(112,84,55,0.18))",
-                  }}
-                />
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 opacity-35 mix-blend-multiply"
-                  style={{
-                    background:
-                      "repeating-radial-gradient(circle at 28% 32%, rgba(38, 29, 20, 0.14) 0 1px, transparent 1px 5px), repeating-linear-gradient(0deg, rgba(255,255,255,0.12) 0 1px, transparent 1px 9px)",
-                  }}
-                />
-                <motion.span
-                  aria-hidden="true"
-                  animate={{
-                    opacity: isCardVisible ? [0.94, 0.74, 0.28, 0.1] : 0.94,
-                  }}
-                  className="pointer-events-none absolute inset-0 mix-blend-lighten"
-                  initial={false}
-                  style={{
-                    background:
-                      "radial-gradient(circle at 48% 34%, rgba(255,255,255,0.86), transparent 96px), linear-gradient(180deg, rgba(255,253,244,0.96), rgba(235,232,220,0.82) 58%, rgba(54,45,32,0.12))",
-                  }}
-                  transition={{
-                    duration: 2.8,
-                    ease: "easeOut",
-                    times: [0, 0.35, 0.72, 1],
-                  }}
-                />
-                <motion.span
-                  aria-hidden="true"
-                  animate={{
-                    opacity: isCardVisible ? [0, 0.58, 0.16] : 0,
-                    y: isCardVisible ? [18, 2, -8] : 18,
-                  }}
-                  className="pointer-events-none absolute inset-x-[-14px] top-[-24px] h-[112px] blur-[9px] mix-blend-screen"
-                  initial={false}
-                  style={{
-                    background:
-                      "linear-gradient(105deg, transparent 0 18%, rgba(255,255,255,0.46) 36%, rgba(179,211,229,0.28) 50%, transparent 72% 100%)",
-                  }}
-                  transition={{ duration: 2.4, delay: 0.18, ease: "easeOut" }}
-                />
-              </div>
-              <CanvasOffsetLayer>
-                <PageTextLayer layerName="polaroid-front" nodes={frontTextNodes} />
-              </CanvasOffsetLayer>
-            </div>
-
-            <div
-              className="absolute inset-0 overflow-hidden rounded-[6px] border border-[#886f4c]/15 bg-[linear-gradient(135deg,#fffdf4,#f3ead8_72%,#e6d6ba)] shadow-[0_18px_28px_rgba(86,58,35,0.17),0_7px_10px_rgba(86,58,35,0.08),inset_0_0_0_6px_rgba(255,255,255,0.34)] [backface-visibility:hidden]"
-              style={{ transform: "rotateY(180deg)" }}
-            >
-              <div
-                aria-hidden="true"
-                className="absolute inset-[20px] rounded-[5px] border border-dashed border-[#7a4f32]/25"
-              />
-              <span
-                aria-hidden="true"
-                className="absolute left-[28px] top-[34px] rounded-full border border-[#2459bc]/20 bg-[#2459bc]/10 px-2.5 py-1 text-[0.62rem] font-bold tracking-[0.08em] text-[#2459bc]"
-              >
-                MEMORY SNAPSHOT
-              </span>
-              <CanvasOffsetLayer>
-                <PageTextLayer layerName="polaroid-back" nodes={backTextNodes} />
-              </CanvasOffsetLayer>
-            </div>
-          </div>
-        </button>
+        <PolaroidSlotMouthLayer idPrefix={`${cameraSvgId}-mouth`} />
       </div>
 
       <PageTextLayer layerName="polaroid" nodes={hintTextNodes} />
@@ -357,6 +375,294 @@ export function PolaroidMechanism({
         />
       ) : null}
     </MechanismCanvasFrame>
+  );
+}
+
+function PolaroidCameraBackLayer({ idPrefix }: { idPrefix: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      className="block size-full"
+      focusable="false"
+      preserveAspectRatio="none"
+      viewBox="0 0 460 360"
+    >
+      <defs>
+        <linearGradient id={`${idPrefix}-body`} x1="70" x2="410" y1="24" y2="352">
+          <stop offset="0" stopColor="#fff8ee" />
+          <stop offset="0.58" stopColor="#d9edf8" />
+          <stop offset="1" stopColor="#98c9e8" />
+        </linearGradient>
+        <linearGradient id={`${idPrefix}-slot`} x1="70" x2="390" y1="302" y2="325">
+          <stop offset="0" stopColor="#111923" />
+          <stop offset="0.5" stopColor="#02070b" />
+          <stop offset="1" stopColor="#1b2734" />
+        </linearGradient>
+        <filter id={`${idPrefix}-shadow`} x="-12%" y="-12%" width="124%" height="124%">
+          <feDropShadow dx="0" dy="14" floodColor="#255a9f" floodOpacity="0.16" stdDeviation="10" />
+        </filter>
+      </defs>
+      <path
+        d="M70 24H390C424 24 438 42 442 77L456 263C462 323 428 352 382 352H78C32 352-2 323 4 263L18 77C22 42 36 24 70 24Z"
+        fill={`url(#${idPrefix}-body)`}
+        filter={`url(#${idPrefix}-shadow)`}
+        opacity="0.88"
+      />
+      <path
+        d="M24 160H436L450 278C452 292 445 300 431 300H29C15 300 8 292 10 278L24 160Z"
+        fill="#b7ddf3"
+        opacity="0.72"
+      />
+      <rect
+        fill="#6da9d4"
+        height="48"
+        opacity="0.84"
+        rx="20"
+        stroke="#437da9"
+        strokeOpacity="0.35"
+        width="352"
+        x="54"
+        y="288"
+      />
+      <rect fill={`url(#${idPrefix}-slot)`} height="24" rx="7" width="320" x="70" y="302" />
+      <path
+        d="M88 326H372L360 347H100Z"
+        fill="#1c2c3c"
+        opacity="0.18"
+      />
+    </svg>
+  );
+}
+
+function PolaroidCameraFrontLayer({ idPrefix }: { idPrefix: string }) {
+  const bodyPath =
+    "M70 24H390C424 24 438 42 442 77L456 263C462 323 428 352 382 352H78C32 352-2 323 4 263L18 77C22 42 36 24 70 24Z";
+
+  return (
+    <svg
+      aria-hidden="true"
+      className="block size-full"
+      focusable="false"
+      preserveAspectRatio="none"
+      viewBox="0 0 460 360"
+    >
+      <defs>
+        <linearGradient id={`${idPrefix}-cream`} x1="76" x2="382" y1="18" y2="170">
+          <stop offset="0" stopColor="#fff9ef" />
+          <stop offset="0.58" stopColor="#efe5d8" />
+          <stop offset="1" stopColor="#d9c9b4" />
+        </linearGradient>
+        <linearGradient id={`${idPrefix}-blue`} x1="26" x2="430" y1="154" y2="340">
+          <stop offset="0" stopColor="#d8effb" />
+          <stop offset="0.46" stopColor="#a8d4ee" />
+          <stop offset="1" stopColor="#79b1d7" />
+        </linearGradient>
+        <linearGradient id={`${idPrefix}-slotFrame`} x1="54" x2="406" y1="288" y2="336">
+          <stop offset="0" stopColor="#8cc4e7" />
+          <stop offset="0.52" stopColor="#3e87bc" />
+          <stop offset="1" stopColor="#6fa9d1" />
+        </linearGradient>
+        <linearGradient id={`${idPrefix}-slotDark`} x1="70" x2="390" y1="302" y2="326">
+          <stop offset="0" stopColor="#253342" />
+          <stop offset="0.42" stopColor="#02070c" />
+          <stop offset="1" stopColor="#142230" />
+        </linearGradient>
+        <radialGradient id={`${idPrefix}-lensGlass`} cx="42%" cy="36%" r="62%">
+          <stop offset="0" stopColor="#7f8f98" />
+          <stop offset="0.18" stopColor="#25313a" />
+          <stop offset="0.58" stopColor="#090b0e" />
+          <stop offset="1" stopColor="#4f463e" />
+        </radialGradient>
+        <filter id={`${idPrefix}-paperLift`} x="-10%" y="-10%" width="120%" height="120%">
+          <feDropShadow dx="0" dy="3" floodColor="#4b3827" floodOpacity="0.18" stdDeviation="1.8" />
+        </filter>
+        <filter id={`${idPrefix}-deepShadow`} x="-15%" y="-15%" width="130%" height="130%">
+          <feDropShadow dx="0" dy="8" floodColor="#44301e" floodOpacity="0.24" stdDeviation="5" />
+        </filter>
+        <clipPath id={`${idPrefix}-bodyClip`}>
+          <path d={bodyPath} />
+        </clipPath>
+        <mask id={`${idPrefix}-frontCutout`} maskUnits="userSpaceOnUse">
+          <rect fill="white" height="360" width="460" />
+          <rect fill="black" height="24" rx="7" width="320" x="70" y="302" />
+        </mask>
+        <mask id={`${idPrefix}-slotFrameMask`} maskUnits="userSpaceOnUse">
+          <rect fill="black" height="360" width="460" />
+          <rect fill="white" height="48" rx="20" width="352" x="54" y="288" />
+          <rect fill="black" height="24" rx="7" width="320" x="70" y="302" />
+        </mask>
+      </defs>
+
+      <g mask={`url(#${idPrefix}-frontCutout)`}>
+        <path
+          d={bodyPath}
+          fill={`url(#${idPrefix}-cream)`}
+          stroke="#b7a58d"
+          strokeOpacity="0.4"
+          strokeWidth="1.4"
+        />
+        <g clipPath={`url(#${idPrefix}-bodyClip)`}>
+        <path
+          d="M24 154H436L449 274C451 288 444 297 430 297H30C16 297 9 288 11 274L24 154Z"
+          fill={`url(#${idPrefix}-blue)`}
+        />
+        <path d="M19 269H441L444 289H16Z" fill="#fff8ed" opacity="0.92" />
+        <path d="M15 292H445L453 354H7Z" fill="#9bcae6" opacity="0.88" />
+        <g fill="none" strokeLinecap="round" strokeWidth="16">
+          <path d="M446 188C396 216 361 266 346 344" stroke="#d35e52" />
+          <path d="M462 200C411 229 378 275 363 348" stroke="#f0ca5d" />
+          <path d="M478 212C428 241 396 283 382 350" stroke="#9eb86e" />
+        </g>
+        </g>
+
+        <path
+          d="M188 29H272C289 29 298 39 300 56L307 132C309 151 298 164 280 164H180C162 164 151 151 153 132L160 56C162 39 171 29 188 29Z"
+          fill="#f6eee1"
+          filter={`url(#${idPrefix}-paperLift)`}
+          stroke="#d7c7b2"
+          strokeOpacity="0.66"
+        />
+        <rect fill="#2f7eb8" height="67" rx="14" width="72" x="194" y="55" />
+        <rect fill="#162535" height="45" rx="8" width="48" x="206" y="66" />
+        <rect fill="#bdb4a6" height="21" rx="3" width="22" x="219" y="78" />
+
+        <g filter={`url(#${idPrefix}-paperLift)`}>
+          <rect fill="#282421" height="48" rx="6" width="42" x="66" y="92" />
+          <rect fill="#f5efe4" height="18" rx="2" width="17" x="79" y="107" />
+          <rect fill="#111111" height="10" rx="1.5" width="9" x="83" y="111" />
+        </g>
+
+        <g filter={`url(#${idPrefix}-paperLift)`}>
+          <rect fill="#eee9df" height="45" rx="10" stroke="#786d60" strokeOpacity="0.58" width="86" x="326" y="82" />
+          <rect fill="#b8b2a7" height="31" rx="6" width="70" x="334" y="89" />
+          {Array.from({ length: 9 }).map((_, index) => (
+            <rect
+              fill="#f7f0e4"
+              height="29"
+              key={index}
+              opacity={index % 2 === 0 ? 0.68 : 0.36}
+              rx="2"
+              width="4"
+              x={340 + index * 7}
+              y="90"
+            />
+          ))}
+        </g>
+        <circle cx="340" cy="143" fill="#2d2925" r="9" />
+        <circle cx="374" cy="142" fill="#d9d0c3" r="5" />
+
+        <g filter={`url(#${idPrefix}-paperLift)`}>
+          <circle cx="92" cy="186" fill="#fbf5ea" r="31" />
+          <circle cx="92" cy="186" fill="#6fa7d1" r="23" />
+        </g>
+        <rect fill="#70abd3" height="18" rx="7" width="42" x="76" y="17" />
+
+        <g filter={`url(#${idPrefix}-deepShadow)`}>
+          <circle cx="230" cy="209" fill="#f8f0e4" r="89" />
+          <circle cx="230" cy="209" fill="#acd7ef" r="74" />
+          <circle cx="230" cy="209" fill="#f7efe2" r="58" />
+          <circle cx="230" cy="209" fill="#6fa9d2" r="43" />
+          {Array.from({ length: 28 }).map((_, index) => (
+            <line
+              key={index}
+              opacity="0.28"
+              stroke="#2f74aa"
+              strokeWidth="1"
+              transform={`rotate(${index * 12.857} 230 209)`}
+              x1="230"
+              x2="230"
+              y1="168"
+              y2="186"
+            />
+          ))}
+          <circle cx="230" cy="209" fill={`url(#${idPrefix}-lensGlass)`} r="28" />
+          <circle cx="230" cy="209" fill="#1a1d20" r="18" />
+          <ellipse cx="218" cy="194" fill="#fff4df" opacity="0.75" rx="8" ry="12" transform="rotate(35 218 194)" />
+        </g>
+      </g>
+
+      <g filter={`url(#${idPrefix}-paperLift)`}>
+        <rect
+          fill={`url(#${idPrefix}-slotFrame)`}
+          height="48"
+          mask={`url(#${idPrefix}-slotFrameMask)`}
+          rx="20"
+          stroke="#2e6f9f"
+          strokeOpacity="0.38"
+          width="352"
+          x="54"
+          y="288"
+        />
+        <rect fill={`url(#${idPrefix}-slotDark)`} height="9" rx="4.5" width="320" x="70" y="302" />
+        <rect fill="#0b1119" height="19" rx="5" width="15" x="70" y="307" />
+        <rect fill="#0b1119" height="19" rx="5" width="15" x="375" y="307" />
+        <rect fill="#00050a" height="8" opacity="0.62" rx="3" width="292" x="84" y="309" />
+        <path d="M84 326H376" opacity="0.24" stroke="#05090d" strokeLinecap="round" strokeWidth="4" />
+        <path d="M78 330H382" opacity="0.32" stroke="#d8effb" strokeLinecap="round" strokeWidth="3" />
+      </g>
+    </svg>
+  );
+}
+
+function PolaroidSlotMouthLayer({ idPrefix }: { idPrefix: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      className="block size-full"
+      focusable="false"
+      preserveAspectRatio="none"
+      viewBox="0 0 460 360"
+    >
+      <defs>
+        <linearGradient id={`${idPrefix}-frame`} x1="54" x2="406" y1="288" y2="336">
+          <stop offset="0" stopColor="#93cdeb" />
+          <stop offset="0.48" stopColor="#438bbe" />
+          <stop offset="1" stopColor="#75b1d6" />
+        </linearGradient>
+        <linearGradient id={`${idPrefix}-inside`} x1="76" x2="384" y1="300" y2="325">
+          <stop offset="0" stopColor="#283746" />
+          <stop offset="0.4" stopColor="#060b12" />
+          <stop offset="0.74" stopColor="#141f2a" />
+          <stop offset="1" stopColor="#03070c" />
+        </linearGradient>
+        <filter id={`${idPrefix}-shadow`} x="-10%" y="-30%" width="120%" height="180%">
+          <feDropShadow dx="0" dy="4" floodColor="#111820" floodOpacity="0.38" stdDeviation="3" />
+        </filter>
+      </defs>
+
+      <g filter={`url(#${idPrefix}-shadow)`}>
+        <rect
+          fill={`url(#${idPrefix}-frame)`}
+          height="48"
+          rx="20"
+          stroke="#2d6f9e"
+          strokeOpacity="0.4"
+          width="352"
+          x="54"
+          y="288"
+        />
+        <rect fill={`url(#${idPrefix}-inside)`} height="25" rx="7" width="320" x="70" y="302" />
+        <rect fill="#01050a" height="11" opacity="0.9" rx="4" width="306" x="77" y="304" />
+        <path
+          d="M88 317H372"
+          fill="none"
+          opacity="0.34"
+          stroke="#9fb4c1"
+          strokeLinecap="round"
+          strokeWidth="2"
+        />
+        <rect fill="#121923" height="26" rx="6" width="15" x="70" y="301" />
+        <rect fill="#121923" height="26" rx="6" width="15" x="375" y="301" />
+        <path
+          d="M83 327H377"
+          fill="none"
+          opacity="0.42"
+          stroke="#d7effc"
+          strokeLinecap="round"
+          strokeWidth="3"
+        />
+      </g>
+    </svg>
   );
 }
 
