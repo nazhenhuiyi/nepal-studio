@@ -274,6 +274,42 @@ describe("page canvas layout helpers", () => {
       })
     ).toMatchObject({ height: 54, width: 178, x: 502, y: 708, zIndex: 78 });
   });
+
+  it("uses stop-motion fireworks defaults for summary text", () => {
+    const page = {
+      ...createPage(),
+      mechanism: {
+        id: "mechanism-stop-motion-fireworks",
+        templateId: "stop-motion-fireworks" as const,
+        slots: {},
+      },
+    };
+
+    expect(
+      resolveCurrentPageTextPlacement(page, {
+        type: "mechanismSlot",
+        slotId: "summaryIntro",
+      })
+    ).toMatchObject({ height: 86, width: 580, x: 70, y: 82, zIndex: 72 });
+    expect(
+      resolveCurrentPageTextPlacement(page, {
+        type: "mechanismSlot",
+        slotId: "freezeNote",
+      })
+    ).toMatchObject({ height: 76, width: 408, x: 156, y: 668, zIndex: 74 });
+    expect(
+      resolveCurrentPageTextPlacement(page, {
+        type: "mechanismSlot",
+        slotId: "launchHint",
+      })
+    ).toMatchObject({ height: 40, width: 228, x: 246, y: 792, zIndex: 82 });
+    expect(
+      resolveCurrentPageTextPlacement(page, {
+        type: "mechanismSlot",
+        slotId: "finalSealText",
+      })
+    ).toMatchObject({ height: 58, width: 148, x: 286, y: 497, zIndex: 84 });
+  });
 });
 
 function createPage(): Page {

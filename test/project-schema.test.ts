@@ -457,6 +457,89 @@ describe("project document schema", () => {
 
     expect(validate(project), JSON.stringify(validate.errors)).toBe(true);
   });
+
+  it("accepts a stop-motion fireworks summary page with an asset group", () => {
+    const ajv = new Ajv2020({ allErrors: true });
+    addFormats(ajv);
+    const validate = ajv.compile(schema);
+    const now = "2026-05-17T00:00:00.000Z";
+    const project = {
+      schemaVersion: 1,
+      assets: [
+        {
+          id: "asset-firework-polaroid",
+          type: "photo",
+          origin: "user",
+          title: field("拍立得机关"),
+          description: field("洗出一张能翻面的照片"),
+          people: field([]),
+          tags: field(["机关", "总结"]),
+          suggestedUses: field(["ending"]),
+          linkedPageIds: ["page-fireworks"],
+          createdAt: now,
+          updatedAt: now,
+        },
+        {
+          id: "asset-firework-pocket",
+          type: "ticket",
+          origin: "user",
+          title: field("口袋机关"),
+          text: field("把碎片都收好"),
+          people: field([]),
+          tags: field(["机关"]),
+          suggestedUses: field(["ending"]),
+          linkedPageIds: ["page-fireworks"],
+          createdAt: now,
+          updatedAt: now,
+        },
+      ],
+      pages: [
+        {
+          id: "page-fireworks",
+          order: 5,
+          title: field("定格烟花"),
+          chapter: field("阶段总结"),
+          story: field("把已经完成的机关定格成一场烟花"),
+          assetIds: ["asset-firework-polaroid", "asset-firework-pocket"],
+          caption: field("我们把这些机关做完了"),
+          hiddenNote: field("每一朵都留在这一帧。"),
+          mechanism: {
+            id: "mechanism-stop-motion-fireworks",
+            templateId: "stop-motion-fireworks",
+            slots: {
+              finalSealText: {
+                type: "text",
+                field: field("阶段完成"),
+              },
+              freezeNote: {
+                type: "text",
+                field: field("每一朵都留在这一帧。"),
+              },
+              launchHint: {
+                type: "text",
+                field: field("点燃这一阶段"),
+              },
+              summaryIntro: {
+                type: "text",
+                field: field("我们把这些机关做完了"),
+              },
+              summaryItems: {
+                type: "assetGroup",
+                assetIds: ["asset-firework-polaroid", "asset-firework-pocket"],
+              },
+            },
+          },
+          status: "preview-ready",
+          createdAt: now,
+          updatedAt: now,
+        },
+      ],
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    expect(validate(project), JSON.stringify(validate.errors)).toBe(true);
+  });
 });
 
 function field<T>(value: T) {

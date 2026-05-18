@@ -427,6 +427,51 @@ export const mechanismTemplates: MechanismTemplate[] = [
     animationPattern: "light-reveal",
     difficulty: 2,
   },
+  {
+    id: "stop-motion-fireworks",
+    name: "定格烟花总结页",
+    bestFor: ["阶段总结", "机关回看", "完成仪式"],
+    requiredSlots: [
+      {
+        id: "summaryItems",
+        label: "烟花总结素材",
+        type: "assetGroup",
+        required: true,
+        originRequirement: "any",
+      },
+      {
+        id: "summaryIntro",
+        label: "总结引言",
+        type: "text",
+        required: false,
+        originRequirement: "any",
+      },
+      {
+        id: "freezeNote",
+        label: "定格短句",
+        type: "text",
+        required: false,
+        originRequirement: "any",
+      },
+      {
+        id: "launchHint",
+        label: "点燃提示",
+        type: "text",
+        required: false,
+        originRequirement: "any",
+      },
+      {
+        id: "finalSealText",
+        label: "完成章文字",
+        type: "text",
+        required: false,
+        originRequirement: "any",
+      },
+    ],
+    interactionMode: "drag",
+    animationPattern: "static",
+    difficulty: 3,
+  },
 ];
 
 export function getMechanismTemplate(templateId: MechanismTemplateId) {

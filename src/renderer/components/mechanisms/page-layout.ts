@@ -211,6 +211,41 @@ const accordionTextPlacements = {
   },
 } satisfies Record<string, PageLayoutPlacement>;
 
+const stopMotionFireworksTextPlacements = {
+  finalSeal: {
+    height: 58,
+    rotation: -2,
+    width: 148,
+    x: 286,
+    y: 497,
+    zIndex: 84,
+  },
+  hint: {
+    height: 40,
+    rotation: -1,
+    width: 228,
+    x: 246,
+    y: 792,
+    zIndex: 82,
+  },
+  intro: {
+    height: 86,
+    rotation: -0.5,
+    width: 580,
+    x: 70,
+    y: 82,
+    zIndex: 72,
+  },
+  note: {
+    height: 76,
+    rotation: 0.7,
+    width: 408,
+    x: 156,
+    y: 668,
+    zIndex: 74,
+  },
+} satisfies Record<string, PageLayoutPlacement>;
+
 export function applyCanvasNodePlacement(
   page: Page,
   node: CanvasNodeRef,
@@ -305,6 +340,14 @@ export function defaultPageTextPlacement(
 
     if (accordionPlacement) {
       return clonePlacement(accordionPlacement);
+    }
+  }
+
+  if (page.mechanism.templateId === "stop-motion-fireworks") {
+    const fireworksPlacement = defaultStopMotionFireworksTextPlacement(binding);
+
+    if (fireworksPlacement) {
+      return clonePlacement(fireworksPlacement);
     }
   }
 
@@ -636,6 +679,38 @@ function defaultAccordionTextPlacement(binding: PageTextBinding) {
 
   if (binding.slotId === "pullHint") {
     return accordionTextPlacements.hint;
+  }
+
+  return null;
+}
+
+function defaultStopMotionFireworksTextPlacement(binding: PageTextBinding) {
+  if (binding.type === "pageField" && binding.field === "caption") {
+    return stopMotionFireworksTextPlacements.intro;
+  }
+
+  if (binding.type === "pageField" && binding.field === "hiddenNote") {
+    return stopMotionFireworksTextPlacements.note;
+  }
+
+  if (binding.type !== "mechanismSlot") {
+    return null;
+  }
+
+  if (binding.slotId === "summaryIntro") {
+    return stopMotionFireworksTextPlacements.intro;
+  }
+
+  if (binding.slotId === "freezeNote") {
+    return stopMotionFireworksTextPlacements.note;
+  }
+
+  if (binding.slotId === "launchHint") {
+    return stopMotionFireworksTextPlacements.hint;
+  }
+
+  if (binding.slotId === "finalSealText") {
+    return stopMotionFireworksTextPlacements.finalSeal;
   }
 
   return null;

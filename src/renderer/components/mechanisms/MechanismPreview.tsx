@@ -19,6 +19,7 @@ import { LightRevealMechanism } from "./LightRevealMechanism";
 import { PocketMechanism } from "./PocketMechanism";
 import { PolaroidMechanism } from "./PolaroidMechanism";
 import { PullTabMechanism } from "./PullTabMechanism";
+import { StopMotionFireworksMechanism } from "./StopMotionFireworksMechanism";
 import { hasPageFieldDoodle } from "@/components/doodles/doodle-utils";
 import { fieldText, findAsset } from "./mechanism-data";
 import {
@@ -59,6 +60,7 @@ const mechanismRenderers: Partial<
   pocket: PocketMechanism,
   polaroid: PolaroidMechanism,
   "pull-tab": PullTabMechanism,
+  "stop-motion-fireworks": StopMotionFireworksMechanism,
 };
 
 export function MechanismPreview({

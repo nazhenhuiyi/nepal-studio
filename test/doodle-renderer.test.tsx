@@ -268,6 +268,52 @@ describe("doodle renderer smoke", () => {
     expect(html).toContain("原来这一段一直都在。");
     expect(html).toContain("拉开这一段");
   });
+
+  it("renders stop-motion fireworks fallback particles without summary assets", () => {
+    const html = renderToString(
+      <MechanismPreview assets={[]} canvasMode="edit" page={createFireworksPage()} />
+    );
+
+    expect(html).toContain('data-fireworks-layer="background"');
+    expect(html).toContain('data-fireworks-layer="fuse"');
+    expect(html).toContain('data-fireworks-layer="launch-trails"');
+    expect(html).toContain('data-fireworks-layer="particles"');
+    expect(html).toContain('data-fireworks-layer="timeline"');
+    expect(html).toContain('data-text-layer="stop-motion-fireworks"');
+    expect(html).toContain("点燃这一阶段");
+    expect(html).toContain("阶段完成");
+  });
+
+  it("renders stop-motion fireworks with one summary asset", () => {
+    const html = renderToString(
+      <MechanismPreview
+        assets={createFireworksAssets(1)}
+        canvasMode="edit"
+        page={createFireworksPage(["asset-firework-1"])}
+      />
+    );
+
+    expect(html).toContain("拍立得机关 1");
+    expect(html).toContain("这一朵记录第 1 个机关");
+    expect(html).toContain('data-text-binding="mechanismSlot:summaryIntro"');
+    expect(html).toContain('data-text-binding="mechanismSlot:freezeNote"');
+  });
+
+  it("caps stop-motion fireworks summary assets at eight", () => {
+    const html = renderToString(
+      <MechanismPreview
+        assets={createFireworksAssets(10)}
+        canvasMode="edit"
+        page={createFireworksPage(
+          Array.from({ length: 10 }, (_, index) => `asset-firework-${index + 1}`)
+        )}
+      />
+    );
+
+    expect(html).toContain("拍立得机关 8");
+    expect(html).not.toContain("拍立得机关 9");
+    expect(html.match(/data-fireworks-layer="summary-card"/g)?.length).toBe(8);
+  });
 });
 
 function createPageWithDoodle(): Page {
@@ -707,6 +753,70 @@ function createAccordionPage(): Page {
   };
 }
 
+function createFireworksPage(summaryAssetIds: string[] = []): Page {
+  return {
+    ...createPageWithDoodle(),
+    assetIds: summaryAssetIds,
+    caption: {
+      value: "我们把这些机关做完了",
+      origin: "user",
+      confirmedByUser: true,
+    },
+    hiddenNote: {
+      value: "每一朵都留在这一帧。",
+      origin: "user",
+      confirmedByUser: true,
+    },
+    doodles: [],
+    mechanism: {
+      id: "mechanism-stop-motion-fireworks",
+      templateId: "stop-motion-fireworks",
+      slots: {
+        finalSealText: {
+          type: "text",
+          field: {
+            value: "阶段完成",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        freezeNote: {
+          type: "text",
+          field: {
+            value: "每一朵都留在这一帧。",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        launchHint: {
+          type: "text",
+          field: {
+            value: "点燃这一阶段",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        summaryIntro: {
+          type: "text",
+          field: {
+            value: "我们把这些机关做完了",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        ...(summaryAssetIds.length > 0
+          ? {
+              summaryItems: {
+                type: "assetGroup" as const,
+                assetIds: summaryAssetIds,
+              },
+            }
+          : {}),
+      },
+    },
+  };
+}
+
 function createPocketAssets(): Asset[] {
   const now = "2026-05-17T00:00:00.000Z";
 
@@ -753,6 +863,44 @@ function createPocketAssets(): Asset[] {
       updatedAt: now,
     },
   ];
+}
+
+function createFireworksAssets(count: number): Asset[] {
+  const now = "2026-05-17T00:00:00.000Z";
+
+  return Array.from({ length: count }, (_, index) => {
+    const assetNumber = index + 1;
+
+    return {
+      id: `asset-firework-${assetNumber}`,
+      type: "photo",
+      origin: "user",
+      title: {
+        value: `拍立得机关 ${assetNumber}`,
+        origin: "user",
+        confirmedByUser: true,
+      },
+      description: {
+        value: `这一朵记录第 ${assetNumber} 个机关`,
+        origin: "user",
+        confirmedByUser: true,
+      },
+      file: {
+        path: `/tmp/firework-${assetNumber}.jpg`,
+        mimeType: "image/jpeg",
+      },
+      people: { value: [], origin: "user", confirmedByUser: true },
+      tags: { value: ["机关"], origin: "user", confirmedByUser: true },
+      suggestedUses: {
+        value: ["ending"],
+        origin: "user",
+        confirmedByUser: true,
+      },
+      linkedPageIds: ["page-fireworks"],
+      createdAt: now,
+      updatedAt: now,
+    };
+  });
 }
 
 function createAccordionAssets(): Asset[] {

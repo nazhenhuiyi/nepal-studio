@@ -17,6 +17,10 @@ export type PageTextLayerVariant =
   | "fortune-caption"
   | "fortune-hint"
   | "fortune-stick-vertical"
+  | "fireworks-hint"
+  | "fireworks-intro"
+  | "fireworks-note"
+  | "fireworks-seal"
   | "gift-hint"
   | "pull-card-vertical"
   | "light-surface"
@@ -64,6 +68,14 @@ const variantClassNames: Record<PageTextLayerVariant, string> = {
     "text-center text-sm font-semibold leading-5 text-[#2a5e9f]",
   "fortune-stick-vertical":
     "text-[1.22rem] font-bold leading-none text-[#2c2116] drop-shadow-[0_1px_0_rgba(255,244,205,0.62)]",
+  "fireworks-hint":
+    "rounded-full border border-[#f7d365]/35 bg-[#101723]/78 px-3 py-1 text-center text-[0.78rem] font-bold leading-5 text-[#ffe9a8] shadow-[0_6px_14px_rgba(0,0,0,0.28)]",
+  "fireworks-intro":
+    "text-center text-[1.45rem] font-bold leading-[1.22] text-[#fff4ca] drop-shadow-[0_2px_5px_rgba(0,0,0,0.38)]",
+  "fireworks-note":
+    "rounded-[6px] border border-[#fff3c9]/24 bg-[#101723]/62 px-3 py-2 text-center text-[0.9rem] font-semibold leading-[1.46] text-[#e9ddbf] shadow-[0_8px_16px_rgba(0,0,0,0.24)]",
+  "fireworks-seal":
+    "grid place-items-center text-center text-[1.34rem] font-bold leading-tight text-[#513727] drop-shadow-[0_1px_0_rgba(255,249,221,0.72)]",
   "gift-hint":
     "text-center text-[2.25rem] font-bold leading-tight text-[#0b4e9f] drop-shadow-[0_1px_0_rgba(255,255,255,0.72)]",
   hint: "rounded-[5px] bg-[#17120d]/80 px-3 py-2 text-xs leading-5 text-white/[0.84] shadow-sm",
@@ -146,6 +158,10 @@ function RenderedTextNode({ node }: { node: PageTextLayerNode }) {
       node.variant === "fortune-caption" ||
       node.variant === "fortune-hint" ||
       node.variant === "fortune-stick-vertical" ||
+      node.variant === "fireworks-hint" ||
+      node.variant === "fireworks-intro" ||
+      node.variant === "fireworks-note" ||
+      node.variant === "fireworks-seal" ||
       node.variant === "gift-hint" ||
       node.variant === "light-reveal" ||
       node.variant === "light-surface" ||
