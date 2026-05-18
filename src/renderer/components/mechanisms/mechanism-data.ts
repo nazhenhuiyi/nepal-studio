@@ -26,6 +26,22 @@ export function slotAsset(
   return findAsset(assets, slot.assetId);
 }
 
+export function slotAssetGroup(
+  assets: Asset[],
+  slots: Record<string, SlotValue>,
+  slotId: string
+) {
+  const slot = slots[slotId];
+
+  if (slot?.type !== "assetGroup") {
+    return [];
+  }
+
+  return slot.assetIds
+    .map((assetId) => findAsset(assets, assetId))
+    .filter((asset): asset is Asset => Boolean(asset));
+}
+
 export function fieldText(field?: Field<string>) {
   return typeof field?.value === "string" ? field.value.trim() : "";
 }

@@ -289,6 +289,90 @@ describe("project document schema", () => {
 
     expect(validate(project), JSON.stringify(validate.errors)).toBe(true);
   });
+
+  it("accepts a pocket mechanism page with an asset group", () => {
+    const ajv = new Ajv2020({ allErrors: true });
+    addFormats(ajv);
+    const validate = ajv.compile(schema);
+    const now = "2026-05-17T00:00:00.000Z";
+    const project = {
+      schemaVersion: 1,
+      assets: [
+        {
+          id: "asset-pocket-photo",
+          type: "photo",
+          origin: "user",
+          title: field("操场照片"),
+          file: {
+            path: "/tmp/pocket-photo.jpg",
+            mimeType: "image/jpeg",
+            width: 1200,
+            height: 800,
+            sizeBytes: 2048,
+          },
+          people: field([]),
+          tags: field(["照片", "夏天"]),
+          suggestedUses: field(["pocket"]),
+          linkedPageIds: ["page-pocket"],
+          createdAt: now,
+          updatedAt: now,
+        },
+        {
+          id: "asset-pocket-ticket",
+          type: "ticket",
+          origin: "user",
+          title: field("展览票根"),
+          people: field([]),
+          tags: field(["票根"]),
+          suggestedUses: field(["pocket"]),
+          linkedPageIds: ["page-pocket"],
+          createdAt: now,
+          updatedAt: now,
+        },
+      ],
+      pages: [
+        {
+          id: "page-pocket",
+          order: 3,
+          title: field("把碎片收好"),
+          chapter: field("夏天口袋"),
+          story: field("把照片、截图和票根收进口袋里"),
+          assetIds: ["asset-pocket-photo", "asset-pocket-ticket"],
+          caption: field("这一袋夏天"),
+          hiddenNote: field("每一张都是当时没有说完的事。"),
+          mechanism: {
+            id: "mechanism-pocket",
+            templateId: "pocket",
+            slots: {
+              cardNote: {
+                type: "text",
+                field: field("每一张都是当时没有说完的事。"),
+              },
+              pocketHint: {
+                type: "text",
+                field: field("翻一张看看"),
+              },
+              pocketItems: {
+                type: "assetGroup",
+                assetIds: ["asset-pocket-photo", "asset-pocket-ticket"],
+              },
+              pocketLabel: {
+                type: "text",
+                field: field("这一袋夏天"),
+              },
+            },
+          },
+          status: "preview-ready",
+          createdAt: now,
+          updatedAt: now,
+        },
+      ],
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    expect(validate(project), JSON.stringify(validate.errors)).toBe(true);
+  });
 });
 
 function field<T>(value: T) {

@@ -19,6 +19,9 @@ export type PageTextLayerVariant =
   | "light-surface"
   | "light-reveal"
   | "hint"
+  | "pocket-card-note"
+  | "pocket-hint"
+  | "pocket-label"
   | "polaroid-back-note"
   | "polaroid-caption"
   | "polaroid-date"
@@ -59,6 +62,12 @@ const variantClassNames: Record<PageTextLayerVariant, string> = {
     "text-left text-[1.32rem] font-bold leading-[1.24] text-[#15120d] drop-shadow-[0_1px_0_rgba(255,249,183,0.65)]",
   "light-surface":
     "grid gap-1 text-[1.24rem] font-semibold leading-[1.28] text-[#2a231b]",
+  "pocket-card-note":
+    "px-2 py-1 text-left text-[0.9rem] font-semibold leading-[1.36] text-[#2f251c] drop-shadow-[0_1px_0_rgba(255,255,255,0.5)]",
+  "pocket-hint":
+    "rounded-full border border-[#6c9dbf]/35 bg-[#fff7d9]/58 px-3 py-1 text-center text-[0.78rem] font-bold leading-5 text-[#2d73a8] shadow-[0_4px_8px_rgba(87,60,24,0.08)]",
+  "pocket-label":
+    "text-center text-[1.1rem] font-bold leading-tight tracking-[0.12em] text-[#593b2a] drop-shadow-[0_1px_0_rgba(255,255,255,0.62)]",
   "polaroid-back-note":
     "rounded-[5px] bg-[#fffdf4]/82 px-3 py-2 text-left text-[1.22rem] font-semibold leading-[1.64] text-[#2d281f] shadow-sm",
   "polaroid-caption":
@@ -128,6 +137,9 @@ function RenderedTextNode({ node }: { node: PageTextLayerNode }) {
       node.variant === "gift-hint" ||
       node.variant === "light-reveal" ||
       node.variant === "light-surface" ||
+      node.variant === "pocket-card-note" ||
+      node.variant === "pocket-hint" ||
+      node.variant === "pocket-label" ||
       node.variant === "polaroid-back-note" ||
       node.variant === "polaroid-caption" ||
       node.variant === "polaroid-date" ||

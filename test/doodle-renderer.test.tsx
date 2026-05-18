@@ -1,7 +1,7 @@
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { MechanismPreview } from "../src/renderer/components/mechanisms/MechanismPreview";
-import type { Page } from "../src/shared/types";
+import type { Asset, Page } from "../src/shared/types";
 
 describe("doodle renderer smoke", () => {
   it("renders a page doodle overlay without breaking mechanism preview", () => {
@@ -215,6 +215,31 @@ describe("doodle renderer smoke", () => {
     expect(html.slice(upperLipStart, upperLipStart + 360)).toContain("height:382px");
     expect(html.slice(lowerLipStart, lowerLipStart + 360)).toContain("height:382px");
     expect(html).toContain('viewBox="0 0 460 382"');
+  });
+
+  it("renders pocket cards and pocket text layers", () => {
+    const html = renderToString(
+      <MechanismPreview
+        assets={createPocketAssets()}
+        canvasMode="edit"
+        page={createPocketPage()}
+      />
+    );
+    const activeCardStart = html.indexOf('data-pocket-layer="active-card"');
+    const pocketFrontStart = html.indexOf('data-pocket-layer="pocket-front"');
+    const cardTextLayerStart = html.indexOf('data-text-layer="pocket-card"');
+    const cardNoteStart = html.indexOf('data-text-binding="mechanismSlot:cardNote"');
+
+    expect(html).toContain('data-pocket-layer="fan-cards"');
+    expect(html).toContain('data-pocket-layer="inner-shadow"');
+    expect(activeCardStart).toBeGreaterThan(-1);
+    expect(pocketFrontStart).toBeGreaterThan(activeCardStart);
+    expect(cardTextLayerStart).toBeGreaterThan(activeCardStart);
+    expect(cardNoteStart).toBeGreaterThan(cardTextLayerStart);
+    expect(html).toContain('data-pocket-card="asset-pocket-photo"');
+    expect(html).toContain('data-pocket-card="fallback-sticker"');
+    expect(html).toContain("这一袋夏天");
+    expect(html).toContain("每一张都是当时没有说完的事。");
   });
 });
 
@@ -549,4 +574,104 @@ function createPolaroidPage(): Page {
       },
     },
   };
+}
+
+function createPocketPage(): Page {
+  return {
+    ...createPageWithDoodle(),
+    assetIds: ["asset-pocket-photo", "asset-pocket-ticket"],
+    caption: {
+      value: "这一袋夏天",
+      origin: "user",
+      confirmedByUser: true,
+    },
+    hiddenNote: {
+      value: "每一张都是当时没有说完的事。",
+      origin: "user",
+      confirmedByUser: true,
+    },
+    doodles: [],
+    mechanism: {
+      id: "mechanism-pocket",
+      templateId: "pocket",
+      slots: {
+        cardNote: {
+          type: "text",
+          field: {
+            value: "每一张都是当时没有说完的事。",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        pocketHint: {
+          type: "text",
+          field: {
+            value: "翻一张看看",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        pocketItems: {
+          type: "assetGroup",
+          assetIds: ["asset-pocket-photo", "asset-pocket-ticket"],
+        },
+        pocketLabel: {
+          type: "text",
+          field: {
+            value: "这一袋夏天",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+      },
+    },
+  };
+}
+
+function createPocketAssets(): Asset[] {
+  const now = "2026-05-17T00:00:00.000Z";
+
+  return [
+    {
+      id: "asset-pocket-photo",
+      type: "photo",
+      origin: "user",
+      title: { value: "操场照片", origin: "user", confirmedByUser: true },
+      description: {
+        value: "光落在操场边缘的那一张",
+        origin: "user",
+        confirmedByUser: true,
+      },
+      file: {
+        path: "/tmp/pocket-photo.jpg",
+        mimeType: "image/jpeg",
+      },
+      people: { value: [], origin: "user", confirmedByUser: true },
+      tags: { value: ["照片"], origin: "user", confirmedByUser: true },
+      suggestedUses: {
+        value: ["pocket"],
+        origin: "user",
+        confirmedByUser: true,
+      },
+      linkedPageIds: ["page-pocket"],
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: "asset-pocket-ticket",
+      type: "ticket",
+      origin: "user",
+      title: { value: "展览票根", origin: "user", confirmedByUser: true },
+      people: { value: [], origin: "user", confirmedByUser: true },
+      tags: { value: ["票根"], origin: "user", confirmedByUser: true },
+      suggestedUses: {
+        value: ["pocket"],
+        origin: "user",
+        confirmedByUser: true,
+      },
+      linkedPageIds: ["page-pocket"],
+      createdAt: now,
+      updatedAt: now,
+    },
+  ];
 }

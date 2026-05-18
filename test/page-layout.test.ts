@@ -208,6 +208,36 @@ describe("page canvas layout helpers", () => {
       })
     ).toMatchObject({ height: 38, width: 270, x: 225, y: 900, zIndex: 54 });
   });
+
+  it("uses pocket defaults for label, card note, and hint", () => {
+    const page = {
+      ...createPage(),
+      mechanism: {
+        id: "mechanism-pocket",
+        templateId: "pocket" as const,
+        slots: {},
+      },
+    };
+
+    expect(
+      resolveCurrentPageTextPlacement(page, {
+        type: "mechanismSlot",
+        slotId: "pocketLabel",
+      })
+    ).toMatchObject({ height: 46, width: 254, x: 233, y: 704, zIndex: 58 });
+    expect(
+      resolveCurrentPageTextPlacement(page, {
+        type: "mechanismSlot",
+        slotId: "cardNote",
+      })
+    ).toMatchObject({ height: 54, width: 314, x: 201, y: 559, zIndex: 56 });
+    expect(
+      resolveCurrentPageTextPlacement(page, {
+        type: "mechanismSlot",
+        slotId: "pocketHint",
+      })
+    ).toMatchObject({ height: 34, width: 236, x: 242, y: 872, zIndex: 62 });
+  });
 });
 
 function createPage(): Page {

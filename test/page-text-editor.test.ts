@@ -93,6 +93,35 @@ describe("page text editor data helpers", () => {
     });
   });
 
+  it("collects pocket text slots", () => {
+    const items = collectPageTextEditorItems(createPocketPage());
+
+    expect(
+      items.find((item) => item.key === "mechanismSlot:pocketLabel")
+    ).toMatchObject({
+      group: "机关文字",
+      label: "口袋标签",
+      required: false,
+      value: "这一袋夏天",
+    });
+    expect(
+      items.find((item) => item.key === "mechanismSlot:cardNote")
+    ).toMatchObject({
+      group: "机关文字",
+      label: "抽出卡片文字",
+      required: false,
+      value: "每一张都是当时没有说完的事。",
+    });
+    expect(
+      items.find((item) => item.key === "mechanismSlot:pocketHint")
+    ).toMatchObject({
+      group: "机关文字",
+      label: "抽卡提示",
+      required: false,
+      value: "翻一张看看",
+    });
+  });
+
   it("saves page field text without touching layout", () => {
     const page = createLightRevealPage();
     const nextPage = updatePageTextValue(
@@ -314,6 +343,60 @@ function createPolaroidPage(): Page {
             origin: "ai",
             confirmedByUser: false,
           },
+        },
+      },
+    },
+    status: "preview-ready",
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+function createPocketPage(): Page {
+  const now = "2026-05-17T00:00:00.000Z";
+
+  return {
+    id: "page-pocket",
+    order: 0,
+    title: { value: "把碎片收好", origin: "ai", confirmedByUser: false },
+    chapter: { value: "夏天口袋", origin: "ai", confirmedByUser: false },
+    story: {
+      value: "把照片、截图和票根收进口袋里",
+      origin: "ai",
+      confirmedByUser: false,
+    },
+    assetIds: ["asset-photo", "asset-ticket"],
+    mechanism: {
+      id: "mechanism-pocket",
+      templateId: "pocket",
+      slots: {
+        cardNote: {
+          type: "text",
+          field: {
+            value: "每一张都是当时没有说完的事。",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        pocketHint: {
+          type: "text",
+          field: {
+            value: "翻一张看看",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        pocketLabel: {
+          type: "text",
+          field: {
+            value: "这一袋夏天",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        pocketItems: {
+          type: "assetGroup",
+          assetIds: ["asset-photo", "asset-ticket"],
         },
       },
     },

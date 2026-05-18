@@ -149,6 +149,33 @@ const polaroidTextPlacements = {
   },
 } satisfies Record<string, PageLayoutPlacement>;
 
+const pocketTextPlacements = {
+  cardNote: {
+    height: 54,
+    rotation: -2.1,
+    width: 314,
+    x: 201,
+    y: 559,
+    zIndex: 56,
+  },
+  hint: {
+    height: 34,
+    rotation: 0,
+    width: 236,
+    x: 242,
+    y: 872,
+    zIndex: 62,
+  },
+  label: {
+    height: 46,
+    rotation: -1.4,
+    width: 254,
+    x: 233,
+    y: 704,
+    zIndex: 58,
+  },
+} satisfies Record<string, PageLayoutPlacement>;
+
 export function applyCanvasNodePlacement(
   page: Page,
   node: CanvasNodeRef,
@@ -227,6 +254,14 @@ export function defaultPageTextPlacement(
 
     if (polaroidPlacement) {
       return clonePlacement(polaroidPlacement);
+    }
+  }
+
+  if (page.mechanism.templateId === "pocket") {
+    const pocketPlacement = defaultPocketTextPlacement(binding);
+
+    if (pocketPlacement) {
+      return clonePlacement(pocketPlacement);
     }
   }
 
@@ -498,6 +533,34 @@ function defaultPolaroidTextPlacement(binding: PageTextBinding) {
 
   if (binding.slotId === "shutterHint") {
     return polaroidTextPlacements.hint;
+  }
+
+  return null;
+}
+
+function defaultPocketTextPlacement(binding: PageTextBinding) {
+  if (binding.type === "pageField" && binding.field === "caption") {
+    return pocketTextPlacements.label;
+  }
+
+  if (binding.type === "pageField" && binding.field === "hiddenNote") {
+    return pocketTextPlacements.cardNote;
+  }
+
+  if (binding.type !== "mechanismSlot") {
+    return null;
+  }
+
+  if (binding.slotId === "pocketLabel") {
+    return pocketTextPlacements.label;
+  }
+
+  if (binding.slotId === "cardNote") {
+    return pocketTextPlacements.cardNote;
+  }
+
+  if (binding.slotId === "pocketHint") {
+    return pocketTextPlacements.hint;
   }
 
   return null;
