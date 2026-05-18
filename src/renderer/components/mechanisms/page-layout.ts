@@ -176,6 +176,41 @@ const pocketTextPlacements = {
   },
 } satisfies Record<string, PageLayoutPlacement>;
 
+const accordionTextPlacements = {
+  closingNote: {
+    height: 76,
+    rotation: 0,
+    width: 92,
+    x: 548,
+    y: 576,
+    zIndex: 66,
+  },
+  foldCaptions: {
+    height: 76,
+    rotation: 0,
+    width: 586,
+    x: 67,
+    y: 612,
+    zIndex: 66,
+  },
+  hint: {
+    height: 54,
+    rotation: 0,
+    width: 178,
+    x: 502,
+    y: 708,
+    zIndex: 78,
+  },
+  title: {
+    height: 68,
+    rotation: -0.5,
+    width: 540,
+    x: 90,
+    y: 192,
+    zIndex: 70,
+  },
+} satisfies Record<string, PageLayoutPlacement>;
+
 export function applyCanvasNodePlacement(
   page: Page,
   node: CanvasNodeRef,
@@ -262,6 +297,14 @@ export function defaultPageTextPlacement(
 
     if (pocketPlacement) {
       return clonePlacement(pocketPlacement);
+    }
+  }
+
+  if (page.mechanism.templateId === "accordion") {
+    const accordionPlacement = defaultAccordionTextPlacement(binding);
+
+    if (accordionPlacement) {
+      return clonePlacement(accordionPlacement);
     }
   }
 
@@ -561,6 +604,38 @@ function defaultPocketTextPlacement(binding: PageTextBinding) {
 
   if (binding.slotId === "pocketHint") {
     return pocketTextPlacements.hint;
+  }
+
+  return null;
+}
+
+function defaultAccordionTextPlacement(binding: PageTextBinding) {
+  if (binding.type === "pageField" && binding.field === "title") {
+    return accordionTextPlacements.title;
+  }
+
+  if (binding.type === "pageField" && binding.field === "caption") {
+    return accordionTextPlacements.foldCaptions;
+  }
+
+  if (binding.type === "pageField" && binding.field === "hiddenNote") {
+    return accordionTextPlacements.closingNote;
+  }
+
+  if (binding.type !== "mechanismSlot") {
+    return null;
+  }
+
+  if (binding.slotId === "foldCaptions") {
+    return accordionTextPlacements.foldCaptions;
+  }
+
+  if (binding.slotId === "closingNote") {
+    return accordionTextPlacements.closingNote;
+  }
+
+  if (binding.slotId === "pullHint") {
+    return accordionTextPlacements.hint;
   }
 
   return null;

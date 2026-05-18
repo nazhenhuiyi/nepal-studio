@@ -9,6 +9,9 @@ import { textBindingKey } from "./page-layout";
 import { styleForPageText } from "./page-text-style";
 
 export type PageTextLayerVariant =
+  | "accordion-closing-note"
+  | "accordion-hint"
+  | "accordion-title"
   | "title"
   | "body"
   | "fortune-caption"
@@ -48,6 +51,12 @@ const handwrittenStyle: CSSProperties = {
 };
 
 const variantClassNames: Record<PageTextLayerVariant, string> = {
+  "accordion-closing-note":
+    "rounded-[5px] border border-[#d8c49f]/55 bg-[#fffdf4]/82 px-2 py-2 text-center text-[0.78rem] font-semibold leading-[1.42] text-[#30271d] shadow-sm",
+  "accordion-hint":
+    "rounded-full border border-[#b54b46]/25 bg-[#fff8df]/72 px-3 py-1 text-center text-[0.82rem] font-bold leading-5 text-[#9c3935] shadow-[0_5px_10px_rgba(87,60,24,0.08)]",
+  "accordion-title":
+    "text-center text-[1.55rem] font-bold leading-tight text-[#2f281f] drop-shadow-[0_1px_0_rgba(255,255,255,0.72)]",
   body: "text-center text-sm leading-6 text-muted-foreground",
   "fortune-caption":
     "text-center text-[2rem] font-bold leading-tight text-[#114f9d] drop-shadow-[0_1px_0_rgba(255,255,255,0.7)]",
@@ -130,7 +139,10 @@ function RenderedTextNode({ node }: { node: PageTextLayerNode }) {
   const nodeTextStyle = styleForPageText(node.style);
   const useDefaultHandwrittenStyle =
     !node.style?.fontFamily &&
-    (node.variant === "hint" ||
+    (node.variant === "accordion-closing-note" ||
+      node.variant === "accordion-hint" ||
+      node.variant === "accordion-title" ||
+      node.variant === "hint" ||
       node.variant === "fortune-caption" ||
       node.variant === "fortune-hint" ||
       node.variant === "fortune-stick-vertical" ||

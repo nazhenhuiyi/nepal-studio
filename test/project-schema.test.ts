@@ -373,6 +373,90 @@ describe("project document schema", () => {
 
     expect(validate(project), JSON.stringify(validate.errors)).toBe(true);
   });
+
+  it("accepts an accordion mechanism page with an asset group", () => {
+    const ajv = new Ajv2020({ allErrors: true });
+    addFormats(ajv);
+    const validate = ajv.compile(schema);
+    const now = "2026-05-17T00:00:00.000Z";
+    const project = {
+      schemaVersion: 1,
+      assets: [
+        {
+          id: "asset-accordion-photo",
+          type: "photo",
+          origin: "user",
+          title: field("路上的照片"),
+          file: {
+            path: "/tmp/accordion-photo.jpg",
+            mimeType: "image/jpeg",
+            width: 1200,
+            height: 800,
+            sizeBytes: 2048,
+          },
+          people: field([]),
+          tags: field(["照片", "旅行"]),
+          suggestedUses: field(["accordion"]),
+          linkedPageIds: ["page-accordion"],
+          createdAt: now,
+          updatedAt: now,
+        },
+        {
+          id: "asset-accordion-ticket",
+          type: "ticket",
+          origin: "user",
+          title: field("车票"),
+          people: field([]),
+          tags: field(["票根"]),
+          suggestedUses: field(["accordion"]),
+          linkedPageIds: ["page-accordion"],
+          createdAt: now,
+          updatedAt: now,
+        },
+      ],
+      pages: [
+        {
+          id: "page-accordion",
+          order: 4,
+          title: field("把这一天展开"),
+          chapter: field("一段路"),
+          story: field("用五折风琴页展开连续记忆"),
+          assetIds: ["asset-accordion-photo", "asset-accordion-ticket"],
+          caption: field("出发｜路上｜傍晚｜回头｜后来"),
+          hiddenNote: field("原来这一段一直都在。"),
+          mechanism: {
+            id: "mechanism-accordion",
+            templateId: "accordion",
+            slots: {
+              accordionItems: {
+                type: "assetGroup",
+                assetIds: ["asset-accordion-photo", "asset-accordion-ticket"],
+              },
+              closingNote: {
+                type: "text",
+                field: field("原来这一段一直都在。"),
+              },
+              foldCaptions: {
+                type: "text",
+                field: field("出发｜路上｜傍晚｜回头｜后来"),
+              },
+              pullHint: {
+                type: "text",
+                field: field("拉开这一段"),
+              },
+            },
+          },
+          status: "preview-ready",
+          createdAt: now,
+          updatedAt: now,
+        },
+      ],
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    expect(validate(project), JSON.stringify(validate.errors)).toBe(true);
+  });
 });
 
 function field<T>(value: T) {

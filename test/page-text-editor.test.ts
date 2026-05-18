@@ -122,6 +122,35 @@ describe("page text editor data helpers", () => {
     });
   });
 
+  it("collects accordion text slots", () => {
+    const items = collectPageTextEditorItems(createAccordionPage());
+
+    expect(
+      items.find((item) => item.key === "mechanismSlot:foldCaptions")
+    ).toMatchObject({
+      group: "机关文字",
+      label: "每折短句",
+      required: false,
+      value: "出发｜路上｜傍晚｜回头｜后来",
+    });
+    expect(
+      items.find((item) => item.key === "mechanismSlot:closingNote")
+    ).toMatchObject({
+      group: "机关文字",
+      label: "最后一折隐藏话",
+      required: false,
+      value: "原来这一段一直都在。",
+    });
+    expect(
+      items.find((item) => item.key === "mechanismSlot:pullHint")
+    ).toMatchObject({
+      group: "机关文字",
+      label: "展开提示",
+      required: false,
+      value: "拉开这一段",
+    });
+  });
+
   it("saves page field text without touching layout", () => {
     const page = createLightRevealPage();
     const nextPage = updatePageTextValue(
@@ -397,6 +426,60 @@ function createPocketPage(): Page {
         pocketItems: {
           type: "assetGroup",
           assetIds: ["asset-photo", "asset-ticket"],
+        },
+      },
+    },
+    status: "preview-ready",
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+function createAccordionPage(): Page {
+  const now = "2026-05-17T00:00:00.000Z";
+
+  return {
+    id: "page-accordion",
+    order: 0,
+    title: { value: "把这一天展开", origin: "ai", confirmedByUser: false },
+    chapter: { value: "一段路", origin: "ai", confirmedByUser: false },
+    story: {
+      value: "用五折风琴页展开连续记忆",
+      origin: "ai",
+      confirmedByUser: false,
+    },
+    assetIds: ["asset-photo", "asset-ticket"],
+    mechanism: {
+      id: "mechanism-accordion",
+      templateId: "accordion",
+      slots: {
+        accordionItems: {
+          type: "assetGroup",
+          assetIds: ["asset-photo", "asset-ticket"],
+        },
+        closingNote: {
+          type: "text",
+          field: {
+            value: "原来这一段一直都在。",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        foldCaptions: {
+          type: "text",
+          field: {
+            value: "出发｜路上｜傍晚｜回头｜后来",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        pullHint: {
+          type: "text",
+          field: {
+            value: "拉开这一段",
+            origin: "ai",
+            confirmedByUser: false,
+          },
         },
       },
     },

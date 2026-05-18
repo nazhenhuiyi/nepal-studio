@@ -241,6 +241,33 @@ describe("doodle renderer smoke", () => {
     expect(html).toContain("这一袋夏天");
     expect(html).toContain("每一张都是当时没有说完的事。");
   });
+
+  it("renders accordion folds, fallback panels, and text layers", () => {
+    const html = renderToString(
+      <MechanismPreview
+        assets={createAccordionAssets()}
+        canvasMode="edit"
+        page={createAccordionPage()}
+      />
+    );
+    const foldsStart = html.indexOf('data-accordion-layer="folds"');
+
+    expect(html).toContain('data-accordion-layer="background-decor"');
+    expect(html).not.toContain('data-accordion-layer="paper-strip"');
+    expect(html).toContain('data-accordion-layer="pull-tab-cord"');
+    expect(html).toContain('data-accordion-layer="pull-tab-paper"');
+    expect(html).toContain('data-accordion-layer="pull-tab-label"');
+    expect(html).not.toContain('data-accordion-layer="tape-pieces"');
+    expect(html).not.toContain('data-text-layer="accordion-note"');
+    expect(foldsStart).toBeGreaterThan(-1);
+    expect(html.match(/data-accordion-fold=/g)?.length).toBe(5);
+    expect(html).toContain('data-accordion-fold="asset-accordion-photo"');
+    expect(html).toContain('data-accordion-fold="fallback-3"');
+    expect(html).toContain("出发");
+    expect(html).toContain("回头");
+    expect(html).toContain("原来这一段一直都在。");
+    expect(html).toContain("拉开这一段");
+  });
 });
 
 function createPageWithDoodle(): Page {
@@ -628,6 +655,58 @@ function createPocketPage(): Page {
   };
 }
 
+function createAccordionPage(): Page {
+  return {
+    ...createPageWithDoodle(),
+    assetIds: ["asset-accordion-photo", "asset-accordion-ticket"],
+    caption: {
+      value: "出发｜路上｜傍晚｜回头｜后来",
+      origin: "user",
+      confirmedByUser: true,
+    },
+    hiddenNote: {
+      value: "原来这一段一直都在。",
+      origin: "user",
+      confirmedByUser: true,
+    },
+    doodles: [],
+    mechanism: {
+      id: "mechanism-accordion",
+      templateId: "accordion",
+      slots: {
+        accordionItems: {
+          type: "assetGroup",
+          assetIds: ["asset-accordion-photo", "asset-accordion-ticket"],
+        },
+        closingNote: {
+          type: "text",
+          field: {
+            value: "原来这一段一直都在。",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        foldCaptions: {
+          type: "text",
+          field: {
+            value: "出发｜路上｜傍晚｜回头｜后来",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        pullHint: {
+          type: "text",
+          field: {
+            value: "拉开这一段",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+      },
+    },
+  };
+}
+
 function createPocketAssets(): Asset[] {
   const now = "2026-05-17T00:00:00.000Z";
 
@@ -670,6 +749,54 @@ function createPocketAssets(): Asset[] {
         confirmedByUser: true,
       },
       linkedPageIds: ["page-pocket"],
+      createdAt: now,
+      updatedAt: now,
+    },
+  ];
+}
+
+function createAccordionAssets(): Asset[] {
+  const now = "2026-05-17T00:00:00.000Z";
+
+  return [
+    {
+      id: "asset-accordion-photo",
+      type: "photo",
+      origin: "user",
+      title: { value: "路上的照片", origin: "user", confirmedByUser: true },
+      description: {
+        value: "午后经过桥边的那一张",
+        origin: "user",
+        confirmedByUser: true,
+      },
+      file: {
+        path: "/tmp/accordion-photo.jpg",
+        mimeType: "image/jpeg",
+      },
+      people: { value: [], origin: "user", confirmedByUser: true },
+      tags: { value: ["照片"], origin: "user", confirmedByUser: true },
+      suggestedUses: {
+        value: ["accordion"],
+        origin: "user",
+        confirmedByUser: true,
+      },
+      linkedPageIds: ["page-accordion"],
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: "asset-accordion-ticket",
+      type: "ticket",
+      origin: "user",
+      title: { value: "车票", origin: "user", confirmedByUser: true },
+      people: { value: [], origin: "user", confirmedByUser: true },
+      tags: { value: ["票根"], origin: "user", confirmedByUser: true },
+      suggestedUses: {
+        value: ["accordion"],
+        origin: "user",
+        confirmedByUser: true,
+      },
+      linkedPageIds: ["page-accordion"],
       createdAt: now,
       updatedAt: now,
     },

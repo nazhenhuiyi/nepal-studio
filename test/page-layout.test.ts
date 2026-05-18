@@ -238,6 +238,42 @@ describe("page canvas layout helpers", () => {
       })
     ).toMatchObject({ height: 34, width: 236, x: 242, y: 872, zIndex: 62 });
   });
+
+  it("uses accordion defaults for title, fold captions, closing note, and hint", () => {
+    const page = {
+      ...createPage(),
+      mechanism: {
+        id: "mechanism-accordion",
+        templateId: "accordion" as const,
+        slots: {},
+      },
+    };
+
+    expect(
+      resolveCurrentPageTextPlacement(page, {
+        type: "pageField",
+        field: "title",
+      })
+    ).toMatchObject({ height: 68, width: 540, x: 90, y: 192, zIndex: 70 });
+    expect(
+      resolveCurrentPageTextPlacement(page, {
+        type: "mechanismSlot",
+        slotId: "foldCaptions",
+      })
+    ).toMatchObject({ height: 76, width: 586, x: 67, y: 612, zIndex: 66 });
+    expect(
+      resolveCurrentPageTextPlacement(page, {
+        type: "mechanismSlot",
+        slotId: "closingNote",
+      })
+    ).toMatchObject({ height: 76, width: 92, x: 548, y: 576, zIndex: 66 });
+    expect(
+      resolveCurrentPageTextPlacement(page, {
+        type: "mechanismSlot",
+        slotId: "pullHint",
+      })
+    ).toMatchObject({ height: 54, width: 178, x: 502, y: 708, zIndex: 78 });
+  });
 });
 
 function createPage(): Page {

@@ -12,6 +12,7 @@ import {
   PageTextLayer,
   type PageTextLayerNode,
 } from "./PageTextLayer";
+import { AccordionMechanism } from "./AccordionMechanism";
 import { MechanismCanvasFrame } from "./MechanismCanvasFrame";
 import { FortuneDrawMechanism } from "./FortuneDrawMechanism";
 import { LightRevealMechanism } from "./LightRevealMechanism";
@@ -52,6 +53,7 @@ type MechanismPreviewProps = {
 const mechanismRenderers: Partial<
   Record<MechanismTemplateId, ComponentType<MechanismRendererProps>>
 > = {
+  accordion: AccordionMechanism,
   "fortune-draw": FortuneDrawMechanism,
   "light-reveal": LightRevealMechanism,
   pocket: PocketMechanism,
