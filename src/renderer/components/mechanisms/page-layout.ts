@@ -116,27 +116,27 @@ const fortuneDrawTextPlacements = {
 
 const polaroidTextPlacements = {
   backNote: {
-    height: 170,
+    height: 142,
     rotation: -0.8,
-    width: 276,
-    x: 234,
-    y: 560,
+    width: 168,
+    x: 276,
+    y: 538,
     zIndex: 47,
   },
   caption: {
-    height: 54,
+    height: 44,
     rotation: -1.2,
-    width: 244,
-    x: 218,
-    y: 594,
+    width: 138,
+    x: 278,
+    y: 648,
     zIndex: 47,
   },
   date: {
     height: 34,
     rotation: 2.5,
-    width: 88,
-    x: 430,
-    y: 628,
+    width: 86,
+    x: 370,
+    y: 674,
     zIndex: 47,
   },
   hint: {
@@ -144,7 +144,7 @@ const polaroidTextPlacements = {
     rotation: -1,
     width: 270,
     x: 225,
-    y: 808,
+    y: 806,
     zIndex: 54,
   },
 } satisfies Record<string, PageLayoutPlacement>;

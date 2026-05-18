@@ -188,25 +188,25 @@ describe("page canvas layout helpers", () => {
         type: "mechanismSlot",
         slotId: "photoCaption",
       })
-    ).toMatchObject({ height: 54, width: 244, x: 218, y: 594, zIndex: 47 });
+    ).toMatchObject({ height: 44, width: 138, x: 278, y: 648, zIndex: 47 });
     expect(
       resolveCurrentPageTextPlacement(page, {
         type: "mechanismSlot",
         slotId: "dateLabel",
       })
-    ).toMatchObject({ height: 34, width: 88, x: 430, y: 628, zIndex: 47 });
+    ).toMatchObject({ height: 34, width: 86, x: 370, y: 674, zIndex: 47 });
     expect(
       resolveCurrentPageTextPlacement(page, {
         type: "mechanismSlot",
         slotId: "backNote",
       })
-    ).toMatchObject({ height: 170, width: 276, x: 234, y: 560, zIndex: 47 });
+    ).toMatchObject({ height: 142, width: 168, x: 276, y: 538, zIndex: 47 });
     expect(
       resolveCurrentPageTextPlacement(page, {
         type: "mechanismSlot",
         slotId: "shutterHint",
       })
-    ).toMatchObject({ height: 46, width: 270, x: 225, y: 808, zIndex: 54 });
+    ).toMatchObject({ height: 46, width: 270, x: 225, y: 806, zIndex: 54 });
   });
 });
 

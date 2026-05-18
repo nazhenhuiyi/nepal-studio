@@ -28,13 +28,17 @@ import {
   resolvePageTextStyle,
 } from "./page-layout";
 
-const cardLeft = 180;
-const cardTop = 286;
-const cardWidth = 360;
-const cardHeight = 480;
+const cameraLeft = 146;
+const cameraTop = 72;
+const cameraSize = 428;
+const cardLeft = 248;
+const cardTop = 416;
+const cardWidth = 224;
+const cardHeight = 336;
+const printViewportTop = 408;
 const stageWidth = 720;
 const stageHeight = 960;
-const cardHiddenOffsetY = -324;
+const cardHiddenOffsetY = -360;
 const photoCaptionLimit = 24;
 const backNoteLimit = 64;
 const dateLabelLimit = 12;
@@ -51,7 +55,6 @@ export function PolaroidMechanism({
 }: MechanismRendererProps) {
   const [isPrinted, setIsPrinted] = useState(false);
   const [isFlipped, setIsFlipped] = useState(false);
-  const [printCycle, setPrintCycle] = useState(0);
   const isCanvasEditing = canvasMode === "edit";
   const canEditCanvas = isCanvasEditing && onCommitPageChange && onDraftPageChange;
   const slots = page.mechanism.slots;
@@ -126,7 +129,6 @@ export function PolaroidMechanism({
 
     setIsFlipped(false);
     setIsPrinted(true);
-    setPrintCycle((current) => current + 1);
   }
 
   function toggleFlip() {
@@ -185,8 +187,14 @@ export function PolaroidMechanism({
 
       <motion.button
         aria-label="按下拍立得快门"
-        className="absolute left-[180px] top-[82px] z-50 grid size-[360px] place-items-center border-0 bg-transparent p-0 outline-none focus-visible:ring-2 focus-visible:ring-[#2459bc]/45"
+        className="absolute z-50 grid place-items-center border-0 bg-transparent p-0 outline-none"
         disabled={isCanvasEditing}
+        style={{
+          height: cameraSize,
+          left: cameraLeft,
+          top: cameraTop,
+          width: cameraSize,
+        }}
         type="button"
         whileTap={isCanvasEditing ? undefined : { scale: 0.985 }}
         onClick={handleShutterClick}
@@ -198,87 +206,142 @@ export function PolaroidMechanism({
           draggable={false}
           src={polaroidCameraImage}
         />
+        <motion.span
+          aria-hidden="true"
+          animate={{
+            opacity: isCardVisible ? 0.92 : 0,
+            scaleY: isCardVisible ? 1 : 0.35,
+            y: isCardVisible ? 8 : 0,
+          }}
+          className="pointer-events-none absolute rounded-[3px] bg-[#fffaf0] shadow-[0_2px_5px_rgba(23,18,13,0.28),inset_0_0_0_1px_rgba(137,111,76,0.18)]"
+          initial={false}
+          style={{
+            height: 8,
+            left: 112,
+            top: 331,
+            transformOrigin: "top",
+            width: 205,
+          }}
+          transition={{ duration: 0.42, ease: "easeOut" }}
+        />
       </motion.button>
 
-      <motion.button
-        key={`polaroid-card-${printCycle}`}
-        aria-hidden={!isCardVisible}
-        aria-label={isFlipped ? "翻回拍立得正面" : "翻到拍立得背面"}
-        animate={{
-          opacity: isCardVisible ? 1 : 0,
-          rotate: isCardVisible ? -1.8 : -4.2,
-          y: isCardVisible ? 0 : cardHiddenOffsetY,
-        }}
-        className="absolute z-30 border-0 bg-transparent p-0 outline-none focus-visible:ring-2 focus-visible:ring-[#2459bc]/45"
-        disabled={isCanvasEditing || !isCardVisible}
-        initial={{
-          opacity: isCanvasEditing ? 1 : 0,
-          rotate: -4.2,
-          y: cardHiddenOffsetY,
-        }}
+      <div
+        className="absolute left-0 z-30 overflow-hidden"
         style={{
-          height: cardHeight,
-          left: cardLeft,
-          perspective: 1100,
-          top: cardTop,
-          width: cardWidth,
+          height: stageHeight - printViewportTop,
+          top: printViewportTop,
+          width: stageWidth,
         }}
-        transition={{ type: "spring", stiffness: 260, damping: 30 }}
-        type="button"
-        onClick={handleCardClick}
       >
-        <div
-          className="relative size-full transition-transform duration-500 ease-out"
+        <button
+          aria-hidden={!isCardVisible}
+          aria-label={isFlipped ? "翻回拍立得正面" : "翻到拍立得背面"}
+          className="absolute border-0 bg-transparent p-0 outline-none focus-visible:ring-2 focus-visible:ring-[#2459bc]/45"
+          disabled={isCanvasEditing || !isCardVisible}
           style={{
-            transform: isFlipped ? "rotateY(180deg)" : "rotateY(0deg)",
-            transformStyle: "preserve-3d",
+            height: cardHeight,
+            left: cardLeft,
+            opacity: isCardVisible ? 1 : 0,
+            perspective: 1100,
+            top: cardTop - printViewportTop,
+            transform: `translateY(${isCardVisible ? 0 : cardHiddenOffsetY}px) rotate(${
+              isCardVisible ? -0.8 : -2.4
+            }deg)`,
+            width: cardWidth,
           }}
+          type="button"
+          onClick={handleCardClick}
         >
-          <div className="absolute inset-0 overflow-hidden rounded-[7px] border border-[#886f4c]/15 bg-[#fffdf4] p-[26px_26px_30px] shadow-[0_24px_34px_rgba(86,58,35,0.18),0_8px_12px_rgba(86,58,35,0.08),inset_0_0_0_8px_rgba(255,255,255,0.36)] [backface-visibility:hidden]">
-            <div className="relative h-[300px] overflow-hidden rounded-[4px] bg-[#d8d3c2] shadow-[inset_0_0_0_1px_rgba(47,38,31,0.14)]">
-              <img
-                alt={captionText || fieldText(photoAsset?.title) || "拍立得照片"}
-                className="size-full object-cover saturate-[0.86] sepia-[0.08]"
-                draggable={false}
-                src={photoSource}
+          <div
+            className="relative size-full transition-transform duration-500 ease-out"
+            style={{
+              transform: isFlipped ? "rotateY(180deg)" : "rotateY(0deg)",
+              transformStyle: "preserve-3d",
+            }}
+          >
+            <div className="absolute inset-0 overflow-hidden rounded-[6px] border border-[#886f4c]/15 bg-[#fffaf0] p-[18px_18px_24px] shadow-[0_18px_28px_rgba(86,58,35,0.17),0_7px_10px_rgba(86,58,35,0.08),inset_0_0_0_6px_rgba(255,255,255,0.34)] [backface-visibility:hidden]">
+              <div className="relative h-[196px] overflow-hidden rounded-[4px] bg-[#ddd5c1] shadow-[inset_0_0_0_1px_rgba(47,38,31,0.14)]">
+                <img
+                  alt={captionText || fieldText(photoAsset?.title) || "拍立得照片"}
+                  className="size-full object-cover brightness-[1.04] contrast-[0.94] saturate-[0.78] sepia-[0.13]"
+                  draggable={false}
+                  src={photoSource}
+                />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 opacity-70 mix-blend-overlay"
+                  style={{
+                    background:
+                      "radial-gradient(circle at 16% 22%, rgba(255, 247, 218, 0.42), transparent 32%), radial-gradient(circle at 82% 72%, rgba(58, 122, 164, 0.22), transparent 34%), linear-gradient(180deg, rgba(255,255,255,0.1), rgba(112,84,55,0.18))",
+                  }}
+                />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 opacity-35 mix-blend-multiply"
+                  style={{
+                    background:
+                      "repeating-radial-gradient(circle at 28% 32%, rgba(38, 29, 20, 0.14) 0 1px, transparent 1px 5px), repeating-linear-gradient(0deg, rgba(255,255,255,0.12) 0 1px, transparent 1px 9px)",
+                  }}
+                />
+                <motion.span
+                  aria-hidden="true"
+                  animate={{
+                    opacity: isCardVisible ? [0.94, 0.74, 0.28, 0.1] : 0.94,
+                  }}
+                  className="pointer-events-none absolute inset-0 mix-blend-lighten"
+                  initial={false}
+                  style={{
+                    background:
+                      "radial-gradient(circle at 48% 34%, rgba(255,255,255,0.86), transparent 96px), linear-gradient(180deg, rgba(255,253,244,0.96), rgba(235,232,220,0.82) 58%, rgba(54,45,32,0.12))",
+                  }}
+                  transition={{
+                    duration: 2.8,
+                    ease: "easeOut",
+                    times: [0, 0.35, 0.72, 1],
+                  }}
+                />
+                <motion.span
+                  aria-hidden="true"
+                  animate={{
+                    opacity: isCardVisible ? [0, 0.58, 0.16] : 0,
+                    y: isCardVisible ? [18, 2, -8] : 18,
+                  }}
+                  className="pointer-events-none absolute inset-x-[-14px] top-[-24px] h-[112px] blur-[9px] mix-blend-screen"
+                  initial={false}
+                  style={{
+                    background:
+                      "linear-gradient(105deg, transparent 0 18%, rgba(255,255,255,0.46) 36%, rgba(179,211,229,0.28) 50%, transparent 72% 100%)",
+                  }}
+                  transition={{ duration: 2.4, delay: 0.18, ease: "easeOut" }}
+                />
+              </div>
+              <CanvasOffsetLayer>
+                <PageTextLayer layerName="polaroid-front" nodes={frontTextNodes} />
+              </CanvasOffsetLayer>
+            </div>
+
+            <div
+              className="absolute inset-0 overflow-hidden rounded-[6px] border border-[#886f4c]/15 bg-[linear-gradient(135deg,#fffdf4,#f3ead8_72%,#e6d6ba)] shadow-[0_18px_28px_rgba(86,58,35,0.17),0_7px_10px_rgba(86,58,35,0.08),inset_0_0_0_6px_rgba(255,255,255,0.34)] [backface-visibility:hidden]"
+              style={{ transform: "rotateY(180deg)" }}
+            >
+              <div
+                aria-hidden="true"
+                className="absolute inset-[20px] rounded-[5px] border border-dashed border-[#7a4f32]/25"
               />
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-[linear-gradient(105deg,transparent_0_34%,rgba(255,255,255,0.34)_42%,transparent_50%_100%),repeating-linear-gradient(0deg,rgba(255,255,255,0.13)_0_1px,transparent_1px_9px)] opacity-60 mix-blend-screen"
-              />
-              <motion.span
-                aria-hidden="true"
-                animate={{ opacity: isCardVisible ? 0 : 0.92 }}
-                className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_48%_34%,rgba(255,255,255,0.78),transparent_140px),linear-gradient(180deg,rgba(255,253,244,0.96),rgba(236,232,219,0.82)_58%,rgba(47,38,31,0.12))] mix-blend-lighten"
-                initial={false}
-                transition={{ duration: 2.2, delay: 0.35, ease: "easeOut" }}
-              />
+                className="absolute left-[28px] top-[34px] rounded-full border border-[#2459bc]/20 bg-[#2459bc]/10 px-2.5 py-1 text-[0.62rem] font-bold tracking-[0.08em] text-[#2459bc]"
+              >
+                MEMORY SNAPSHOT
+              </span>
+              <CanvasOffsetLayer>
+                <PageTextLayer layerName="polaroid-back" nodes={backTextNodes} />
+              </CanvasOffsetLayer>
             </div>
-            <CanvasOffsetLayer>
-              <PageTextLayer layerName="polaroid-front" nodes={frontTextNodes} />
-            </CanvasOffsetLayer>
           </div>
-
-          <div
-            className="absolute inset-0 overflow-hidden rounded-[7px] border border-[#886f4c]/15 bg-[linear-gradient(135deg,#fffdf4,#f3ead8_72%,#e6d6ba)] shadow-[0_24px_34px_rgba(86,58,35,0.18),0_8px_12px_rgba(86,58,35,0.08),inset_0_0_0_8px_rgba(255,255,255,0.34)] [backface-visibility:hidden]"
-            style={{ transform: "rotateY(180deg)" }}
-          >
-            <div
-              aria-hidden="true"
-              className="absolute inset-[26px] rounded-[5px] border border-dashed border-[#7a4f32]/25"
-            />
-            <span
-              aria-hidden="true"
-              className="absolute left-[52px] top-[46px] rounded-full border border-[#2459bc]/20 bg-[#2459bc]/10 px-3 py-1 text-[0.68rem] font-bold tracking-[0.08em] text-[#2459bc]"
-            >
-              MEMORY SNAPSHOT
-            </span>
-            <CanvasOffsetLayer>
-              <PageTextLayer layerName="polaroid-back" nodes={backTextNodes} />
-            </CanvasOffsetLayer>
-          </div>
-        </div>
-      </motion.button>
+        </button>
+      </div>
 
       <PageTextLayer layerName="polaroid" nodes={hintTextNodes} />
 
