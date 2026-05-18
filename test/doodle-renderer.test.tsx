@@ -182,13 +182,16 @@ describe("doodle renderer smoke", () => {
     const cameraStart = html.indexOf('data-polaroid-layer="camera"');
     const paperStart = html.indexOf('data-polaroid-layer="paper"');
     const lowerLipStart = html.indexOf('data-polaroid-layer="slot-lower-lip"');
+    const flashStart = html.indexOf('data-polaroid-layer="flash"');
 
     expect(shadowCardStart).toBeGreaterThan(-1);
     expect(upperLipStart).toBeGreaterThan(-1);
     expect(cameraStart).toBeGreaterThan(-1);
     expect(paperStart).toBeGreaterThan(-1);
     expect(lowerLipStart).toBeGreaterThan(-1);
+    expect(flashStart).toBeGreaterThan(-1);
     expect(shadowCardStart).toBeLessThan(upperLipStart);
+    expect(lowerLipStart).toBeLessThan(flashStart);
     expect(html).toContain(
       'class="pointer-events-none absolute z-10 select-none" data-polaroid-layer="camera-shadow-card"'
     );
@@ -204,6 +207,10 @@ describe("doodle renderer smoke", () => {
     expect(html).toContain(
       'class="pointer-events-none absolute z-[40] select-none" data-polaroid-layer="slot-lower-lip"'
     );
+    expect(html).toContain(
+      'class="pointer-events-none absolute inset-0 z-[90] overflow-hidden" data-polaroid-layer="flash"'
+    );
+    expect(html).toContain('data-polaroid-layer="flash-bulb"');
     expect(html.slice(paperStart, paperStart + 520)).toContain("top:458px");
     expect(html.slice(upperLipStart, upperLipStart + 360)).toContain("height:382px");
     expect(html.slice(lowerLipStart, lowerLipStart + 360)).toContain("height:382px");

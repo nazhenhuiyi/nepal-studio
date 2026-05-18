@@ -69,6 +69,7 @@ export function PolaroidMechanism({
 }: MechanismRendererProps) {
   const [isPrinted, setIsPrinted] = useState(false);
   const [isFlipped, setIsFlipped] = useState(false);
+  const [flashPulse, setFlashPulse] = useState(0);
   const isCanvasEditing = canvasMode === "edit";
   const canEditCanvas = isCanvasEditing && onCommitPageChange && onDraftPageChange;
   const slots = page.mechanism.slots;
@@ -142,6 +143,7 @@ export function PolaroidMechanism({
       return;
     }
 
+    setFlashPulse((current) => current + 1);
     setIsFlipped(false);
     setIsPrinted(true);
   }
@@ -260,7 +262,10 @@ export function PolaroidMechanism({
           aria-hidden="true"
           className="size-full select-none"
         >
-          <PolaroidCameraFrontLayer idPrefix={`${cameraSvgId}-front`} />
+          <PolaroidCameraFrontLayer
+            flashPulse={flashPulse}
+            idPrefix={`${cameraSvgId}-front`}
+          />
         </div>
       </motion.button>
 
@@ -406,6 +411,8 @@ export function PolaroidMechanism({
         <PolaroidSlotMouthLipLayer idPrefix={`${cameraSvgId}-mouth-lower`} lip="lower" />
       </div>
 
+      <PolaroidFlashLayer flashPulse={flashPulse} />
+
       <PageTextLayer layerName="polaroid" nodes={hintTextNodes} />
 
       {canEditCanvas ? (
@@ -420,6 +427,64 @@ export function PolaroidMechanism({
         />
       ) : null}
     </MechanismCanvasFrame>
+  );
+}
+
+function PolaroidFlashLayer({ flashPulse }: { flashPulse: number }) {
+  const shouldFlash = flashPulse > 0;
+
+  return (
+    <motion.div
+      aria-hidden="true"
+      animate={
+        shouldFlash
+          ? {
+              opacity: [0, 0.96, 0.48, 0.18, 0],
+            }
+          : { opacity: 0 }
+      }
+      className="pointer-events-none absolute inset-0 z-[90] overflow-hidden"
+      data-polaroid-layer="flash"
+      initial={{ opacity: 0 }}
+      key={flashPulse}
+      style={{
+        background:
+          "radial-gradient(circle at 50% 31%, rgba(255,255,255,0.98) 0 7%, rgba(255,248,218,0.86) 11%, rgba(255,236,167,0.36) 25%, transparent 50%), radial-gradient(circle at 50% 40%, rgba(180,226,255,0.42), transparent 48%), linear-gradient(180deg, rgba(255,255,255,0.26), transparent 68%)",
+      }}
+      transition={{
+        duration: 1.45,
+        ease: [0.16, 1, 0.3, 1],
+        times: [0, 0.06, 0.2, 0.72, 1],
+      }}
+    >
+      <motion.span
+        aria-hidden="true"
+        animate={
+          shouldFlash
+            ? {
+                opacity: [0, 1, 0.52, 0],
+                scale: [0.32, 1.18, 1.7, 2.2],
+              }
+            : { opacity: 0, scale: 0.32 }
+        }
+        className="absolute rounded-full blur-[2px]"
+        initial={{ opacity: 0, scale: 0.32 }}
+        style={{
+          background:
+            "radial-gradient(circle, rgba(255,255,255,1) 0 18%, rgba(255,246,194,0.82) 28%, rgba(255,221,126,0.32) 46%, transparent 68%)",
+          height: 170,
+          left: cameraLeft + 145,
+          mixBlendMode: "screen",
+          top: cameraTop + 42,
+          width: 170,
+        }}
+        transition={{
+          duration: 0.72,
+          ease: "easeOut",
+          times: [0, 0.12, 0.42, 1],
+        }}
+      />
+    </motion.div>
   );
 }
 
@@ -495,7 +560,15 @@ function PolaroidCameraBackLayer({ idPrefix }: { idPrefix: string }) {
   );
 }
 
-function PolaroidCameraFrontLayer({ idPrefix }: { idPrefix: string }) {
+function PolaroidCameraFrontLayer({
+  flashPulse,
+  idPrefix,
+}: {
+  flashPulse: number;
+  idPrefix: string;
+}) {
+  const shouldFlash = flashPulse > 0;
+
   return (
     <svg
       aria-hidden="true"
@@ -526,6 +599,18 @@ function PolaroidCameraFrontLayer({ idPrefix }: { idPrefix: string }) {
         </filter>
         <filter id={`${idPrefix}-deepShadow`} x="-15%" y="-15%" width="130%" height="130%">
           <feDropShadow dx="0" dy="8" floodColor="#44301e" floodOpacity="0.24" stdDeviation="5" />
+        </filter>
+        <filter id={`${idPrefix}-flashGlow`} x="-55%" y="-75%" width="210%" height="250%">
+          <feGaussianBlur in="SourceGraphic" result="blur" stdDeviation="8" />
+          <feColorMatrix
+            in="blur"
+            result="warmGlow"
+            values="1 0 0 0 0.08 0 1 0 0 0.04 0 0 1 0 -0.08 0 0 0 0.86 0"
+          />
+          <feMerge>
+            <feMergeNode in="warmGlow" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
         </filter>
         <clipPath id={`${idPrefix}-bodyClip`}>
           <path d={cameraBodyPath} />
@@ -598,6 +683,40 @@ function PolaroidCameraFrontLayer({ idPrefix }: { idPrefix: string }) {
             />
           ))}
         </g>
+        <motion.g
+          animate={
+            shouldFlash
+              ? {
+                  opacity: [0, 1, 0.98, 0.44, 0],
+                }
+              : { opacity: 0 }
+          }
+          data-polaroid-layer="flash-bulb"
+          filter={`url(#${idPrefix}-flashGlow)`}
+          initial={{ opacity: 0 }}
+          key={`flash-bulb-${flashPulse}`}
+          transition={{
+            duration: 1.8,
+            ease: [0.16, 1, 0.3, 1],
+            times: [0, 0.04, 0.46, 0.76, 1],
+          }}
+        >
+          <ellipse cx="369" cy="106" fill="#fff6bf" opacity="0.5" rx="62" ry="44" />
+          <rect fill="#fffefa" height="45" rx="10" width="86" x="326" y="82" />
+          <rect fill="#ffffff" height="31" rx="6" width="70" x="334" y="89" />
+          {Array.from({ length: 9 }).map((_, index) => (
+            <rect
+              fill="#ffffff"
+              height="29"
+              key={index}
+              opacity={index % 2 === 0 ? 0.98 : 0.78}
+              rx="2"
+              width="4"
+              x={340 + index * 7}
+              y="90"
+            />
+          ))}
+        </motion.g>
         <circle cx="340" cy="143" fill="#2d2925" r="9" />
         <circle cx="374" cy="142" fill="#d9d0c3" r="5" />
 
@@ -668,6 +787,17 @@ function PolaroidSlotMouthLipLayer({
           <stop offset="1" stopColor="#75b1d6" />
         </linearGradient>
         <linearGradient
+          id={`${idPrefix}-lowerFrame`}
+          x1={slotMouthFrameX}
+          x2={slotMouthFrameX + slotMouthFrameWidth}
+          y1={slotMouthSeamY}
+          y2={slotMouthFrameY + slotMouthFrameHeight}
+        >
+          <stop offset="0" stopColor="#93cdeb" />
+          <stop offset="0.58" stopColor="#89c6e5" />
+          <stop offset="1" stopColor="#7fbddd" />
+        </linearGradient>
+        <linearGradient
           id={`${idPrefix}-inside`}
           x1={slotMouthInsideX + 6}
           x2={slotMouthInsideX + slotMouthInsideWidth - 6}
@@ -680,7 +810,10 @@ function PolaroidSlotMouthLipLayer({
           <stop offset="1" stopColor="#03070c" />
         </linearGradient>
         <filter id={`${idPrefix}-lowerShadow`} x="-12%" y="-45%" width="124%" height="210%">
-          <feDropShadow dx="0" dy="5" floodColor="#111820" floodOpacity="0.22" stdDeviation="4" />
+          <feGaussianBlur in="SourceAlpha" result="blur" stdDeviation="4" />
+          <feOffset dy="5" in="blur" result="offsetBlur" />
+          <feFlood floodColor="#111820" floodOpacity="0.18" result="shadowColor" />
+          <feComposite in="shadowColor" in2="offsetBlur" operator="in" />
         </filter>
         <clipPath id={`${idPrefix}-clip`}>
           <rect height={clipHeight} width="460" x="0" y={clipY} />
@@ -688,9 +821,20 @@ function PolaroidSlotMouthLipLayer({
       </defs>
 
       <g clipPath={`url(#${idPrefix}-clip)`}>
-        <g filter={lip === "lower" ? `url(#${idPrefix}-lowerShadow)` : undefined}>
+        {lip === "lower" ? (
           <rect
-            fill={`url(#${idPrefix}-frame)`}
+            fill="#111820"
+            filter={`url(#${idPrefix}-lowerShadow)`}
+            height={slotMouthFrameHeight}
+            rx={slotMouthFrameRadius}
+            width={slotMouthFrameWidth}
+            x={slotMouthFrameX}
+            y={slotMouthFrameY}
+          />
+        ) : null}
+        <g>
+          <rect
+            fill={`url(#${idPrefix}-${lip === "lower" ? "lowerFrame" : "frame"})`}
             height={slotMouthFrameHeight}
             rx={slotMouthFrameRadius}
             stroke="#2d6f9e"
