@@ -130,13 +130,20 @@ describe("doodle renderer smoke", () => {
     const html = renderToString(
       <MechanismPreview assets={[]} page={createFortuneDrawPage()} />
     );
+    const boxBackStart = html.indexOf('data-fortune-box-layer="back"');
     const stickLayerStart = html.indexOf('data-text-layer="fortune-draw-stick"');
     const fortuneTextStart = html.indexOf(
       'data-text-binding="mechanismSlot:fortuneText"'
     );
+    const boxFrontStart = html.indexOf('data-fortune-box-layer="front"');
+    const boxLidStart = html.indexOf('data-fortune-box-layer="lid"');
 
+    expect(boxBackStart).toBeGreaterThan(-1);
     expect(stickLayerStart).toBeGreaterThan(-1);
+    expect(stickLayerStart).toBeGreaterThan(boxBackStart);
     expect(fortuneTextStart).toBeGreaterThan(stickLayerStart);
+    expect(boxFrontStart).toBeGreaterThan(fortuneTextStart);
+    expect(boxLidStart).toBeGreaterThan(boxFrontStart);
     expect(html.slice(fortuneTextStart, fortuneTextStart + 420)).toContain(
       "writing-mode:vertical-rl"
     );

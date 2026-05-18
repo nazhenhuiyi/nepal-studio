@@ -6,7 +6,9 @@ import {
 } from "react";
 import { motion } from "motion/react";
 import { hasMechanismSlotDoodle, hasPageFieldDoodle } from "@/components/doodles/doodle-utils";
-import fortuneBoxImage from "@/assets/mechanisms/fortune-draw/fortune-box.png";
+import fortuneBoxBackImage from "@/assets/mechanisms/fortune-draw/fortune-box-back.png";
+import fortuneBoxFrontImage from "@/assets/mechanisms/fortune-draw/fortune-box-front.png";
+import fortuneBoxLidImage from "@/assets/mechanisms/fortune-draw/fortune-box-lid.png";
 import fortuneStickImage from "@/assets/mechanisms/fortune-draw/fortune-stick.png";
 import paperPageImage from "@/assets/mechanisms/fortune-draw/paper-page.png";
 import { cn } from "@/lib/utils";
@@ -36,13 +38,16 @@ type DragState = {
 const closedProgress = 0;
 const openProgress = 1;
 const stickOpenTop = 92;
-const stickClosedTop = 432;
+const stickClosedTop = 464;
 const stickLeft = 301;
 const stickWidth = 118;
 const boxLeft = 146;
 const boxTop = 374;
 const boxWidth = 428;
-const stickClipBottom = 392;
+const boxSourceWidth = 920;
+const boxLidSourceTop = 135;
+const boxFrontSourceTop = 300;
+const stickClipBottom = 560;
 const fortuneTextLimit = 18;
 
 export function FortuneDrawMechanism({
@@ -94,8 +99,15 @@ export function FortuneDrawMechanism({
 
   const backgroundSource =
     assetImageSource(slotAsset(assets, slots, "backgroundAsset")) || paperPageImage;
-  const boxSource =
-    assetImageSource(slotAsset(assets, slots, "fortuneBox")) || fortuneBoxImage;
+  const fullBoxSource = assetImageSource(slotAsset(assets, slots, "fortuneBox"));
+  const boxBackAsset = slotAsset(assets, slots, "fortuneBoxBack");
+  const boxFrontAsset = slotAsset(assets, slots, "fortuneBoxFront");
+  const boxLidAsset = slotAsset(assets, slots, "fortuneBoxLid");
+  const boxBackSource = assetImageSource(boxBackAsset) || fortuneBoxBackImage;
+  const boxFrontSource = assetImageSource(boxFrontAsset) || fortuneBoxFrontImage;
+  const boxLidSource = assetImageSource(boxLidAsset) || fortuneBoxLidImage;
+  const useSplitBoxLayers =
+    Boolean(boxBackAsset || boxFrontAsset || boxLidAsset) || !fullBoxSource;
   const stickSource =
     assetImageSource(slotAsset(assets, slots, "fortuneStick")) || fortuneStickImage;
 
@@ -106,6 +118,9 @@ export function FortuneDrawMechanism({
     boundedProgress
   );
   const boxLift = interpolate(0, -8, boundedProgress);
+  const boxScale = boxWidth / boxSourceWidth;
+  const boxLidTop = boxTop + boxLidSourceTop * boxScale;
+  const boxFrontTop = boxTop + boxFrontSourceTop * boxScale;
 
   function setBoundedProgress(nextProgress: number) {
     setProgress(clamp(nextProgress, 0, 1));
@@ -221,8 +236,23 @@ export function FortuneDrawMechanism({
       />
       <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(255,255,255,0.08),rgba(42,91,156,0.035))]" />
 
+      {useSplitBoxLayers ? (
+        <motion.img
+          alt=""
+          aria-hidden="true"
+          animate={{ y: boxLift }}
+          className="absolute z-20 h-auto"
+          data-fortune-box-layer="back"
+          draggable={false}
+          initial={false}
+          src={boxBackSource}
+          style={{ left: boxLeft, top: boxTop, width: boxWidth }}
+          transition={{ type: "spring", stiffness: 300, damping: 31 }}
+        />
+      ) : null}
+
       <div
-        className="pointer-events-none absolute inset-x-0 top-0 z-20 overflow-hidden"
+        className="pointer-events-none absolute inset-x-0 top-0 z-30 overflow-hidden"
         style={{ height: stickClipBottom }}
       >
         <motion.div
@@ -247,17 +277,47 @@ export function FortuneDrawMechanism({
         </motion.div>
       </div>
 
-      <motion.img
-        alt=""
-        aria-hidden="true"
-        animate={{ y: boxLift }}
-        className="absolute z-40 h-auto drop-shadow-[0_18px_22px_rgba(29,68,116,0.2)]"
-        draggable={false}
-        initial={false}
-        src={boxSource}
-        style={{ left: boxLeft, top: boxTop, width: boxWidth }}
-        transition={{ type: "spring", stiffness: 300, damping: 31 }}
-      />
+      {useSplitBoxLayers ? (
+        <>
+          <motion.img
+            alt=""
+            aria-hidden="true"
+            animate={{ y: boxLift }}
+            className="absolute z-40 h-auto drop-shadow-[0_18px_22px_rgba(29,68,116,0.2)]"
+            data-fortune-box-layer="front"
+            draggable={false}
+            initial={false}
+            src={boxFrontSource}
+            style={{ left: boxLeft, top: boxFrontTop, width: boxWidth }}
+            transition={{ type: "spring", stiffness: 300, damping: 31 }}
+          />
+          <motion.img
+            alt=""
+            aria-hidden="true"
+            animate={{ y: boxLift }}
+            className="absolute z-50 h-auto drop-shadow-[0_8px_10px_rgba(30,68,110,0.13)]"
+            data-fortune-box-layer="lid"
+            draggable={false}
+            initial={false}
+            src={boxLidSource}
+            style={{ left: boxLeft, top: boxLidTop, width: boxWidth }}
+            transition={{ type: "spring", stiffness: 300, damping: 31 }}
+          />
+        </>
+      ) : (
+        <motion.img
+          alt=""
+          aria-hidden="true"
+          animate={{ y: boxLift }}
+          className="absolute z-40 h-auto drop-shadow-[0_18px_22px_rgba(29,68,116,0.2)]"
+          data-fortune-box-layer="full"
+          draggable={false}
+          initial={false}
+          src={fullBoxSource}
+          style={{ left: boxLeft, top: boxTop, width: boxWidth }}
+          transition={{ type: "spring", stiffness: 300, damping: 31 }}
+        />
+      )}
 
       <PageTextLayer layerName="fortune-draw" nodes={stageTextNodes} />
 
