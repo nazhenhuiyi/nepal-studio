@@ -32,10 +32,24 @@ const cameraLeft = 130;
 const cameraTop = 110;
 const cameraWidth = 460;
 const cameraHeight = 360;
+const cameraBodyPath =
+  "M70 24H390C424 24 438 42 442 77L456 263C462 323 428 352 382 352H78C32 352-2 323 4 263L18 77C22 42 36 24 70 24Z";
+const slotMouthOffsetY = 34;
+const slotMouthFrameX = 54;
+const slotMouthFrameY = 288 + slotMouthOffsetY;
+const slotMouthFrameWidth = 352;
+const slotMouthFrameHeight = 48;
+const slotMouthFrameRadius = 20;
+const slotMouthInsideX = 70;
+const slotMouthInsideY = 302 + slotMouthOffsetY;
+const slotMouthInsideWidth = 320;
+const slotMouthInsideHeight = 25;
+const slotMouthSeamY = 316 + slotMouthOffsetY;
+const slotMouthLayerHeight = slotMouthFrameY + slotMouthFrameHeight + 12;
 const cardWidth = 300;
 const cardHeight = 400;
 const cardLeft = cameraLeft + (cameraWidth - cardWidth) / 2;
-const cardTop = cameraTop + 314;
+const cardTop = cameraTop + 314 + slotMouthOffsetY;
 const stageWidth = 720;
 const stageHeight = 960;
 const cardHiddenOffsetY = -176;
@@ -188,7 +202,21 @@ export function PolaroidMechanism({
 
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute z-20 select-none drop-shadow-[0_18px_22px_rgba(37,89,159,0.12)]"
+        className="pointer-events-none absolute z-10 select-none"
+        data-polaroid-layer="camera-shadow-card"
+        style={{
+          height: slotMouthLayerHeight,
+          left: cameraLeft,
+          top: cameraTop,
+          width: cameraWidth,
+        }}
+      >
+        <PolaroidCameraShadowCard idPrefix={`${cameraSvgId}-shadow-card`} />
+      </div>
+
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute z-20 select-none"
         style={{
           height: cameraHeight,
           left: cameraLeft,
@@ -199,10 +227,48 @@ export function PolaroidMechanism({
         <PolaroidCameraBackLayer idPrefix={`${cameraSvgId}-back`} />
       </div>
 
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute z-[75] select-none"
+        data-polaroid-layer="slot-upper-lip"
+        style={{
+          height: slotMouthLayerHeight,
+          left: cameraLeft,
+          top: cameraTop,
+          width: cameraWidth,
+        }}
+      >
+        <PolaroidSlotMouthLipLayer idPrefix={`${cameraSvgId}-mouth-upper`} lip="upper" />
+      </div>
+
+      <motion.button
+        aria-label="按下拍立得快门"
+        className="absolute z-[60] grid place-items-center border-0 bg-transparent p-0 outline-none"
+        data-polaroid-layer="camera"
+        disabled={isCanvasEditing}
+        style={{
+          height: cameraHeight,
+          left: cameraLeft,
+          top: cameraTop,
+          width: cameraWidth,
+        }}
+        type="button"
+        whileTap={isCanvasEditing ? undefined : { scale: 0.985 }}
+        onClick={handleShutterClick}
+      >
+        <div
+          aria-hidden="true"
+          className="size-full select-none"
+        >
+          <PolaroidCameraFrontLayer idPrefix={`${cameraSvgId}-front`} />
+        </div>
+      </motion.button>
+
       <motion.button
         aria-hidden={!isCardVisible}
         aria-label={isFlipped ? "翻回拍立得正面" : "翻到拍立得背面"}
-        className="absolute z-[65] border-0 bg-transparent p-0 outline-none focus-visible:ring-2 focus-visible:ring-[#2459bc]/45"
+        className="absolute z-50 border-0 bg-transparent p-0 outline-none focus-visible:ring-2 focus-visible:ring-[#2459bc]/45"
+        data-polaroid-layer="paper"
         disabled={isCanvasEditing || !isCardVisible}
         animate={{
           opacity: isCardVisible ? 1 : 0,
@@ -326,39 +392,18 @@ export function PolaroidMechanism({
         </div>
       </motion.button>
 
-      <motion.button
-        aria-label="按下拍立得快门"
-        className="absolute z-50 grid place-items-center border-0 bg-transparent p-0 outline-none"
-        disabled={isCanvasEditing}
-        style={{
-          height: cameraHeight,
-          left: cameraLeft,
-          top: cameraTop,
-          width: cameraWidth,
-        }}
-        type="button"
-        whileTap={isCanvasEditing ? undefined : { scale: 0.985 }}
-        onClick={handleShutterClick}
-      >
-        <div
-          aria-hidden="true"
-          className="size-full select-none drop-shadow-[0_20px_24px_rgba(37,89,159,0.18)]"
-        >
-          <PolaroidCameraFrontLayer idPrefix={`${cameraSvgId}-front`} />
-        </div>
-      </motion.button>
-
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute z-[75] select-none"
+        className="pointer-events-none absolute z-[40] select-none"
+        data-polaroid-layer="slot-lower-lip"
         style={{
-          height: cameraHeight,
+          height: slotMouthLayerHeight,
           left: cameraLeft,
           top: cameraTop,
           width: cameraWidth,
         }}
       >
-        <PolaroidSlotMouthLayer idPrefix={`${cameraSvgId}-mouth`} />
+        <PolaroidSlotMouthLipLayer idPrefix={`${cameraSvgId}-mouth-lower`} lip="lower" />
       </div>
 
       <PageTextLayer layerName="polaroid" nodes={hintTextNodes} />
@@ -375,6 +420,26 @@ export function PolaroidMechanism({
         />
       ) : null}
     </MechanismCanvasFrame>
+  );
+}
+
+function PolaroidCameraShadowCard({ idPrefix }: { idPrefix: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      className="block size-full"
+      focusable="false"
+      preserveAspectRatio="none"
+      viewBox={`0 0 460 ${slotMouthLayerHeight}`}
+    >
+      <defs>
+        <filter id={`${idPrefix}-shadow`} x="-16%" y="-14%" width="132%" height="132%">
+          <feDropShadow dx="0" dy="14" floodColor="#255a9f" floodOpacity="0.12" stdDeviation="12" />
+          <feDropShadow dx="0" dy="4" floodColor="#5d402b" floodOpacity="0.08" stdDeviation="4" />
+        </filter>
+      </defs>
+      <path d={cameraBodyPath} fill="#fff8ee" filter={`url(#${idPrefix}-shadow)`} />
+    </svg>
   );
 }
 
@@ -398,14 +463,10 @@ function PolaroidCameraBackLayer({ idPrefix }: { idPrefix: string }) {
           <stop offset="0.5" stopColor="#02070b" />
           <stop offset="1" stopColor="#1b2734" />
         </linearGradient>
-        <filter id={`${idPrefix}-shadow`} x="-12%" y="-12%" width="124%" height="124%">
-          <feDropShadow dx="0" dy="14" floodColor="#255a9f" floodOpacity="0.16" stdDeviation="10" />
-        </filter>
       </defs>
       <path
-        d="M70 24H390C424 24 438 42 442 77L456 263C462 323 428 352 382 352H78C32 352-2 323 4 263L18 77C22 42 36 24 70 24Z"
+        d={cameraBodyPath}
         fill={`url(#${idPrefix}-body)`}
-        filter={`url(#${idPrefix}-shadow)`}
         opacity="0.88"
       />
       <path
@@ -435,9 +496,6 @@ function PolaroidCameraBackLayer({ idPrefix }: { idPrefix: string }) {
 }
 
 function PolaroidCameraFrontLayer({ idPrefix }: { idPrefix: string }) {
-  const bodyPath =
-    "M70 24H390C424 24 438 42 442 77L456 263C462 323 428 352 382 352H78C32 352-2 323 4 263L18 77C22 42 36 24 70 24Z";
-
   return (
     <svg
       aria-hidden="true"
@@ -457,16 +515,6 @@ function PolaroidCameraFrontLayer({ idPrefix }: { idPrefix: string }) {
           <stop offset="0.46" stopColor="#a8d4ee" />
           <stop offset="1" stopColor="#79b1d7" />
         </linearGradient>
-        <linearGradient id={`${idPrefix}-slotFrame`} x1="54" x2="406" y1="288" y2="336">
-          <stop offset="0" stopColor="#8cc4e7" />
-          <stop offset="0.52" stopColor="#3e87bc" />
-          <stop offset="1" stopColor="#6fa9d1" />
-        </linearGradient>
-        <linearGradient id={`${idPrefix}-slotDark`} x1="70" x2="390" y1="302" y2="326">
-          <stop offset="0" stopColor="#253342" />
-          <stop offset="0.42" stopColor="#02070c" />
-          <stop offset="1" stopColor="#142230" />
-        </linearGradient>
         <radialGradient id={`${idPrefix}-lensGlass`} cx="42%" cy="36%" r="62%">
           <stop offset="0" stopColor="#7f8f98" />
           <stop offset="0.18" stopColor="#25313a" />
@@ -480,22 +528,24 @@ function PolaroidCameraFrontLayer({ idPrefix }: { idPrefix: string }) {
           <feDropShadow dx="0" dy="8" floodColor="#44301e" floodOpacity="0.24" stdDeviation="5" />
         </filter>
         <clipPath id={`${idPrefix}-bodyClip`}>
-          <path d={bodyPath} />
+          <path d={cameraBodyPath} />
         </clipPath>
         <mask id={`${idPrefix}-frontCutout`} maskUnits="userSpaceOnUse">
           <rect fill="white" height="360" width="460" />
-          <rect fill="black" height="24" rx="7" width="320" x="70" y="302" />
-        </mask>
-        <mask id={`${idPrefix}-slotFrameMask`} maskUnits="userSpaceOnUse">
-          <rect fill="black" height="360" width="460" />
-          <rect fill="white" height="48" rx="20" width="352" x="54" y="288" />
-          <rect fill="black" height="24" rx="7" width="320" x="70" y="302" />
+          <rect
+            fill="black"
+            height={slotMouthInsideHeight}
+            rx="7"
+            width={slotMouthInsideWidth}
+            x={slotMouthInsideX}
+            y={slotMouthInsideY}
+          />
         </mask>
       </defs>
 
       <g mask={`url(#${idPrefix}-frontCutout)`}>
         <path
-          d={bodyPath}
+          d={cameraBodyPath}
           fill={`url(#${idPrefix}-cream)`}
           stroke="#b7a58d"
           strokeOpacity="0.4"
@@ -580,87 +630,125 @@ function PolaroidCameraFrontLayer({ idPrefix }: { idPrefix: string }) {
           <ellipse cx="218" cy="194" fill="#fff4df" opacity="0.75" rx="8" ry="12" transform="rotate(35 218 194)" />
         </g>
       </g>
-
-      <g filter={`url(#${idPrefix}-paperLift)`}>
-        <rect
-          fill={`url(#${idPrefix}-slotFrame)`}
-          height="48"
-          mask={`url(#${idPrefix}-slotFrameMask)`}
-          rx="20"
-          stroke="#2e6f9f"
-          strokeOpacity="0.38"
-          width="352"
-          x="54"
-          y="288"
-        />
-        <rect fill={`url(#${idPrefix}-slotDark)`} height="9" rx="4.5" width="320" x="70" y="302" />
-        <rect fill="#0b1119" height="19" rx="5" width="15" x="70" y="307" />
-        <rect fill="#0b1119" height="19" rx="5" width="15" x="375" y="307" />
-        <rect fill="#00050a" height="8" opacity="0.62" rx="3" width="292" x="84" y="309" />
-        <path d="M84 326H376" opacity="0.24" stroke="#05090d" strokeLinecap="round" strokeWidth="4" />
-        <path d="M78 330H382" opacity="0.32" stroke="#d8effb" strokeLinecap="round" strokeWidth="3" />
-      </g>
     </svg>
   );
 }
 
-function PolaroidSlotMouthLayer({ idPrefix }: { idPrefix: string }) {
+type PolaroidSlotMouthLip = "upper" | "lower";
+
+function PolaroidSlotMouthLipLayer({
+  idPrefix,
+  lip,
+}: {
+  idPrefix: string;
+  lip: PolaroidSlotMouthLip;
+}) {
+  const clipY = lip === "upper" ? 0 : slotMouthSeamY;
+  const clipHeight =
+    lip === "upper" ? slotMouthSeamY : slotMouthLayerHeight - slotMouthSeamY;
+
   return (
     <svg
       aria-hidden="true"
       className="block size-full"
       focusable="false"
       preserveAspectRatio="none"
-      viewBox="0 0 460 360"
+      viewBox={`0 0 460 ${slotMouthLayerHeight}`}
     >
       <defs>
-        <linearGradient id={`${idPrefix}-frame`} x1="54" x2="406" y1="288" y2="336">
+        <linearGradient
+          id={`${idPrefix}-frame`}
+          x1={slotMouthFrameX}
+          x2={slotMouthFrameX + slotMouthFrameWidth}
+          y1={slotMouthFrameY}
+          y2={slotMouthFrameY + slotMouthFrameHeight}
+        >
           <stop offset="0" stopColor="#93cdeb" />
           <stop offset="0.48" stopColor="#438bbe" />
           <stop offset="1" stopColor="#75b1d6" />
         </linearGradient>
-        <linearGradient id={`${idPrefix}-inside`} x1="76" x2="384" y1="300" y2="325">
+        <linearGradient
+          id={`${idPrefix}-inside`}
+          x1={slotMouthInsideX + 6}
+          x2={slotMouthInsideX + slotMouthInsideWidth - 6}
+          y1={slotMouthInsideY - 2}
+          y2={slotMouthInsideY + slotMouthInsideHeight}
+        >
           <stop offset="0" stopColor="#283746" />
           <stop offset="0.4" stopColor="#060b12" />
           <stop offset="0.74" stopColor="#141f2a" />
           <stop offset="1" stopColor="#03070c" />
         </linearGradient>
-        <filter id={`${idPrefix}-shadow`} x="-10%" y="-30%" width="120%" height="180%">
-          <feDropShadow dx="0" dy="4" floodColor="#111820" floodOpacity="0.38" stdDeviation="3" />
+        <filter id={`${idPrefix}-lowerShadow`} x="-12%" y="-45%" width="124%" height="210%">
+          <feDropShadow dx="0" dy="5" floodColor="#111820" floodOpacity="0.22" stdDeviation="4" />
         </filter>
+        <clipPath id={`${idPrefix}-clip`}>
+          <rect height={clipHeight} width="460" x="0" y={clipY} />
+        </clipPath>
       </defs>
 
-      <g filter={`url(#${idPrefix}-shadow)`}>
-        <rect
-          fill={`url(#${idPrefix}-frame)`}
-          height="48"
-          rx="20"
-          stroke="#2d6f9e"
-          strokeOpacity="0.4"
-          width="352"
-          x="54"
-          y="288"
-        />
-        <rect fill={`url(#${idPrefix}-inside)`} height="25" rx="7" width="320" x="70" y="302" />
-        <rect fill="#01050a" height="11" opacity="0.9" rx="4" width="306" x="77" y="304" />
-        <path
-          d="M88 317H372"
-          fill="none"
-          opacity="0.34"
-          stroke="#9fb4c1"
-          strokeLinecap="round"
-          strokeWidth="2"
-        />
-        <rect fill="#121923" height="26" rx="6" width="15" x="70" y="301" />
-        <rect fill="#121923" height="26" rx="6" width="15" x="375" y="301" />
-        <path
-          d="M83 327H377"
-          fill="none"
-          opacity="0.42"
-          stroke="#d7effc"
-          strokeLinecap="round"
-          strokeWidth="3"
-        />
+      <g clipPath={`url(#${idPrefix}-clip)`}>
+        <g filter={lip === "lower" ? `url(#${idPrefix}-lowerShadow)` : undefined}>
+          <rect
+            fill={`url(#${idPrefix}-frame)`}
+            height={slotMouthFrameHeight}
+            rx={slotMouthFrameRadius}
+            stroke="#2d6f9e"
+            strokeOpacity="0.4"
+            width={slotMouthFrameWidth}
+            x={slotMouthFrameX}
+            y={slotMouthFrameY}
+          />
+          <rect
+            fill={`url(#${idPrefix}-inside)`}
+            height={slotMouthInsideHeight}
+            rx="7"
+            width={slotMouthInsideWidth}
+            x={slotMouthInsideX}
+            y={slotMouthInsideY}
+          />
+          <rect
+            fill="#01050a"
+            height="11"
+            opacity="0.9"
+            rx="4"
+            width="306"
+            x={slotMouthInsideX + 7}
+            y={slotMouthInsideY + 2}
+          />
+          <path
+            d={`M88 ${317 + slotMouthOffsetY}H372`}
+            fill="none"
+            opacity="0.34"
+            stroke="#9fb4c1"
+            strokeLinecap="round"
+            strokeWidth="2"
+          />
+          <rect
+            fill="#121923"
+            height="26"
+            rx="6"
+            width="15"
+            x={slotMouthInsideX}
+            y={301 + slotMouthOffsetY}
+          />
+          <rect
+            fill="#121923"
+            height="26"
+            rx="6"
+            width="15"
+            x={slotMouthInsideX + slotMouthInsideWidth - 15}
+            y={301 + slotMouthOffsetY}
+          />
+          <path
+            d={`M83 ${327 + slotMouthOffsetY}H377`}
+            fill="none"
+            opacity="0.42"
+            stroke="#d7effc"
+            strokeLinecap="round"
+            strokeWidth="3"
+          />
+        </g>
       </g>
     </svg>
   );

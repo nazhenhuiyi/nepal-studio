@@ -172,6 +172,43 @@ describe("doodle renderer smoke", () => {
     expect(html).toContain("以后翻到这张，记得我们真的一起亮过。");
     expect(html).toContain('data-text-layer="polaroid"');
   });
+
+  it("stacks the polaroid slot lips, camera, and paper by visual z-index", () => {
+    const html = renderToString(
+      <MechanismPreview assets={[]} page={createPolaroidPage()} />
+    );
+    const shadowCardStart = html.indexOf('data-polaroid-layer="camera-shadow-card"');
+    const upperLipStart = html.indexOf('data-polaroid-layer="slot-upper-lip"');
+    const cameraStart = html.indexOf('data-polaroid-layer="camera"');
+    const paperStart = html.indexOf('data-polaroid-layer="paper"');
+    const lowerLipStart = html.indexOf('data-polaroid-layer="slot-lower-lip"');
+
+    expect(shadowCardStart).toBeGreaterThan(-1);
+    expect(upperLipStart).toBeGreaterThan(-1);
+    expect(cameraStart).toBeGreaterThan(-1);
+    expect(paperStart).toBeGreaterThan(-1);
+    expect(lowerLipStart).toBeGreaterThan(-1);
+    expect(shadowCardStart).toBeLessThan(upperLipStart);
+    expect(html).toContain(
+      'class="pointer-events-none absolute z-10 select-none" data-polaroid-layer="camera-shadow-card"'
+    );
+    expect(html).toContain(
+      'class="pointer-events-none absolute z-[75] select-none" data-polaroid-layer="slot-upper-lip"'
+    );
+    expect(html).toContain(
+      'class="absolute z-[60] grid place-items-center border-0 bg-transparent p-0 outline-none" data-polaroid-layer="camera"'
+    );
+    expect(html).toContain(
+      'class="absolute z-50 border-0 bg-transparent p-0 outline-none focus-visible:ring-2 focus-visible:ring-[#2459bc]/45" data-polaroid-layer="paper"'
+    );
+    expect(html).toContain(
+      'class="pointer-events-none absolute z-[40] select-none" data-polaroid-layer="slot-lower-lip"'
+    );
+    expect(html.slice(paperStart, paperStart + 520)).toContain("top:458px");
+    expect(html.slice(upperLipStart, upperLipStart + 360)).toContain("height:382px");
+    expect(html.slice(lowerLipStart, lowerLipStart + 360)).toContain("height:382px");
+    expect(html).toContain('viewBox="0 0 460 382"');
+  });
 });
 
 function createPageWithDoodle(): Page {
