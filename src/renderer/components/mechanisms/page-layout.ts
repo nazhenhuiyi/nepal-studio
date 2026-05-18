@@ -114,6 +114,41 @@ const fortuneDrawTextPlacements = {
   },
 } satisfies Record<string, PageLayoutPlacement>;
 
+const polaroidTextPlacements = {
+  backNote: {
+    height: 170,
+    rotation: -0.8,
+    width: 276,
+    x: 234,
+    y: 560,
+    zIndex: 47,
+  },
+  caption: {
+    height: 54,
+    rotation: -1.2,
+    width: 244,
+    x: 218,
+    y: 594,
+    zIndex: 47,
+  },
+  date: {
+    height: 34,
+    rotation: 2.5,
+    width: 88,
+    x: 430,
+    y: 628,
+    zIndex: 47,
+  },
+  hint: {
+    height: 46,
+    rotation: -1,
+    width: 270,
+    x: 225,
+    y: 808,
+    zIndex: 54,
+  },
+} satisfies Record<string, PageLayoutPlacement>;
+
 export function applyCanvasNodePlacement(
   page: Page,
   node: CanvasNodeRef,
@@ -184,6 +219,14 @@ export function defaultPageTextPlacement(
 
     if (fortuneDrawPlacement) {
       return clonePlacement(fortuneDrawPlacement);
+    }
+  }
+
+  if (page.mechanism.templateId === "polaroid") {
+    const polaroidPlacement = defaultPolaroidTextPlacement(binding);
+
+    if (polaroidPlacement) {
+      return clonePlacement(polaroidPlacement);
     }
   }
 
@@ -423,6 +466,38 @@ function defaultFortuneDrawTextPlacement(binding: PageTextBinding) {
 
   if (binding.slotId === "drawHint") {
     return fortuneDrawTextPlacements.hint;
+  }
+
+  return null;
+}
+
+function defaultPolaroidTextPlacement(binding: PageTextBinding) {
+  if (binding.type === "pageField" && binding.field === "caption") {
+    return polaroidTextPlacements.caption;
+  }
+
+  if (binding.type === "pageField" && binding.field === "hiddenNote") {
+    return polaroidTextPlacements.backNote;
+  }
+
+  if (binding.type !== "mechanismSlot") {
+    return null;
+  }
+
+  if (binding.slotId === "photoCaption") {
+    return polaroidTextPlacements.caption;
+  }
+
+  if (binding.slotId === "dateLabel") {
+    return polaroidTextPlacements.date;
+  }
+
+  if (binding.slotId === "backNote") {
+    return polaroidTextPlacements.backNote;
+  }
+
+  if (binding.slotId === "shutterHint") {
+    return polaroidTextPlacements.hint;
   }
 
   return null;

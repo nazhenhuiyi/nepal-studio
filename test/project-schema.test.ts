@@ -213,9 +213,85 @@ describe("project document schema", () => {
 
     expect(validate(project), JSON.stringify(validate.errors)).toBe(true);
   });
+
+  it("accepts a polaroid mechanism page", () => {
+    const ajv = new Ajv2020({ allErrors: true });
+    addFormats(ajv);
+    const validate = ajv.compile(schema);
+    const now = "2026-05-17T00:00:00.000Z";
+    const project = {
+      schemaVersion: 1,
+      assets: [
+        {
+          id: "asset-polaroid-photo",
+          type: "photo",
+          origin: "ai",
+          title: field("毕业氛围照片"),
+          file: {
+            path: "/tmp/polaroid-photo.jpg",
+            mimeType: "image/jpeg",
+            width: 1448,
+            height: 1086,
+            sizeBytes: 1024,
+          },
+          people: field([]),
+          tags: field(["拍立得", "毕业"]),
+          suggestedUses: field(["decoration"]),
+          linkedPageIds: ["page-polaroid"],
+          createdAt: now,
+          updatedAt: now,
+        },
+      ],
+      pages: [
+        {
+          id: "page-polaroid",
+          order: 2,
+          title: field("把今天洗出来"),
+          chapter: field("毕业快照"),
+          story: field("按下快门洗出毕业前的一张照片"),
+          assetIds: ["asset-polaroid-photo"],
+          caption: field("这一刻先别褪色"),
+          hiddenNote: field("以后翻到这张，记得我们真的一起亮过。"),
+          mechanism: {
+            id: "mechanism-polaroid",
+            templateId: "polaroid",
+            slots: {
+              photoAsset: {
+                type: "asset",
+                assetId: "asset-polaroid-photo",
+              },
+              photoCaption: {
+                type: "text",
+                field: field("这一刻先别褪色"),
+              },
+              dateLabel: {
+                type: "text",
+                field: field("2026 夏天"),
+              },
+              backNote: {
+                type: "text",
+                field: field("以后翻到这张，记得我们真的一起亮过。"),
+              },
+              shutterHint: {
+                type: "text",
+                field: field("按下快门"),
+              },
+            },
+          },
+          status: "preview-ready",
+          createdAt: now,
+          updatedAt: now,
+        },
+      ],
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    expect(validate(project), JSON.stringify(validate.errors)).toBe(true);
+  });
 });
 
-function field(value: string) {
+function field<T>(value: T) {
   return {
     value,
     origin: "user",

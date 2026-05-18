@@ -172,6 +172,42 @@ describe("page canvas layout helpers", () => {
       })
     ).toMatchObject({ height: 34, width: 260, x: 230, y: 838, zIndex: 49 });
   });
+
+  it("uses polaroid defaults for caption, date, back note, and hint", () => {
+    const page = {
+      ...createPage(),
+      mechanism: {
+        id: "mechanism-polaroid",
+        templateId: "polaroid" as const,
+        slots: {},
+      },
+    };
+
+    expect(
+      resolveCurrentPageTextPlacement(page, {
+        type: "mechanismSlot",
+        slotId: "photoCaption",
+      })
+    ).toMatchObject({ height: 54, width: 244, x: 218, y: 594, zIndex: 47 });
+    expect(
+      resolveCurrentPageTextPlacement(page, {
+        type: "mechanismSlot",
+        slotId: "dateLabel",
+      })
+    ).toMatchObject({ height: 34, width: 88, x: 430, y: 628, zIndex: 47 });
+    expect(
+      resolveCurrentPageTextPlacement(page, {
+        type: "mechanismSlot",
+        slotId: "backNote",
+      })
+    ).toMatchObject({ height: 170, width: 276, x: 234, y: 560, zIndex: 47 });
+    expect(
+      resolveCurrentPageTextPlacement(page, {
+        type: "mechanismSlot",
+        slotId: "shutterHint",
+      })
+    ).toMatchObject({ height: 46, width: 270, x: 225, y: 808, zIndex: 54 });
+  });
 });
 
 function createPage(): Page {

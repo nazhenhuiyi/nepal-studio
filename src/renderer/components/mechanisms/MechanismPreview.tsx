@@ -15,6 +15,7 @@ import {
 import { MechanismCanvasFrame } from "./MechanismCanvasFrame";
 import { FortuneDrawMechanism } from "./FortuneDrawMechanism";
 import { LightRevealMechanism } from "./LightRevealMechanism";
+import { PolaroidMechanism } from "./PolaroidMechanism";
 import { PullTabMechanism } from "./PullTabMechanism";
 import { hasPageFieldDoodle } from "@/components/doodles/doodle-utils";
 import { fieldText, findAsset } from "./mechanism-data";
@@ -52,6 +53,7 @@ const mechanismRenderers: Partial<
 > = {
   "fortune-draw": FortuneDrawMechanism,
   "light-reveal": LightRevealMechanism,
+  polaroid: PolaroidMechanism,
   "pull-tab": PullTabMechanism,
 };
 

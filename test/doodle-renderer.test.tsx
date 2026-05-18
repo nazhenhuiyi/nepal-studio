@@ -150,6 +150,28 @@ describe("doodle renderer smoke", () => {
     expect(html).toContain("上上签一切都顺顺顺");
     expect(html).toContain('data-text-layer="fortune-draw"');
   });
+
+  it("renders polaroid front and back text layers", () => {
+    const html = renderToString(
+      <MechanismPreview assets={[]} page={createPolaroidPage()} />
+    );
+    const frontLayerStart = html.indexOf('data-text-layer="polaroid-front"');
+    const backLayerStart = html.indexOf('data-text-layer="polaroid-back"');
+    const captionTextStart = html.indexOf(
+      'data-text-binding="mechanismSlot:photoCaption"'
+    );
+    const backTextStart = html.indexOf(
+      'data-text-binding="mechanismSlot:backNote"'
+    );
+
+    expect(frontLayerStart).toBeGreaterThan(-1);
+    expect(backLayerStart).toBeGreaterThan(-1);
+    expect(captionTextStart).toBeGreaterThan(frontLayerStart);
+    expect(backTextStart).toBeGreaterThan(backLayerStart);
+    expect(html).toContain("这一刻先别褪色");
+    expect(html).toContain("以后翻到这张，记得我们真的一起亮过。");
+    expect(html).toContain('data-text-layer="polaroid"');
+  });
 });
 
 function createPageWithDoodle(): Page {
@@ -417,6 +439,65 @@ function createFortuneDrawPage(): Page {
           type: "text",
           field: {
             value: "上上签一切都顺顺顺",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+      },
+    },
+  };
+}
+
+function createPolaroidPage(): Page {
+  return {
+    ...createPageWithDoodle(),
+    caption: {
+      value: "这一刻先别褪色",
+      origin: "user",
+      confirmedByUser: true,
+    },
+    hiddenNote: {
+      value: "以后翻到这张，记得我们真的一起亮过。",
+      origin: "user",
+      confirmedByUser: true,
+    },
+    doodles: [],
+    mechanism: {
+      id: "mechanism-polaroid",
+      templateId: "polaroid",
+      slots: {
+        photoAsset: {
+          type: "asset",
+          assetId: "asset-polaroid-photo",
+        },
+        photoCaption: {
+          type: "text",
+          field: {
+            value: "这一刻先别褪色",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        dateLabel: {
+          type: "text",
+          field: {
+            value: "2026 夏天",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        backNote: {
+          type: "text",
+          field: {
+            value: "以后翻到这张，记得我们真的一起亮过。",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        shutterHint: {
+          type: "text",
+          field: {
+            value: "按下快门",
             origin: "ai",
             confirmedByUser: false,
           },

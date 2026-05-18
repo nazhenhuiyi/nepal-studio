@@ -18,7 +18,11 @@ export type PageTextLayerVariant =
   | "pull-card-vertical"
   | "light-surface"
   | "light-reveal"
-  | "hint";
+  | "hint"
+  | "polaroid-back-note"
+  | "polaroid-caption"
+  | "polaroid-date"
+  | "polaroid-hint";
 
 export type PageTextLayerNode = {
   binding: PageTextBinding;
@@ -55,6 +59,14 @@ const variantClassNames: Record<PageTextLayerVariant, string> = {
     "text-left text-[1.32rem] font-bold leading-[1.24] text-[#15120d] drop-shadow-[0_1px_0_rgba(255,249,183,0.65)]",
   "light-surface":
     "grid gap-1 text-[1.24rem] font-semibold leading-[1.28] text-[#2a231b]",
+  "polaroid-back-note":
+    "rounded-[5px] bg-[#fffdf4]/82 px-3 py-2 text-left text-[1.22rem] font-semibold leading-[1.64] text-[#2d281f] shadow-sm",
+  "polaroid-caption":
+    "rounded-[4px] bg-[#fffdf4]/82 px-2 py-1 text-left text-[1.08rem] font-semibold leading-[1.35] text-[#2c241a] shadow-sm",
+  "polaroid-date":
+    "rounded-[4px] bg-[#fffdf4]/72 px-2 py-1 text-right text-[0.82rem] font-semibold leading-tight text-[#2459bc] shadow-sm",
+  "polaroid-hint":
+    "text-center text-sm font-semibold leading-5 text-[#1f5ca8] drop-shadow-[0_1px_0_rgba(255,255,255,0.72)]",
   "pull-card-vertical":
     "text-[0.82rem] font-semibold leading-[1.18] text-[#2b241d] drop-shadow-[0_1px_0_rgba(255,255,255,0.62)]",
   title: "text-center text-2xl font-semibold leading-tight text-foreground",
@@ -116,6 +128,10 @@ function RenderedTextNode({ node }: { node: PageTextLayerNode }) {
       node.variant === "gift-hint" ||
       node.variant === "light-reveal" ||
       node.variant === "light-surface" ||
+      node.variant === "polaroid-back-note" ||
+      node.variant === "polaroid-caption" ||
+      node.variant === "polaroid-date" ||
+      node.variant === "polaroid-hint" ||
       node.variant === "pull-card-vertical");
 
   return (

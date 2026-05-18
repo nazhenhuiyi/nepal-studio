@@ -56,6 +56,43 @@ describe("page text editor data helpers", () => {
     });
   });
 
+  it("collects polaroid text slots", () => {
+    const items = collectPageTextEditorItems(createPolaroidPage());
+
+    expect(
+      items.find((item) => item.key === "mechanismSlot:photoCaption")
+    ).toMatchObject({
+      group: "机关文字",
+      label: "照片短句",
+      required: true,
+      value: "这一刻先别褪色",
+    });
+    expect(
+      items.find((item) => item.key === "mechanismSlot:dateLabel")
+    ).toMatchObject({
+      group: "机关文字",
+      label: "日期标签",
+      required: false,
+      value: "2026 夏天",
+    });
+    expect(
+      items.find((item) => item.key === "mechanismSlot:backNote")
+    ).toMatchObject({
+      group: "机关文字",
+      label: "背面隐藏话",
+      required: false,
+      value: "以后翻到这张，记得我们真的一起亮过。",
+    });
+    expect(
+      items.find((item) => item.key === "mechanismSlot:shutterHint")
+    ).toMatchObject({
+      group: "机关文字",
+      label: "快门提示",
+      required: false,
+      value: "按下快门",
+    });
+  });
+
   it("saves page field text without touching layout", () => {
     const page = createLightRevealPage();
     const nextPage = updatePageTextValue(
@@ -212,6 +249,68 @@ function createFortuneDrawPage(): Page {
           type: "text",
           field: {
             value: "上上签一切都顺顺顺",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+      },
+    },
+    status: "preview-ready",
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+function createPolaroidPage(): Page {
+  const now = "2026-05-17T00:00:00.000Z";
+
+  return {
+    id: "page-polaroid",
+    order: 0,
+    title: { value: "把今天洗出来", origin: "ai", confirmedByUser: false },
+    chapter: { value: "毕业快照", origin: "ai", confirmedByUser: false },
+    story: {
+      value: "按下快门洗出毕业前的一张照片",
+      origin: "ai",
+      confirmedByUser: false,
+    },
+    assetIds: ["asset-polaroid-photo"],
+    mechanism: {
+      id: "mechanism-polaroid",
+      templateId: "polaroid",
+      slots: {
+        photoAsset: {
+          type: "asset",
+          assetId: "asset-polaroid-photo",
+        },
+        photoCaption: {
+          type: "text",
+          field: {
+            value: "这一刻先别褪色",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        dateLabel: {
+          type: "text",
+          field: {
+            value: "2026 夏天",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        backNote: {
+          type: "text",
+          field: {
+            value: "以后翻到这张，记得我们真的一起亮过。",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        shutterHint: {
+          type: "text",
+          field: {
+            value: "按下快门",
             origin: "ai",
             confirmedByUser: false,
           },

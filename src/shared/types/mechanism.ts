@@ -8,6 +8,7 @@ export type MechanismTemplateId =
   | "accordion"
   | "timeline"
   | "pull-tab"
+  | "polaroid"
   | "fortune-draw"
   | "light-reveal"
   | "stop-motion-fireworks";
