@@ -707,13 +707,25 @@ function PageDetailPanel({
     <section className="min-h-0 rounded-lg border border-border bg-card p-4">
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-3">
         <div className="grid min-w-0 flex-1 gap-1">
-          <div className="flex min-w-0 items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             <h3 className="m-0 min-w-0 truncate text-base font-semibold tracking-normal">
               {page.order + 1}. {fieldText(page.title) || "未命名页面"}
             </h3>
             <Badge variant={page.status === "preview-ready" ? "default" : "secondary"}>
               {pageStatusLabels[page.status]}
             </Badge>
+            {canEditCanvas && viewMode === "edit" ? (
+              <PageEditDock
+                activeEditor={activeEditor}
+                isPianoPage={page.mechanism.templateId === "piano"}
+                paperPreset={paperPreset}
+                selectedCanvasNode={selectedCanvasNode}
+                onOpenDoodle={openDoodleEditor}
+                onOpenMechanism={openMechanismEditor}
+                onOpenPaper={openPaperEditor}
+                onOpenText={openTextEditor}
+              />
+            ) : null}
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="shrink-0 text-xs text-muted-foreground">
@@ -768,18 +780,6 @@ function PageDetailPanel({
           onPageChange={canEditCanvas ? writePage : undefined}
           onSelectCanvasNode={handleSelectCanvasNode}
         />
-        {canEditCanvas && viewMode === "edit" ? (
-          <PageEditDock
-            activeEditor={activeEditor}
-            isPianoPage={page.mechanism.templateId === "piano"}
-            paperPreset={paperPreset}
-            selectedCanvasNode={selectedCanvasNode}
-            onOpenDoodle={openDoodleEditor}
-            onOpenMechanism={openMechanismEditor}
-            onOpenPaper={openPaperEditor}
-            onOpenText={openTextEditor}
-          />
-        ) : null}
       </div>
 
       {projectDocument ? (
@@ -868,8 +868,8 @@ function PageEditDock({
         : "";
 
   return (
-    <div className="pointer-events-none absolute left-1/2 top-4 z-[650] flex -translate-x-1/2 flex-col items-center gap-2">
-      <div className="pointer-events-auto flex items-center gap-1 rounded-lg border border-border bg-card/95 p-1 shadow-[0_10px_24px_rgba(40,32,20,0.14)] backdrop-blur">
+    <div className="flex min-w-0 flex-wrap items-center gap-2">
+      <div className="flex items-center gap-1 rounded-lg border border-border bg-card/95 p-1 shadow-sm">
         <DockButton
           active={activeEditor === "text"}
           icon={<FileText className="size-3.5" aria-hidden="true" />}
@@ -907,7 +907,7 @@ function PageEditDock({
         ) : null}
       </div>
       {selectedLabel ? (
-        <span className="pointer-events-none rounded-full bg-foreground/80 px-2 py-1 text-[0.6875rem] font-medium text-background shadow-sm">
+        <span className="rounded-full bg-foreground/80 px-2 py-1 text-[0.6875rem] font-medium text-background shadow-sm">
           {selectedLabel}
         </span>
       ) : null}
