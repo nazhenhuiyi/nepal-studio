@@ -3,7 +3,11 @@ import type { Field } from "./field";
 export type EmotionStaticVariantId =
   | "apple-frame"
   | "bandaged-heart"
-  | "hourglass-flower";
+  | "hourglass-flower"
+  | "star-cat-cheer"
+  | "blue-night-wave"
+  | "butterfly-heart"
+  | "seaside-shell";
 
 export type MechanismTemplateId =
   | "cover"

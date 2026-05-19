@@ -29,6 +29,30 @@ export const emotionStaticVariants: EmotionStaticVariant[] = [
     label: "蓝色沙漏花页",
     swatch: "#2f78c9",
   },
+  {
+    description: "蓝色星形线条和举手小猫，适合加油打气。",
+    id: "star-cat-cheer",
+    label: "星星加油页",
+    swatch: "#1f75c8",
+  },
+  {
+    description: "深蓝夜色和探头小猫，中间保留安静留白。",
+    id: "blue-night-wave",
+    label: "蓝夜想念页",
+    swatch: "#183f82",
+  },
+  {
+    description: "线绕爱心和蓝紫蝴蝶，适合心愿和陪伴。",
+    id: "butterfly-heart",
+    label: "蝴蝶心愿页",
+    swatch: "#7b61c7",
+  },
+  {
+    description: "蓝色海浪、贝壳和海玻璃，留出沙色文字区。",
+    id: "seaside-shell",
+    label: "海边留白页",
+    swatch: "#1c8ccd",
+  },
 ];
 
 const emotionStaticVariantIds = new Set<EmotionStaticVariantId>(

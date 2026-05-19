@@ -427,6 +427,38 @@ describe("page canvas layout helpers", () => {
         tinyNote: { height: 58, width: 334, x: 194, y: 806, zIndex: 55 },
       },
     ],
+    [
+      "star-cat-cheer",
+      {
+        body: { height: 300, width: 472, x: 124, y: 326, zIndex: 54 },
+        headline: { height: 80, width: 456, x: 132, y: 226, zIndex: 55 },
+        tinyNote: { height: 62, width: 320, x: 202, y: 720, zIndex: 55 },
+      },
+    ],
+    [
+      "blue-night-wave",
+      {
+        body: { height: 260, width: 424, x: 148, y: 366, zIndex: 54 },
+        headline: { height: 78, width: 416, x: 152, y: 282, zIndex: 55 },
+        tinyNote: { height: 68, width: 388, x: 166, y: 714, zIndex: 55 },
+      },
+    ],
+    [
+      "butterfly-heart",
+      {
+        body: { height: 350, width: 312, x: 276, y: 306, zIndex: 54 },
+        headline: { height: 74, width: 324, x: 268, y: 218, zIndex: 55 },
+        tinyNote: { height: 60, width: 400, x: 160, y: 746, zIndex: 55 },
+      },
+    ],
+    [
+      "seaside-shell",
+      {
+        body: { height: 300, width: 430, x: 150, y: 320, zIndex: 54 },
+        headline: { height: 78, width: 380, x: 184, y: 226, zIndex: 55 },
+        tinyNote: { height: 62, width: 300, x: 218, y: 704, zIndex: 55 },
+      },
+    ],
   ] as const)(
     "uses emotion static defaults for %s",
     (emotionStaticVariant, expected) => {

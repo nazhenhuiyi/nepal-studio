@@ -36,6 +36,35 @@ ASSETS = {
             ("rect", (188, 792, 346, 72), 0.42),
         ],
     },
+    "star-cat-cheer": {
+        "source": "star-cat-cheer.png",
+        "regions": [
+            ("rect", (118, 214, 486, 430), 0.18),
+            ("ellipse", (190, 696, 356, 102), 0.2),
+        ],
+    },
+    "blue-night-wave": {
+        "source": "blue-night-wave.png",
+        "regions": [
+            ("ellipse", (132, 238, 468, 142), 0.2),
+            ("rect", (138, 348, 452, 328), 0.24),
+            ("rect", (126, 692, 486, 104), 0.28),
+        ],
+    },
+    "butterfly-heart": {
+        "source": "butterfly-heart.png",
+        "regions": [
+            ("rect", (258, 196, 356, 486), 0.2),
+            ("rect", (144, 724, 430, 94), 0.24),
+        ],
+    },
+    "seaside-shell": {
+        "source": "seaside-shell.png",
+        "regions": [
+            ("rect", (166, 202, 416, 436), 0.18),
+            ("ellipse", (116, 658, 500, 128), 0.16),
+        ],
+    },
 }
 
 

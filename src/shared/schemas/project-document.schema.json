@@ -792,7 +792,15 @@
       "additionalProperties": false,
       "properties": {
         "emotionStaticVariant": {
-          "enum": ["apple-frame", "bandaged-heart", "hourglass-flower"]
+          "enum": [
+            "apple-frame",
+            "bandaged-heart",
+            "hourglass-flower",
+            "star-cat-cheer",
+            "blue-night-wave",
+            "butterfly-heart",
+            "seaside-shell"
+          ]
         },
         "songId": {
           "type": "string"

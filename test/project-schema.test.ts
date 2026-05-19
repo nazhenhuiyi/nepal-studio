@@ -727,7 +727,15 @@ describe("project document schema", () => {
     expect(validate(project), JSON.stringify(validate.errors)).toBe(true);
   });
 
-  it.each(["apple-frame", "bandaged-heart", "hourglass-flower"])(
+  it.each([
+    "apple-frame",
+    "bandaged-heart",
+    "hourglass-flower",
+    "star-cat-cheer",
+    "blue-night-wave",
+    "butterfly-heart",
+    "seaside-shell",
+  ])(
     "accepts an emotion static mechanism page with %s",
     (emotionStaticVariant) => {
       const ajv = new Ajv2020({ allErrors: true });
