@@ -217,6 +217,53 @@ describe("doodle renderer smoke", () => {
     expect(html).toContain('viewBox="0 0 460 382"');
   });
 
+  it("renders open window doors, inside image, and editable text layers", () => {
+    const html = renderToString(
+      <MechanismPreview
+        assets={createOpenWindowAssets()}
+        canvasMode="edit"
+        page={createOpenWindowPage()}
+      />
+    );
+    const imageStart = html.indexOf('data-open-window-layer="inside-image"');
+    const leftDoorStart = html.indexOf('data-open-window-layer="left-door"');
+    const rightDoorStart = html.indexOf('data-open-window-layer="right-door"');
+    const stageTextLayerStart = html.indexOf('data-text-layer="open-window"');
+    const leftDoorTextLayerStart = html.indexOf(
+      'data-text-layer="open-window-left-door"'
+    );
+    const rightDoorTextLayerStart = html.indexOf(
+      'data-text-layer="open-window-right-door"'
+    );
+
+    expect(html).toContain('data-open-window-layer="paper-panel"');
+    expect(imageStart).toBeGreaterThan(-1);
+    expect(leftDoorStart).toBeGreaterThan(imageStart);
+    expect(rightDoorStart).toBeGreaterThan(leftDoorStart);
+    expect(stageTextLayerStart).toBeGreaterThan(rightDoorStart);
+    expect(leftDoorTextLayerStart).toBeGreaterThan(leftDoorStart);
+    expect(rightDoorTextLayerStart).toBeGreaterThan(rightDoorStart);
+    expect(html).toContain("打开心墙");
+    expect(html).toContain("想你");
+    expect(html).toContain("会亮");
+    expect(html).toContain("你会看到，我们还是亮着的。");
+    expect(html.slice(leftDoorTextLayerStart, leftDoorTextLayerStart + 520)).toContain(
+      "writing-mode:vertical-rl"
+    );
+  });
+
+  it("hides open window reveal text from the accessibility tree while closed", () => {
+    const html = renderToString(
+      <MechanismPreview assets={createOpenWindowAssets()} page={createOpenWindowPage()} />
+    );
+    const revealStart = html.indexOf('data-open-window-layer="reveal-text"');
+
+    expect(revealStart).toBeGreaterThan(-1);
+    expect(html.slice(revealStart - 160, revealStart + 240)).toContain(
+      'aria-hidden="true"'
+    );
+  });
+
   it("renders pocket cards and pocket text layers", () => {
     const html = renderToString(
       <MechanismPreview
@@ -649,6 +696,109 @@ function createPolaroidPage(): Page {
       },
     },
   };
+}
+
+function createOpenWindowPage(): Page {
+  return {
+    ...createPageWithDoodle(),
+    assetIds: ["asset-open-window-photo"],
+    caption: {
+      value: "点一下开窗",
+      origin: "user",
+      confirmedByUser: true,
+    },
+    hiddenNote: {
+      value: "你会看到，我们还是亮着的。",
+      origin: "user",
+      confirmedByUser: true,
+    },
+    doodles: [],
+    mechanism: {
+      id: "mechanism-open-window",
+      templateId: "open-window",
+      slots: {
+        insideNote: {
+          type: "text",
+          field: {
+            value: "你会看到，我们还是亮着的。",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        leftDoorText: {
+          type: "text",
+          field: {
+            value: "想你",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        openHint: {
+          type: "text",
+          field: {
+            value: "点一下开窗",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        rightDoorText: {
+          type: "text",
+          field: {
+            value: "会亮",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        windowImage: {
+          type: "asset",
+          assetId: "asset-open-window-photo",
+        },
+        windowTitle: {
+          type: "text",
+          field: {
+            value: "打开心墙",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+      },
+    },
+  };
+}
+
+function createOpenWindowAssets(): Asset[] {
+  const now = "2026-05-17T00:00:00.000Z";
+
+  return [
+    {
+      id: "asset-open-window-photo",
+      type: "photo",
+      origin: "ai",
+      title: {
+        value: "窗内占位照片",
+        origin: "ai",
+        confirmedByUser: false,
+      },
+      file: {
+        path: "/tmp/open-window-photo.jpg",
+        mimeType: "image/jpeg",
+      },
+      people: { value: [], origin: "ai", confirmedByUser: false },
+      tags: {
+        value: ["开窗", "毕业"],
+        origin: "ai",
+        confirmedByUser: false,
+      },
+      suggestedUses: {
+        value: ["decoration"],
+        origin: "ai",
+        confirmedByUser: false,
+      },
+      linkedPageIds: ["page-open-window"],
+      createdAt: now,
+      updatedAt: now,
+    },
+  ];
 }
 
 function createPocketPage(): Page {

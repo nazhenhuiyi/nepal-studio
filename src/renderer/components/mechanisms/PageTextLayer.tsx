@@ -26,6 +26,10 @@ export type PageTextLayerVariant =
   | "light-surface"
   | "light-reveal"
   | "hint"
+  | "open-window-door"
+  | "open-window-hint"
+  | "open-window-inside-note"
+  | "open-window-title"
   | "pocket-card-note"
   | "pocket-hint"
   | "pocket-label"
@@ -83,6 +87,14 @@ const variantClassNames: Record<PageTextLayerVariant, string> = {
     "text-left text-[1.32rem] font-bold leading-[1.24] text-[#15120d] drop-shadow-[0_1px_0_rgba(255,249,183,0.65)]",
   "light-surface":
     "grid gap-1 text-[1.24rem] font-semibold leading-[1.28] text-[#2a231b]",
+  "open-window-door":
+    "grid place-items-center text-center text-[1.28rem] font-bold leading-tight text-[#2b241d] drop-shadow-[0_1px_0_rgba(255,249,224,0.72)]",
+  "open-window-hint":
+    "rounded-full border border-[#7aa9c2]/35 bg-[#fff7dd]/70 px-3 py-1 text-center text-[0.82rem] font-bold leading-5 text-[#286f99] shadow-[0_5px_10px_rgba(87,60,24,0.08)]",
+  "open-window-inside-note":
+    "grid place-items-center px-4 text-center text-[0.94rem] font-semibold leading-[1.34] text-[#3b2a1d] drop-shadow-[0_1px_0_rgba(255,249,224,0.72)]",
+  "open-window-title":
+    "text-center text-[1.85rem] font-bold leading-tight text-[#2f281f] drop-shadow-[0_1px_0_rgba(255,255,255,0.76)]",
   "pocket-card-note":
     "px-2 py-1 text-left text-[0.9rem] font-semibold leading-[1.36] text-[#2f251c] drop-shadow-[0_1px_0_rgba(255,255,255,0.5)]",
   "pocket-hint":
@@ -104,6 +116,10 @@ const variantClassNames: Record<PageTextLayerVariant, string> = {
 
 const variantStyles: Partial<Record<PageTextLayerVariant, CSSProperties>> = {
   "fortune-stick-vertical": {
+    textOrientation: "mixed",
+    writingMode: "vertical-rl",
+  },
+  "open-window-door": {
     textOrientation: "mixed",
     writingMode: "vertical-rl",
   },
@@ -165,6 +181,10 @@ function RenderedTextNode({ node }: { node: PageTextLayerNode }) {
       node.variant === "gift-hint" ||
       node.variant === "light-reveal" ||
       node.variant === "light-surface" ||
+      node.variant === "open-window-door" ||
+      node.variant === "open-window-hint" ||
+      node.variant === "open-window-inside-note" ||
+      node.variant === "open-window-title" ||
       node.variant === "pocket-card-note" ||
       node.variant === "pocket-hint" ||
       node.variant === "pocket-label" ||

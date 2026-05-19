@@ -10,6 +10,7 @@ export type MechanismTemplateId =
   | "pull-tab"
   | "polaroid"
   | "fortune-draw"
+  | "open-window"
   | "light-reveal"
   | "stop-motion-fireworks";
 

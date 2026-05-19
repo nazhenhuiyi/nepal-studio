@@ -93,6 +93,51 @@ describe("page text editor data helpers", () => {
     });
   });
 
+  it("collects open window text slots", () => {
+    const items = collectPageTextEditorItems(createOpenWindowPage());
+
+    expect(
+      items.find((item) => item.key === "mechanismSlot:windowTitle")
+    ).toMatchObject({
+      group: "机关文字",
+      label: "窗上标题",
+      required: false,
+      value: "打开心墙",
+    });
+    expect(
+      items.find((item) => item.key === "mechanismSlot:leftDoorText")
+    ).toMatchObject({
+      group: "机关文字",
+      label: "左窗扇文字",
+      required: false,
+      value: "想你",
+    });
+    expect(
+      items.find((item) => item.key === "mechanismSlot:rightDoorText")
+    ).toMatchObject({
+      group: "机关文字",
+      label: "右窗扇文字",
+      required: false,
+      value: "会亮",
+    });
+    expect(
+      items.find((item) => item.key === "mechanismSlot:insideNote")
+    ).toMatchObject({
+      group: "机关文字",
+      label: "窗内短句",
+      required: false,
+      value: "你会看到，我们还是亮着的。",
+    });
+    expect(
+      items.find((item) => item.key === "mechanismSlot:openHint")
+    ).toMatchObject({
+      group: "机关文字",
+      label: "开窗提示",
+      required: false,
+      value: "点一下开窗",
+    });
+  });
+
   it("collects pocket text slots", () => {
     const items = collectPageTextEditorItems(createPocketPage());
 
@@ -369,6 +414,76 @@ function createPolaroidPage(): Page {
           type: "text",
           field: {
             value: "按下快门",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+      },
+    },
+    status: "preview-ready",
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+function createOpenWindowPage(): Page {
+  const now = "2026-05-17T00:00:00.000Z";
+
+  return {
+    id: "page-open-window",
+    order: 0,
+    title: { value: "打开窗你会看到", origin: "ai", confirmedByUser: false },
+    chapter: { value: "最后一次开窗", origin: "ai", confirmedByUser: false },
+    story: {
+      value: "打开窗以后，看见我们一起亮过。",
+      origin: "ai",
+      confirmedByUser: false,
+    },
+    assetIds: ["asset-window-photo"],
+    mechanism: {
+      id: "mechanism-open-window",
+      templateId: "open-window",
+      slots: {
+        insideNote: {
+          type: "text",
+          field: {
+            value: "你会看到，我们还是亮着的。",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        leftDoorText: {
+          type: "text",
+          field: {
+            value: "想你",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        openHint: {
+          type: "text",
+          field: {
+            value: "点一下开窗",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        rightDoorText: {
+          type: "text",
+          field: {
+            value: "会亮",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        windowImage: {
+          type: "asset",
+          assetId: "asset-window-photo",
+        },
+        windowTitle: {
+          type: "text",
+          field: {
+            value: "打开心墙",
             origin: "ai",
             confirmedByUser: false,
           },

@@ -246,6 +246,49 @@ const stopMotionFireworksTextPlacements = {
   },
 } satisfies Record<string, PageLayoutPlacement>;
 
+const openWindowTextPlacements = {
+  hint: {
+    height: 40,
+    rotation: -1,
+    width: 230,
+    x: 245,
+    y: 815,
+    zIndex: 78,
+  },
+  insideNote: {
+    height: 52,
+    rotation: -0.8,
+    width: 340,
+    x: 190,
+    y: 699,
+    zIndex: 72,
+  },
+  leftDoor: {
+    height: 136,
+    rotation: -1,
+    width: 64,
+    x: 216,
+    y: 390,
+    zIndex: 82,
+  },
+  rightDoor: {
+    height: 136,
+    rotation: 1,
+    width: 64,
+    x: 441,
+    y: 390,
+    zIndex: 82,
+  },
+  title: {
+    height: 72,
+    rotation: -0.7,
+    width: 480,
+    x: 120,
+    y: 128,
+    zIndex: 78,
+  },
+} satisfies Record<string, PageLayoutPlacement>;
+
 export function applyCanvasNodePlacement(
   page: Page,
   node: CanvasNodeRef,
@@ -348,6 +391,14 @@ export function defaultPageTextPlacement(
 
     if (fireworksPlacement) {
       return clonePlacement(fireworksPlacement);
+    }
+  }
+
+  if (page.mechanism.templateId === "open-window") {
+    const openWindowPlacement = defaultOpenWindowTextPlacement(page, binding);
+
+    if (openWindowPlacement) {
+      return clonePlacement(openWindowPlacement);
     }
   }
 
@@ -541,6 +592,57 @@ function defaultLightRevealTextPlacement(
     !hasTextSlot(page, "revealText")
   ) {
     return lightRevealTextPlacements.reveal;
+  }
+
+  return null;
+}
+
+function defaultOpenWindowTextPlacement(
+  page: Page,
+  binding: PageTextBinding
+) {
+  if (binding.type === "pageField" && binding.field === "title") {
+    return openWindowTextPlacements.title;
+  }
+
+  if (
+    binding.type === "pageField" &&
+    binding.field === "hiddenNote" &&
+    !hasTextSlot(page, "insideNote")
+  ) {
+    return openWindowTextPlacements.insideNote;
+  }
+
+  if (
+    binding.type === "pageField" &&
+    binding.field === "caption" &&
+    !hasTextSlot(page, "openHint")
+  ) {
+    return openWindowTextPlacements.hint;
+  }
+
+  if (binding.type !== "mechanismSlot") {
+    return null;
+  }
+
+  if (binding.slotId === "windowTitle") {
+    return openWindowTextPlacements.title;
+  }
+
+  if (binding.slotId === "leftDoorText") {
+    return openWindowTextPlacements.leftDoor;
+  }
+
+  if (binding.slotId === "rightDoorText") {
+    return openWindowTextPlacements.rightDoor;
+  }
+
+  if (binding.slotId === "insideNote") {
+    return openWindowTextPlacements.insideNote;
+  }
+
+  if (binding.slotId === "openHint") {
+    return openWindowTextPlacements.hint;
   }
 
   return null;

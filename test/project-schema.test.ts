@@ -290,6 +290,86 @@ describe("project document schema", () => {
     expect(validate(project), JSON.stringify(validate.errors)).toBe(true);
   });
 
+  it("accepts an open window mechanism page", () => {
+    const ajv = new Ajv2020({ allErrors: true });
+    addFormats(ajv);
+    const validate = ajv.compile(schema);
+    const now = "2026-05-17T00:00:00.000Z";
+    const project = {
+      schemaVersion: 1,
+      assets: [
+        {
+          id: "asset-window-photo",
+          type: "photo",
+          origin: "ai",
+          title: field("窗内占位照片"),
+          file: {
+            path: "/tmp/window-photo.jpg",
+            mimeType: "image/jpeg",
+            width: 1200,
+            height: 800,
+            sizeBytes: 2048,
+          },
+          people: field([]),
+          tags: field(["开窗", "毕业"]),
+          suggestedUses: field(["decoration"]),
+          linkedPageIds: ["page-open-window"],
+          createdAt: now,
+          updatedAt: now,
+        },
+      ],
+      pages: [
+        {
+          id: "page-open-window",
+          order: 9,
+          title: field("打开窗你会看到"),
+          chapter: field("最后一次开窗"),
+          story: field("打开窗以后，看见我们一起亮过。"),
+          assetIds: ["asset-window-photo"],
+          caption: field("点一下开窗"),
+          hiddenNote: field("你会看到，我们还是亮着的。"),
+          mechanism: {
+            id: "mechanism-open-window",
+            templateId: "open-window",
+            slots: {
+              insideNote: {
+                type: "text",
+                field: field("你会看到，我们还是亮着的。"),
+              },
+              leftDoorText: {
+                type: "text",
+                field: field("想你"),
+              },
+              openHint: {
+                type: "text",
+                field: field("点一下开窗"),
+              },
+              rightDoorText: {
+                type: "text",
+                field: field("会亮"),
+              },
+              windowImage: {
+                type: "asset",
+                assetId: "asset-window-photo",
+              },
+              windowTitle: {
+                type: "text",
+                field: field("打开心墙"),
+              },
+            },
+          },
+          status: "preview-ready",
+          createdAt: now,
+          updatedAt: now,
+        },
+      ],
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    expect(validate(project), JSON.stringify(validate.errors)).toBe(true);
+  });
+
   it("accepts a pocket mechanism page with an asset group", () => {
     const ajv = new Ajv2020({ allErrors: true });
     addFormats(ajv);

@@ -310,6 +310,60 @@ describe("page canvas layout helpers", () => {
       })
     ).toMatchObject({ height: 48, width: 128, x: 296, y: 497, zIndex: 84 });
   });
+
+  it("uses open window defaults for title, doors, inside note, and hint", () => {
+    const page = {
+      ...createPage(),
+      mechanism: {
+        id: "mechanism-open-window",
+        templateId: "open-window" as const,
+        slots: {},
+      },
+    };
+
+    expect(
+      resolveCurrentPageTextPlacement(page, {
+        type: "mechanismSlot",
+        slotId: "windowTitle",
+      })
+    ).toMatchObject({ height: 72, width: 480, x: 120, y: 128, zIndex: 78 });
+    expect(
+      resolveCurrentPageTextPlacement(page, {
+        type: "mechanismSlot",
+        slotId: "leftDoorText",
+      })
+    ).toMatchObject({ height: 136, width: 64, x: 216, y: 390, zIndex: 82 });
+    expect(
+      resolveCurrentPageTextPlacement(page, {
+        type: "mechanismSlot",
+        slotId: "rightDoorText",
+      })
+    ).toMatchObject({ height: 136, width: 64, x: 441, y: 390, zIndex: 82 });
+    expect(
+      resolveCurrentPageTextPlacement(page, {
+        type: "mechanismSlot",
+        slotId: "insideNote",
+      })
+    ).toMatchObject({ height: 52, width: 340, x: 190, y: 699, zIndex: 72 });
+    expect(
+      resolveCurrentPageTextPlacement(page, {
+        type: "mechanismSlot",
+        slotId: "openHint",
+      })
+    ).toMatchObject({ height: 40, width: 230, x: 245, y: 815, zIndex: 78 });
+    expect(
+      resolveCurrentPageTextPlacement(page, {
+        type: "pageField",
+        field: "hiddenNote",
+      })
+    ).toMatchObject({ height: 52, width: 340, x: 190, y: 699, zIndex: 72 });
+    expect(
+      resolveCurrentPageTextPlacement(page, {
+        type: "pageField",
+        field: "caption",
+      })
+    ).toMatchObject({ height: 40, width: 230, x: 245, y: 815, zIndex: 78 });
+  });
 });
 
 function createPage(): Page {

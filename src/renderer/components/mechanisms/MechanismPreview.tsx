@@ -16,6 +16,7 @@ import { AccordionMechanism } from "./AccordionMechanism";
 import { MechanismCanvasFrame } from "./MechanismCanvasFrame";
 import { FortuneDrawMechanism } from "./FortuneDrawMechanism";
 import { LightRevealMechanism } from "./LightRevealMechanism";
+import { OpenWindowMechanism } from "./OpenWindowMechanism";
 import { PocketMechanism } from "./PocketMechanism";
 import { PolaroidMechanism } from "./PolaroidMechanism";
 import { PullTabMechanism } from "./PullTabMechanism";
@@ -57,6 +58,7 @@ const mechanismRenderers: Partial<
   accordion: AccordionMechanism,
   "fortune-draw": FortuneDrawMechanism,
   "light-reveal": LightRevealMechanism,
+  "open-window": OpenWindowMechanism,
   pocket: PocketMechanism,
   polaroid: PolaroidMechanism,
   "pull-tab": PullTabMechanism,
