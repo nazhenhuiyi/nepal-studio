@@ -511,6 +511,37 @@ export const mechanismTemplates: MechanismTemplate[] = [
     difficulty: 2,
   },
   {
+    id: "emotion-static",
+    name: "情绪静态页",
+    bestFor: ["短句", "情绪", "留白", "手帐"],
+    requiredSlots: [
+      {
+        id: "headline",
+        label: "醒目短句",
+        type: "text",
+        required: false,
+        originRequirement: "any",
+      },
+      {
+        id: "body",
+        label: "情绪正文",
+        type: "text",
+        required: false,
+        originRequirement: "any",
+      },
+      {
+        id: "tinyNote",
+        label: "角落小字",
+        type: "text",
+        required: false,
+        originRequirement: "any",
+      },
+    ],
+    interactionMode: "none",
+    animationPattern: "static",
+    difficulty: 1,
+  },
+  {
     id: "stop-motion-fireworks",
     name: "定格烟花总结页",
     bestFor: ["阶段总结", "机关回看", "完成仪式"],

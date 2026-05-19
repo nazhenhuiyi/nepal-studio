@@ -5,6 +5,7 @@ import {
   normalizePlacementRotation,
   resolveCurrentPageTextPlacement,
   scalePlacementFromCorner,
+  updateEmotionStaticVariantForPage,
 } from "../src/renderer/components/mechanisms/page-layout";
 import type { Page, PageLayoutPlacement } from "../src/shared/types";
 
@@ -400,6 +401,158 @@ describe("page canvas layout helpers", () => {
       })
     ).toMatchObject({ height: 38, width: 142, x: 488, y: 330, zIndex: 86 });
   });
+
+  it.each([
+    [
+      "apple-frame",
+      {
+        body: { height: 250, width: 420, x: 150, y: 360, zIndex: 54 },
+        headline: { height: 74, width: 404, x: 158, y: 278, zIndex: 55 },
+        tinyNote: { height: 58, width: 260, x: 230, y: 626, zIndex: 55 },
+      },
+    ],
+    [
+      "bandaged-heart",
+      {
+        body: { height: 336, width: 318, x: 306, y: 292, zIndex: 54 },
+        headline: { height: 74, width: 286, x: 326, y: 202, zIndex: 55 },
+        tinyNote: { height: 58, width: 340, x: 188, y: 816, zIndex: 55 },
+      },
+    ],
+    [
+      "hourglass-flower",
+      {
+        body: { height: 360, width: 286, x: 336, y: 254, zIndex: 54 },
+        headline: { height: 76, width: 274, x: 342, y: 164, zIndex: 55 },
+        tinyNote: { height: 58, width: 334, x: 194, y: 806, zIndex: 55 },
+      },
+    ],
+  ] as const)(
+    "uses emotion static defaults for %s",
+    (emotionStaticVariant, expected) => {
+      const page = {
+        ...createPage(),
+        mechanism: {
+          id: "mechanism-emotion-static",
+          templateId: "emotion-static" as const,
+          settings: { emotionStaticVariant },
+          slots: {},
+        },
+      };
+
+      expect(
+        resolveCurrentPageTextPlacement(page, {
+          type: "mechanismSlot",
+          slotId: "headline",
+        })
+      ).toMatchObject(expected.headline);
+      expect(
+        resolveCurrentPageTextPlacement(page, {
+          type: "mechanismSlot",
+          slotId: "body",
+        })
+      ).toMatchObject(expected.body);
+      expect(
+        resolveCurrentPageTextPlacement(page, {
+          type: "mechanismSlot",
+          slotId: "tinyNote",
+        })
+      ).toMatchObject(expected.tinyNote);
+    }
+  );
+
+  it("retargets saved emotion static text placements when changing variants", () => {
+    const stalePlacement: PageLayoutPlacement = {
+      height: 44,
+      rotation: 8,
+      width: 180,
+      x: 24,
+      y: 42,
+      zIndex: 9,
+    };
+    const titlePlacement: PageLayoutPlacement = {
+      height: 60,
+      rotation: 0,
+      width: 300,
+      x: 80,
+      y: 90,
+      zIndex: 12,
+    };
+    const page: Page = {
+      ...createPage(),
+      mechanism: {
+        id: "mechanism-emotion-static",
+        templateId: "emotion-static",
+        settings: { emotionStaticVariant: "apple-frame" },
+        slots: {},
+      },
+      layout: {
+        textNodes: [
+          {
+            id: "text-mechanismSlot-headline",
+            binding: { type: "mechanismSlot", slotId: "headline" },
+            placement: stalePlacement,
+            style: { color: "#123456" },
+          },
+          {
+            id: "text-mechanismSlot-body",
+            binding: { type: "mechanismSlot", slotId: "body" },
+            placement: stalePlacement,
+            style: { fontWeight: 700 },
+          },
+          {
+            id: "text-mechanismSlot-tinyNote",
+            binding: { type: "mechanismSlot", slotId: "tinyNote" },
+            placement: stalePlacement,
+          },
+          {
+            id: "text-pageField-title",
+            binding: { type: "pageField", field: "title" },
+            placement: titlePlacement,
+          },
+        ],
+      },
+    };
+
+    const nextPage = updateEmotionStaticVariantForPage(
+      page,
+      "hourglass-flower",
+      "2026-05-17T00:00:01.000Z"
+    );
+
+    expect(nextPage.mechanism.settings?.emotionStaticVariant).toBe(
+      "hourglass-flower"
+    );
+    expect(nextPage.updatedAt).toBe("2026-05-17T00:00:01.000Z");
+    expect(placementForSlot(nextPage, "headline")).toMatchObject({
+      height: 76,
+      width: 274,
+      x: 342,
+      y: 164,
+      zIndex: 55,
+    });
+    expect(placementForSlot(nextPage, "body")).toMatchObject({
+      height: 360,
+      width: 286,
+      x: 336,
+      y: 254,
+      zIndex: 54,
+    });
+    expect(placementForSlot(nextPage, "tinyNote")).toMatchObject({
+      height: 58,
+      width: 334,
+      x: 194,
+      y: 806,
+      zIndex: 55,
+    });
+    expect(styleForSlot(nextPage, "headline")).toEqual({ color: "#123456" });
+    expect(styleForSlot(nextPage, "body")).toEqual({ fontWeight: 700 });
+    expect(
+      nextPage.layout?.textNodes?.find(
+        (node) => node.binding.type === "pageField" && node.binding.field === "title"
+      )?.placement
+    ).toEqual(titlePlacement);
+  });
 });
 
 function createPage(): Page {
@@ -439,4 +592,16 @@ function createPage(): Page {
     createdAt: now,
     updatedAt: now,
   };
+}
+
+function placementForSlot(page: Page, slotId: string) {
+  return page.layout?.textNodes?.find(
+    (node) => node.binding.type === "mechanismSlot" && node.binding.slotId === slotId
+  )?.placement;
+}
+
+function styleForSlot(page: Page, slotId: string) {
+  return page.layout?.textNodes?.find(
+    (node) => node.binding.type === "mechanismSlot" && node.binding.slotId === slotId
+  )?.style;
 }

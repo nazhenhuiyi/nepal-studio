@@ -774,6 +774,7 @@
             "fortune-draw",
             "open-window",
             "light-reveal",
+            "emotion-static",
             "piano",
             "stop-motion-fireworks"
           ]
@@ -790,6 +791,9 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "emotionStaticVariant": {
+          "enum": ["apple-frame", "bandaged-heart", "hourglass-flower"]
+        },
         "songId": {
           "type": "string"
         }

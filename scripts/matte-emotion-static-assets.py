@@ -1,0 +1,112 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+
+ROOT = Path(__file__).resolve().parents[1]
+SOURCE_DIR = ROOT / "assets" / "mechanisms" / "emotion-static" / "source"
+TARGET_DIR = ROOT / "src" / "renderer" / "assets" / "mechanisms" / "emotion-static"
+PNG_COMPRESSION = [cv2.IMWRITE_PNG_COMPRESSION, 9]
+
+CANVAS_WIDTH = 720
+CANVAS_HEIGHT = 960
+
+ASSETS = {
+    "apple-frame": {
+        "source": "apple-frame.png",
+        "regions": [
+            ("ellipse", (134, 230, 452, 360), 0.5),
+            ("rect", (210, 312, 300, 220), 0.22),
+        ],
+    },
+    "bandaged-heart": {
+        "source": "bandaged-heart.png",
+        "regions": [
+            ("rect", (314, 156, 332, 568), 0.48),
+            ("rect", (176, 810, 364, 70), 0.44),
+        ],
+    },
+    "hourglass-flower": {
+        "source": "hourglass-flower.png",
+        "regions": [
+            ("rect", (322, 120, 316, 594), 0.5),
+            ("rect", (188, 792, 346, 72), 0.42),
+        ],
+    },
+}
+
+
+def main() -> None:
+    TARGET_DIR.mkdir(parents=True, exist_ok=True)
+
+    for name, config in ASSETS.items():
+        source_path = SOURCE_DIR / config["source"]
+        target_path = TARGET_DIR / f"{name}.png"
+        image = cv2.imread(str(source_path), cv2.IMREAD_COLOR)
+
+        if image is None:
+            raise FileNotFoundError(source_path)
+
+        page = resize_to_cover(image, CANVAS_WIDTH, CANVAS_HEIGHT)
+        page = clean_reserved_regions(page, config["regions"])
+        page = sharpen(page)
+        cv2.imwrite(str(target_path), page, PNG_COMPRESSION)
+        print(f"wrote {target_path.relative_to(ROOT)} {page.shape[1]}x{page.shape[0]}")
+
+
+def resize_to_cover(image: np.ndarray, width: int, height: int) -> np.ndarray:
+    scale = max(width / image.shape[1], height / image.shape[0])
+    resized_width = round(image.shape[1] * scale)
+    resized_height = round(image.shape[0] * scale)
+    resized = cv2.resize(
+        image,
+        (resized_width, resized_height),
+        interpolation=cv2.INTER_AREA,
+    )
+    x0 = max(0, (resized_width - width) // 2)
+    y0 = max(0, (resized_height - height) // 2)
+    return resized[y0 : y0 + height, x0 : x0 + width]
+
+
+def clean_reserved_regions(
+    image: np.ndarray,
+    regions: list[tuple[str, tuple[int, int, int, int], float]],
+) -> np.ndarray:
+    cleaned = image.astype(np.float32)
+
+    for shape, bounds, strength in regions:
+        mask = np.zeros(image.shape[:2], dtype=np.uint8)
+        x, y, width, height = bounds
+
+        if shape == "ellipse":
+            center = (x + width // 2, y + height // 2)
+            axes = (width // 2, height // 2)
+            cv2.ellipse(mask, center, axes, 0, 0, 360, 255, -1)
+        else:
+            cv2.rectangle(mask, (x, y), (x + width, y + height), 255, -1)
+
+        soft_mask = cv2.GaussianBlur(mask, (0, 0), 18).astype(np.float32) / 255.0
+        soft_mask = soft_mask[:, :, np.newaxis] * strength
+        region_pixels = image[mask > 128]
+
+        if region_pixels.size == 0:
+            continue
+
+        paper_color = np.median(region_pixels, axis=0).astype(np.float32)
+        blurred = cv2.GaussianBlur(image, (0, 0), 5).astype(np.float32)
+        neutral_paper = blurred * 0.34 + paper_color * 0.66
+        cleaned = cleaned * (1 - soft_mask) + neutral_paper * soft_mask
+
+    return np.clip(cleaned, 0, 255).astype(np.uint8)
+
+
+def sharpen(image: np.ndarray) -> np.ndarray:
+    blurred = cv2.GaussianBlur(image, (0, 0), 0.8)
+    return cv2.addWeighted(image, 1.16, blurred, -0.16, 0)
+
+
+if __name__ == "__main__":
+    main()

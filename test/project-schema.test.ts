@@ -726,6 +726,58 @@ describe("project document schema", () => {
 
     expect(validate(project), JSON.stringify(validate.errors)).toBe(true);
   });
+
+  it.each(["apple-frame", "bandaged-heart", "hourglass-flower"])(
+    "accepts an emotion static mechanism page with %s",
+    (emotionStaticVariant) => {
+      const ajv = new Ajv2020({ allErrors: true });
+      addFormats(ajv);
+      const validate = ajv.compile(schema);
+      const now = "2026-05-17T00:00:00.000Z";
+      const project = {
+        schemaVersion: 1,
+        assets: [],
+        pages: [
+          {
+            id: "page-emotion-static",
+            order: 7,
+            title: field("留白短句"),
+            chapter: field("情绪页"),
+            story: field("这里是一张静态手帐页，后续再填短句。"),
+            assetIds: [],
+            mechanism: {
+              id: "mechanism-emotion-static",
+              templateId: "emotion-static",
+              settings: {
+                emotionStaticVariant,
+              },
+              slots: {
+                body: {
+                  type: "text",
+                  field: field(""),
+                },
+                headline: {
+                  type: "text",
+                  field: field(""),
+                },
+                tinyNote: {
+                  type: "text",
+                  field: field(""),
+                },
+              },
+            },
+            status: "preview-ready",
+            createdAt: now,
+            updatedAt: now,
+          },
+        ],
+        createdAt: now,
+        updatedAt: now,
+      };
+
+      expect(validate(project), JSON.stringify(validate.errors)).toBe(true);
+    }
+  );
 });
 
 function field<T>(value: T) {

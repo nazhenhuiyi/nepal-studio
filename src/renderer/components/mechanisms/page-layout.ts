@@ -1,10 +1,12 @@
 import type {
+  EmotionStaticVariantId,
   Page,
   PageLayoutPlacement,
   PageTextBinding,
   PageTextLayoutNode,
   PageTextStyle,
 } from "@shared/types";
+import { resolveEmotionStaticVariantId } from "@shared/mechanisms/emotion-static";
 import {
   MECHANISM_CANVAS_HEIGHT,
   MECHANISM_CANVAS_WIDTH,
@@ -324,6 +326,94 @@ const pianoTextPlacements = {
   },
 } satisfies Record<string, PageLayoutPlacement>;
 
+const emotionStaticTextSlotIds = ["body", "headline", "tinyNote"] as const;
+type EmotionStaticTextSlotId = (typeof emotionStaticTextSlotIds)[number];
+const emotionStaticTextSlotIdSet = new Set<string>(emotionStaticTextSlotIds);
+
+const emotionStaticTextPlacements = {
+  "apple-frame": {
+    body: {
+      height: 250,
+      rotation: -0.2,
+      width: 420,
+      x: 150,
+      y: 360,
+      zIndex: 54,
+    },
+    headline: {
+      height: 74,
+      rotation: -0.5,
+      width: 404,
+      x: 158,
+      y: 278,
+      zIndex: 55,
+    },
+    tinyNote: {
+      height: 58,
+      rotation: -1.4,
+      width: 260,
+      x: 230,
+      y: 626,
+      zIndex: 55,
+    },
+  },
+  "bandaged-heart": {
+    body: {
+      height: 336,
+      rotation: -0.2,
+      width: 318,
+      x: 306,
+      y: 292,
+      zIndex: 54,
+    },
+    headline: {
+      height: 74,
+      rotation: -0.6,
+      width: 286,
+      x: 326,
+      y: 202,
+      zIndex: 55,
+    },
+    tinyNote: {
+      height: 58,
+      rotation: -1.2,
+      width: 340,
+      x: 188,
+      y: 816,
+      zIndex: 55,
+    },
+  },
+  "hourglass-flower": {
+    body: {
+      height: 360,
+      rotation: 0.2,
+      width: 286,
+      x: 336,
+      y: 254,
+      zIndex: 54,
+    },
+    headline: {
+      height: 76,
+      rotation: 0.3,
+      width: 274,
+      x: 342,
+      y: 164,
+      zIndex: 55,
+    },
+    tinyNote: {
+      height: 58,
+      rotation: -1.1,
+      width: 334,
+      x: 194,
+      y: 806,
+      zIndex: 55,
+    },
+  },
+} satisfies Record<
+  EmotionStaticVariantId,
+  Record<EmotionStaticTextSlotId, PageLayoutPlacement>
+>;
+
 export function applyCanvasNodePlacement(
   page: Page,
   node: CanvasNodeRef,
@@ -445,6 +535,14 @@ export function defaultPageTextPlacement(
     }
   }
 
+  if (page.mechanism.templateId === "emotion-static") {
+    const emotionStaticPlacement = defaultEmotionStaticTextPlacement(page, binding);
+
+    if (emotionStaticPlacement) {
+      return clonePlacement(emotionStaticPlacement);
+    }
+  }
+
   if (binding.type === "pageField") {
     if (binding.field === "title") {
       return clonePlacement(genericTextPlacements.title);
@@ -523,6 +621,64 @@ export function updatePageDoodlePlacement(
             }
           : doodle
       ),
+    },
+    updatedAt
+  );
+}
+
+export function updateEmotionStaticVariantForPage(
+  page: Page,
+  variantId: EmotionStaticVariantId,
+  updatedAt?: string
+): Page {
+  if (page.mechanism.templateId !== "emotion-static") {
+    return withOptionalUpdatedAt(page, updatedAt);
+  }
+
+  const nextPage: Page = {
+    ...page,
+    mechanism: {
+      ...page.mechanism,
+      settings: {
+        ...page.mechanism.settings,
+        emotionStaticVariant: variantId,
+      },
+    },
+  };
+  const textNodes = nextPage.layout?.textNodes;
+
+  if (!textNodes?.length) {
+    return withOptionalUpdatedAt(nextPage, updatedAt);
+  }
+
+  const placements = emotionStaticTextPlacements[variantId];
+  let didRetarget = false;
+  const nextTextNodes = textNodes.map((node) => {
+    const slotId = emotionStaticTextSlotId(node.binding);
+
+    if (!slotId) {
+      return node;
+    }
+
+    didRetarget = true;
+
+    return {
+      ...node,
+      placement: clonePlacement(placements[slotId]),
+    };
+  });
+
+  if (!didRetarget) {
+    return withOptionalUpdatedAt(nextPage, updatedAt);
+  }
+
+  return withOptionalUpdatedAt(
+    {
+      ...nextPage,
+      layout: {
+        ...(nextPage.layout ?? {}),
+        textNodes: nextTextNodes,
+      },
     },
     updatedAt
   );
@@ -885,8 +1041,34 @@ function defaultPianoTextPlacement(binding: PageTextBinding) {
   return null;
 }
 
+function defaultEmotionStaticTextPlacement(page: Page, binding: PageTextBinding) {
+  const slotId = emotionStaticTextSlotId(binding);
+
+  if (!slotId) {
+    return null;
+  }
+
+  const variantId = resolveEmotionStaticVariantId(page.mechanism.settings);
+  const placements = emotionStaticTextPlacements[variantId];
+
+  return placements[slotId];
+}
+
 function clonePlacement(placement: PageLayoutPlacement): PageLayoutPlacement {
   return { ...placement };
+}
+
+function emotionStaticTextSlotId(
+  binding: PageTextBinding
+): EmotionStaticTextSlotId | null {
+  if (
+    binding.type !== "mechanismSlot" ||
+    !emotionStaticTextSlotIdSet.has(binding.slotId)
+  ) {
+    return null;
+  }
+
+  return binding.slotId as EmotionStaticTextSlotId;
 }
 
 function clamp(value: number, min: number, max: number) {

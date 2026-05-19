@@ -1,5 +1,10 @@
 import type { Field } from "./field";
 
+export type EmotionStaticVariantId =
+  | "apple-frame"
+  | "bandaged-heart"
+  | "hourglass-flower";
+
 export type MechanismTemplateId =
   | "cover"
   | "flip"
@@ -12,6 +17,7 @@ export type MechanismTemplateId =
   | "fortune-draw"
   | "open-window"
   | "light-reveal"
+  | "emotion-static"
   | "piano"
   | "stop-motion-fireworks";
 
@@ -28,6 +34,7 @@ export type MechanismInstance = {
 };
 
 export type MechanismSettings = {
+  emotionStaticVariant?: EmotionStaticVariantId;
   songId?: string;
 };
 

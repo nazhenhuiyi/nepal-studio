@@ -14,6 +14,9 @@ export type PageTextLayerVariant =
   | "accordion-title"
   | "title"
   | "body"
+  | "emotion-static-body"
+  | "emotion-static-headline"
+  | "emotion-static-note"
   | "fortune-caption"
   | "fortune-hint"
   | "fortune-stick-vertical"
@@ -70,6 +73,12 @@ const variantClassNames: Record<PageTextLayerVariant, string> = {
   "accordion-title":
     "text-center text-[1.55rem] font-bold leading-tight text-[#2f281f] drop-shadow-[0_1px_0_rgba(255,255,255,0.72)]",
   body: "text-center text-sm leading-6 text-muted-foreground",
+  "emotion-static-body":
+    "px-3 py-2 text-left text-[1.18rem] font-semibold leading-[1.52] text-[#35281d] drop-shadow-[0_1px_0_rgba(255,252,230,0.72)]",
+  "emotion-static-headline":
+    "text-center text-[1.68rem] font-bold leading-tight text-[#2f251b] drop-shadow-[0_1px_0_rgba(255,252,230,0.82)]",
+  "emotion-static-note":
+    "text-center text-[0.98rem] font-semibold leading-[1.36] text-[#5d4632] drop-shadow-[0_1px_0_rgba(255,252,230,0.74)]",
   "fortune-caption":
     "text-center text-[2rem] font-bold leading-tight text-[#114f9d] drop-shadow-[0_1px_0_rgba(255,255,255,0.7)]",
   "fortune-hint":
@@ -182,6 +191,9 @@ function RenderedTextNode({ node }: { node: PageTextLayerNode }) {
     (node.variant === "accordion-closing-note" ||
       node.variant === "accordion-hint" ||
       node.variant === "accordion-title" ||
+      node.variant === "emotion-static-body" ||
+      node.variant === "emotion-static-headline" ||
+      node.variant === "emotion-static-note" ||
       node.variant === "hint" ||
       node.variant === "fortune-caption" ||
       node.variant === "fortune-hint" ||

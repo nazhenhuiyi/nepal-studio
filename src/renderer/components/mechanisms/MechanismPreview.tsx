@@ -13,6 +13,7 @@ import {
   type PageTextLayerNode,
 } from "./PageTextLayer";
 import { AccordionMechanism } from "./AccordionMechanism";
+import { EmotionStaticMechanism } from "./EmotionStaticMechanism";
 import { MechanismCanvasFrame } from "./MechanismCanvasFrame";
 import { FortuneDrawMechanism } from "./FortuneDrawMechanism";
 import { LightRevealMechanism } from "./LightRevealMechanism";
@@ -65,6 +66,7 @@ const mechanismRenderers: Partial<
   Record<MechanismTemplateId, ComponentType<MechanismRendererProps>>
 > = {
   accordion: AccordionMechanism,
+  "emotion-static": EmotionStaticMechanism,
   "fortune-draw": FortuneDrawMechanism,
   "light-reveal": LightRevealMechanism,
   "open-window": OpenWindowMechanism,

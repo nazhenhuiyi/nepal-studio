@@ -405,6 +405,32 @@ describe("doodle renderer smoke", () => {
     expect(html).toContain("b7");
     expect(html).not.toContain("播放两只老虎");
   });
+
+  it("renders emotion static background while empty slots stay visually blank", () => {
+    const html = renderToString(
+      <MechanismPreview assets={[]} page={createEmotionStaticPage(false)} />
+    );
+
+    expect(html).toContain('data-emotion-static-variant="bandaged-heart"');
+    expect(html).toContain('data-emotion-static-layer="background"');
+    expect(html).not.toContain('data-text-binding="mechanismSlot:headline"');
+    expect(html).not.toContain('data-text-binding="mechanismSlot:body"');
+    expect(html).not.toContain('data-text-binding="mechanismSlot:tinyNote"');
+  });
+
+  it("renders emotion static text when the editable slots are filled", () => {
+    const html = renderToString(
+      <MechanismPreview assets={[]} page={createEmotionStaticPage(true)} />
+    );
+
+    expect(html).toContain('data-text-layer="emotion-static"');
+    expect(html).toContain('data-text-binding="mechanismSlot:headline"');
+    expect(html).toContain('data-text-binding="mechanismSlot:body"');
+    expect(html).toContain('data-text-binding="mechanismSlot:tinyNote"');
+    expect(html).toContain("慢慢来");
+    expect(html).toContain("今天也有被温柔接住");
+    expect(html).toContain("留在这里");
+  });
 });
 
 function createPageWithDoodle(): Page {
@@ -1039,6 +1065,47 @@ function createPianoPage(): Page {
             value: "两只老虎",
             origin: "ai",
             confirmedByUser: false,
+          },
+        },
+      },
+    },
+  };
+}
+
+function createEmotionStaticPage(withText: boolean): Page {
+  return {
+    ...createPageWithDoodle(),
+    assetIds: [],
+    doodles: [],
+    mechanism: {
+      id: "mechanism-emotion-static",
+      templateId: "emotion-static",
+      settings: {
+        emotionStaticVariant: "bandaged-heart",
+      },
+      slots: {
+        body: {
+          type: "text",
+          field: {
+            value: withText ? "今天也有被温柔接住" : "",
+            origin: "user",
+            confirmedByUser: true,
+          },
+        },
+        headline: {
+          type: "text",
+          field: {
+            value: withText ? "慢慢来" : "",
+            origin: "user",
+            confirmedByUser: true,
+          },
+        },
+        tinyNote: {
+          type: "text",
+          field: {
+            value: withText ? "留在这里" : "",
+            origin: "user",
+            confirmedByUser: true,
           },
         },
       },
