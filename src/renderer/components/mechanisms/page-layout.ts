@@ -213,10 +213,10 @@ const accordionTextPlacements = {
 
 const stopMotionFireworksTextPlacements = {
   finalSeal: {
-    height: 58,
+    height: 48,
     rotation: -2,
-    width: 148,
-    x: 286,
+    width: 128,
+    x: 296,
     y: 497,
     zIndex: 84,
   },

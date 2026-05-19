@@ -57,18 +57,27 @@ type FireworkItem = {
 
 type FireworkParticle = {
   angle: number;
+  delay: number;
+  glow: number;
   radius: number;
+  ring: "inner" | "outer" | "spark" | "scrap";
   rotation: number;
   scale: number;
   scrapIndex: number;
+  trail: number;
 };
 
 const maxFireworks = 8;
 const fallbackFireworks = 4;
 const frameCount = 36;
 const lastFrame = frameCount - 1;
-const fireworkFrameDelay = 2;
+const fireworkFrameDelay = 1;
 const playIntervalMs = 90;
+const ignitionFrames = 9;
+const rocketTravelFrames = 6;
+const burstDurationFrames = 14;
+const fusePathLength = 620;
+const particlesPerFirework = 22;
 const fireworkColors = [
   "#f7d365",
   "#ff8f70",
@@ -103,6 +112,7 @@ const fireworkPlacements = [
   { launchX: 150, launchY: 792, burstX: 104, burstY: 528 },
   { launchX: 570, launchY: 792, burstX: 374, burstY: 536 },
 ];
+const fusePath = "M78 800 C180 776 298 822 410 801 C494 786 574 792 642 780";
 
 export function StopMotionFireworksMechanism({
   assets,
@@ -129,6 +139,7 @@ export function StopMotionFireworksMechanism({
     [fireworkItems]
   );
   const displayFrame = isCanvasEditing ? lastFrame : frame;
+  const displayPlaybackState = isCanvasEditing ? "complete" : playbackState;
   const currentProgress = displayFrame / lastFrame;
   const finalSealVisible = displayFrame >= lastFrame - 1;
   const textNodes = createFireworksTextNodes(page, {
@@ -144,7 +155,7 @@ export function StopMotionFireworksMechanism({
       fieldText(page.caption) ||
       fieldText(page.story) ||
       "把做过的机关定格成一场烟花。",
-    launchHintText: slotText(slots, "launchHint") || "点燃这一阶段",
+    launchHintText: slotText(slots, "launchHint") || "点燃引线",
     sealText: slotText(slots, "finalSealText") || "阶段完成",
   });
 
@@ -302,6 +313,11 @@ export function StopMotionFireworksMechanism({
         src={fuseStripImage}
         style={{ bottom: 132, left: 64, width: 592 }}
       />
+      <IgnitionFuseLayer
+        frame={displayFrame}
+        itemCount={fireworkItems.length}
+        playbackState={displayPlaybackState}
+      />
 
       <RocketTrailLayer frame={displayFrame} items={fireworkItems} />
 
@@ -342,13 +358,14 @@ export function StopMotionFireworksMechanism({
         className="pointer-events-none absolute z-[70]"
         data-fireworks-layer="final-seal"
         initial={false}
-        style={{ height: 246, left: 237, top: 404, width: 246 }}
+        style={{ height: 178, left: 271, top: 432, width: 178 }}
         transition={{ type: "spring", stiffness: 260, damping: 24 }}
       >
+        <span className="absolute inset-[22px] rounded-full border border-[#8d6542]/20 bg-[#f4dfbc]/92 shadow-[inset_0_2px_10px_rgba(255,255,255,0.45),0_10px_20px_rgba(0,0,0,0.18)]" />
         <img
           alt=""
           aria-hidden="true"
-          className="size-full object-contain drop-shadow-[0_18px_24px_rgba(0,0,0,0.32)]"
+          className="absolute inset-0 size-full object-contain drop-shadow-[0_14px_20px_rgba(0,0,0,0.26)]"
           draggable={false}
           src={finalSealImage}
         />
@@ -429,8 +446,8 @@ function RocketTrailLayer({
       viewBox="0 0 720 960"
     >
       {items.map((item, index) => {
-        const localFrame = frame - index * fireworkFrameDelay;
-        const progress = clamp(localFrame / 9, 0, 1);
+        const localFrame = fireworkLocalFrame(frame, index);
+        const progress = clamp(localFrame / rocketTravelFrames, 0, 1);
         const burstProgress = burstProgressForFrame(frame, index);
 
         if (localFrame < 0 || burstProgress > 0.18) {
@@ -442,10 +459,20 @@ function RocketTrailLayer({
         const y = interpolate(placement.launchY, placement.burstY, easeOut(progress));
 
         return (
-          <g key={item.id} opacity={0.34 + progress * 0.56}>
+          <g key={item.id} opacity={0.34 + progress * 0.62}>
+            <line
+              stroke="#f8ecd0"
+              strokeLinecap="round"
+              strokeOpacity="0.22"
+              strokeWidth="8"
+              x1={placement.launchX}
+              x2={x}
+              y1={placement.launchY}
+              y2={y}
+            />
             <line
               stroke={item.color}
-              strokeDasharray="4 10"
+              strokeDasharray="5 9"
               strokeLinecap="round"
               strokeWidth="3"
               x1={placement.launchX}
@@ -453,11 +480,159 @@ function RocketTrailLayer({
               y1={placement.launchY}
               y2={y}
             />
-            <circle cx={x} cy={y} fill={item.color} r={6 + progress * 4} />
+            {Array.from({ length: 4 }, (_, sparkIndex) => {
+              const sparkProgress = clamp(progress - sparkIndex * 0.1, 0, 1);
+              const sparkX = interpolate(
+                placement.launchX,
+                placement.burstX,
+                easeOut(sparkProgress)
+              );
+              const sparkY = interpolate(
+                placement.launchY,
+                placement.burstY,
+                easeOut(sparkProgress)
+              );
+
+              return (
+                <circle
+                  cx={sparkX}
+                  cy={sparkY}
+                  fill={sparkIndex % 2 === 0 ? "#fff2bc" : item.color}
+                  key={sparkIndex}
+                  opacity={0.24 + (1 - sparkIndex / 4) * 0.34}
+                  r={2.2 + (1 - sparkIndex / 4) * 3.8}
+                />
+              );
+            })}
+            <circle cx={x} cy={y} fill="#fff7d3" r={3 + progress * 2} />
+            <circle cx={x} cy={y} fill={item.color} opacity="0.86" r={7 + progress * 5} />
           </g>
         );
       })}
     </svg>
+  );
+}
+
+function IgnitionFuseLayer({
+  frame,
+  itemCount,
+  playbackState,
+}: {
+  frame: number;
+  itemCount: number;
+  playbackState: PlaybackState;
+}) {
+  const hasStarted = playbackState !== "idle" || frame > 0;
+  const burnProgress = hasStarted ? clamp((frame + 1) / ignitionFrames, 0, 1) : 0.035;
+  const emberProgress = hasStarted
+    ? easeOut(clamp(frame / (ignitionFrames - 1), 0, 1))
+    : 0;
+  const emberX = interpolate(78, 642, emberProgress);
+  const emberY = 800 - emberProgress * 18 + Math.sin(emberProgress * Math.PI * 4) * 9;
+  const emberVisible = playbackState !== "complete" || frame < lastFrame;
+  const stationTotal = Math.max(itemCount, fallbackFireworks);
+
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 z-30"
+      data-fireworks-layer="ignition"
+    >
+      <svg className="absolute inset-0" viewBox="0 0 720 960">
+        <path
+          d={fusePath}
+          fill="none"
+          opacity="0.42"
+          stroke="#5d4630"
+          strokeLinecap="round"
+          strokeWidth="9"
+        />
+        <path
+          d={fusePath}
+          fill="none"
+          pathLength={fusePathLength}
+          stroke="#1d1714"
+          strokeDasharray={`${burnProgress * fusePathLength} ${fusePathLength}`}
+          strokeLinecap="round"
+          strokeWidth="11"
+        />
+        <path
+          d={fusePath}
+          fill="none"
+          opacity={hasStarted ? 0.86 : 0}
+          pathLength={fusePathLength}
+          stroke="#ffcf6a"
+          strokeDasharray={`${Math.max(18, burnProgress * fusePathLength)} ${fusePathLength}`}
+          strokeLinecap="round"
+          strokeWidth="3"
+        />
+        {Array.from({ length: stationTotal }, (_, index) => {
+          const placement = fireworkPlacements[index % fireworkPlacements.length];
+          const litProgress = clamp((fireworkLocalFrame(frame, index) + 1) / 5, 0, 1);
+          const isLit = playbackState === "complete" || litProgress > 0;
+
+          return (
+            <g key={index} opacity={isLit ? 0.72 + litProgress * 0.26 : 0.32}>
+              <circle
+                cx={placement.launchX}
+                cy={placement.launchY}
+                fill={isLit ? fireworkColors[index % fireworkColors.length] : "#413326"}
+                r={isLit ? 4 + litProgress * 4 : 3.5}
+              />
+              <circle
+                cx={placement.launchX}
+                cy={placement.launchY}
+                fill="none"
+                r={isLit ? 10 + litProgress * 8 : 8}
+                stroke={isLit ? fireworkColors[index % fireworkColors.length] : "#f2d18a"}
+                strokeOpacity={isLit ? 0.38 * (1 - litProgress * 0.24) : 0.18}
+                strokeWidth="2"
+              />
+            </g>
+          );
+        })}
+      </svg>
+
+      <div
+        className="absolute h-12 w-12"
+        style={{
+          left: emberX - 24,
+          opacity: emberVisible ? (hasStarted ? 1 : 0.74) : 0,
+          top: emberY - 30,
+          transform: `rotate(${-12 + emberProgress * 22}deg)`,
+        }}
+      >
+        <span className="absolute left-[17px] top-[15px] h-6 w-4 rounded-[50%_50%_42%_42%] bg-[#ffe08a] shadow-[0_0_18px_rgba(255,202,90,0.92)]" />
+        <span className="absolute left-[20px] top-[8px] h-8 w-5 rounded-[58%_42%_54%_46%] bg-[#ff784d] opacity-85 blur-[0.2px]" />
+        <span className="absolute left-[14px] top-[24px] h-2 w-16 origin-left rounded-full bg-gradient-to-r from-[#ffe8a6] via-[#ff9e5a] to-transparent opacity-80" />
+        {Array.from({ length: 8 }, (_, index) => {
+          const angle = -42 + index * 12;
+          const distance = 14 + (index % 3) * 6;
+
+          return (
+            <span
+              className="absolute left-6 top-7 size-1 rounded-full bg-[#ffe7a8]"
+              key={index}
+              style={{
+                opacity: hasStarted ? 0.34 + (index % 4) * 0.11 : 0.18,
+                transform: `rotate(${angle}deg) translateX(${distance}px)`,
+              }}
+            />
+          );
+        })}
+      </div>
+
+      {hasStarted && playbackState !== "playing" ? (
+        <div
+          className="absolute h-14 w-28"
+          style={{ left: emberX - 22, opacity: 0.24, top: emberY - 52 }}
+        >
+          <span className="absolute left-2 top-5 h-5 w-8 rounded-full bg-[#d8d0bc] blur-[4px]" />
+          <span className="absolute left-8 top-1 h-6 w-10 rounded-full bg-[#d8d0bc] blur-[5px]" />
+          <span className="absolute left-16 top-6 h-5 w-8 rounded-full bg-[#d8d0bc] blur-[5px]" />
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -474,47 +649,173 @@ function FireworkBurst({
 }) {
   const placement = fireworkPlacements[itemIndex % fireworkPlacements.length];
   const easedProgress = easeOut(progress);
+  const flashProgress = clamp(progress / 0.34, 0, 1);
+  const ringProgress = clamp((progress - 0.1) / 0.64, 0, 1);
 
-  if (progress <= 0) {
+  if (progress <= 0 || progress >= 0.94) {
     return null;
   }
 
+  const burstOpacity = 1 - clamp((progress - 0.72) / 0.22, 0, 1);
+
   return (
     <>
+      <svg
+        aria-hidden="true"
+        className="absolute inset-0"
+        data-fireworks-layer="burst-streaks"
+        style={{ opacity: burstOpacity }}
+        viewBox="0 0 720 960"
+      >
+        {particles.map((particle, particleIndex) => {
+          const localProgress = clamp(
+            (progress - particle.delay) / (1 - particle.delay),
+            0,
+            1
+          );
+
+          if (localProgress <= 0) {
+            return null;
+          }
+
+          const particleEase = easeOut(localProgress);
+          const radius = interpolate(18, particle.radius, particleEase);
+          const innerRadius = Math.max(12, radius - particle.trail);
+          const x1 = placement.burstX + Math.cos(particle.angle) * innerRadius;
+          const y1 = placement.burstY + Math.sin(particle.angle) * innerRadius;
+          const x2 = placement.burstX + Math.cos(particle.angle) * radius;
+          const y2 = placement.burstY + Math.sin(particle.angle) * radius;
+
+          return (
+            <line
+              key={`${itemIndex}-streak-${particleIndex}`}
+              opacity={
+                particle.ring === "spark" || particle.ring === "outer"
+                  ? 0.34 + particle.glow * 0.34
+                  : 0.18 + particle.glow * 0.28
+              }
+              stroke={particle.ring === "inner" ? "#fff6cf" : tint}
+              strokeLinecap="round"
+              strokeWidth={particle.ring === "scrap" ? 2.4 : 1.4}
+              x1={x1}
+              x2={x2}
+              y1={y1}
+              y2={y2}
+            />
+          );
+        })}
+        <circle
+          cx={placement.burstX}
+          cy={placement.burstY}
+          fill="none"
+          opacity={Math.max(0, 0.42 - ringProgress * 0.26)}
+          r={24 + ringProgress * 92}
+          stroke="#fff3bd"
+          strokeDasharray="3 9"
+          strokeLinecap="round"
+          strokeWidth="2.2"
+        />
+        <circle
+          cx={placement.burstX}
+          cy={placement.burstY}
+          fill="none"
+          opacity={Math.max(0, 0.36 - ringProgress * 0.18)}
+          r={42 + ringProgress * 142}
+          stroke={tint}
+          strokeDasharray="1 11"
+          strokeLinecap="round"
+          strokeWidth="2"
+        />
+      </svg>
       <div
         className="absolute rounded-full blur-[1px]"
         style={{
-          background: tint,
-          boxShadow: `0 0 ${28 + easedProgress * 42}px ${tint}`,
-          height: 10 + easedProgress * 8,
-          left: placement.burstX - 5,
-          opacity: Math.max(0, 0.56 - progress * 0.34),
-          top: placement.burstY - 5,
-          width: 10 + easedProgress * 8,
+          background: `radial-gradient(circle, #fff7d2 0%, ${tint} 52%, transparent 72%)`,
+          boxShadow: `0 0 ${34 + easedProgress * 62}px ${tint}`,
+          height: 34 + flashProgress * 42,
+          left: placement.burstX - 17 - flashProgress * 21,
+          opacity: Math.max(0.12, 0.72 - progress * 0.42) * burstOpacity,
+          top: placement.burstY - 17 - flashProgress * 21,
+          width: 34 + flashProgress * 42,
         }}
       />
       {particles.map((particle, particleIndex) => {
-        const radius = interpolate(10, particle.radius, easedProgress);
+        const localProgress = clamp(
+          (progress - particle.delay) / (1 - particle.delay),
+          0,
+          1
+        );
+
+        if (localProgress <= 0) {
+          return null;
+        }
+
+        const particleEase = easeOut(localProgress);
+        const radius = interpolate(12, particle.radius, particleEase);
         const x = placement.burstX + Math.cos(particle.angle) * radius;
         const y = placement.burstY + Math.sin(particle.angle) * radius;
-        const size = 20 * particle.scale + progress * 12;
+        const size =
+          particle.ring === "scrap"
+            ? 18 * particle.scale + localProgress * 18
+            : 7 + particle.scale * 13 + localProgress * 8;
+
+        if (particle.ring !== "scrap") {
+          const isInner = particle.ring === "inner";
+          const isOuter = particle.ring === "outer";
+
+          return (
+            <span
+              aria-hidden="true"
+              className="absolute"
+              key={`${itemIndex}-${particleIndex}`}
+              style={{
+                background: isInner
+                  ? "#fff6cf"
+                  : `radial-gradient(circle, #fffbe3 0%, ${tint} 62%, transparent 74%)`,
+                borderRadius: isOuter ? "2px" : "999px",
+                boxShadow: `0 0 ${6 + particle.glow * 12}px ${tint}`,
+                height: isOuter ? size * 0.58 : size,
+                left: x - size / 2,
+                opacity: clamp(localProgress * 1.5, 0, isInner ? 0.74 : 0.88) * burstOpacity,
+                top: y - size / 2,
+                transform: isOuter
+                  ? `rotate(${particle.rotation + localProgress * 42}deg)`
+                  : undefined,
+                width: size,
+              }}
+            />
+          );
+        }
 
         return (
-          <img
-            alt=""
-            aria-hidden="true"
-            className="absolute h-auto drop-shadow-[0_6px_8px_rgba(0,0,0,0.28)]"
-            draggable={false}
-            key={`${itemIndex}-${particleIndex}`}
-            src={sparkScrapImages[particle.scrapIndex % sparkScrapImages.length]}
-            style={{
-              left: x - size / 2,
-              opacity: clamp(progress * 1.35, 0, 1),
-              top: y - size / 2,
-              transform: `rotate(${particle.rotation + progress * 18}deg)`,
-              width: size,
-            }}
-          />
+          <span key={`${itemIndex}-${particleIndex}`}>
+            <span
+              aria-hidden="true"
+              className="absolute rounded-full"
+              style={{
+                background: tint,
+                height: size * 0.72,
+                left: x - size * 0.36,
+                opacity: (0.12 + particle.glow * 0.12) * burstOpacity,
+                top: y - size * 0.36,
+                width: size * 0.72,
+              }}
+            />
+            <img
+              alt=""
+              aria-hidden="true"
+              className="absolute h-auto drop-shadow-[0_8px_10px_rgba(0,0,0,0.3)]"
+              draggable={false}
+              src={sparkScrapImages[particle.scrapIndex % sparkScrapImages.length]}
+              style={{
+                left: x - size / 2,
+                opacity: clamp(localProgress * 1.45, 0, 0.96) * burstOpacity,
+                top: y - size / 2,
+                transform: `rotate(${particle.rotation + localProgress * 42}deg)`,
+                width: size,
+              }}
+            />
+          </span>
         );
       })}
     </>
@@ -543,41 +844,51 @@ function FrozenSummaryCard({
     <motion.div
       animate={{
         opacity: 1,
+        rotate: itemIndex % 2 === 0 ? -2 : 2,
         scale: 1,
         y: 0,
       }}
-      className="absolute grid w-40 gap-1 rounded-[6px] border border-[#f5e8bb]/36 bg-[#111723]/78 p-2 text-left shadow-[0_12px_22px_rgba(0,0,0,0.3)] backdrop-blur-[2px]"
+      className="absolute grid w-40 gap-1 rounded-[6px] border border-[#836748]/35 bg-[#f6ecd3]/94 p-2 text-left shadow-[0_14px_24px_rgba(0,0,0,0.34)]"
       data-fireworks-layer="summary-card"
-      initial={{ opacity: 0, scale: 0.92, y: 8 }}
+      initial={{
+        opacity: 0,
+        rotate: itemIndex % 2 === 0 ? -7 : 7,
+        scale: 0.9,
+        y: 10,
+      }}
       style={{
         left: cardLeft,
         top: clamp(cardTop, 86, 650),
       }}
       transition={{ type: "spring", stiffness: 260, damping: 22 }}
     >
+      <span
+        aria-hidden="true"
+        className="absolute left-1/2 top-[-9px] h-4 w-16 -translate-x-1/2 rotate-[-2deg] rounded-[2px] border border-[#d9bd84]/55 bg-[#ffe2a4]/72 shadow-[0_3px_8px_rgba(0,0,0,0.16)]"
+      />
       <div className="flex items-center gap-2">
         {item.imageSource ? (
           <img
             alt=""
             aria-hidden="true"
-            className="size-9 shrink-0 rounded-[4px] border border-[#fff3c9]/30 object-cover"
+            className="size-9 shrink-0 rounded-[4px] border border-[#9c7b55]/28 object-cover"
             draggable={false}
             src={item.imageSource}
           />
         ) : (
           <span
             aria-hidden="true"
-            className="size-9 shrink-0 rounded-[4px] border border-[#fff3c9]/30"
+            className="size-9 shrink-0 rounded-[4px] border border-[#9c7b55]/28"
             style={{
               background: `linear-gradient(135deg, ${item.color}, rgba(255,255,255,0.78))`,
             }}
           />
         )}
-        <p className="m-0 line-clamp-2 text-[0.78rem] font-bold leading-[1.18] text-[#fff7d7]">
+        <p className="m-0 line-clamp-2 text-[0.78rem] font-bold leading-[1.18] text-[#473422]">
           {limitText(item.title, 18)}
         </p>
       </div>
-      <p className="m-0 line-clamp-2 text-[0.68rem] font-medium leading-[1.28] text-[#e8ddbf]/76">
+      <p className="m-0 line-clamp-2 text-[0.68rem] font-semibold leading-[1.28] text-[#6b5438]/82">
         {description}
       </p>
     </motion.div>
@@ -644,16 +955,33 @@ function createFireworkItems(
 }
 
 function createParticlePlan(itemIndex: number): FireworkParticle[] {
-  return Array.from({ length: 18 }, (_, particleIndex) => {
-    const spread = (Math.PI * 2 * particleIndex) / 18;
-    const wobble = ((itemIndex * 29 + particleIndex * 11) % 17) * 0.018;
+  return Array.from({ length: particlesPerFirework }, (_, particleIndex) => {
+    const ring =
+      particleIndex % 5 === 0
+        ? "scrap"
+        : particleIndex % 3 === 0
+          ? "outer"
+          : particleIndex % 2 === 0
+            ? "spark"
+            : "inner";
+    const spread = (Math.PI * 2 * particleIndex) / particlesPerFirework;
+    const wobble = ((itemIndex * 29 + particleIndex * 11) % 17) * 0.021;
+    const radiusBase =
+      ring === "inner" ? 54 : ring === "spark" ? 134 : ring === "outer" ? 102 : 118;
 
     return {
       angle: spread + wobble,
-      radius: 42 + ((itemIndex * 17 + particleIndex * 23) % 72),
+      delay: ring === "inner" ? 0 : ((itemIndex + particleIndex) % 4) * 0.035,
+      glow: 0.55 + ((itemIndex * 13 + particleIndex * 7) % 38) / 100,
+      radius: radiusBase + ((itemIndex * 17 + particleIndex * 23) % 46),
+      ring,
       rotation: (itemIndex * 31 + particleIndex * 19) % 180,
-      scale: 0.72 + ((itemIndex + particleIndex) % 5) * 0.09,
+      scale:
+        ring === "spark" || ring === "outer"
+          ? 0.24 + ((itemIndex + particleIndex) % 4) * 0.04
+          : 0.58 + ((itemIndex + particleIndex) % 5) * 0.08,
       scrapIndex: itemIndex * 3 + particleIndex,
+      trail: 18 + ((itemIndex * 7 + particleIndex * 13) % 34),
     };
   });
 }
@@ -754,9 +1082,13 @@ function textNode(
   };
 }
 
+function fireworkLocalFrame(frame: number, itemIndex: number) {
+  return frame - ignitionFrames - itemIndex * fireworkFrameDelay;
+}
+
 function burstProgressForFrame(frame: number, itemIndex: number) {
-  const localFrame = frame - itemIndex * fireworkFrameDelay;
-  return clamp((localFrame - 8) / 14, 0, 1);
+  const localFrame = fireworkLocalFrame(frame, itemIndex);
+  return clamp((localFrame - rocketTravelFrames) / burstDurationFrames, 0, 1);
 }
 
 function assetSummary(asset: Asset) {

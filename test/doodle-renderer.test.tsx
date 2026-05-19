@@ -276,11 +276,13 @@ describe("doodle renderer smoke", () => {
 
     expect(html).toContain('data-fireworks-layer="background"');
     expect(html).toContain('data-fireworks-layer="fuse"');
+    expect(html).toContain('data-fireworks-layer="ignition"');
     expect(html).toContain('data-fireworks-layer="launch-trails"');
     expect(html).toContain('data-fireworks-layer="particles"');
+    expect(html).not.toContain('data-fireworks-layer="burst-streaks"');
     expect(html).toContain('data-fireworks-layer="timeline"');
     expect(html).toContain('data-text-layer="stop-motion-fireworks"');
-    expect(html).toContain("点燃这一阶段");
+    expect(html).toContain("点燃引线");
     expect(html).toContain("阶段完成");
   });
 
@@ -791,7 +793,7 @@ function createFireworksPage(summaryAssetIds: string[] = []): Page {
         launchHint: {
           type: "text",
           field: {
-            value: "点燃这一阶段",
+            value: "点燃引线",
             origin: "ai",
             confirmedByUser: false,
           },

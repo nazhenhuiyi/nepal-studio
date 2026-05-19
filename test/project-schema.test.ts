@@ -517,7 +517,7 @@ describe("project document schema", () => {
               },
               launchHint: {
                 type: "text",
-                field: field("点燃这一阶段"),
+                field: field("点燃引线"),
               },
               summaryIntro: {
                 type: "text",

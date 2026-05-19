@@ -75,7 +75,7 @@ const variantClassNames: Record<PageTextLayerVariant, string> = {
   "fireworks-note":
     "rounded-[6px] border border-[#fff3c9]/24 bg-[#101723]/62 px-3 py-2 text-center text-[0.9rem] font-semibold leading-[1.46] text-[#e9ddbf] shadow-[0_8px_16px_rgba(0,0,0,0.24)]",
   "fireworks-seal":
-    "grid place-items-center text-center text-[1.34rem] font-bold leading-tight text-[#513727] drop-shadow-[0_1px_0_rgba(255,249,221,0.72)]",
+    "grid place-items-center text-center text-[1.2rem] font-bold leading-tight text-[#4f261e] drop-shadow-[0_1px_0_rgba(255,249,221,0.78)]",
   "gift-hint":
     "text-center text-[2.25rem] font-bold leading-tight text-[#0b4e9f] drop-shadow-[0_1px_0_rgba(255,255,255,0.72)]",
   hint: "rounded-[5px] bg-[#17120d]/80 px-3 py-2 text-xs leading-5 text-white/[0.84] shadow-sm",

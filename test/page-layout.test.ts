@@ -308,7 +308,7 @@ describe("page canvas layout helpers", () => {
         type: "mechanismSlot",
         slotId: "finalSealText",
       })
-    ).toMatchObject({ height: 58, width: 148, x: 286, y: 497, zIndex: 84 });
+    ).toMatchObject({ height: 48, width: 128, x: 296, y: 497, zIndex: 84 });
   });
 });
 
