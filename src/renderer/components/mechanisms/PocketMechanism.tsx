@@ -155,10 +155,13 @@ export function PocketMechanism({
   canvasMode = "preview",
   canvasOuterClassName,
   onCommitPageChange,
+  onDeleteDoodle,
   onDraftPageChange,
   onEditDoodle,
   onEditText,
+  onSelectCanvasNode,
   page,
+  paperPreset,
 }: MechanismRendererProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [advanceDirection, setAdvanceDirection] = useState<1 | -1>(1);
@@ -335,6 +338,7 @@ export function PocketMechanism({
         isCanvasEditing ? "cursor-default" : "cursor-pointer"
       )}
       outerClassName={canvasOuterClassName}
+      paperPreset={paperPreset}
       role={isCanvasEditing ? "img" : "application"}
       tabIndex={isCanvasEditing ? -1 : 0}
       onClick={isCanvasEditing ? undefined : handleStageClick}
@@ -448,9 +452,11 @@ export function PocketMechanism({
           page={page}
           textNodes={allTextNodes}
           onCommitPageChange={onCommitPageChange}
+          onDeleteDoodle={onDeleteDoodle}
           onDraftPageChange={onDraftPageChange}
           onEditDoodle={onEditDoodle}
           onEditText={onEditText}
+          onSelectNode={onSelectCanvasNode}
         />
       ) : null}
     </MechanismCanvasFrame>

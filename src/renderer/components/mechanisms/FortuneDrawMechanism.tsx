@@ -55,10 +55,13 @@ export function FortuneDrawMechanism({
   canvasMode = "preview",
   canvasOuterClassName,
   onCommitPageChange,
+  onDeleteDoodle,
   onDraftPageChange,
   onEditDoodle,
   onEditText,
+  onSelectCanvasNode,
   page,
+  paperPreset,
 }: MechanismRendererProps) {
   const [progress, setProgress] = useState(closedProgress);
   const dragStateRef = useRef<DragState | null>(null);
@@ -217,6 +220,7 @@ export function FortuneDrawMechanism({
         isCanvasEditing ? "cursor-default" : "cursor-grab active:cursor-grabbing"
       )}
       outerClassName={canvasOuterClassName}
+      paperPreset={paperPreset}
       role={isCanvasEditing ? "img" : "application"}
       style={{ touchAction: "none" }}
       tabIndex={isCanvasEditing ? -1 : 0}
@@ -327,9 +331,11 @@ export function FortuneDrawMechanism({
           page={page}
           textNodes={allTextNodes}
           onCommitPageChange={onCommitPageChange}
+          onDeleteDoodle={onDeleteDoodle}
           onDraftPageChange={onDraftPageChange}
           onEditDoodle={onEditDoodle}
           onEditText={onEditText}
+          onSelectNode={onSelectCanvasNode}
         />
       ) : null}
     </MechanismCanvasFrame>

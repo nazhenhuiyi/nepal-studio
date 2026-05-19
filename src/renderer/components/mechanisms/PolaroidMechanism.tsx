@@ -62,10 +62,13 @@ export function PolaroidMechanism({
   canvasMode = "preview",
   canvasOuterClassName,
   onCommitPageChange,
+  onDeleteDoodle,
   onDraftPageChange,
   onEditDoodle,
   onEditText,
+  onSelectCanvasNode,
   page,
+  paperPreset,
 }: MechanismRendererProps) {
   const [isPrinted, setIsPrinted] = useState(false);
   const [isFlipped, setIsFlipped] = useState(false);
@@ -189,6 +192,7 @@ export function PolaroidMechanism({
         isCanvasEditing ? "cursor-default" : "cursor-pointer"
       )}
       outerClassName={canvasOuterClassName}
+      paperPreset={paperPreset}
       role={isCanvasEditing ? "img" : "application"}
       tabIndex={isCanvasEditing ? -1 : 0}
       onKeyDown={isCanvasEditing ? undefined : handleKeyDown}
@@ -421,9 +425,11 @@ export function PolaroidMechanism({
           page={page}
           textNodes={allTextNodes}
           onCommitPageChange={onCommitPageChange}
+          onDeleteDoodle={onDeleteDoodle}
           onDraftPageChange={onDraftPageChange}
           onEditDoodle={onEditDoodle}
           onEditText={onEditText}
+          onSelectNode={onSelectCanvasNode}
         />
       ) : null}
     </MechanismCanvasFrame>

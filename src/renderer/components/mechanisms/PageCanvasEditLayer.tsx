@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -32,9 +33,11 @@ import {
 type PageCanvasEditLayerProps = {
   doodles?: PageDoodle[];
   onCommitPageChange: (page: Page) => void;
+  onDeleteDoodle?: (doodleId: string) => void;
   onDraftPageChange: (page: Page) => void;
   onEditDoodle?: (doodleId: string) => void;
   onEditText?: (binding: PageTextBinding) => void;
+  onSelectNode?: (node: CanvasNodeRef | null) => void;
   page: Page;
   textNodes: PageTextLayerNode[];
 };
@@ -63,23 +66,50 @@ type TransformState = {
 export function PageCanvasEditLayer({
   doodles = [],
   onCommitPageChange,
+  onDeleteDoodle,
   onDraftPageChange,
   onEditDoodle,
   onEditText,
+  onSelectNode,
   page,
   textNodes,
 }: PageCanvasEditLayerProps) {
   const layerRef = useRef<HTMLDivElement>(null);
   const transformRef = useRef<TransformState | null>(null);
   const [selectedKey, setSelectedKey] = useState("");
-  const editableTextNodes = textNodes.filter(
-    (node) => !node.hidden && node.text.trim()
+  const editableTextNodes = useMemo(
+    () => textNodes.filter((node) => !node.hidden && node.text.trim()),
+    [textNodes]
   );
 
   useEffect(() => {
     setSelectedKey("");
     transformRef.current = null;
-  }, [page.id]);
+    onSelectNode?.(null);
+  }, [onSelectNode, page.id]);
+
+  function selectNode(node: CanvasNodeRef | null) {
+    setSelectedKey(node ? canvasNodeKey(node) : "");
+    onSelectNode?.(node);
+  }
+
+  useEffect(() => {
+    if (!selectedKey) {
+      return;
+    }
+
+    const hasSelectedTextNode = editableTextNodes.some(
+      (node) => canvasNodeKey({ type: "text", binding: node.binding }) === selectedKey
+    );
+    const hasSelectedDoodle = doodles.some(
+      (doodle) => canvasNodeKey({ type: "doodle", doodleId: doodle.id }) === selectedKey
+    );
+
+    if (!hasSelectedTextNode && !hasSelectedDoodle) {
+      setSelectedKey("");
+      onSelectNode?.(null);
+    }
+  }, [doodles, editableTextNodes, onSelectNode, selectedKey]);
 
   function beginTransform(
     event: PointerEvent<HTMLElement>,
@@ -98,9 +128,8 @@ export function PageCanvasEditLayer({
     event.stopPropagation();
     layer.setPointerCapture(event.pointerId);
 
-    const key = canvasNodeKey(node);
     const centerPoint = centerOfPlacement(placement);
-    setSelectedKey(key);
+    selectNode(node);
     transformRef.current = {
       centerPoint,
       hasMoved: false,
@@ -262,7 +291,7 @@ export function PageCanvasEditLayer({
             }
           >
             {isSelected && onEditText ? (
-              <EditNodeButton
+              <EditNodeToolbar
                 label={textNode.label}
                 typeLabel="文字"
                 onEdit={() => onEditText(textNode.binding)}
@@ -295,9 +324,17 @@ export function PageCanvasEditLayer({
             }
           >
             {isSelected && onEditDoodle ? (
-              <EditNodeButton
+              <EditNodeToolbar
                 label={pageDoodleLabel(doodle)}
                 typeLabel="涂鸦"
+                onDelete={
+                  onDeleteDoodle
+                    ? () => {
+                        selectNode(null);
+                        onDeleteDoodle(doodle.id);
+                      }
+                    : undefined
+                }
                 onEdit={() => onEditDoodle(doodle.id)}
               />
             ) : null}
@@ -308,29 +345,48 @@ export function PageCanvasEditLayer({
   );
 }
 
-function EditNodeButton({
+function EditNodeToolbar({
   label,
+  onDelete,
   onEdit,
   typeLabel,
 }: {
   label: string;
+  onDelete?: () => void;
   onEdit: () => void;
   typeLabel: string;
 }) {
   return (
-    <button
-      aria-label={`编辑${typeLabel}：${label}`}
-      className="absolute right-1 top-1 inline-flex h-6 items-center gap-1 rounded-[5px] border border-primary/30 bg-card/95 px-1.5 text-[0.6875rem] font-medium text-foreground shadow-sm"
-      type="button"
-      onClick={(event) => {
-        event.stopPropagation();
-        onEdit();
-      }}
+    <div
+      className="absolute right-1 top-1 inline-flex items-center gap-1 rounded-[5px] border border-primary/30 bg-card/95 p-1 shadow-sm"
       onPointerDown={(event) => event.stopPropagation()}
     >
-      <PenLine className="size-3" aria-hidden="true" />
-      编辑
-    </button>
+      <button
+        aria-label={`编辑${typeLabel}：${label}`}
+        className="inline-flex h-6 items-center gap-1 rounded-[4px] px-1.5 text-[0.6875rem] font-medium text-foreground hover:bg-muted"
+        type="button"
+        onClick={(event) => {
+          event.stopPropagation();
+          onEdit();
+        }}
+      >
+        <PenLine className="size-3" aria-hidden="true" />
+        编辑
+      </button>
+      {onDelete ? (
+        <button
+          aria-label={`删除${typeLabel}：${label}`}
+          className="inline-flex h-6 items-center gap-1 rounded-[4px] px-1.5 text-[0.6875rem] font-medium text-destructive hover:bg-destructive/10"
+          type="button"
+          onClick={(event) => {
+            event.stopPropagation();
+            onDelete();
+          }}
+        >
+          删除
+        </button>
+      ) : null}
+    </div>
   );
 }
 

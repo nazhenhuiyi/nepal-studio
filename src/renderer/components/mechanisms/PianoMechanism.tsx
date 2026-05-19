@@ -128,10 +128,13 @@ export function PianoMechanism({
   canvasMode = "preview",
   canvasOuterClassName,
   onCommitPageChange,
+  onDeleteDoodle,
   onDraftPageChange,
   onEditDoodle,
   onEditText,
+  onSelectCanvasNode,
   page,
+  paperPreset,
 }: MechanismRendererProps) {
   const isCanvasEditing = canvasMode === "edit";
   const canEditCanvas = isCanvasEditing && onCommitPageChange && onDraftPageChange;
@@ -361,6 +364,7 @@ export function PianoMechanism({
         isCanvasEditing ? "cursor-default" : "cursor-auto"
       )}
       outerClassName={canvasOuterClassName}
+      paperPreset={paperPreset}
       role={isCanvasEditing ? "img" : "application"}
       tabIndex={isCanvasEditing ? -1 : 0}
     >
@@ -478,9 +482,11 @@ export function PianoMechanism({
           page={page}
           textNodes={textNodes}
           onCommitPageChange={onCommitPageChange}
+          onDeleteDoodle={onDeleteDoodle}
           onDraftPageChange={onDraftPageChange}
           onEditDoodle={onEditDoodle}
           onEditText={onEditText}
+          onSelectNode={onSelectCanvasNode}
         />
       ) : null}
     </MechanismCanvasFrame>

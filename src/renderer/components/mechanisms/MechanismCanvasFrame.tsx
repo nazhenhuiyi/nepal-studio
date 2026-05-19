@@ -11,11 +11,13 @@ import {
 import { cn } from "@/lib/utils";
 import { PageDoodleLayer } from "@/components/doodles/PageDoodleLayer";
 import type { PageDoodle } from "@shared/types";
+import type { CanvasPaperPreset } from "./canvas-paper";
 
 type MechanismCanvasFrameProps = HTMLAttributes<HTMLDivElement> & {
   children: ReactNode;
   doodles?: PageDoodle[];
   outerClassName?: string;
+  paperPreset?: CanvasPaperPreset;
 };
 
 export const MECHANISM_CANVAS_WIDTH = 720;
@@ -27,7 +29,7 @@ export const MechanismCanvasFrame = forwardRef<
   HTMLDivElement,
   MechanismCanvasFrameProps
 >(function MechanismCanvasFrame(
-  { children, className, doodles, outerClassName, style, ...frameProps },
+  { children, className, doodles, outerClassName, paperPreset, style, ...frameProps },
   ref
 ) {
   const viewportRef = useRef<HTMLElement>(null);
@@ -70,6 +72,7 @@ export const MechanismCanvasFrame = forwardRef<
     width: MECHANISM_CANVAS_WIDTH * scale,
   };
   const stageStyle: CSSProperties = {
+    ...paperPreset?.variables,
     ...style,
     height: MECHANISM_CANVAS_HEIGHT,
     transform: `scale(${scale})`,

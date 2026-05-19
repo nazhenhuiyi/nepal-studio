@@ -231,21 +231,56 @@ describe("page text editor data helpers", () => {
     expect(nextPage.updatedAt).toBe("2026-05-17T00:00:01.000Z");
   });
 
-  it("saves font family and font size on the text layout node", () => {
+  it("saves core typography style on the text layout node", () => {
     const page = createLightRevealPage();
     const nextPage = updatePageTextStyle(
       page,
       { type: "pageField", field: "caption" },
-      { fontFamily: "kaiti", fontSize: 26 },
+      {
+        color: "#2459bc",
+        fontFamily: "kaiti",
+        fontSize: 26,
+        fontWeight: 600,
+        lineHeight: 1.45,
+        textAlign: "left",
+      },
       "2026-05-17T00:00:01.000Z"
     );
 
     expect(nextPage.layout?.textNodes?.[0]).toMatchObject({
       binding: { type: "pageField", field: "caption" },
       placement: page.layout?.textNodes?.[0]?.placement,
-      style: { fontFamily: "kaiti", fontSize: 26 },
+      style: {
+        color: "#2459bc",
+        fontFamily: "kaiti",
+        fontSize: 26,
+        fontWeight: 600,
+        lineHeight: 1.45,
+        textAlign: "left",
+      },
     });
     expect(nextPage.updatedAt).toBe("2026-05-17T00:00:01.000Z");
+  });
+
+  it("normalizes unsafe text style values before saving", () => {
+    const page = createLightRevealPage();
+    const nextPage = updatePageTextStyle(
+      page,
+      { type: "pageField", field: "caption" },
+      {
+        color: "blue",
+        fontSize: 300,
+        fontWeight: 900,
+        lineHeight: 4,
+        textAlign: "middle",
+      } as never,
+      "2026-05-17T00:00:01.000Z"
+    );
+
+    expect(nextPage.layout?.textNodes?.[0]?.style).toEqual({
+      fontSize: 96,
+      lineHeight: 2.4,
+    });
   });
 
   it("creates an optional mechanism text slot when saving", () => {

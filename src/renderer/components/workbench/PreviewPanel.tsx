@@ -1,8 +1,8 @@
 import {
+  useCallback,
   useEffect,
   useMemo,
   useState,
-  type CSSProperties,
   type ReactNode,
 } from "react";
 import {
@@ -15,7 +15,6 @@ import {
   Images,
   Music2,
   MessageSquareQuote,
-  MousePointer2,
   PenLine,
   ShieldCheck,
   Target,
@@ -24,14 +23,6 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { buttonVariants } from "@/components/ui/button-variants";
-import {
-  Popover,
-  PopoverContent,
-  PopoverHeader,
-  PopoverTitle,
-  PopoverTrigger,
-} from "@/components/ui/popover";
 import {
   Sheet,
   SheetContent,
@@ -46,10 +37,17 @@ import {
   type PageCanvasMode,
 } from "@/components/mechanisms/MechanismPreview";
 import {
+  canvasPaperPresets,
+  getCanvasPaperPreset,
+  getPagePaperPresetId,
+  resolveCanvasPaperPreset,
+  type CanvasPaperPreset,
+} from "@/components/mechanisms/canvas-paper";
+import type { CanvasNodeRef } from "@/components/mechanisms/page-layout";
+import {
   getPianoSong,
   pianoSongs,
   updatePianoSongForPage,
-  type PianoSongId,
 } from "@/components/mechanisms/piano-songs";
 import { getMechanismTemplate } from "@shared/mechanisms/templates";
 import type {
@@ -84,78 +82,8 @@ type ReadinessItem = {
   ready: boolean;
 };
 
-type PageDetailViewMode = "layout" | "preview" | "text";
-
-type CanvasPaperPreset = {
-  id: CanvasPaperPresetId;
-  description: string;
-  label: string;
-  swatch: string;
-  variables: Record<string, string>;
-};
-
-const canvasPaperPresets: CanvasPaperPreset[] = [
-  {
-    id: "clean",
-    description: "干净浅底，适合照片和文字密集页。",
-    label: "纸白",
-    swatch: "#f6f2e8",
-    variables: {
-      "--paper": "oklch(0.99 0.004 88)",
-      "--paper-texture-size": "430px 430px",
-      "--paper-texture-opacity": "0.26",
-      "--paper-edge-shadow": "rgba(86, 61, 29, 0.07)",
-      "--paper-wash-top": "rgba(255, 255, 251, 0.92)",
-      "--paper-wash-bottom": "rgba(244, 239, 226, 0.5)",
-      "--paper-speck-opacity": "0.14",
-    },
-  },
-  {
-    id: "warm",
-    description: "温暖手账纸感，适合作为默认内页。",
-    label: "暖纸",
-    swatch: "#efe3c7",
-    variables: {
-      "--paper": "oklch(0.962 0.02 88)",
-      "--paper-texture-size": "360px 360px",
-      "--paper-texture-opacity": "0.46",
-      "--paper-edge-shadow": "rgba(86, 61, 29, 0.14)",
-      "--paper-wash-top": "rgba(255, 250, 236, 0.82)",
-      "--paper-wash-bottom": "rgba(232, 215, 185, 0.72)",
-      "--paper-speck-opacity": "0.32",
-    },
-  },
-  {
-    id: "aged",
-    description: "更重的纤维和旧纸色，适合回忆感页面。",
-    label: "旧纸",
-    swatch: "#d9bf8b",
-    variables: {
-      "--paper": "oklch(0.84 0.07 80)",
-      "--paper-texture-size": "320px 320px",
-      "--paper-texture-opacity": "0.68",
-      "--paper-edge-shadow": "rgba(86, 55, 22, 0.3)",
-      "--paper-wash-top": "rgba(246, 224, 176, 0.72)",
-      "--paper-wash-bottom": "rgba(183, 139, 70, 0.4)",
-      "--paper-speck-opacity": "0.52",
-    },
-  },
-  {
-    id: "plain",
-    description: "保留纸色，关闭纤维和颗粒。",
-    label: "无纹理",
-    swatch: "#f6f2e8",
-    variables: {
-      "--paper": "oklch(0.985 0.007 88)",
-      "--paper-texture-size": "520px auto",
-      "--paper-texture-opacity": "0",
-      "--paper-edge-shadow": "rgba(86, 61, 29, 0.08)",
-      "--paper-wash-top": "rgba(255, 255, 255, 0.65)",
-      "--paper-wash-bottom": "rgba(255, 255, 255, 0)",
-      "--paper-speck-opacity": "0",
-    },
-  },
-];
+type PageDetailViewMode = "edit" | "preview";
+type PageEditorSection = "doodle" | "mechanism" | "paper" | "text";
 
 const assetTypeLabels: Record<AssetType, string> = {
   photo: "照片",
@@ -686,24 +614,27 @@ function PageDetailPanel({
   const missingSlotsForPage = page ? countMissingSlotsForPage(page) : 0;
   const pageAssets = page ? page.assetIds.map((assetId) => findAsset(assets, assetId)) : [];
   const [viewMode, setViewMode] = useState<PageDetailViewMode>("preview");
-  const [isDoodleEditorOpen, setIsDoodleEditorOpen] = useState(false);
-  const [isTextEditorOpen, setIsTextEditorOpen] = useState(false);
+  const [activeEditor, setActiveEditor] = useState<PageEditorSection | null>(null);
   const [requestedDoodleId, setRequestedDoodleId] = useState("");
   const [requestedTextBinding, setRequestedTextBinding] =
     useState<PageTextBinding | null>(null);
-  const paperPresetId = getProjectPaperPresetId(projectDocument);
-  const paperPreset =
-    canvasPaperPresets.find((preset) => preset.id === paperPresetId) ??
-    canvasPaperPresets[1];
+  const [selectedCanvasNode, setSelectedCanvasNode] =
+    useState<CanvasNodeRef | null>(null);
+  const paperPreset = resolveCanvasPaperPreset(page, projectDocument);
+  const projectPaperPreset = getCanvasPaperPreset(projectDocument?.theme?.paperPresetId);
+  const activeEditorTitle = getPageEditorTitle(activeEditor, page);
 
   useEffect(() => {
-    applyCanvasPaperPreset(paperPreset);
-  }, [paperPreset]);
-
-  useEffect(() => {
+    setActiveEditor(null);
     setRequestedDoodleId("");
     setRequestedTextBinding(null);
+    setSelectedCanvasNode(null);
+    setViewMode("preview");
   }, [page?.id]);
+
+  const handleSelectCanvasNode = useCallback((node: CanvasNodeRef | null) => {
+    setSelectedCanvasNode(node);
+  }, []);
 
   if (!page) {
     return (
@@ -728,34 +659,49 @@ function PageDetailPanel({
   }
 
   function openDoodleEditor(doodleId?: string) {
-    setViewMode("layout");
-    setIsTextEditorOpen(false);
-    setIsDoodleEditorOpen(true);
-
-    if (doodleId) {
-      setRequestedDoodleId(doodleId);
-    }
+    setViewMode("edit");
+    setActiveEditor("doodle");
+    setRequestedDoodleId(doodleId ?? "");
   }
 
   function openTextEditor(binding?: PageTextBinding) {
-    setViewMode(binding ? "layout" : "text");
-    setIsDoodleEditorOpen(false);
-    setIsTextEditorOpen(true);
+    setViewMode("edit");
+    setActiveEditor("text");
     setRequestedTextBinding(binding ?? null);
   }
 
-  function handleTextEditorOpenChange(open: boolean) {
-    setIsTextEditorOpen(open);
+  function openPaperEditor() {
+    setViewMode("edit");
+    setActiveEditor("paper");
+  }
 
-    if (!open && viewMode === "text") {
-      setViewMode("layout");
+  function openMechanismEditor() {
+    setViewMode("edit");
+    setActiveEditor("mechanism");
+  }
+
+  function handleEditorOpenChange(open: boolean) {
+    if (!open) {
+      setActiveEditor(null);
     }
+  }
+
+  function deleteDoodle(doodleId: string) {
+    if (!page) {
+      return;
+    }
+
+    writePage({
+      ...page,
+      doodles: (page.doodles ?? []).filter((doodle) => doodle.id !== doodleId),
+      updatedAt: new Date().toISOString(),
+    });
   }
 
   const canEditCanvas = Boolean(projectDocument && onProjectDocumentChange);
   const canvasMode: PageCanvasMode =
     viewMode === "preview" ? "preview" : "edit";
-  const hasSideEditorOpen = isDoodleEditorOpen || isTextEditorOpen;
+  const hasSideEditorOpen = Boolean(activeEditor);
 
   return (
     <section className="min-h-0 rounded-lg border border-border bg-card p-4">
@@ -793,66 +739,21 @@ function PageDetailPanel({
               预览
             </Button>
             <Button
-              aria-pressed={viewMode === "layout"}
+              aria-pressed={viewMode === "edit"}
               disabled={!canEditCanvas}
               size="sm"
               type="button"
-              variant={viewMode === "layout" ? "secondary" : "ghost"}
-              onClick={() => setViewMode("layout")}
+              variant={viewMode === "edit" ? "secondary" : "ghost"}
+              onClick={() => setViewMode("edit")}
             >
-              <MousePointer2 className="size-3" aria-hidden="true" />
-              布局
+              <PenLine className="size-3" aria-hidden="true" />
+              编辑
             </Button>
-            <Button
-              aria-pressed={viewMode === "text"}
-              disabled={!canEditCanvas}
-              size="sm"
-              type="button"
-              variant={viewMode === "text" || isTextEditorOpen ? "secondary" : "ghost"}
-              onClick={() => openTextEditor()}
-            >
-              <FileText className="size-3" aria-hidden="true" />
-              文本
-            </Button>
-          </div>
-          <div className="flex items-center gap-2 rounded-md border border-border bg-background p-1">
-            {page.mechanism.templateId === "piano" ? (
-              <PianoSongSelector
-                disabled={!canEditCanvas}
-                page={page}
-                onSongChange={(songId) =>
-                  writePage(updatePianoSongForPage(page, songId))
-                }
-              />
-            ) : null}
-            {projectDocument && onProjectDocumentChange ? (
-              <Button
-                aria-expanded={isDoodleEditorOpen}
-                size="sm"
-                type="button"
-                variant={isDoodleEditorOpen ? "secondary" : "outline"}
-                onClick={() => openDoodleEditor()}
-              >
-                <PenLine className="size-3" aria-hidden="true" />
-                涂鸦
-              </Button>
-            ) : null}
-            <CanvasPaperControls
-              preset={paperPreset}
-              presetId={paperPreset.id}
-              onPresetChange={(nextPresetId) =>
-                updateProjectPaperPreset(
-                  projectDocument,
-                  nextPresetId,
-                  onProjectDocumentChange
-                )
-              }
-            />
           </div>
         </div>
       </header>
 
-      <div className="mt-4">
+      <div className="relative mt-4">
         <MechanismPreview
           assets={assets}
           canvasMode={canvasMode}
@@ -860,17 +761,32 @@ function PageDetailPanel({
             hasSideEditorOpen ? "justify-start transition-all" : undefined
           }
           page={page}
+          paperPreset={paperPreset}
+          onDeleteDoodle={deleteDoodle}
           onEditDoodle={openDoodleEditor}
           onEditText={openTextEditor}
           onPageChange={canEditCanvas ? writePage : undefined}
+          onSelectCanvasNode={handleSelectCanvasNode}
         />
+        {canEditCanvas && viewMode === "edit" ? (
+          <PageEditDock
+            activeEditor={activeEditor}
+            isPianoPage={page.mechanism.templateId === "piano"}
+            paperPreset={paperPreset}
+            selectedCanvasNode={selectedCanvasNode}
+            onOpenDoodle={openDoodleEditor}
+            onOpenMechanism={openMechanismEditor}
+            onOpenPaper={openPaperEditor}
+            onOpenText={openTextEditor}
+          />
+        ) : null}
       </div>
 
       {projectDocument ? (
         <Sheet
           modal={false}
-          open={isDoodleEditorOpen}
-          onOpenChange={setIsDoodleEditorOpen}
+          open={Boolean(activeEditor)}
+          onOpenChange={handleEditorOpenChange}
         >
           <SheetContent
             className="w-[650px] max-w-[calc(100vw-48px)] gap-0 border-border bg-card p-0 data-[side=right]:w-[650px] data-[side=right]:max-w-[calc(100vw-48px)] sm:max-w-[calc(100vw-48px)]"
@@ -884,50 +800,40 @@ function PageDetailPanel({
             onInteractOutside={(event) => event.preventDefault()}
           >
             <SheetHeader className="sr-only">
-              <SheetTitle>页面手写涂鸦</SheetTitle>
-              <SheetDescription>
-                编辑当前页面的自由涂鸦贴片和绑定到文字节点的手写覆盖层。
-              </SheetDescription>
+              <SheetTitle>{activeEditorTitle}</SheetTitle>
+              <SheetDescription>编辑当前书页的内容、纸张和机关设置。</SheetDescription>
             </SheetHeader>
-            <PageDoodleEditor
-              preferredDoodleId={requestedDoodleId}
-              onProjectDocumentChange={onProjectDocumentChange}
-              page={page}
-              projectDocument={projectDocument}
-            />
-          </SheetContent>
-        </Sheet>
-      ) : null}
-
-      {projectDocument ? (
-        <Sheet
-          modal={false}
-          open={isTextEditorOpen}
-          onOpenChange={handleTextEditorOpenChange}
-        >
-          <SheetContent
-            className="w-[650px] max-w-[calc(100vw-48px)] gap-0 border-border bg-card p-0 data-[side=right]:w-[650px] data-[side=right]:max-w-[calc(100vw-48px)] sm:max-w-[calc(100vw-48px)]"
-            side="right"
-            showOverlay={false}
-            style={{
-              maxWidth: "none",
-              width: "min(650px, calc(100vw - 48px))",
-            }}
-            onEscapeKeyDown={(event) => event.preventDefault()}
-            onInteractOutside={(event) => event.preventDefault()}
-          >
-            <SheetHeader className="sr-only">
-              <SheetTitle>页面文字编辑</SheetTitle>
-              <SheetDescription>
-                编辑当前页面的页面文字和机关文字槽位。
-              </SheetDescription>
-            </SheetHeader>
-            <PageTextEditor
-              preferredBinding={requestedTextBinding}
-              onProjectDocumentChange={onProjectDocumentChange}
-              page={page}
-              projectDocument={projectDocument}
-            />
+            {activeEditor === "text" ? (
+              <PageTextEditor
+                preferredBinding={requestedTextBinding}
+                onProjectDocumentChange={onProjectDocumentChange}
+                page={page}
+                projectDocument={projectDocument}
+              />
+            ) : null}
+            {activeEditor === "doodle" ? (
+              <PageDoodleEditor
+                preferredDoodleId={requestedDoodleId}
+                onProjectDocumentChange={onProjectDocumentChange}
+                page={page}
+                projectDocument={projectDocument}
+              />
+            ) : null}
+            {activeEditor === "paper" ? (
+              <PagePaperEditor
+                page={page}
+                projectDocument={projectDocument}
+                projectPaperPreset={projectPaperPreset}
+                resolvedPaperPreset={paperPreset}
+                onProjectDocumentChange={onProjectDocumentChange}
+              />
+            ) : null}
+            {activeEditor === "mechanism" ? (
+              <PageMechanismSettings
+                page={page}
+                onPageChange={writePage}
+              />
+            ) : null}
           </SheetContent>
         </Sheet>
       ) : null}
@@ -935,215 +841,316 @@ function PageDetailPanel({
   );
 }
 
-function PianoSongSelector({
-  disabled,
-  onSongChange,
+function PageEditDock({
+  activeEditor,
+  isPianoPage,
+  paperPreset,
+  selectedCanvasNode,
+  onOpenDoodle,
+  onOpenMechanism,
+  onOpenPaper,
+  onOpenText,
+}: {
+  activeEditor: PageEditorSection | null;
+  isPianoPage: boolean;
+  paperPreset: CanvasPaperPreset;
+  selectedCanvasNode: CanvasNodeRef | null;
+  onOpenDoodle: () => void;
+  onOpenMechanism: () => void;
+  onOpenPaper: () => void;
+  onOpenText: () => void;
+}) {
+  const selectedLabel =
+    selectedCanvasNode?.type === "text"
+      ? "文字已选中"
+      : selectedCanvasNode?.type === "doodle"
+        ? "涂鸦已选中"
+        : "";
+
+  return (
+    <div className="pointer-events-none absolute left-1/2 top-4 z-[650] flex -translate-x-1/2 flex-col items-center gap-2">
+      <div className="pointer-events-auto flex items-center gap-1 rounded-lg border border-border bg-card/95 p-1 shadow-[0_10px_24px_rgba(40,32,20,0.14)] backdrop-blur">
+        <DockButton
+          active={activeEditor === "text"}
+          icon={<FileText className="size-3.5" aria-hidden="true" />}
+          label="文字"
+          onClick={onOpenText}
+        />
+        <DockButton
+          active={activeEditor === "doodle"}
+          icon={<PenLine className="size-3.5" aria-hidden="true" />}
+          label="涂鸦"
+          onClick={onOpenDoodle}
+        />
+        <DockButton
+          active={activeEditor === "paper"}
+          icon={
+            <span className="relative inline-grid size-3.5 place-items-center">
+              <Wallpaper className="size-3.5" aria-hidden="true" />
+              <span
+                aria-hidden="true"
+                className="absolute -right-1 -top-1 size-2 rounded-full border border-card"
+                style={{ backgroundColor: paperPreset.swatch }}
+              />
+            </span>
+          }
+          label="纸张"
+          onClick={onOpenPaper}
+        />
+        {isPianoPage ? (
+          <DockButton
+            active={activeEditor === "mechanism"}
+            icon={<Music2 className="size-3.5" aria-hidden="true" />}
+            label="机关"
+            onClick={onOpenMechanism}
+          />
+        ) : null}
+      </div>
+      {selectedLabel ? (
+        <span className="pointer-events-none rounded-full bg-foreground/80 px-2 py-1 text-[0.6875rem] font-medium text-background shadow-sm">
+          {selectedLabel}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+function DockButton({
+  active,
+  icon,
+  label,
+  onClick,
+}: {
+  active: boolean;
+  icon: ReactNode;
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <Button
+      aria-pressed={active}
+      className="h-8"
+      size="sm"
+      type="button"
+      variant={active ? "secondary" : "ghost"}
+      onClick={onClick}
+    >
+      {icon}
+      {label}
+    </Button>
+  );
+}
+
+function PagePaperEditor({
+  onProjectDocumentChange,
+  page,
+  projectDocument,
+  projectPaperPreset,
+  resolvedPaperPreset,
+}: {
+  onProjectDocumentChange?: (document: NepalProjectDocument) => void;
+  page: Page;
+  projectDocument: NepalProjectDocument;
+  projectPaperPreset: CanvasPaperPreset;
+  resolvedPaperPreset: CanvasPaperPreset;
+}) {
+  const pagePaperPresetId = getPagePaperPresetId(page);
+
+  function changePagePaperPreset(paperPresetId: CanvasPaperPresetId | "inherit") {
+    const now = new Date().toISOString();
+    const nextLayout = { ...(page.layout ?? {}) };
+
+    if (paperPresetId === "inherit") {
+      delete nextLayout.paperPresetId;
+    } else {
+      nextLayout.paperPresetId = paperPresetId;
+    }
+
+    const hasLayout =
+      Boolean(nextLayout.paperPresetId) ||
+      Boolean(nextLayout.textNodes && nextLayout.textNodes.length > 0);
+    const nextPage: Page = {
+      ...page,
+      layout: hasLayout ? nextLayout : undefined,
+      updatedAt: now,
+    };
+
+    onProjectDocumentChange?.({
+      ...projectDocument,
+      pages: projectDocument.pages.map((candidate) =>
+        candidate.id === page.id ? nextPage : candidate
+      ),
+      updatedAt: now,
+    });
+  }
+
+  return (
+    <section className="flex h-full min-h-0 flex-col bg-card">
+      <header className="grid gap-1 border-b border-border px-5 py-4 pr-14">
+        <p className="m-0 text-xs font-medium text-muted-foreground">页面纸张</p>
+        <h4 className="m-0 text-base font-semibold tracking-normal">
+          {resolvedPaperPreset.label}
+        </h4>
+      </header>
+      <div className="grid gap-3 overflow-y-auto px-5 py-4">
+        <PaperOptionButton
+          description={`跟随全书默认：${projectPaperPreset.label}`}
+          isSelected={pagePaperPresetId === "inherit"}
+          label="继承全书默认"
+          swatch={projectPaperPreset.swatch}
+          onClick={() => changePagePaperPreset("inherit")}
+        />
+        {canvasPaperPresets.map((preset) => (
+          <PaperOptionButton
+            key={preset.id}
+            description={preset.description}
+            isSelected={pagePaperPresetId === preset.id}
+            label={preset.label}
+            swatch={preset.swatch}
+            onClick={() => changePagePaperPreset(preset.id)}
+          />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function PaperOptionButton({
+  description,
+  isSelected,
+  label,
+  swatch,
+  onClick,
+}: {
+  description: string;
+  isSelected: boolean;
+  label: string;
+  swatch: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      aria-pressed={isSelected}
+      className={`grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-md border px-3 py-3 text-left transition-colors ${
+        isSelected
+          ? "border-primary/35 bg-primary/5"
+          : "border-border bg-background/75 hover:bg-muted/40"
+      }`}
+      type="button"
+      onClick={onClick}
+    >
+      <span
+        aria-hidden="true"
+        className="size-8 rounded border border-border shadow-sm"
+        style={{ backgroundColor: swatch }}
+      />
+      <span className="grid min-w-0 gap-0.5">
+        <span className="text-sm font-medium text-foreground">{label}</span>
+        <span className="line-clamp-2 text-xs leading-5 text-muted-foreground">
+          {description}
+        </span>
+      </span>
+      {isSelected ? (
+        <Check className="size-4 text-primary" aria-hidden="true" />
+      ) : (
+        <span className="size-4" aria-hidden="true" />
+      )}
+    </button>
+  );
+}
+
+function PageMechanismSettings({
+  onPageChange,
   page,
 }: {
-  disabled: boolean;
-  onSongChange: (songId: PianoSongId) => void;
+  onPageChange: (page: Page) => void;
   page: Page;
 }) {
-  const [isOpen, setIsOpen] = useState(false);
+  if (page.mechanism.templateId !== "piano") {
+    return (
+      <section className="grid h-full place-items-center bg-card p-8 text-center text-xs text-muted-foreground">
+        这一页没有额外机关设置。
+      </section>
+    );
+  }
+
   const selectedSong = getPianoSong(page.mechanism.settings?.songId);
 
   return (
-    <Popover open={isOpen} onOpenChange={setIsOpen}>
-      <PopoverTrigger asChild>
-        <button
-          aria-label={`曲目：${selectedSong.title}`}
-          className={buttonVariants({ variant: "outline", size: "sm" })}
-          disabled={disabled}
-          type="button"
-        >
-          <Music2 className="size-3" aria-hidden="true" />
-          曲目
-          <span className="max-w-20 truncate text-muted-foreground">
-            {selectedSong.title}
-          </span>
-        </button>
-      </PopoverTrigger>
-      <PopoverContent align="end" className="z-[120] w-72 gap-2 p-2">
-        <PopoverHeader className="px-1.5 py-1">
-          <PopoverTitle>钢琴曲目</PopoverTitle>
-        </PopoverHeader>
-        <div className="grid gap-1">
-          {pianoSongs.map((song) => {
-            const isSelected = song.id === selectedSong.id;
+    <section className="flex h-full min-h-0 flex-col bg-card">
+      <header className="grid gap-1 border-b border-border px-5 py-4 pr-14">
+        <p className="m-0 text-xs font-medium text-muted-foreground">钢琴机关</p>
+        <h4 className="m-0 text-base font-semibold tracking-normal">
+          {selectedSong.title}
+        </h4>
+      </header>
+      <div className="grid gap-2 overflow-y-auto px-5 py-4">
+        {pianoSongs.map((song) => {
+          const isSelected = song.id === selectedSong.id;
 
-            return (
-              <button
-                key={song.id}
-                aria-pressed={isSelected}
-                className={`grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-md border px-2.5 py-2 text-left transition-colors ${
-                  isSelected
-                    ? "border-primary/30 bg-primary/5"
-                    : "border-transparent hover:border-border hover:bg-muted/60"
-                }`}
-                type="button"
-                onClick={() => {
-                  if (!isSelected) {
-                    onSongChange(song.id);
-                  }
-
-                  setIsOpen(false);
-                }}
-              >
-                <span
-                  aria-hidden="true"
-                  className="size-6 rounded-full border border-border shadow-sm"
-                  style={
-                    {
-                      backgroundColor: song.activeColor,
-                    } satisfies CSSProperties
-                  }
-                />
-                <span className="grid min-w-0 gap-0.5">
-                  <span className="text-xs font-medium text-foreground">
-                    {song.title}
-                  </span>
-                  <span className="line-clamp-2 text-[0.6875rem] leading-4 text-muted-foreground">
-                    {song.mood}
-                  </span>
-                </span>
-                {isSelected ? (
-                  <Check className="size-3.5 text-primary" aria-hidden="true" />
-                ) : (
-                  <span className="size-3.5" aria-hidden="true" />
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </PopoverContent>
-    </Popover>
-  );
-}
-
-function CanvasPaperControls({
-  preset,
-  presetId,
-  onPresetChange,
-}: {
-  preset: CanvasPaperPreset;
-  presetId: CanvasPaperPresetId;
-  onPresetChange: (presetId: CanvasPaperPresetId) => void;
-}) {
-  return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <button
-          aria-label={`画布纸张：${preset.label}`}
-          className={buttonVariants({ variant: "outline", size: "sm" })}
-          type="button"
-        >
-          <Wallpaper className="size-3" aria-hidden="true" />
-          <span
-            aria-hidden="true"
-            className="size-3 rounded-sm border border-border shadow-sm"
-            style={
-              {
-                backgroundColor: preset.swatch,
-              } satisfies CSSProperties
-            }
-          />
-          {preset.label}
-        </button>
-      </PopoverTrigger>
-      <PopoverContent align="end" className="z-[120] w-64 gap-2 p-2">
-        <PopoverHeader className="px-1.5 py-1">
-          <PopoverTitle>画布纸张</PopoverTitle>
-        </PopoverHeader>
-        <div className="grid gap-1">
-          {canvasPaperPresets.map((option) => (
+          return (
             <button
-              key={option.id}
-              aria-pressed={option.id === presetId}
-              className={`grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-md border px-2.5 py-2 text-left transition-colors ${
-                option.id === presetId
-                  ? "border-primary/30 bg-primary/5"
-                  : "border-transparent hover:border-border hover:bg-muted/60"
+              key={song.id}
+              aria-pressed={isSelected}
+              className={`grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-md border px-3 py-3 text-left transition-colors ${
+                isSelected
+                  ? "border-primary/35 bg-primary/5"
+                  : "border-border bg-background/75 hover:bg-muted/40"
               }`}
               type="button"
-              onClick={() => onPresetChange(option.id)}
+              onClick={() => {
+                if (!isSelected) {
+                  onPageChange(updatePianoSongForPage(page, song.id));
+                }
+              }}
             >
               <span
                 aria-hidden="true"
-                className="size-6 rounded border border-border shadow-sm"
-                style={
-                  {
-                    backgroundColor: option.swatch,
-                  } satisfies CSSProperties
-                }
+                className="size-8 rounded-full border border-border shadow-sm"
+                style={{ backgroundColor: song.activeColor }}
               />
               <span className="grid min-w-0 gap-0.5">
-                <span className="text-xs font-medium text-foreground">
-                  {option.label}
+                <span className="text-sm font-medium text-foreground">
+                  {song.title}
                 </span>
-                <span className="line-clamp-2 text-[0.6875rem] leading-4 text-muted-foreground">
-                  {option.description}
+                <span className="line-clamp-2 text-xs leading-5 text-muted-foreground">
+                  {song.mood}
                 </span>
               </span>
-              {option.id === presetId ? (
-                <Check className="size-3.5 text-primary" aria-hidden="true" />
+              {isSelected ? (
+                <Check className="size-4 text-primary" aria-hidden="true" />
               ) : (
-                <span className="size-3.5" aria-hidden="true" />
+                <span className="size-4" aria-hidden="true" />
               )}
             </button>
-          ))}
-        </div>
-      </PopoverContent>
-    </Popover>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 
-function applyCanvasPaperPreset(preset: CanvasPaperPreset) {
-  if (typeof document === "undefined") {
-    return;
-  }
-
-  const root = document.documentElement;
-
-  Object.entries(preset.variables).forEach(([name, value]) => {
-    root.style.setProperty(name, value);
-  });
-  root.dataset.canvasPaperPreset = preset.id;
-}
-
-function getProjectPaperPresetId(
-  projectDocument: NepalProjectDocument | null
-): CanvasPaperPresetId {
-  const presetId = projectDocument?.theme?.paperPresetId;
-  const matchedPreset = canvasPaperPresets.find(
-    (preset) => preset.id === presetId
-  );
-
-  return matchedPreset?.id ?? "warm";
-}
-
-function updateProjectPaperPreset(
-  projectDocument: NepalProjectDocument | null,
-  paperPresetId: CanvasPaperPresetId,
-  onProjectDocumentChange?: (document: NepalProjectDocument) => void
+function getPageEditorTitle(
+  activeEditor: PageEditorSection | null,
+  page: Page | null
 ) {
-  if (!projectDocument) {
-    return;
+  if (activeEditor === "text") {
+    return "页面文字编辑";
   }
 
-  const currentPresetId = getProjectPaperPresetId(projectDocument);
-
-  if (currentPresetId === paperPresetId) {
-    return;
+  if (activeEditor === "doodle") {
+    return "页面手写涂鸦";
   }
 
-  onProjectDocumentChange?.({
-    ...projectDocument,
-    theme: {
-      ...(projectDocument.theme ?? {}),
-      paperPresetId,
-    },
-    updatedAt: new Date().toISOString(),
-  });
+  if (activeEditor === "paper") {
+    return "页面纸张";
+  }
+
+  if (activeEditor === "mechanism" && page?.mechanism.templateId === "piano") {
+    return "钢琴机关设置";
+  }
+
+  return "书页编辑";
 }
 
 function PanelHeader({

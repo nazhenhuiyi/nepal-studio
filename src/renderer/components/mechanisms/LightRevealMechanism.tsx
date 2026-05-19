@@ -62,10 +62,13 @@ export function LightRevealMechanism({
   canvasMode = "preview",
   canvasOuterClassName,
   onCommitPageChange,
+  onDeleteDoodle,
   onDraftPageChange,
   onEditDoodle,
   onEditText,
+  onSelectCanvasNode,
   page,
+  paperPreset,
 }: MechanismRendererProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const isDraggingRef = useRef(false);
@@ -262,6 +265,7 @@ export function LightRevealMechanism({
         isCanvasEditing ? "cursor-default" : "cursor-grab active:cursor-grabbing"
       )}
       outerClassName={canvasOuterClassName}
+      paperPreset={paperPreset}
       role={isCanvasEditing ? "img" : "application"}
       style={spotlightStyle}
       tabIndex={isCanvasEditing ? -1 : 0}
@@ -324,9 +328,11 @@ export function LightRevealMechanism({
           page={page}
           textNodes={textNodes}
           onCommitPageChange={onCommitPageChange}
+          onDeleteDoodle={onDeleteDoodle}
           onDraftPageChange={onDraftPageChange}
           onEditDoodle={onEditDoodle}
           onEditText={onEditText}
+          onSelectNode={onSelectCanvasNode}
         />
       ) : null}
     </MechanismCanvasFrame>

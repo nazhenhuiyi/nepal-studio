@@ -119,10 +119,13 @@ export function StopMotionFireworksMechanism({
   canvasMode = "preview",
   canvasOuterClassName,
   onCommitPageChange,
+  onDeleteDoodle,
   onDraftPageChange,
   onEditDoodle,
   onEditText,
+  onSelectCanvasNode,
   page,
+  paperPreset,
 }: MechanismRendererProps) {
   const [frame, setFrame] = useState(0);
   const [playbackState, setPlaybackState] = useState<PlaybackState>("idle");
@@ -283,6 +286,7 @@ export function StopMotionFireworksMechanism({
         isCanvasEditing ? "cursor-default" : "cursor-pointer"
       )}
       outerClassName={canvasOuterClassName}
+      paperPreset={paperPreset}
       role={isCanvasEditing ? "img" : "application"}
       style={{ touchAction: "none" }}
       tabIndex={isCanvasEditing ? -1 : 0}
@@ -422,9 +426,11 @@ export function StopMotionFireworksMechanism({
           page={page}
           textNodes={textNodes}
           onCommitPageChange={onCommitPageChange}
+          onDeleteDoodle={onDeleteDoodle}
           onDraftPageChange={onDraftPageChange}
           onEditDoodle={onEditDoodle}
           onEditText={onEditText}
+          onSelectNode={onSelectCanvasNode}
         />
       ) : null}
     </MechanismCanvasFrame>

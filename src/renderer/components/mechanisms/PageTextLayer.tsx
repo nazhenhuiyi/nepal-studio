@@ -222,6 +222,7 @@ function RenderedTextNode({ node }: { node: PageTextLayerNode }) {
       style={style}
     >
       <span
+        className="block w-full"
         style={{
           ...(useDefaultHandwrittenStyle ? handwrittenStyle : undefined),
           ...nodeTextStyle,

@@ -23,11 +23,13 @@ import { PolaroidMechanism } from "./PolaroidMechanism";
 import { PullTabMechanism } from "./PullTabMechanism";
 import { StopMotionFireworksMechanism } from "./StopMotionFireworksMechanism";
 import { hasPageFieldDoodle } from "@/components/doodles/doodle-utils";
+import type { CanvasPaperPreset } from "./canvas-paper";
 import { fieldText, findAsset } from "./mechanism-data";
 import {
   defaultPageTextPlacement,
   resolvePageTextPlacement,
   resolvePageTextStyle,
+  type CanvasNodeRef,
 } from "./page-layout";
 
 export type PageCanvasMode = "preview" | "edit";
@@ -37,10 +39,13 @@ export type MechanismRendererProps = {
   canvasMode?: PageCanvasMode;
   canvasOuterClassName?: string;
   onCommitPageChange?: (page: Page) => void;
+  onDeleteDoodle?: (doodleId: string) => void;
   onDraftPageChange?: (page: Page) => void;
   onEditDoodle?: (doodleId: string) => void;
   onEditText?: (binding: PageTextBinding) => void;
+  onSelectCanvasNode?: (node: CanvasNodeRef | null) => void;
   page: Page;
+  paperPreset?: CanvasPaperPreset;
 };
 
 type MechanismPreviewProps = {
@@ -50,7 +55,10 @@ type MechanismPreviewProps = {
   onEditDoodle?: (doodleId: string) => void;
   onEditText?: (binding: PageTextBinding) => void;
   onPageChange?: (page: Page) => void;
+  onDeleteDoodle?: (doodleId: string) => void;
+  onSelectCanvasNode?: (node: CanvasNodeRef | null) => void;
   page: Page;
+  paperPreset?: CanvasPaperPreset;
 };
 
 const mechanismRenderers: Partial<
@@ -74,7 +82,10 @@ export function MechanismPreview({
   onEditDoodle,
   onEditText,
   onPageChange,
+  onDeleteDoodle,
+  onSelectCanvasNode,
   page,
+  paperPreset,
 }: MechanismPreviewProps) {
   const [draftPage, setDraftPage] = useState<Page | null>(null);
   const effectivePage = draftPage ?? page;
@@ -91,10 +102,13 @@ export function MechanismPreview({
         canvasMode={canvasMode}
         canvasOuterClassName={canvasOuterClassName}
         onCommitPageChange={onPageChange}
+        onDeleteDoodle={onDeleteDoodle}
         onDraftPageChange={setDraftPage}
         onEditDoodle={onEditDoodle}
         onEditText={onEditText}
+        onSelectCanvasNode={onSelectCanvasNode}
         page={effectivePage}
+        paperPreset={paperPreset}
       />
     );
   }
@@ -104,12 +118,15 @@ export function MechanismPreview({
       assets={assets}
       canvasMode={canvasMode}
       canvasOuterClassName={canvasOuterClassName}
-      onCommitPageChange={onPageChange}
-      onDraftPageChange={setDraftPage}
-      onEditDoodle={onEditDoodle}
-      onEditText={onEditText}
-      page={effectivePage}
-    />
+    onCommitPageChange={onPageChange}
+    onDeleteDoodle={onDeleteDoodle}
+    onDraftPageChange={setDraftPage}
+    onEditDoodle={onEditDoodle}
+    onEditText={onEditText}
+    onSelectCanvasNode={onSelectCanvasNode}
+    page={effectivePage}
+    paperPreset={paperPreset}
+  />
   );
 }
 
@@ -118,10 +135,13 @@ function GenericMechanismPreview({
   canvasMode = "preview",
   canvasOuterClassName,
   onCommitPageChange,
+  onDeleteDoodle,
   onDraftPageChange,
   onEditDoodle,
   onEditText,
+  onSelectCanvasNode,
   page,
+  paperPreset,
 }: MechanismRendererProps) {
   const template = getMechanismTemplate(page.mechanism.templateId);
   const title = fieldText(page.title) || "未命名页面";
@@ -156,6 +176,7 @@ function GenericMechanismPreview({
     <MechanismCanvasFrame
       doodles={page.doodles}
       outerClassName={canvasOuterClassName}
+      paperPreset={paperPreset}
     >
       <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(255,255,255,0.72),rgba(245,238,221,0.86)),repeating-linear-gradient(0deg,rgba(23,23,23,0.035)_0_1px,transparent_1px_18px)]" />
       <div className="relative z-10 grid size-full place-items-center p-8">
@@ -198,9 +219,11 @@ function GenericMechanismPreview({
           page={page}
           textNodes={textNodes}
           onCommitPageChange={onCommitPageChange}
+          onDeleteDoodle={onDeleteDoodle}
           onDraftPageChange={onDraftPageChange}
           onEditDoodle={onEditDoodle}
           onEditText={onEditText}
+          onSelectNode={onSelectCanvasNode}
         />
       ) : null}
     </MechanismCanvasFrame>

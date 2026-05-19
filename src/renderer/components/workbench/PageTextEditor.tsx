@@ -47,6 +47,38 @@ const fontSizeLimits = {
   max: 96,
   min: 8,
 };
+const lineHeightLimits = {
+  max: 2.4,
+  min: 1,
+};
+const textColorOptions = [
+  "#2f261f",
+  "#2459bc",
+  "#14724f",
+  "#8a5527",
+  "#df6246",
+  "#f8e9bf",
+];
+const fontWeightOptions: Array<{
+  label: string;
+  value: PageTextStyle["fontWeight"] | "default";
+}> = [
+  { label: "默认", value: "default" },
+  { label: "常规", value: 400 },
+  { label: "中等", value: 500 },
+  { label: "半粗", value: 600 },
+  { label: "粗体", value: 700 },
+];
+const textAlignOptions: Array<{
+  label: string;
+  value: NonNullable<PageTextStyle["textAlign"]> | "default";
+}> = [
+  { label: "默认", value: "default" },
+  { label: "左", value: "left" },
+  { label: "中", value: "center" },
+  { label: "右", value: "right" },
+];
+const defaultTextColor = "#2f261f";
 
 export function PageTextEditor({
   onProjectDocumentChange,
@@ -70,6 +102,9 @@ export function PageTextEditor({
   const normalizedDraftStyle = normalizePageTextStyle(draftStyle);
   const normalizedActiveStyle = normalizePageTextStyle(activeItem?.style ?? {});
   const fontSizeValue = draftStyle.fontSize ?? normalizedDraftStyle.fontSize ?? 18;
+  const lineHeightValue =
+    draftStyle.lineHeight ?? normalizedDraftStyle.lineHeight ?? 1.35;
+  const colorPickerValue = colorForColorInput(draftStyle.color) ?? defaultTextColor;
   const hasTextChanges = Boolean(activeItem && draftValue !== activeItem.value);
   const hasStyleChanges =
     JSON.stringify(normalizedDraftStyle) !== JSON.stringify(normalizedActiveStyle);
@@ -286,6 +321,148 @@ export function PageTextEditor({
                   }))
                 }
               />
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="grid gap-1 text-xs text-muted-foreground">
+                  颜色
+                  <div className="flex min-w-0 items-center gap-2">
+                    <input
+                      className="h-8 w-12 rounded-md border border-input bg-background p-1"
+                      type="color"
+                      value={colorPickerValue}
+                      onChange={(event) =>
+                        setDraftStyle((currentStyle) => ({
+                          ...currentStyle,
+                          color: event.target.value,
+                        }))
+                      }
+                    />
+                    <input
+                      className="h-8 min-w-0 flex-1 rounded-md border border-input bg-background px-2 text-xs text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
+                      placeholder="默认"
+                      value={draftStyle.color ?? ""}
+                      onChange={(event) =>
+                        setDraftStyle((currentStyle) => ({
+                          ...currentStyle,
+                          color: event.target.value || undefined,
+                        }))
+                      }
+                    />
+                  </div>
+                </label>
+                <label className="grid gap-1 text-xs text-muted-foreground">
+                  字重
+                  <select
+                    className="h-8 rounded-md border border-input bg-background px-2 text-xs text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
+                    value={draftStyle.fontWeight ?? "default"}
+                    onChange={(event) =>
+                      setDraftStyle((currentStyle) => ({
+                        ...currentStyle,
+                        fontWeight:
+                          event.target.value === "default"
+                            ? undefined
+                            : (Number(event.target.value) as PageTextStyle["fontWeight"]),
+                      }))
+                    }
+                  >
+                    {fontWeightOptions.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {textColorOptions.map((colorOption) => (
+                  <button
+                    key={colorOption}
+                    aria-label={`选择文字颜色 ${colorOption}`}
+                    aria-pressed={draftStyle.color === colorOption}
+                    className={cn(
+                      "size-7 rounded-full border-2 border-background shadow-sm ring-1 ring-border transition-transform",
+                      draftStyle.color === colorOption ? "scale-110 ring-primary" : ""
+                    )}
+                    style={{ backgroundColor: colorOption }}
+                    type="button"
+                    onClick={() =>
+                      setDraftStyle((currentStyle) => ({
+                        ...currentStyle,
+                        color: colorOption,
+                      }))
+                    }
+                  />
+                ))}
+                <Button
+                  size="sm"
+                  type="button"
+                  variant="outline"
+                  onClick={() =>
+                    setDraftStyle((currentStyle) => ({
+                      ...currentStyle,
+                      color: undefined,
+                    }))
+                  }
+                >
+                  默认颜色
+                </Button>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="grid gap-1 text-xs text-muted-foreground">
+                  对齐
+                  <select
+                    className="h-8 rounded-md border border-input bg-background px-2 text-xs text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
+                    value={draftStyle.textAlign ?? "default"}
+                    onChange={(event) =>
+                      setDraftStyle((currentStyle) => ({
+                        ...currentStyle,
+                        textAlign:
+                          event.target.value === "default"
+                            ? undefined
+                            : (event.target.value as PageTextStyle["textAlign"]),
+                      }))
+                    }
+                  >
+                    {textAlignOptions.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="grid gap-1 text-xs text-muted-foreground">
+                  行高
+                  <input
+                    className="h-8 rounded-md border border-input bg-background px-2 text-xs text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
+                    max={lineHeightLimits.max}
+                    min={lineHeightLimits.min}
+                    step={0.05}
+                    type="number"
+                    value={draftStyle.lineHeight ?? ""}
+                    placeholder="默认"
+                    onChange={(event) =>
+                      setDraftStyle((currentStyle) => ({
+                        ...currentStyle,
+                        lineHeight: event.target.value
+                          ? Number(event.target.value)
+                          : undefined,
+                      }))
+                    }
+                  />
+                </label>
+              </div>
+              <Slider
+                aria-label="调整行高"
+                max={lineHeightLimits.max}
+                min={lineHeightLimits.min}
+                step={0.05}
+                value={[lineHeightValue]}
+                onValueChange={(value) =>
+                  setDraftStyle((currentStyle) => ({
+                    ...currentStyle,
+                    lineHeight: value[0],
+                  }))
+                }
+              />
             </div>
             <div className="grid gap-3 border-t border-border pt-4">
               <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
@@ -337,6 +514,30 @@ export function PageTextEditor({
       </div>
     </div>
   );
+}
+
+function colorForColorInput(color?: string) {
+  const trimmedColor = color?.trim();
+
+  if (!trimmedColor) {
+    return null;
+  }
+
+  if (/^#[0-9a-fA-F]{6}$/.test(trimmedColor)) {
+    return trimmedColor.toLowerCase();
+  }
+
+  const shorthandMatch = /^#([0-9a-fA-F])([0-9a-fA-F])([0-9a-fA-F])$/.exec(
+    trimmedColor
+  );
+
+  if (!shorthandMatch) {
+    return null;
+  }
+
+  const [, red, green, blue] = shorthandMatch;
+
+  return `#${red}${red}${green}${green}${blue}${blue}`.toLowerCase();
 }
 
 function cacheTextDraft(

@@ -1,3 +1,5 @@
+import type { CanvasPaperPresetId } from "./project";
+
 export type PageTextBinding =
   | { type: "pageField"; field: "title" | "caption" | "hiddenNote" | "story" }
   | { type: "mechanismSlot"; slotId: string };
@@ -19,8 +21,12 @@ export type PageTextFontFamily =
   | "mono";
 
 export type PageTextStyle = {
+  color?: string;
   fontFamily?: PageTextFontFamily;
   fontSize?: number;
+  fontWeight?: 400 | 500 | 600 | 700;
+  lineHeight?: number;
+  textAlign?: "left" | "center" | "right";
 };
 
 export type PageTextLayoutNode = {
@@ -31,5 +37,6 @@ export type PageTextLayoutNode = {
 };
 
 export type PageLayout = {
+  paperPresetId?: CanvasPaperPresetId;
   textNodes?: PageTextLayoutNode[];
 };
