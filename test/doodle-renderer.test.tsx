@@ -363,6 +363,26 @@ describe("doodle renderer smoke", () => {
     expect(html).not.toContain("拍立得机关 9");
     expect(html.match(/data-fireworks-layer="summary-card"/g)?.length).toBe(8);
   });
+
+  it("renders piano mechanism keys, controls, particles, and editable text", () => {
+    const html = renderToString(
+      <MechanismPreview assets={[]} canvasMode="edit" page={createPianoPage()} />
+    );
+
+    expect(html).toContain('data-piano-layer="background"');
+    expect(html).toContain('data-piano-layer="score-sheet"');
+    expect(html).toContain('data-piano-layer="score-note"');
+    expect(html).toContain('data-piano-layer="keyboard"');
+    expect(html).toContain('data-piano-layer="play-button"');
+    expect(html).toContain('data-piano-layer="handdrawn-play-mark"');
+    expect(html).toContain('data-piano-layer="floating-notes"');
+    expect(html).toContain('data-text-layer="piano"');
+    expect(html.match(/data-piano-key=/g)?.length).toBe(13);
+    expect(html).toContain('data-text-binding="mechanismSlot:songTitle"');
+    expect(html).toContain('data-text-binding="mechanismSlot:playHint"');
+    expect(html).toContain("两只老虎");
+    expect(html).toContain("播放两只老虎");
+  });
 });
 
 function createPageWithDoodle(): Page {
@@ -964,6 +984,41 @@ function createFireworksPage(summaryAssetIds: string[] = []): Page {
               },
             }
           : {}),
+      },
+    },
+  };
+}
+
+function createPianoPage(): Page {
+  return {
+    ...createPageWithDoodle(),
+    assetIds: [],
+    caption: {
+      value: "每个音符都会飘出来。",
+      origin: "user",
+      confirmedByUser: true,
+    },
+    doodles: [],
+    mechanism: {
+      id: "mechanism-piano",
+      templateId: "piano",
+      slots: {
+        playHint: {
+          type: "text",
+          field: {
+            value: "播放两只老虎",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        songTitle: {
+          type: "text",
+          field: {
+            value: "两只老虎",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
       },
     },
   };

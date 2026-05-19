@@ -12,6 +12,7 @@ export type MechanismTemplateId =
   | "fortune-draw"
   | "open-window"
   | "light-reveal"
+  | "piano"
   | "stop-motion-fireworks";
 
 export type SlotValue =

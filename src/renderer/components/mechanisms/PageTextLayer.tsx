@@ -30,6 +30,10 @@ export type PageTextLayerVariant =
   | "open-window-hint"
   | "open-window-inside-note"
   | "open-window-title"
+  | "piano-caption"
+  | "piano-hint"
+  | "piano-song-title"
+  | "piano-title"
   | "pocket-card-note"
   | "pocket-hint"
   | "pocket-label"
@@ -95,6 +99,14 @@ const variantClassNames: Record<PageTextLayerVariant, string> = {
     "grid place-items-center px-4 text-center text-[0.94rem] font-semibold leading-[1.34] text-[#3b2a1d] drop-shadow-[0_1px_0_rgba(255,249,224,0.72)]",
   "open-window-title":
     "text-center text-[1.85rem] font-bold leading-tight text-[#2f281f] drop-shadow-[0_1px_0_rgba(255,255,255,0.76)]",
+  "piano-caption":
+    "text-center text-[0.8rem] font-semibold leading-[1.35] text-[#38514d] drop-shadow-[0_1px_0_rgba(255,250,224,0.72)]",
+  "piano-hint":
+    "text-center text-[0.78rem] font-bold leading-5 text-[#8a5527] drop-shadow-[0_1px_0_rgba(255,250,224,0.8)]",
+  "piano-song-title":
+    "text-center text-[1.35rem] font-bold leading-tight text-[#fff1be] drop-shadow-[0_2px_4px_rgba(0,0,0,0.32)]",
+  "piano-title":
+    "text-center text-[1.9rem] font-bold leading-tight text-[#2e332d] drop-shadow-[0_1px_0_rgba(255,255,255,0.76)]",
   "pocket-card-note":
     "px-2 py-1 text-left text-[0.9rem] font-semibold leading-[1.36] text-[#2f251c] drop-shadow-[0_1px_0_rgba(255,255,255,0.5)]",
   "pocket-hint":
@@ -185,6 +197,10 @@ function RenderedTextNode({ node }: { node: PageTextLayerNode }) {
       node.variant === "open-window-hint" ||
       node.variant === "open-window-inside-note" ||
       node.variant === "open-window-title" ||
+      node.variant === "piano-caption" ||
+      node.variant === "piano-hint" ||
+      node.variant === "piano-song-title" ||
+      node.variant === "piano-title" ||
       node.variant === "pocket-card-note" ||
       node.variant === "pocket-hint" ||
       node.variant === "pocket-label" ||

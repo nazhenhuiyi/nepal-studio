@@ -620,6 +620,49 @@ describe("project document schema", () => {
 
     expect(validate(project), JSON.stringify(validate.errors)).toBe(true);
   });
+
+  it("accepts a piano mechanism page", () => {
+    const ajv = new Ajv2020({ allErrors: true });
+    addFormats(ajv);
+    const validate = ajv.compile(schema);
+    const now = "2026-05-17T00:00:00.000Z";
+    const project = {
+      schemaVersion: 1,
+      assets: [],
+      pages: [
+        {
+          id: "page-piano",
+          order: 6,
+          title: field("会唱歌的钢琴"),
+          chapter: field("纯音乐"),
+          story: field("点开钢琴机关播放一首两只老虎。"),
+          assetIds: [],
+          caption: field("每个音符都会飘出来。"),
+          mechanism: {
+            id: "mechanism-piano",
+            templateId: "piano",
+            slots: {
+              playHint: {
+                type: "text",
+                field: field("播放两只老虎"),
+              },
+              songTitle: {
+                type: "text",
+                field: field("两只老虎"),
+              },
+            },
+          },
+          status: "preview-ready",
+          createdAt: now,
+          updatedAt: now,
+        },
+      ],
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    expect(validate(project), JSON.stringify(validate.errors)).toBe(true);
+  });
 });
 
 function field<T>(value: T) {

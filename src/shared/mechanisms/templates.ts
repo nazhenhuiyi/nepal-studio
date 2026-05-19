@@ -487,6 +487,30 @@ export const mechanismTemplates: MechanismTemplate[] = [
     difficulty: 2,
   },
   {
+    id: "piano",
+    name: "钢琴机关页",
+    bestFor: ["纯音乐", "童年旋律", "音符飘散", "可弹奏互动"],
+    requiredSlots: [
+      {
+        id: "songTitle",
+        label: "曲名",
+        type: "text",
+        required: false,
+        originRequirement: "any",
+      },
+      {
+        id: "playHint",
+        label: "播放提示",
+        type: "text",
+        required: false,
+        originRequirement: "any",
+      },
+    ],
+    interactionMode: "click",
+    animationPattern: "static",
+    difficulty: 2,
+  },
+  {
     id: "stop-motion-fireworks",
     name: "定格烟花总结页",
     bestFor: ["阶段总结", "机关回看", "完成仪式"],

@@ -17,6 +17,7 @@ import { MechanismCanvasFrame } from "./MechanismCanvasFrame";
 import { FortuneDrawMechanism } from "./FortuneDrawMechanism";
 import { LightRevealMechanism } from "./LightRevealMechanism";
 import { OpenWindowMechanism } from "./OpenWindowMechanism";
+import { PianoMechanism } from "./PianoMechanism";
 import { PocketMechanism } from "./PocketMechanism";
 import { PolaroidMechanism } from "./PolaroidMechanism";
 import { PullTabMechanism } from "./PullTabMechanism";
@@ -59,6 +60,7 @@ const mechanismRenderers: Partial<
   "fortune-draw": FortuneDrawMechanism,
   "light-reveal": LightRevealMechanism,
   "open-window": OpenWindowMechanism,
+  piano: PianoMechanism,
   pocket: PocketMechanism,
   polaroid: PolaroidMechanism,
   "pull-tab": PullTabMechanism,

@@ -364,6 +364,42 @@ describe("page canvas layout helpers", () => {
       })
     ).toMatchObject({ height: 40, width: 230, x: 245, y: 815, zIndex: 78 });
   });
+
+  it("uses piano defaults for title, song title, caption, and play hint", () => {
+    const page = {
+      ...createPage(),
+      mechanism: {
+        id: "mechanism-piano",
+        templateId: "piano" as const,
+        slots: {},
+      },
+    };
+
+    expect(
+      resolveCurrentPageTextPlacement(page, {
+        type: "pageField",
+        field: "title",
+      })
+    ).toMatchObject({ height: 78, width: 520, x: 100, y: 112, zIndex: 74 });
+    expect(
+      resolveCurrentPageTextPlacement(page, {
+        type: "mechanismSlot",
+        slotId: "songTitle",
+      })
+    ).toMatchObject({ height: 48, width: 250, x: 235, y: 516, zIndex: 80 });
+    expect(
+      resolveCurrentPageTextPlacement(page, {
+        type: "pageField",
+        field: "caption",
+      })
+    ).toMatchObject({ height: 36, width: 300, x: 210, y: 423, zIndex: 86 });
+    expect(
+      resolveCurrentPageTextPlacement(page, {
+        type: "mechanismSlot",
+        slotId: "playHint",
+      })
+    ).toMatchObject({ height: 38, width: 142, x: 488, y: 330, zIndex: 86 });
+  });
 });
 
 function createPage(): Page {

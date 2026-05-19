@@ -289,6 +289,41 @@ const openWindowTextPlacements = {
   },
 } satisfies Record<string, PageLayoutPlacement>;
 
+const pianoTextPlacements = {
+  caption: {
+    height: 36,
+    rotation: -1.2,
+    width: 300,
+    x: 210,
+    y: 423,
+    zIndex: 86,
+  },
+  hint: {
+    height: 38,
+    rotation: -2,
+    width: 142,
+    x: 488,
+    y: 330,
+    zIndex: 86,
+  },
+  songTitle: {
+    height: 48,
+    rotation: -0.4,
+    width: 250,
+    x: 235,
+    y: 516,
+    zIndex: 80,
+  },
+  title: {
+    height: 78,
+    rotation: -0.7,
+    width: 520,
+    x: 100,
+    y: 112,
+    zIndex: 74,
+  },
+} satisfies Record<string, PageLayoutPlacement>;
+
 export function applyCanvasNodePlacement(
   page: Page,
   node: CanvasNodeRef,
@@ -399,6 +434,14 @@ export function defaultPageTextPlacement(
 
     if (openWindowPlacement) {
       return clonePlacement(openWindowPlacement);
+    }
+  }
+
+  if (page.mechanism.templateId === "piano") {
+    const pianoPlacement = defaultPianoTextPlacement(binding);
+
+    if (pianoPlacement) {
+      return clonePlacement(pianoPlacement);
     }
   }
 
@@ -813,6 +856,30 @@ function defaultStopMotionFireworksTextPlacement(binding: PageTextBinding) {
 
   if (binding.slotId === "finalSealText") {
     return stopMotionFireworksTextPlacements.finalSeal;
+  }
+
+  return null;
+}
+
+function defaultPianoTextPlacement(binding: PageTextBinding) {
+  if (binding.type === "pageField" && binding.field === "title") {
+    return pianoTextPlacements.title;
+  }
+
+  if (binding.type === "pageField" && binding.field === "caption") {
+    return pianoTextPlacements.caption;
+  }
+
+  if (binding.type !== "mechanismSlot") {
+    return null;
+  }
+
+  if (binding.slotId === "songTitle") {
+    return pianoTextPlacements.songTitle;
+  }
+
+  if (binding.slotId === "playHint") {
+    return pianoTextPlacements.hint;
   }
 
   return null;
