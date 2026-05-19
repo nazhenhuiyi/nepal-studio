@@ -39,6 +39,7 @@ type PageCanvasEditLayerProps = {
   onEditText?: (binding: PageTextBinding) => void;
   onSelectNode?: (node: CanvasNodeRef | null) => void;
   page: Page;
+  showEmptyTextHandles?: boolean;
   textNodes: PageTextLayerNode[];
 };
 
@@ -72,14 +73,18 @@ export function PageCanvasEditLayer({
   onEditText,
   onSelectNode,
   page,
+  showEmptyTextHandles = false,
   textNodes,
 }: PageCanvasEditLayerProps) {
   const layerRef = useRef<HTMLDivElement>(null);
   const transformRef = useRef<TransformState | null>(null);
   const [selectedKey, setSelectedKey] = useState("");
   const editableTextNodes = useMemo(
-    () => textNodes.filter((node) => !node.hidden && node.text.trim()),
-    [textNodes]
+    () =>
+      textNodes.filter(
+        (node) => !node.hidden && (showEmptyTextHandles || node.text.trim())
+      ),
+    [showEmptyTextHandles, textNodes]
   );
 
   useEffect(() => {

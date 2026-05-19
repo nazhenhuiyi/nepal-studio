@@ -68,6 +68,7 @@ export function EmotionStaticMechanism({
         <PageCanvasEditLayer
           doodles={page.doodles}
           page={page}
+          showEmptyTextHandles
           textNodes={textNodes}
           onCommitPageChange={onCommitPageChange}
           onDeleteDoodle={onDeleteDoodle}

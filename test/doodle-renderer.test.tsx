@@ -418,6 +418,23 @@ describe("doodle renderer smoke", () => {
     expect(html).not.toContain('data-text-binding="mechanismSlot:tinyNote"');
   });
 
+  it("shows editable handles for empty emotion static text slots in edit mode", () => {
+    const html = renderToString(
+      <MechanismPreview
+        assets={[]}
+        canvasMode="edit"
+        page={createEmotionStaticPage(false)}
+        onPageChange={() => undefined}
+      />
+    );
+
+    expect(html).toContain('data-canvas-mode="edit"');
+    expect(html).toContain("文字：醒目短句");
+    expect(html).toContain("文字：情绪正文");
+    expect(html).toContain("文字：角落小字");
+    expect(html).not.toContain('data-text-binding="mechanismSlot:headline"');
+  });
+
   it("renders emotion static text when the editable slots are filled", () => {
     const html = renderToString(
       <MechanismPreview assets={[]} page={createEmotionStaticPage(true)} />
