@@ -17,6 +17,7 @@ export type PianoNoteId =
 
 export type PianoSongId =
   | "birthday"
+  | "bumblebee"
   | "farewell"
   | "ode-to-joy"
   | "twinkle"
@@ -245,6 +246,47 @@ export const pianoSongs: PianoSong[] = [
       n("E4", 360),
       n("D4", 720),
       n("C4", 820),
+    ],
+  },
+  {
+    activeColor: "#d6a53c",
+    id: "bumblebee",
+    mood: "一口气冲到毕业",
+    particleColors: ["#f3c44f", "#2b241c", "#f7df8a", "#d86f3f", "#ffffff"],
+    playHint: "播放野蜂飞舞",
+    title: "野蜂飞舞",
+    melody: [
+      n("C5", 110),
+      n("B4", 110),
+      n("A#4", 110),
+      n("A4", 110),
+      n("G#4", 110),
+      n("G4", 110),
+      n("F#4", 110),
+      n("F4", 110),
+      n("E4", 110),
+      n("F4", 110),
+      n("F#4", 110),
+      n("G4", 110),
+      n("G#4", 110),
+      n("A4", 110),
+      n("A#4", 110),
+      n("B4", 110),
+      n("C5", 110),
+      n("B4", 110),
+      n("A#4", 110),
+      n("A4", 110),
+      n("G#4", 110),
+      n("G4", 110),
+      n("F#4", 110),
+      n("F4", 110),
+      n("E4", 110),
+      n("D#4", 110),
+      n("E4", 110),
+      n("F4", 110),
+      n("F#4", 110),
+      n("G4", 110),
+      n("C5", 260),
     ],
   },
 ];

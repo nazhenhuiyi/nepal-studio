@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   getPianoSong,
+  isPianoSongId,
   updatePianoSongForPage,
 } from "../src/renderer/components/mechanisms/piano-songs";
 import type { Page } from "../src/shared/types";
@@ -38,6 +39,29 @@ describe("piano song helpers", () => {
         origin: "ai",
         value: "播放生日快乐",
       },
+    });
+  });
+
+  it("supports flight of the bumblebee as a selectable piano song", () => {
+    expect(isPianoSongId("bumblebee")).toBe(true);
+    expect(getPianoSong("bumblebee")).toMatchObject({
+      id: "bumblebee",
+      playHint: "播放野蜂飞舞",
+      title: "野蜂飞舞",
+    });
+
+    const nextPage = updatePianoSongForPage(
+      createPianoPage(),
+      "bumblebee",
+      "2026-05-17T00:00:01.000Z"
+    );
+
+    expect(nextPage.mechanism.settings).toEqual({ songId: "bumblebee" });
+    expect(nextPage.mechanism.slots.songTitle).toMatchObject({
+      field: { value: "野蜂飞舞" },
+    });
+    expect(nextPage.mechanism.slots.playHint).toMatchObject({
+      field: { value: "播放野蜂飞舞" },
     });
   });
 
