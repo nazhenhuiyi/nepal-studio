@@ -196,6 +196,22 @@ describe("page text editor data helpers", () => {
     });
   });
 
+  it("collects piano text slots without exposing song settings", () => {
+    const items = collectPageTextEditorItems(createPianoPage());
+
+    expect(items.map((item) => item.key)).toContain("mechanismSlot:songTitle");
+    expect(items.map((item) => item.key)).toContain("mechanismSlot:playHint");
+    expect(items.map((item) => item.key)).not.toContain("mechanismSlot:songId");
+    expect(
+      items.find((item) => item.key === "mechanismSlot:songTitle")
+    ).toMatchObject({
+      group: "机关文字",
+      label: "曲名",
+      required: false,
+      value: "两只老虎",
+    });
+  });
+
   it("saves page field text without touching layout", () => {
     const page = createLightRevealPage();
     const nextPage = updatePageTextValue(
@@ -592,6 +608,49 @@ function createAccordionPage(): Page {
           type: "text",
           field: {
             value: "拉开这一段",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+      },
+    },
+    status: "preview-ready",
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+function createPianoPage(): Page {
+  const now = "2026-05-17T00:00:00.000Z";
+
+  return {
+    id: "page-piano",
+    order: 0,
+    title: { value: "最后弹一遍", origin: "ai", confirmedByUser: false },
+    chapter: { value: "下课铃前", origin: "ai", confirmedByUser: false },
+    story: {
+      value: "点开钢琴机关播放最后一首歌。",
+      origin: "ai",
+      confirmedByUser: false,
+    },
+    assetIds: [],
+    mechanism: {
+      id: "mechanism-piano",
+      settings: { songId: "two-tigers" },
+      templateId: "piano",
+      slots: {
+        playHint: {
+          type: "text",
+          field: {
+            value: "播放两只老虎",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        songTitle: {
+          type: "text",
+          field: {
+            value: "两只老虎",
             origin: "ai",
             confirmedByUser: false,
           },

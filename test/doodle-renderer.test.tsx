@@ -383,6 +383,28 @@ describe("doodle renderer smoke", () => {
     expect(html).toContain("两只老虎");
     expect(html).toContain("播放两只老虎");
   });
+
+  it("renders the selected piano song from mechanism settings", () => {
+    const html = renderToString(
+      <MechanismPreview
+        assets={[]}
+        canvasMode="edit"
+        page={{
+          ...createPianoPage(),
+          mechanism: {
+            ...createPianoPage().mechanism,
+            settings: { songId: "birthday" },
+            slots: {},
+          },
+        }}
+      />
+    );
+
+    expect(html).toContain("生日快乐");
+    expect(html).toContain("播放生日快乐");
+    expect(html).toContain("b7");
+    expect(html).not.toContain("播放两只老虎");
+  });
 });
 
 function createPageWithDoodle(): Page {

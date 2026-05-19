@@ -641,6 +641,9 @@ describe("project document schema", () => {
           mechanism: {
             id: "mechanism-piano",
             templateId: "piano",
+            settings: {
+              songId: "birthday",
+            },
             slots: {
               playHint: {
                 type: "text",

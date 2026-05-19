@@ -1,0 +1,330 @@
+import type { Page, SlotValue } from "@shared/types";
+
+export type PianoNoteId =
+  | "C4"
+  | "C#4"
+  | "D4"
+  | "D#4"
+  | "E4"
+  | "F4"
+  | "F#4"
+  | "G4"
+  | "G#4"
+  | "A4"
+  | "A#4"
+  | "B4"
+  | "C5";
+
+export type PianoSongId =
+  | "birthday"
+  | "farewell"
+  | "ode-to-joy"
+  | "twinkle"
+  | "two-tigers";
+
+export type MelodyStep = {
+  duration: number;
+  label: string;
+  noteId: PianoNoteId;
+};
+
+export type PianoSong = {
+  activeColor: string;
+  id: PianoSongId;
+  mood: string;
+  particleColors: string[];
+  playHint: string;
+  title: string;
+  melody: MelodyStep[];
+};
+
+export const defaultPianoSongId: PianoSongId = "two-tigers";
+
+const noteLabels: Record<PianoNoteId, string> = {
+  A4: "6",
+  "A#4": "b7",
+  B4: "7",
+  C4: "1",
+  "C#4": "#1",
+  C5: "1",
+  D4: "2",
+  "D#4": "#2",
+  E4: "3",
+  F4: "4",
+  "F#4": "#4",
+  G4: "5",
+  "G#4": "#5",
+};
+
+export const pianoSongs: PianoSong[] = [
+  {
+    activeColor: "#147d83",
+    id: "two-tigers",
+    mood: "童年最后一遍",
+    particleColors: ["#147d83", "#d6a53c", "#d45b4e", "#3668a4", "#6c4fa3"],
+    playHint: "播放两只老虎",
+    title: "两只老虎",
+    melody: [
+      n("C4", 300),
+      n("D4", 300),
+      n("E4", 300),
+      n("C4", 300),
+      n("C4", 300),
+      n("D4", 300),
+      n("E4", 300),
+      n("C4", 300),
+      n("E4", 300),
+      n("F4", 300),
+      n("G4", 600),
+      n("E4", 300),
+      n("F4", 300),
+      n("G4", 600),
+      n("G4", 220),
+      n("A4", 220),
+      n("G4", 220),
+      n("F4", 220),
+      n("E4", 300),
+      n("C4", 300),
+      n("G4", 220),
+      n("A4", 220),
+      n("G4", 220),
+      n("F4", 220),
+      n("E4", 300),
+      n("C4", 300),
+      n("D4", 300),
+      n("G4", 300),
+      n("C4", 700),
+    ],
+  },
+  {
+    activeColor: "#4f7fbf",
+    id: "twinkle",
+    mood: "星星和晚自习",
+    particleColors: ["#7cb7d8", "#f2cc6b", "#fff0a8", "#8da6e8", "#e4c7ff"],
+    playHint: "播放小星星",
+    title: "小星星",
+    melody: [
+      n("C4", 300),
+      n("C4", 300),
+      n("G4", 300),
+      n("G4", 300),
+      n("A4", 300),
+      n("A4", 300),
+      n("G4", 650),
+      n("F4", 300),
+      n("F4", 300),
+      n("E4", 300),
+      n("E4", 300),
+      n("D4", 300),
+      n("D4", 300),
+      n("C4", 650),
+      n("G4", 300),
+      n("G4", 300),
+      n("F4", 300),
+      n("F4", 300),
+      n("E4", 300),
+      n("E4", 300),
+      n("D4", 650),
+      n("G4", 300),
+      n("G4", 300),
+      n("F4", 300),
+      n("F4", 300),
+      n("E4", 300),
+      n("E4", 300),
+      n("D4", 700),
+    ],
+  },
+  {
+    activeColor: "#c47a2b",
+    id: "birthday",
+    mood: "十八岁的生日蜡烛",
+    particleColors: ["#f0b94e", "#d45b4e", "#f7df8a", "#c77b48", "#f6a0a4"],
+    playHint: "播放生日快乐",
+    title: "生日快乐",
+    melody: [
+      n("C4", 260),
+      n("C4", 220),
+      n("D4", 460),
+      n("C4", 460),
+      n("F4", 460),
+      n("E4", 700),
+      n("C4", 260),
+      n("C4", 220),
+      n("D4", 460),
+      n("C4", 460),
+      n("G4", 460),
+      n("F4", 700),
+      n("C4", 260),
+      n("C4", 220),
+      n("C5", 460),
+      n("A4", 460),
+      n("F4", 460),
+      n("E4", 460),
+      n("D4", 700),
+      n("A#4", 260),
+      n("A#4", 220),
+      n("A4", 460),
+      n("F4", 460),
+      n("G4", 460),
+      n("F4", 760),
+    ],
+  },
+  {
+    activeColor: "#a88935",
+    id: "ode-to-joy",
+    mood: "把青春点亮",
+    particleColors: ["#e2b94c", "#f5df8f", "#5da0a6", "#d47a51", "#8da36b"],
+    playHint: "播放欢乐颂",
+    title: "欢乐颂",
+    melody: [
+      n("E4", 300),
+      n("E4", 300),
+      n("F4", 300),
+      n("G4", 300),
+      n("G4", 300),
+      n("F4", 300),
+      n("E4", 300),
+      n("D4", 300),
+      n("C4", 300),
+      n("C4", 300),
+      n("D4", 300),
+      n("E4", 300),
+      n("E4", 450),
+      n("D4", 150),
+      n("D4", 650),
+      n("E4", 300),
+      n("E4", 300),
+      n("F4", 300),
+      n("G4", 300),
+      n("G4", 300),
+      n("F4", 300),
+      n("E4", 300),
+      n("D4", 300),
+      n("C4", 300),
+      n("C4", 300),
+      n("D4", 300),
+      n("E4", 300),
+      n("D4", 450),
+      n("C4", 150),
+      n("C4", 700),
+    ],
+  },
+  {
+    activeColor: "#756b58",
+    id: "farewell",
+    mood: "长亭外的告别",
+    particleColors: ["#c8b37a", "#7da6a1", "#a98965", "#d6c7a4", "#66838a"],
+    playHint: "播放送别",
+    title: "送别",
+    melody: [
+      n("G4", 360),
+      n("E4", 360),
+      n("G4", 360),
+      n("C5", 620),
+      n("A4", 360),
+      n("C5", 360),
+      n("G4", 720),
+      n("E4", 360),
+      n("G4", 360),
+      n("A4", 360),
+      n("G4", 360),
+      n("E4", 360),
+      n("D4", 720),
+      n("G4", 360),
+      n("E4", 360),
+      n("G4", 360),
+      n("C5", 620),
+      n("B4", 360),
+      n("A4", 360),
+      n("C5", 720),
+      n("A4", 360),
+      n("C5", 360),
+      n("B4", 360),
+      n("A4", 360),
+      n("G4", 360),
+      n("E4", 360),
+      n("D4", 720),
+      n("C4", 820),
+    ],
+  },
+];
+
+export function getPianoSong(songId?: string) {
+  return pianoSongs.find((song) => song.id === songId) ?? pianoSongs[0];
+}
+
+export function isPianoSongId(songId: string): songId is PianoSongId {
+  return pianoSongs.some((song) => song.id === songId);
+}
+
+export function updatePianoSongForPage(
+  page: Page,
+  songId: PianoSongId,
+  updatedAt = new Date().toISOString()
+): Page {
+  const previousSong = getPianoSong(page.mechanism.settings?.songId);
+  const nextSong = getPianoSong(songId);
+  const nextSlots = { ...page.mechanism.slots };
+
+  if (shouldSyncDefaultSlot(nextSlots.songTitle, previousSong.title, "title")) {
+    nextSlots.songTitle = createDefaultTextSlot(nextSong.title);
+  }
+
+  if (shouldSyncDefaultSlot(nextSlots.playHint, previousSong.playHint, "playHint")) {
+    nextSlots.playHint = createDefaultTextSlot(nextSong.playHint);
+  }
+
+  return {
+    ...page,
+    mechanism: {
+      ...page.mechanism,
+      settings: {
+        ...(page.mechanism.settings ?? {}),
+        songId: nextSong.id,
+      },
+      slots: nextSlots,
+    },
+    updatedAt,
+  };
+}
+
+function n(noteId: PianoNoteId, duration: number, label = noteLabels[noteId]) {
+  return { duration, label, noteId };
+}
+
+function createDefaultTextSlot(value: string): SlotValue {
+  return {
+    type: "text",
+    field: {
+      confirmedByUser: false,
+      origin: "ai",
+      value,
+    },
+  };
+}
+
+function shouldSyncDefaultSlot(
+  slot: SlotValue | undefined,
+  previousDefault: string,
+  kind: "playHint" | "title"
+) {
+  if (!slot) {
+    return true;
+  }
+
+  if (slot.type !== "text" || slot.field.confirmedByUser) {
+    return false;
+  }
+
+  const currentValue = slot.field.value.trim();
+  const knownDefaults =
+    kind === "title"
+      ? pianoSongs.map((song) => song.title)
+      : pianoSongs.map((song) => song.playHint);
+
+  return (
+    currentValue.length === 0 ||
+    currentValue === previousDefault ||
+    knownDefaults.includes(currentValue)
+  );
+}

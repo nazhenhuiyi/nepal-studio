@@ -22,8 +22,13 @@ export type SlotValue =
 
 export type MechanismInstance = {
   id: string;
+  settings?: MechanismSettings;
   templateId: MechanismTemplateId;
   slots: Record<string, SlotValue>;
+};
+
+export type MechanismSettings = {
+  songId?: string;
 };
 
 export type MechanismSlot = {

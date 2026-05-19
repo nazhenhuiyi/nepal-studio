@@ -13,6 +13,7 @@ import {
   Eye,
   FileText,
   Images,
+  Music2,
   MessageSquareQuote,
   MousePointer2,
   PenLine,
@@ -44,6 +45,12 @@ import {
   MechanismPreview,
   type PageCanvasMode,
 } from "@/components/mechanisms/MechanismPreview";
+import {
+  getPianoSong,
+  pianoSongs,
+  updatePianoSongForPage,
+  type PianoSongId,
+} from "@/components/mechanisms/piano-songs";
 import { getMechanismTemplate } from "@shared/mechanisms/templates";
 import type {
   Asset,
@@ -809,6 +816,15 @@ function PageDetailPanel({
             </Button>
           </div>
           <div className="flex items-center gap-2 rounded-md border border-border bg-background p-1">
+            {page.mechanism.templateId === "piano" ? (
+              <PianoSongSelector
+                disabled={!canEditCanvas}
+                page={page}
+                onSongChange={(songId) =>
+                  writePage(updatePianoSongForPage(page, songId))
+                }
+              />
+            ) : null}
             {projectDocument && onProjectDocumentChange ? (
               <Button
                 aria-expanded={isDoodleEditorOpen}
@@ -916,6 +932,91 @@ function PageDetailPanel({
         </Sheet>
       ) : null}
     </section>
+  );
+}
+
+function PianoSongSelector({
+  disabled,
+  onSongChange,
+  page,
+}: {
+  disabled: boolean;
+  onSongChange: (songId: PianoSongId) => void;
+  page: Page;
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const selectedSong = getPianoSong(page.mechanism.settings?.songId);
+
+  return (
+    <Popover open={isOpen} onOpenChange={setIsOpen}>
+      <PopoverTrigger asChild>
+        <button
+          aria-label={`曲目：${selectedSong.title}`}
+          className={buttonVariants({ variant: "outline", size: "sm" })}
+          disabled={disabled}
+          type="button"
+        >
+          <Music2 className="size-3" aria-hidden="true" />
+          曲目
+          <span className="max-w-20 truncate text-muted-foreground">
+            {selectedSong.title}
+          </span>
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="z-[120] w-72 gap-2 p-2">
+        <PopoverHeader className="px-1.5 py-1">
+          <PopoverTitle>钢琴曲目</PopoverTitle>
+        </PopoverHeader>
+        <div className="grid gap-1">
+          {pianoSongs.map((song) => {
+            const isSelected = song.id === selectedSong.id;
+
+            return (
+              <button
+                key={song.id}
+                aria-pressed={isSelected}
+                className={`grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-md border px-2.5 py-2 text-left transition-colors ${
+                  isSelected
+                    ? "border-primary/30 bg-primary/5"
+                    : "border-transparent hover:border-border hover:bg-muted/60"
+                }`}
+                type="button"
+                onClick={() => {
+                  if (!isSelected) {
+                    onSongChange(song.id);
+                  }
+
+                  setIsOpen(false);
+                }}
+              >
+                <span
+                  aria-hidden="true"
+                  className="size-6 rounded-full border border-border shadow-sm"
+                  style={
+                    {
+                      backgroundColor: song.activeColor,
+                    } satisfies CSSProperties
+                  }
+                />
+                <span className="grid min-w-0 gap-0.5">
+                  <span className="text-xs font-medium text-foreground">
+                    {song.title}
+                  </span>
+                  <span className="line-clamp-2 text-[0.6875rem] leading-4 text-muted-foreground">
+                    {song.mood}
+                  </span>
+                </span>
+                {isSelected ? (
+                  <Check className="size-3.5 text-primary" aria-hidden="true" />
+                ) : (
+                  <span className="size-3.5" aria-hidden="true" />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }
 

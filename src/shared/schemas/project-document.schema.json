@@ -740,6 +740,9 @@
         "id": {
           "type": "string"
         },
+        "settings": {
+          "$ref": "#/$defs/mechanismSettings"
+        },
         "templateId": {
           "enum": [
             "cover",
@@ -762,6 +765,15 @@
           "additionalProperties": {
             "$ref": "#/$defs/slotValue"
           }
+        }
+      }
+    },
+    "mechanismSettings": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "songId": {
+          "type": "string"
         }
       }
     },

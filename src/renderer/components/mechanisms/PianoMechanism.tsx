@@ -1,6 +1,13 @@
-import { useEffect, useRef, useState, type MutableRefObject } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MutableRefObject,
+} from "react";
 import { Music2 } from "lucide-react";
 import { motion } from "motion/react";
+import pianoNightStagePaperImage from "@/assets/mechanisms/piano/night-stage-paper.png";
 import {
   hasMechanismSlotDoodle,
   hasPageFieldDoodle,
@@ -17,21 +24,12 @@ import {
   resolvePageTextPlacement,
   resolvePageTextStyle,
 } from "./page-layout";
-
-type PianoNoteId =
-  | "C4"
-  | "C#4"
-  | "D4"
-  | "D#4"
-  | "E4"
-  | "F4"
-  | "F#4"
-  | "G4"
-  | "G#4"
-  | "A4"
-  | "A#4"
-  | "B4"
-  | "C5";
+import {
+  getPianoSong,
+  type MelodyStep,
+  type PianoNoteId,
+  type PianoSong,
+} from "./piano-songs";
 
 type PianoKey = {
   frequency: number;
@@ -44,14 +42,10 @@ type PianoKey = {
   width: number;
 };
 
-type MelodyStep = {
-  duration: number;
-  noteId: Extract<PianoNoteId, "C4" | "D4" | "E4" | "F4" | "G4" | "A4">;
-};
-
 type PianoParticle = {
   color: string;
   driftX: number;
+  floatY?: number;
   id: string;
   left: number;
   rotation: number;
@@ -81,26 +75,24 @@ const whiteKeyGap = 2;
 const whiteKeyHeight = 260;
 const blackKeyWidth = 34;
 const particleSymbols = ["♪", "♫", "♬", "♩"];
-const particleColors = ["#147d83", "#d45b4e", "#b48725", "#3668a4", "#6c4fa3"];
 const scoreRows = [
   { clefY: 80, lineY: 52, noteBaseY: 98 },
   { clefY: 176, lineY: 148, noteBaseY: 194 },
 ];
-const scoreNoteLabels: Record<MelodyStep["noteId"], string> = {
-  A4: "6",
-  C4: "1",
-  D4: "2",
-  E4: "3",
-  F4: "4",
-  G4: "5",
-};
-const scoreNoteOffsets: Record<MelodyStep["noteId"], number> = {
+const scoreNoteOffsets: Record<PianoNoteId, number> = {
   A4: -30,
+  "A#4": -33,
+  B4: -36,
   C4: 0,
+  "C#4": -3,
+  C5: -42,
   D4: -6,
+  "D#4": -9,
   E4: -12,
   F4: -18,
+  "F#4": -21,
   G4: -24,
+  "G#4": -27,
 };
 
 const whiteKeys: PianoKey[] = [
@@ -125,43 +117,6 @@ const blackKeys: PianoKey[] = [
 const pianoKeys = [...whiteKeys, ...blackKeys];
 const pianoKeyMap = new Map(pianoKeys.map((key) => [key.id, key]));
 
-const twoTigersMelody: MelodyStep[] = [
-  { noteId: "C4", duration: 300 },
-  { noteId: "D4", duration: 300 },
-  { noteId: "E4", duration: 300 },
-  { noteId: "C4", duration: 300 },
-  { noteId: "C4", duration: 300 },
-  { noteId: "D4", duration: 300 },
-  { noteId: "E4", duration: 300 },
-  { noteId: "C4", duration: 300 },
-  { noteId: "E4", duration: 300 },
-  { noteId: "F4", duration: 300 },
-  { noteId: "G4", duration: 600 },
-  { noteId: "E4", duration: 300 },
-  { noteId: "F4", duration: 300 },
-  { noteId: "G4", duration: 600 },
-  { noteId: "G4", duration: 220 },
-  { noteId: "A4", duration: 220 },
-  { noteId: "G4", duration: 220 },
-  { noteId: "F4", duration: 220 },
-  { noteId: "E4", duration: 300 },
-  { noteId: "C4", duration: 300 },
-  { noteId: "G4", duration: 220 },
-  { noteId: "A4", duration: 220 },
-  { noteId: "G4", duration: 220 },
-  { noteId: "F4", duration: 220 },
-  { noteId: "E4", duration: 300 },
-  { noteId: "C4", duration: 300 },
-  { noteId: "D4", duration: 300 },
-  { noteId: "G4", duration: 300 },
-  { noteId: "C4", duration: 600 },
-  { noteId: "D4", duration: 300 },
-  { noteId: "G4", duration: 300 },
-  { noteId: "C4", duration: 700 },
-];
-
-const scoreNotes = createScoreNotes(twoTigersMelody);
-
 const staticParticles: PianoParticle[] = [
   createStaticParticle("static-note-1", "♪", 174, 388, -26, "#147d83", -8, 1.08),
   createStaticParticle("static-note-2", "♫", 322, 342, 18, "#d45b4e", 7, 0.96),
@@ -181,6 +136,15 @@ export function PianoMechanism({
   const isCanvasEditing = canvasMode === "edit";
   const canEditCanvas = isCanvasEditing && onCommitPageChange && onDraftPageChange;
   const slots = page.mechanism.slots;
+  const pianoSong = getPianoSong(page.mechanism.settings?.songId);
+  const scoreNotes = useMemo(
+    () => createScoreNotes(pianoSong.melody),
+    [pianoSong.melody]
+  );
+  const staticSongParticles = useMemo(
+    () => createStaticParticlesForSong(pianoSong),
+    [pianoSong]
+  );
   const [activeNoteId, setActiveNoteId] = useState<PianoNoteId | null>(null);
   const [activeScoreIndex, setActiveScoreIndex] = useState<number | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -190,17 +154,21 @@ export function PianoMechanism({
   const visualTimeoutsRef = useRef<number[]>([]);
   const particleIndexRef = useRef(0);
   const displayActiveNoteId = isCanvasEditing ? "G4" : activeNoteId;
-  const displayActiveScoreIndex = isCanvasEditing ? 10 : activeScoreIndex;
+  const displayActiveScoreIndex = isCanvasEditing
+    ? Math.min(10, pianoSong.melody.length - 1)
+    : activeScoreIndex;
   const displayIsPlaying = isPlaying;
   const displayParticles =
-    isCanvasEditing && particles.length === 0 ? staticParticles : particles;
+    isCanvasEditing && particles.length === 0 ? staticSongParticles : particles;
+  const playHintText = slotText(slots, "playHint") || pianoSong.playHint;
+  const songTitleText = slotText(slots, "songTitle") || pianoSong.title;
   const textNodes = createPianoTextNodes(page, {
     captionText:
       fieldText(page.caption) ||
       fieldText(page.story) ||
       "点一下琴键，听见这一页的旋律。",
-    playHintText: slotText(slots, "playHint") || "播放两只老虎",
-    songTitleText: slotText(slots, "songTitle") || "两只老虎",
+    playHintText,
+    songTitleText,
     titleText: fieldText(page.title) || "钢琴机关页",
   });
 
@@ -226,6 +194,15 @@ export function PianoMechanism({
     setActiveNoteId(null);
     setActiveScoreIndex(null);
   }, [isCanvasEditing]);
+
+  useEffect(() => {
+    clearTimeouts(playbackTimeoutsRef);
+    clearTimeouts(visualTimeoutsRef);
+    setIsPlaying(false);
+    setActiveNoteId(null);
+    setActiveScoreIndex(null);
+    setParticles([]);
+  }, [pianoSong.id]);
 
   function handleKeyPress(noteId: PianoNoteId) {
     if (isCanvasEditing) {
@@ -260,7 +237,7 @@ export function PianoMechanism({
 
     let elapsed = 0;
 
-    twoTigersMelody.forEach((step, index) => {
+    pianoSong.melody.forEach((step, index) => {
       const timeoutId = window.setTimeout(() => {
         setActiveScoreIndex(index);
         triggerNote(step.noteId, 0.36);
@@ -271,6 +248,7 @@ export function PianoMechanism({
     });
 
     const endTimeoutId = window.setTimeout(() => {
+      spawnFinaleParticles(pianoSong);
       setIsPlaying(false);
       setActiveNoteId(null);
       setActiveScoreIndex(null);
@@ -308,11 +286,12 @@ export function PianoMechanism({
   }
 
   function spawnParticles(key: PianoKey) {
+    const colors = pianoSong.particleColors;
     const nextParticles = Array.from({ length: 2 }, (_, index) => {
       const particleIndex = particleIndexRef.current + index;
 
       return {
-        color: particleColors[particleIndex % particleColors.length],
+        color: colors[particleIndex % colors.length],
         driftX: index === 0 ? -34 - (particleIndex % 3) * 8 : 24 + (particleIndex % 4) * 7,
         id: `piano-note-${Date.now()}-${particleIndex}`,
         left: key.left + key.width / 2,
@@ -340,9 +319,43 @@ export function PianoMechanism({
     });
   }
 
+  function spawnFinaleParticles(song: PianoSong) {
+    const nextParticles = Array.from({ length: 7 }, (_, index) => {
+      const particleIndex = particleIndexRef.current + index;
+
+      return {
+        color: song.particleColors[particleIndex % song.particleColors.length],
+        driftX: -122 + index * 38,
+        floatY: -225 - (index % 3) * 24,
+        id: `piano-finale-${Date.now()}-${particleIndex}`,
+        left: 234 + index * 20,
+        rotation: -22 + index * 7,
+        scale: 0.86 + (index % 3) * 0.12,
+        symbol: particleSymbols[(particleIndex + 1) % particleSymbols.length],
+        top: 478 - (index % 2) * 18,
+      };
+    });
+
+    particleIndexRef.current += nextParticles.length;
+    setParticles((currentParticles) => [
+      ...currentParticles.slice(-22),
+      ...nextParticles,
+    ]);
+
+    nextParticles.forEach((particle) => {
+      const timeoutId = window.setTimeout(() => {
+        setParticles((currentParticles) =>
+          currentParticles.filter((candidate) => candidate.id !== particle.id)
+        );
+      }, 1800);
+
+      visualTimeoutsRef.current.push(timeoutId);
+    });
+  }
+
   return (
     <MechanismCanvasFrame
-      aria-label={`${fieldText(page.title) || "钢琴机关页"}，点击琴键弹奏或播放两只老虎`}
+      aria-label={`${fieldText(page.title) || "钢琴机关页"}，点击琴键弹奏或${playHintText}`}
       className={cn(
         "select-none bg-[#f7efd9] outline-none",
         isCanvasEditing ? "cursor-default" : "cursor-auto"
@@ -356,8 +369,14 @@ export function PianoMechanism({
         className="absolute inset-0"
         data-piano-layer="background"
       >
-        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(255,252,238,0.88),rgba(231,219,189,0.88))]" />
-        <div className="absolute left-[94px] top-[420px] h-[74px] w-[418px] rounded-[50%] bg-[radial-gradient(ellipse_at_center,rgba(20,125,131,0.18),transparent_67%)]" />
+        <img
+          alt=""
+          className="absolute inset-0 size-full object-cover opacity-80"
+          src={pianoNightStagePaperImage}
+        />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_8%,rgba(255,235,174,0.3),transparent_36%),linear-gradient(180deg,rgba(255,247,222,0.34),rgba(29,36,38,0.12))]" />
+        <div className="absolute inset-x-0 top-0 h-[188px] bg-[linear-gradient(180deg,rgba(16,31,35,0.14),transparent)]" />
+        <div className="absolute left-[118px] top-[468px] h-[86px] w-[430px] rounded-[50%] bg-[radial-gradient(ellipse_at_center,rgba(240,188,82,0.2),transparent_68%)]" />
       </div>
 
       <div
@@ -366,9 +385,12 @@ export function PianoMechanism({
       >
         <PianoScoreSheet
           activeScoreIndex={displayActiveScoreIndex}
+          activeColor={pianoSong.activeColor}
           disabled={isCanvasEditing}
           isPlaying={displayIsPlaying}
-          playHintText={slotText(slots, "playHint") || "播放两只老虎"}
+          playHintText={playHintText}
+          scoreNotes={scoreNotes}
+          songTitle={pianoSong.title}
           onPlayToggle={handlePlayToggle}
         />
       </div>
@@ -426,7 +448,7 @@ export function PianoMechanism({
               rotate: particle.rotation,
               scale: particle.scale,
               x: isCanvasEditing ? particle.driftX * 0.45 : particle.driftX,
-              y: isCanvasEditing ? -46 : -138,
+              y: isCanvasEditing ? -46 : particle.floatY ?? -138,
             }}
             className="absolute text-[2.3rem] font-black leading-none drop-shadow-[0_2px_0_rgba(255,255,255,0.58)]"
             initial={{
@@ -467,16 +489,22 @@ export function PianoMechanism({
 
 function PianoScoreSheet({
   activeScoreIndex,
+  activeColor,
   disabled,
   isPlaying,
   onPlayToggle,
   playHintText,
+  scoreNotes,
+  songTitle,
 }: {
   activeScoreIndex: number | null;
+  activeColor: string;
   disabled: boolean;
   isPlaying: boolean;
   onPlayToggle: () => void;
   playHintText: string;
+  scoreNotes: ScoreNote[];
+  songTitle: string;
 }) {
   return (
     <>
@@ -566,7 +594,7 @@ function PianoScoreSheet({
                 data-piano-layer="score-note"
               >
                 <line
-                  stroke={isActive ? "#147d83" : "#2f403d"}
+                  stroke={isActive ? activeColor : "#2f403d"}
                   strokeLinecap="round"
                   strokeOpacity={isActive ? "0.82" : "0.46"}
                   strokeWidth={isActive ? "2.2" : "1.5"}
@@ -581,13 +609,13 @@ function PianoScoreSheet({
                   fill={isActive ? "#f3cc62" : "#f7edcf"}
                   rx={note.duration >= 600 ? 8.8 : 7.2}
                   ry="5.2"
-                  stroke={isActive ? "#147d83" : "#2f403d"}
+                  stroke={isActive ? activeColor : "#2f403d"}
                   strokeOpacity={isActive ? "0.86" : "0.56"}
                   strokeWidth={isActive ? "2.2" : "1.4"}
                   transform={`rotate(-18 ${note.x} ${note.y})`}
                 />
                 <text
-                  fill={isActive ? "#147d83" : "#8a5527"}
+                  fill={isActive ? activeColor : "#8a5527"}
                   fontSize="10"
                   fontWeight="700"
                   textAnchor="middle"
@@ -603,9 +631,9 @@ function PianoScoreSheet({
       </svg>
 
       <button
-        aria-label={isPlaying ? "停止播放两只老虎" : playHintText}
+        aria-label={isPlaying ? `停止播放${songTitle}` : playHintText}
         className={cn(
-          "absolute right-[30px] top-[42px] z-40 h-[104px] w-[112px] border-0 bg-transparent p-0 text-[#8a5527] transition",
+          "absolute right-[30px] top-[40px] z-40 h-[104px] w-[112px] border-0 bg-transparent p-0 text-[#8a5527] transition",
           disabled ? "opacity-85" : "cursor-pointer active:translate-y-0.5"
         )}
         data-piano-layer="play-button"
@@ -953,6 +981,13 @@ function createStaticParticle(
   };
 }
 
+function createStaticParticlesForSong(song: PianoSong): PianoParticle[] {
+  return staticParticles.map((particle, index) => ({
+    ...particle,
+    color: song.particleColors[index % song.particleColors.length],
+  }));
+}
+
 function createScoreNotes(melody: MelodyStep[]): ScoreNote[] {
   return melody.map((step, index) => {
     const row = index < 16 ? 0 : 1;
@@ -961,7 +996,7 @@ function createScoreNotes(melody: MelodyStep[]): ScoreNote[] {
     return {
       duration: step.duration,
       index,
-      label: scoreNoteLabels[step.noteId],
+      label: step.label,
       noteId: step.noteId,
       row,
       x: 78 + column * 24,
