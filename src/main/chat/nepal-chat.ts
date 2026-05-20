@@ -3,7 +3,6 @@ import {
   access,
   mkdir,
   readdir,
-  readFile,
   writeFile,
 } from "node:fs/promises";
 import os from "node:os";
@@ -38,19 +37,23 @@ import {
   CHAT_IMAGE_ATTACHMENT_MIME_TYPES,
 } from "@shared/types";
 import { renderCodexChatTurnPrompt } from "@shared/prompts/codex-chat-turn";
+import {
+  appendConversationMessages,
+  findConversation,
+  readConversationMessages,
+  readConversationsFile,
+  sortConversations,
+  upsertConversation,
+  writeConversationsFile,
+  writeMessagesFile,
+} from "./chat-conversation-store";
 
 const FALLBACK_PROJECT_TITLE = "未命名记忆书";
-const CONVERSATIONS_SCHEMA_VERSION = 1;
 const RUN_TIMEOUT_MS = 30 * 60_000;
 const CHAT_IMAGE_MIME_TYPE_SET = new Set<string>(CHAT_IMAGE_ATTACHMENT_MIME_TYPES);
 const IMAGE_EXTENSIONS = new Set([".gif", ".jpeg", ".jpg", ".png", ".webp"]);
 
-type MessagesFile = {
-  schemaVersion: 1;
-  messages: ChatMessage[];
-};
-
-type ChatRunnerPayload = {
+export type ChatCodexRunnerPayload = {
   instruction: string;
   projectDirectory: string;
   attachments: ChatImageAttachment[];
@@ -58,18 +61,27 @@ type ChatRunnerPayload = {
   onProgress?: (event: RunProgressEvent) => void;
 };
 
-type CodexJsonResult = {
+export type CodexJsonResult = {
   action?: unknown;
   reply?: unknown;
   summary?: unknown;
 };
 
-type CodexTurnResult = {
+export type CodexTurnResult = {
   value: CodexJsonResult;
   threadId: string | null;
   sessionPath?: string;
   usage: Usage | null;
   changedFiles: string[];
+};
+
+export type ChatCodexRunner = (
+  payload: ChatCodexRunnerPayload
+) => Promise<CodexTurnResult>;
+
+export type RunChatTurnOptions = {
+  onProgress?: (event: RunProgressEvent) => void;
+  codexRunner?: ChatCodexRunner;
 };
 
 export async function bootstrapChatWorkspace(
@@ -108,7 +120,7 @@ export async function startConversation(
   };
 
   await writeConversationsFile(projectDirectory, {
-    schemaVersion: CONVERSATIONS_SCHEMA_VERSION,
+    schemaVersion: 1,
     conversations: [...conversationsFile.conversations, conversation],
   });
   await writeMessagesFile(projectDirectory, conversation.id, []);
@@ -211,7 +223,7 @@ export async function saveChatImageAttachments(
 export async function runChatTurn(
   dataDirectory: string,
   payload: unknown,
-  options: { onProgress?: (event: RunProgressEvent) => void } = {}
+  options: RunChatTurnOptions = {}
 ): Promise<RunTurnResult> {
   const normalizedPayload = normalizeRunTurnPayload(payload);
   const projectDirectory = resolveProjectDirectory(
@@ -266,7 +278,8 @@ export async function runChatTurn(
   const instruction = buildChatInstruction(normalizedPayload, projectDirectory, {
     includeCommonPrompt,
   });
-  const codexResult = await runCodexChatTurn({
+  const codexRunner = options.codexRunner ?? runCodexChatTurn;
+  const codexResult = await codexRunner({
     instruction,
     projectDirectory,
     attachments: normalizedPayload.attachments ?? [],
@@ -485,7 +498,7 @@ async function runCodexChatTurn({
   attachments,
   resumeThreadId,
   onProgress,
-}: ChatRunnerPayload): Promise<CodexTurnResult> {
+}: ChatCodexRunnerPayload): Promise<CodexTurnResult> {
   const { Codex } = await import("@openai/codex-sdk");
   const abortController = new AbortController();
   const timeout = setTimeout(() => abortController.abort(), RUN_TIMEOUT_MS);
@@ -788,112 +801,6 @@ function updateConversation(
   };
 }
 
-async function readConversationsFile(
-  projectDirectory: string
-): Promise<ConversationsFile> {
-  const filePath = getConversationsFilePath(projectDirectory);
-  const content = await readFile(filePath, "utf8").catch(async () => {
-    const emptyFile = {
-      schemaVersion: CONVERSATIONS_SCHEMA_VERSION,
-      conversations: [],
-    } satisfies ConversationsFile;
-
-    await writeJsonFile(filePath, emptyFile);
-    return JSON.stringify(emptyFile);
-  });
-
-  return normalizeConversationsFile(JSON.parse(content));
-}
-
-async function writeConversationsFile(
-  projectDirectory: string,
-  conversationsFile: ConversationsFile
-) {
-  await writeJsonFile(getConversationsFilePath(projectDirectory), {
-    schemaVersion: CONVERSATIONS_SCHEMA_VERSION,
-    conversations: sortConversations(conversationsFile.conversations),
-  } satisfies ConversationsFile);
-}
-
-async function upsertConversation(
-  projectDirectory: string,
-  conversationsFile: ConversationsFile,
-  conversation: ConversationSummary
-) {
-  const conversations = conversationsFile.conversations.some(
-    (candidate) => candidate.id === conversation.id
-  )
-    ? conversationsFile.conversations.map((candidate) =>
-        candidate.id === conversation.id ? conversation : candidate
-      )
-    : [...conversationsFile.conversations, conversation];
-
-  await writeConversationsFile(projectDirectory, {
-    schemaVersion: CONVERSATIONS_SCHEMA_VERSION,
-    conversations,
-  });
-
-  return sortConversations(conversations);
-}
-
-async function findConversation(
-  projectDirectory: string,
-  conversationId: unknown
-) {
-  const normalizedConversationId = normalizeConversationId(conversationId);
-  const conversationsFile = await readConversationsFile(projectDirectory);
-  const conversation = conversationsFile.conversations.find(
-    (candidate) => candidate.id === normalizedConversationId
-  );
-
-  if (!conversation) {
-    throw new Error("找不到这个对话。");
-  }
-
-  return conversation;
-}
-
-async function appendConversationMessages(
-  projectDirectory: string,
-  conversationId: string,
-  nextMessages: ChatMessage[]
-) {
-  const currentMessages = await readConversationMessages(
-    projectDirectory,
-    conversationId
-  );
-  await writeMessagesFile(projectDirectory, conversationId, [
-    ...currentMessages,
-    ...nextMessages,
-  ]);
-}
-
-async function readConversationMessages(
-  projectDirectory: string,
-  conversationId: string
-) {
-  const filePath = getMessagesFilePath(projectDirectory, conversationId);
-  const content = await readFile(filePath, "utf8").catch(() => "");
-
-  if (!content.trim()) {
-    return [];
-  }
-
-  const parsed = JSON.parse(content) as MessagesFile;
-  return Array.isArray(parsed.messages) ? parsed.messages : [];
-}
-
-async function writeMessagesFile(
-  projectDirectory: string,
-  conversationId: string,
-  messages: ChatMessage[]
-) {
-  await writeJsonFile(getMessagesFilePath(projectDirectory, conversationId), {
-    schemaVersion: 1,
-    messages,
-  } satisfies MessagesFile);
-}
-
 function getProjectDirectory(dataDirectory: string, projectId: string) {
   assertProjectId(projectId);
   return path.join(dataDirectory, "projects", projectId);
@@ -903,22 +810,6 @@ function resolveProjectDirectory(dataDirectory: string, projectId: unknown) {
   const projectDirectory = getProjectDirectory(dataDirectory, normalizeProjectId(projectId));
   assertInsideDirectory(projectDirectory, path.join(dataDirectory, "projects"));
   return projectDirectory;
-}
-
-function getRunsDirectory(projectDirectory: string) {
-  return path.join(projectDirectory, "runs");
-}
-
-function getConversationsFilePath(projectDirectory: string) {
-  return path.join(getRunsDirectory(projectDirectory), "conversations.json");
-}
-
-function getMessagesFilePath(projectDirectory: string, conversationId: string) {
-  return path.join(
-    getRunsDirectory(projectDirectory),
-    "messages",
-    `${normalizeConversationId(conversationId)}.json`
-  );
 }
 
 function normalizeRunTurnPayload(payload: unknown): RunTurnPayload {
@@ -1070,54 +961,6 @@ function normalizeChatImageAttachments(value: unknown): ChatImageAttachment[] {
     .filter((attachment): attachment is ChatImageAttachment => attachment !== null);
 }
 
-function normalizeConversationsFile(value: unknown): ConversationsFile {
-  if (!isRecord(value) || !Array.isArray(value.conversations)) {
-    return {
-      schemaVersion: CONVERSATIONS_SCHEMA_VERSION,
-      conversations: [],
-    };
-  }
-
-  return {
-    schemaVersion: CONVERSATIONS_SCHEMA_VERSION,
-    conversations: value.conversations
-      .map(normalizeConversationSummary)
-      .filter((conversation): conversation is ConversationSummary => conversation !== null),
-  };
-}
-
-function normalizeConversationSummary(value: unknown): ConversationSummary | null {
-  if (!isRecord(value) || typeof value.id !== "string" || typeof value.createdAt !== "string") {
-    return null;
-  }
-
-  return {
-    id: normalizeConversationId(value.id),
-    title:
-      typeof value.title === "string" && value.title.trim()
-        ? value.title.trim().slice(0, 80)
-        : "未命名对话",
-    createdAt: value.createdAt,
-    updatedAt: typeof value.updatedAt === "string" ? value.updatedAt : value.createdAt,
-    status: isConversationStatus(value.status) ? value.status : "active",
-    ...(typeof value.codexThreadId === "string" && value.codexThreadId.trim()
-      ? { codexThreadId: value.codexThreadId.trim() }
-      : {}),
-    ...(typeof value.codexSessionPath === "string" && value.codexSessionPath.trim()
-      ? { codexSessionPath: value.codexSessionPath.trim() }
-      : {}),
-    runIds: Array.isArray(value.runIds)
-      ? value.runIds
-          .filter((entry): entry is string => typeof entry === "string" && isRunId(entry))
-          .slice(0, 100)
-      : [],
-    ...(typeof value.lastUserRequest === "string" && value.lastUserRequest.trim()
-      ? { lastUserRequest: value.lastUserRequest.trim().slice(0, 500) }
-      : {}),
-    context: normalizeConversationContext(value.context),
-  };
-}
-
 function normalizeChatAttachmentFile(value: unknown) {
   if (!isRecord(value)) {
     throw new TypeError("Chat image attachment is invalid.");
@@ -1172,12 +1015,6 @@ function normalizeWorkspaceTab(value: unknown): CurrentProjectContext["currentTa
     value === "Arrangement"
     ? value
     : "Memory";
-}
-
-function sortConversations(conversations: ConversationSummary[]) {
-  return [...conversations].sort(
-    (left, right) => Date.parse(right.updatedAt) - Date.parse(left.updatedAt)
-  );
 }
 
 function conversationTitleFromContext(context: ConversationContext) {
@@ -1312,15 +1149,6 @@ function isContextChipType(value: unknown): value is ContextChipSummary["type"] 
     value === "boundary" ||
     value === "reference" ||
     value === "selection"
-  );
-}
-
-function isConversationStatus(value: unknown): value is ConversationSummary["status"] {
-  return (
-    value === "empty" ||
-    value === "active" ||
-    value === "completed" ||
-    value === "archived"
   );
 }
 
@@ -1460,11 +1288,6 @@ function assertInsideDirectory(filePath: string, directory: string) {
   if (relativePath.startsWith("..") || path.isAbsolute(relativePath)) {
     throw new Error("Path is outside the allowed directory.");
   }
-}
-
-async function writeJsonFile(filePath: string, value: unknown) {
-  await mkdir(path.dirname(filePath), { recursive: true });
-  await writeFile(filePath, `${JSON.stringify(value, null, 2)}\n`, "utf8");
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
