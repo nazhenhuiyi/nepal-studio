@@ -9,12 +9,14 @@ import {
   ensureProjectsDirectory,
   getNepalDataDirectory,
   getProjectsDirectory,
+  readProjectHandle,
+} from "../project/project-paths";
+import {
   loadLastProject,
   loadProjectWorkspaceState,
-  readProjectHandle,
   rememberLastProject,
   rememberProjectWorkspaceState,
-} from "../project/project-paths";
+} from "../project/project-state-store";
 import { readProject } from "../project/read-project";
 import { writeProject } from "../project/write-project";
 
