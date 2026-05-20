@@ -1,9 +1,75 @@
 import type { ThreadEvent, ThreadItem } from "@openai/codex-sdk";
 import type { RunProgressEvent } from "@shared/types";
 
-export function mapCodexThreadEventToProgress(
+type CommandExecutionItem = Extract<ThreadItem, { type: "command_execution" }>;
+type ProgressStatus = RunProgressEvent["status"];
+
+type CodexProgressCopy = {
+  idPrefix: string;
+  turnFailedTitle: string;
+  reasoningTitle: (status: ProgressStatus) => string;
+  commandProgress: (
+    item: CommandExecutionItem,
+    status: ProgressStatus
+  ) => { title: string; detail?: string };
+  agentMessageTitle: (status: ProgressStatus) => string;
+  todoFallbackTitle: (status: ProgressStatus) => string;
+  includeFileChanges: boolean;
+  includeWebSearch: boolean;
+};
+
+const CHAT_CODEX_PROGRESS_COPY: CodexProgressCopy = {
+  idPrefix: "progress",
+  turnFailedTitle: "Codex 处理失败",
+  reasoningTitle: (status) =>
+    status === "completed" ? "已梳理创作思路" : "正在梳理创作思路",
+  commandProgress: (item, status) => ({
+    title: describeChatCommandAction(item.command, status),
+    detail:
+      item.status === "failed" ? item.aggregated_output || item.command : item.command,
+  }),
+  agentMessageTitle: (status) =>
+    status === "completed" ? "已生成回复" : "正在整理回复",
+  todoFallbackTitle: (status) =>
+    status === "completed" ? "已完成创作步骤" : "正在收尾创作步骤",
+  includeFileChanges: true,
+  includeWebSearch: true,
+};
+
+const LIBRARY_CODEX_PROGRESS_COPY: CodexProgressCopy = {
+  idPrefix: "library_progress",
+  turnFailedTitle: "Codex 素材规划失败",
+  reasoningTitle: (status) =>
+    status === "completed" ? "已规划素材方向" : "正在规划素材方向",
+  commandProgress: (item, status) => ({
+    title: status === "completed" ? "素材规划检查完成" : "正在检查素材上下文",
+    detail: item.command,
+  }),
+  agentMessageTitle: (status) =>
+    status === "completed" ? "已生成素材说明" : "正在整理素材说明",
+  todoFallbackTitle: () => "正在收尾素材规划",
+  includeFileChanges: false,
+  includeWebSearch: false,
+};
+
+export function mapChatCodexThreadEventToProgress(
   event: ThreadEvent,
   now = new Date()
+): RunProgressEvent | null {
+  return mapCodexThreadEventToProgress(event, CHAT_CODEX_PROGRESS_COPY, now);
+}
+
+export function mapLibraryCodexThreadEventToProgress(
+  event: ThreadEvent,
+  now = new Date()
+): RunProgressEvent | null {
+  return mapCodexThreadEventToProgress(event, LIBRARY_CODEX_PROGRESS_COPY, now);
+}
+
+function mapCodexThreadEventToProgress(
+  event: ThreadEvent,
+  copy: CodexProgressCopy,
+  now: Date
 ): RunProgressEvent | null {
   const createdAt = now.toISOString();
 
@@ -14,15 +80,17 @@ export function mapCodexThreadEventToProgress(
       return null;
     case "turn.failed":
       return createProgressEvent(
+        copy,
         "error",
         "failed",
-        "Codex 处理失败",
+        copy.turnFailedTitle,
         event.error.message,
         createdAt,
         "turn"
       );
     case "error":
       return createProgressEvent(
+        copy,
         "error",
         "failed",
         "Codex 流式事件异常",
@@ -33,7 +101,7 @@ export function mapCodexThreadEventToProgress(
     case "item.started":
     case "item.updated":
     case "item.completed":
-      return mapCodexItemToProgress(event.item, event.type, createdAt);
+      return mapCodexItemToProgress(event.item, event.type, copy, createdAt);
     default:
       return null;
   }
@@ -42,31 +110,38 @@ export function mapCodexThreadEventToProgress(
 function mapCodexItemToProgress(
   item: ThreadItem,
   eventType: "item.started" | "item.updated" | "item.completed",
+  copy: CodexProgressCopy,
   createdAt: string
-) {
+): RunProgressEvent | null {
   const status = itemProgressStatus(item, eventType);
 
   switch (item.type) {
     case "reasoning":
       return createProgressEvent(
+        copy,
         "reasoning",
         status,
-        status === "completed" ? "已梳理创作思路" : "正在梳理创作思路",
+        copy.reasoningTitle(status),
         item.text,
         createdAt,
         item.id
       );
-    case "command_execution":
+    case "command_execution": {
+      const progress = copy.commandProgress(item, status);
+
       return createProgressEvent(
+        copy,
         "command",
         status,
-        describeCommandAction(item.command, status),
-        item.status === "failed" ? item.aggregated_output || item.command : item.command,
+        progress.title,
+        progress.detail,
         createdAt,
         item.id
       );
+    }
     case "mcp_tool_call":
       return createProgressEvent(
+        copy,
         "tool",
         status,
         status === "failed"
@@ -79,25 +154,29 @@ function mapCodexItemToProgress(
         item.id
       );
     case "file_change":
-      return createProgressEvent(
-        "file",
-        status,
-        item.status === "failed"
-          ? "文件更新失败"
-          : status === "completed"
-            ? describeCompletedFileChanges(item.changes)
-            : "正在更新项目文件",
-        item.changes
-          .map((change) => `${formatPatchChangeKind(change.kind)} ${change.path}`)
-          .join("\n"),
-        createdAt,
-        item.id
-      );
+      return copy.includeFileChanges
+        ? createProgressEvent(
+            copy,
+            "file",
+            status,
+            item.status === "failed"
+              ? "文件更新失败"
+              : status === "completed"
+                ? describeCompletedFileChanges(item.changes)
+                : "正在更新项目文件",
+            item.changes
+              .map((change) => `${formatPatchChangeKind(change.kind)} ${change.path}`)
+              .join("\n"),
+            createdAt,
+            item.id
+          )
+        : null;
     case "agent_message":
       return createProgressEvent(
+        copy,
         "message",
         status,
-        status === "completed" ? "已生成回复" : "正在整理回复",
+        copy.agentMessageTitle(status),
         undefined,
         createdAt,
         item.id
@@ -105,13 +184,12 @@ function mapCodexItemToProgress(
     case "todo_list": {
       const nextTodo = item.items.find((todo) => !todo.completed);
       return createProgressEvent(
+        copy,
         "reasoning",
         status,
         nextTodo
           ? `正在处理：${truncateProgressTitle(nextTodo.text)}`
-          : status === "completed"
-            ? "已完成创作步骤"
-            : "正在收尾创作步骤",
+          : copy.todoFallbackTitle(status),
         item.items
           .slice(0, 4)
           .map((todo) => `${todo.completed ? "已完成" : "待处理"}：${todo.text}`)
@@ -121,16 +199,20 @@ function mapCodexItemToProgress(
       );
     }
     case "web_search":
-      return createProgressEvent(
-        "tool",
-        status,
-        status === "completed" ? "已检索资料" : "正在检索资料",
-        item.query,
-        createdAt,
-        item.id
-      );
+      return copy.includeWebSearch
+        ? createProgressEvent(
+            copy,
+            "tool",
+            status,
+            status === "completed" ? "已检索资料" : "正在检索资料",
+            item.query,
+            createdAt,
+            item.id
+          )
+        : null;
     case "error":
       return createProgressEvent(
+        copy,
         "error",
         "failed",
         "Codex 返回错误",
@@ -146,7 +228,7 @@ function mapCodexItemToProgress(
 function itemProgressStatus(
   item: ThreadItem,
   eventType: "item.started" | "item.updated" | "item.completed"
-): RunProgressEvent["status"] {
+): ProgressStatus {
   if ("status" in item && item.status === "failed") {
     return "failed";
   }
@@ -155,15 +237,16 @@ function itemProgressStatus(
 }
 
 function createProgressEvent(
+  copy: CodexProgressCopy,
   kind: RunProgressEvent["kind"],
-  status: RunProgressEvent["status"],
+  status: ProgressStatus,
   title: string,
   detail: string | undefined,
   createdAt: string,
   sourceId: string
 ): RunProgressEvent {
   return {
-    id: `progress_${sourceId}`,
+    id: `${copy.idPrefix}_${sourceId}`,
     kind,
     status,
     title,
@@ -172,10 +255,7 @@ function createProgressEvent(
   };
 }
 
-function describeCommandAction(
-  command: string,
-  status: RunProgressEvent["status"]
-) {
+function describeChatCommandAction(command: string, status: ProgressStatus) {
   if (/\b(vitest|npm\s+(run\s+)?test|pnpm\s+(run\s+)?test|tsc)\b/i.test(command)) {
     return status === "completed" ? "检查已完成" : "正在检查项目";
   }

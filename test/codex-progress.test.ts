@@ -1,13 +1,16 @@
 import type { ThreadEvent } from "@openai/codex-sdk";
 import { describe, expect, it } from "vitest";
-import { mapCodexThreadEventToProgress } from "../src/main/chat/codex-progress";
+import {
+  mapChatCodexThreadEventToProgress,
+  mapLibraryCodexThreadEventToProgress,
+} from "../src/main/codex-progress";
 
 const now = new Date("2026-05-17T00:00:00.000Z");
 
 describe("Codex progress mapper", () => {
   it("maps command execution events into user-facing progress", () => {
     expect(
-      mapCodexThreadEventToProgress(
+      mapChatCodexThreadEventToProgress(
         {
           type: "item.completed",
           item: {
@@ -32,7 +35,7 @@ describe("Codex progress mapper", () => {
 
   it("maps file changes with localized details", () => {
     expect(
-      mapCodexThreadEventToProgress(
+      mapChatCodexThreadEventToProgress(
         {
           type: "item.completed",
           item: {
@@ -55,7 +58,7 @@ describe("Codex progress mapper", () => {
 
   it("maps turn failures and suppresses lifecycle-only events", () => {
     expect(
-      mapCodexThreadEventToProgress(
+      mapChatCodexThreadEventToProgress(
         {
           type: "turn.failed",
           error: { message: "failed" },
@@ -70,7 +73,7 @@ describe("Codex progress mapper", () => {
       detail: "failed",
     });
     expect(
-      mapCodexThreadEventToProgress(
+      mapChatCodexThreadEventToProgress(
         { type: "turn.started" } as ThreadEvent,
         now
       )
@@ -78,7 +81,7 @@ describe("Codex progress mapper", () => {
   });
 
   it("truncates long todo progress titles and details", () => {
-    const event = mapCodexThreadEventToProgress(
+    const event = mapChatCodexThreadEventToProgress(
       {
         type: "item.updated",
         item: {
@@ -102,5 +105,45 @@ describe("Codex progress mapper", () => {
     expect(event?.title).toMatch(/^正在处理：/);
     expect(event?.title.length).toBeLessThanOrEqual(54);
     expect(event?.detail?.length).toBeLessThanOrEqual(180);
+  });
+
+  it("maps library planner events with library-specific progress copy", () => {
+    expect(
+      mapLibraryCodexThreadEventToProgress(
+        {
+          type: "item.completed",
+          item: {
+            id: "reasoning-1",
+            type: "reasoning",
+            text: "plan asset direction",
+          },
+        } as ThreadEvent,
+        now
+      )
+    ).toEqual({
+      id: "library_progress_reasoning-1",
+      kind: "reasoning",
+      status: "completed",
+      title: "已规划素材方向",
+      detail: "plan asset direction",
+      createdAt: "2026-05-17T00:00:00.000Z",
+    });
+  });
+
+  it("keeps library-only ignored Codex items suppressed", () => {
+    expect(
+      mapLibraryCodexThreadEventToProgress(
+        {
+          type: "item.completed",
+          item: {
+            id: "file-1",
+            type: "file_change",
+            status: "completed",
+            changes: [{ kind: "add", path: "library/item.png" }],
+          },
+        } as ThreadEvent,
+        now
+      )
+    ).toBeNull();
   });
 });

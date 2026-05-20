@@ -46,7 +46,7 @@ import {
   writeConversationsFile,
   writeMessagesFile,
 } from "./chat-conversation-store";
-import { mapCodexThreadEventToProgress } from "./codex-progress";
+import { mapChatCodexThreadEventToProgress } from "../codex-progress";
 
 const FALLBACK_PROJECT_TITLE = "未命名记忆书";
 const RUN_TIMEOUT_MS = 30 * 60_000;
@@ -516,7 +516,7 @@ async function collectCodexJsonFromStream(
   const changedFiles = new Set<string>();
 
   for await (const event of events) {
-    const progressEvent = mapCodexThreadEventToProgress(event);
+    const progressEvent = mapChatCodexThreadEventToProgress(event);
 
     if (progressEvent) {
       onProgress?.(progressEvent);
