@@ -61,10 +61,6 @@ type PageTextLayerProps = {
   nodes: PageTextLayerNode[];
 };
 
-const handwrittenStyle: CSSProperties = {
-  fontFamily: '"Kaiti SC", "STKaiti", "KaiTi", "Songti SC", serif',
-};
-
 const variantClassNames: Record<PageTextLayerVariant, string> = {
   "accordion-closing-note":
     "rounded-[5px] border border-[#d8c49f]/55 bg-[#fffdf4]/82 px-2 py-2 text-center text-[0.78rem] font-semibold leading-[1.42] text-[#30271d] shadow-sm",
@@ -186,41 +182,6 @@ function RenderedTextNode({ node }: { node: PageTextLayerNode }) {
     ...variantStyles[node.variant],
   };
   const nodeTextStyle = styleForPageText(node.style);
-  const useDefaultHandwrittenStyle =
-    !node.style?.fontFamily &&
-    (node.variant === "accordion-closing-note" ||
-      node.variant === "accordion-hint" ||
-      node.variant === "accordion-title" ||
-      node.variant === "emotion-static-body" ||
-      node.variant === "emotion-static-headline" ||
-      node.variant === "emotion-static-note" ||
-      node.variant === "hint" ||
-      node.variant === "fortune-caption" ||
-      node.variant === "fortune-hint" ||
-      node.variant === "fortune-stick-vertical" ||
-      node.variant === "fireworks-hint" ||
-      node.variant === "fireworks-intro" ||
-      node.variant === "fireworks-note" ||
-      node.variant === "fireworks-seal" ||
-      node.variant === "gift-hint" ||
-      node.variant === "light-reveal" ||
-      node.variant === "light-surface" ||
-      node.variant === "open-window-door" ||
-      node.variant === "open-window-hint" ||
-      node.variant === "open-window-inside-note" ||
-      node.variant === "open-window-title" ||
-      node.variant === "piano-caption" ||
-      node.variant === "piano-hint" ||
-      node.variant === "piano-song-title" ||
-      node.variant === "piano-title" ||
-      node.variant === "pocket-card-note" ||
-      node.variant === "pocket-hint" ||
-      node.variant === "pocket-label" ||
-      node.variant === "polaroid-back-note" ||
-      node.variant === "polaroid-caption" ||
-      node.variant === "polaroid-date" ||
-      node.variant === "polaroid-hint" ||
-      node.variant === "pull-card-vertical");
 
   return (
     <div
@@ -233,13 +194,7 @@ function RenderedTextNode({ node }: { node: PageTextLayerNode }) {
       data-text-binding={textBindingKey(node.binding)}
       style={style}
     >
-      <span
-        className="block w-full"
-        style={{
-          ...(useDefaultHandwrittenStyle ? handwrittenStyle : undefined),
-          ...nodeTextStyle,
-        }}
-      >
+      <span className="block w-full" style={nodeTextStyle}>
         {node.text}
       </span>
     </div>

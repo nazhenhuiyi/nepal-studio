@@ -32,7 +32,10 @@ import {
   resolvePageTextPlacement,
   resolvePageTextStyle,
 } from "./page-layout";
-import { styleForPageText } from "./page-text-style";
+import {
+  defaultPageTextFontFamily,
+  styleForPageText,
+} from "./page-text-style";
 
 type DragState = {
   pointerId: number;
@@ -441,8 +444,7 @@ export function AccordionMechanism({
               className="block truncate text-[0.92rem] font-bold tracking-normal text-[#a83d39]"
               data-accordion-layer="pull-tab-label"
               style={{
-                fontFamily:
-                  '"Kaiti SC", "STKaiti", "KaiTi", "Songti SC", serif',
+                fontFamily: defaultPageTextFontFamily,
               }}
             >
               {hintText}
@@ -564,8 +566,7 @@ function AccordionFoldPanel({
         )}
         initial={false}
         style={{
-          fontFamily:
-            '"Kaiti SC", "STKaiti", "KaiTi", "Songti SC", serif',
+          fontFamily: defaultPageTextFontFamily,
           ...captionStyle,
         }}
       >

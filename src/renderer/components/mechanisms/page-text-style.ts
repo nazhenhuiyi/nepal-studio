@@ -6,7 +6,43 @@ export const pageTextFontOptions: Array<{
   label: string;
   previewFamily?: string;
 }> = [
-  { id: "default", label: "默认" },
+  {
+    id: "default",
+    label: "默认手写",
+    previewFamily:
+      '"Xiaolai SC", "Kaiti SC", "STKaiti", "KaiTi", "Songti SC", serif',
+  },
+  {
+    id: "xiaolai",
+    label: "小赖体",
+    previewFamily:
+      '"Xiaolai SC", "Kaiti SC", "STKaiti", "KaiTi", "Songti SC", serif',
+  },
+  {
+    id: "ma-shan-zheng",
+    label: "马善政手写",
+    previewFamily: '"Ma Shan Zheng", "Xiaolai SC", "Kaiti SC", serif',
+  },
+  {
+    id: "long-cang",
+    label: "龙藏手写",
+    previewFamily: '"Long Cang", "Xiaolai SC", "Kaiti SC", serif',
+  },
+  {
+    id: "caveat",
+    label: "Caveat",
+    previewFamily: '"Caveat", "Xiaolai SC", cursive',
+  },
+  {
+    id: "kalam",
+    label: "Kalam",
+    previewFamily: '"Kalam", "Xiaolai SC", cursive',
+  },
+  {
+    id: "patrick-hand",
+    label: "Patrick Hand",
+    previewFamily: '"Patrick Hand", "Xiaolai SC", cursive',
+  },
   {
     id: "kaiti",
     label: "手写楷体",
@@ -29,12 +65,21 @@ export const pageTextFontOptions: Array<{
   },
 ];
 
+export const defaultPageTextFontFamily =
+  '"Xiaolai SC", "Kaiti SC", "STKaiti", "KaiTi", "Songti SC", serif';
+
 const fontFamilies: Record<PageTextFontFamily, string | undefined> = {
-  default: undefined,
+  caveat: '"Caveat", "Xiaolai SC", cursive',
+  default: defaultPageTextFontFamily,
   heiti: '"Heiti SC", "PingFang SC", "Microsoft YaHei", sans-serif',
   kaiti: '"Kaiti SC", "STKaiti", "KaiTi", "Songti SC", serif',
+  kalam: '"Kalam", "Xiaolai SC", cursive',
+  "long-cang": '"Long Cang", "Xiaolai SC", "Kaiti SC", serif',
+  "ma-shan-zheng": '"Ma Shan Zheng", "Xiaolai SC", "Kaiti SC", serif',
   mono: '"SFMono-Regular", Consolas, "Liberation Mono", monospace',
+  "patrick-hand": '"Patrick Hand", "Xiaolai SC", cursive',
   songti: '"Songti SC", "STSong", "SimSun", serif',
+  xiaolai: defaultPageTextFontFamily,
 };
 
 const supportedFontWeights = new Set([400, 500, 600, 700]);
@@ -42,9 +87,7 @@ const hexColorPattern = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 
 export function styleForPageText(style?: PageTextStyle): CSSProperties {
   const cssStyle: CSSProperties = {};
-  const fontFamily = style?.fontFamily
-    ? fontFamilies[style.fontFamily]
-    : undefined;
+  const fontFamily = fontFamilies[style?.fontFamily ?? "default"];
 
   if (style?.color && hexColorPattern.test(style.color)) {
     cssStyle.color = style.color;

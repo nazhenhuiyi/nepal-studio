@@ -15,6 +15,12 @@ export type PageLayoutPlacement = {
 
 export const PAGE_TEXT_FONT_FAMILIES = [
   "default",
+  "xiaolai",
+  "ma-shan-zheng",
+  "long-cang",
+  "caveat",
+  "kalam",
+  "patrick-hand",
   "songti",
   "kaiti",
   "heiti",

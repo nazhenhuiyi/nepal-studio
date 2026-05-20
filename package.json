@@ -22,8 +22,14 @@
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
+    "@chinese-fonts/xiaolai": "^3.0.0",
     "@eslint/js": "^9.17.0",
     "@fontsource-variable/inter": "^5.2.8",
+    "@fontsource/caveat": "^5.2.8",
+    "@fontsource/kalam": "^5.2.8",
+    "@fontsource/long-cang": "^5.2.8",
+    "@fontsource/ma-shan-zheng": "^5.2.9",
+    "@fontsource/patrick-hand": "^5.2.8",
     "@tailwindcss/vite": "^4.0.0",
     "@types/node": "^22.10.2",
     "@types/react": "^18.3.18",

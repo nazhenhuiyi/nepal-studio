@@ -408,7 +408,19 @@
           "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
         },
         "fontFamily": {
-          "enum": ["default", "songti", "kaiti", "heiti", "mono"]
+          "enum": [
+            "default",
+            "xiaolai",
+            "ma-shan-zheng",
+            "long-cang",
+            "caveat",
+            "kalam",
+            "patrick-hand",
+            "songti",
+            "kaiti",
+            "heiti",
+            "mono"
+          ]
         },
         "fontSize": {
           "type": "number",
