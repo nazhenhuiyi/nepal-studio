@@ -3,6 +3,10 @@ import path from "node:path";
 import { projectIpcChannels } from "@shared/ipc/channels";
 import { createProject } from "../project/create-project";
 import {
+  readProjectNote,
+  writeProjectNote,
+} from "../project/project-note-store";
+import {
   assertInsideDirectory,
   assertProjectId,
   ensureProjectScaffold,
@@ -70,11 +74,13 @@ export function registerProjectIpc() {
   ipcMain.handle(projectIpcChannels.importAssets, () =>
     notImplemented("importAssets")
   );
-  ipcMain.handle(projectIpcChannels.readNote, () =>
-    notImplemented("readNote")
+  ipcMain.handle(projectIpcChannels.readNote, (_event, projectId, notePath) =>
+    readProjectNote(getNepalDataDirectory(), projectId, notePath)
   );
-  ipcMain.handle(projectIpcChannels.writeNote, () =>
-    notImplemented("writeNote")
+  ipcMain.handle(
+    projectIpcChannels.writeNote,
+    (_event, projectId, notePath, content) =>
+      writeProjectNote(getNepalDataDirectory(), projectId, notePath, content)
   );
 }
 
