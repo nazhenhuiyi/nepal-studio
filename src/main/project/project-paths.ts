@@ -24,6 +24,7 @@ import type {
 } from "@shared/types";
 
 const STATE_FILE_NAME = "state.json";
+export const PROJECT_DOCUMENT_FILE_NAME = "project.json";
 
 type NepalStudioState = {
   schemaVersion: 1;
@@ -156,7 +157,7 @@ export async function ensureProjectScaffold(
   ]);
 
   await ensureFile(
-    path.join(projectDirectory, "project.json"),
+    path.join(projectDirectory, PROJECT_DOCUMENT_FILE_NAME),
     `${JSON.stringify(createInitialProjectDocument(projectId, projectName, now), null, 2)}\n`
   );
 
@@ -282,7 +283,7 @@ async function pathExists(filePath: string) {
 }
 
 async function readProjectName(projectDirectory: string, fallbackId: string) {
-  const projectJsonPath = path.join(projectDirectory, "project.json");
+  const projectJsonPath = path.join(projectDirectory, PROJECT_DOCUMENT_FILE_NAME);
   const content = await readFile(projectJsonPath, "utf8").catch(() => "");
 
   if (content.trim()) {

@@ -1,6 +1,8 @@
 import type { NepalProjectDocument, ProjectValidation } from "@shared/types";
-import { readProject } from "./read-project";
-import { writeProject } from "./write-project";
+import {
+  readProjectDocument,
+  writeProjectDocument,
+} from "./project-document-store";
 
 export type ProjectDocumentUpdateResult = {
   document: NepalProjectDocument;
@@ -12,12 +14,16 @@ export async function updateProjectDocument(
   projectId: unknown,
   updater: (document: NepalProjectDocument) => NepalProjectDocument
 ): Promise<ProjectDocumentUpdateResult> {
-  const document = await readProject(dataDirectory, projectId);
+  const document = await readProjectDocument(dataDirectory, projectId);
   const nextDocument = updater(document);
-  const validation = await writeProject(dataDirectory, projectId, nextDocument);
+  const result = await writeProjectDocument(
+    dataDirectory,
+    projectId,
+    nextDocument
+  );
 
   return {
-    document: nextDocument,
-    validation,
+    document: result.document,
+    validation: result.validation,
   };
 }

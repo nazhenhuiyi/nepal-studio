@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { PROJECT_NOTE_PATHS } from "../src/shared/data/project-notes";
 import { ensureProjectScaffold } from "../src/main/project/project-paths";
 import { readProject } from "../src/main/project/read-project";
+import { updateProjectDocument } from "../src/main/project/update-project";
 import { writeProject } from "../src/main/project/write-project";
 
 const now = "2026-05-17T00:00:00.000Z";
@@ -51,6 +52,25 @@ describe("project document IO schema boundaries", () => {
         ).resolves.toMatch(/^# /);
       })
     );
+  });
+
+  it("returns the normalized document from updater writes", async () => {
+    const { dataDirectory, projectDirectory, projectId } =
+      await createProjectFixture();
+    const result = await updateProjectDocument(
+      dataDirectory,
+      projectId,
+      (document) => ({
+        ...document,
+        updatedAt: "",
+      })
+    );
+    const storedDocument = JSON.parse(
+      await readFile(path.join(projectDirectory, "project.json"), "utf8")
+    );
+
+    expect(result.document.updatedAt).not.toBe("");
+    expect(storedDocument.updatedAt).toBe(result.document.updatedAt);
   });
 });
 
