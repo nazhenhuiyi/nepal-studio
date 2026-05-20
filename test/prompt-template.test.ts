@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { emotionStaticVariants } from "../src/shared/mechanisms/emotion-static";
 import { mechanismTemplates } from "../src/shared/mechanisms/templates";
 import {
   formatSupportedMechanismsForPrompt,
@@ -61,5 +62,9 @@ describe("codex chat turn prompt", () => {
       "revealText(光照显露文字, text, origin=any)"
     );
     expect(promptSection).toContain("letterBody(信件正文, text, origin=user)");
+    expect(promptSection).toContain("mechanism.settings.emotionStaticVariant");
+    for (const variant of emotionStaticVariants) {
+      expect(promptSection).toContain(`${variant.id}：${variant.label}`);
+    }
   });
 });

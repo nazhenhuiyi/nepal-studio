@@ -1,4 +1,5 @@
 import { renderPromptTemplate } from "./render-template";
+import { emotionStaticVariants } from "../mechanisms/emotion-static";
 import { mechanismTemplates } from "../mechanisms/templates";
 import type { MechanismTemplate } from "../types";
 
@@ -89,9 +90,24 @@ function formatMechanismTemplateForPrompt(template: MechanismTemplate) {
     `  - 交互：${template.interactionMode}；难度：${template.difficulty}`,
     `  - 必填槽位：${requiredSlots}`,
     `  - 可选槽位：${optionalSlots}`,
+    ...formatSettingsForPrompt(template),
   ];
 
   return parts.join("\n");
+}
+
+function formatSettingsForPrompt(template: MechanismTemplate) {
+  if (template.id !== "emotion-static") {
+    return [];
+  }
+
+  return [
+    "  - 可选设置：写入 project.json 时用 mechanism.settings.emotionStaticVariant 选择视觉变体；不要写 variant 字段",
+    ...emotionStaticVariants.map(
+      (variant) =>
+        `    - ${variant.id}：${variant.label}，${variant.description}`
+    ),
+  ];
 }
 
 function formatSlotsForPrompt(
