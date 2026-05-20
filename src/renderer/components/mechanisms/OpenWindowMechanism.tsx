@@ -4,7 +4,6 @@ import {
   hasMechanismSlotDoodle,
   hasPageFieldDoodle,
 } from "@/components/doodles/doodle-utils";
-import memoryGardenImage from "@/assets/mechanisms/open-window/memory-garden.png";
 import noteStripImage from "@/assets/mechanisms/open-window/note-strip.png";
 import windowFrameImage from "@/assets/mechanisms/open-window/window-frame.png";
 import windowLeftDoorImage from "@/assets/mechanisms/open-window/window-left-door.png";
@@ -99,7 +98,7 @@ export function OpenWindowMechanism({
   const slots = page.mechanism.slots;
 
   const explicitTitle = slotText(slots, "windowTitle");
-  const titleText = explicitTitle || fieldText(page.title) || "打开窗你会看到";
+  const titleText = explicitTitle || fieldText(page.title);
   const titleBinding: PageTextBinding = explicitTitle
     ? { type: "mechanismSlot", slotId: "windowTitle" }
     : { type: "pageField", field: "title" };
@@ -107,29 +106,27 @@ export function OpenWindowMechanism({
     ? hasMechanismSlotDoodle(page, "windowTitle")
     : hasPageFieldDoodle(page, "title");
 
-  const leftDoorText = compactDoorText(slotText(slots, "leftDoorText") || "想你");
+  const leftDoorText = compactDoorText(slotText(slots, "leftDoorText"));
   const leftDoorBinding: PageTextBinding = {
     type: "mechanismSlot",
     slotId: "leftDoorText",
   };
   const leftDoorHidden = hasMechanismSlotDoodle(page, "leftDoorText");
-  const rightDoorText = compactDoorText(slotText(slots, "rightDoorText") || "会亮");
+  const rightDoorText = compactDoorText(slotText(slots, "rightDoorText"));
   const rightDoorBinding: PageTextBinding = {
     type: "mechanismSlot",
     slotId: "rightDoorText",
   };
   const rightDoorHidden = hasMechanismSlotDoodle(page, "rightDoorText");
 
-  const insideNoteText =
-    slotText(slots, "insideNote") ||
-    "你会看到，我们还是亮着的。";
+  const insideNoteText = slotText(slots, "insideNote");
   const insideNoteBinding: PageTextBinding = {
     type: "mechanismSlot",
     slotId: "insideNote",
   };
   const insideNoteHidden = hasMechanismSlotDoodle(page, "insideNote");
 
-  const hintText = slotText(slots, "openHint") || "点一下开窗";
+  const hintText = slotText(slots, "openHint");
   const hintBinding: PageTextBinding = {
     type: "mechanismSlot",
     slotId: "openHint",
@@ -167,7 +164,7 @@ export function OpenWindowMechanism({
     page.assetIds
       .map((assetId) => findAsset(assets, assetId))
       .find((asset) => asset?.file);
-  const windowImageSource = assetImageSource(windowImageAsset) || memoryGardenImage;
+  const windowImageSource = assetImageSource(windowImageAsset);
 
   function toggleOpen() {
     setIsOpen((currentValue) => !currentValue);
@@ -235,13 +232,15 @@ export function OpenWindowMechanism({
             width: photoFrame.width,
           }}
         >
-          <img
-            alt=""
-            aria-hidden="true"
-            className="size-full rounded-[3px] object-cover"
-            draggable={false}
-            src={windowImageSource}
-          />
+          {windowImageSource ? (
+            <img
+              alt=""
+              aria-hidden="true"
+              className="size-full rounded-[3px] object-cover"
+              draggable={false}
+              src={windowImageSource}
+            />
+          ) : null}
           <div className="absolute inset-0 rounded-[3px] bg-[radial-gradient(circle_at_42%_26%,rgba(255,255,255,0.25),transparent_36%),linear-gradient(180deg,rgba(45,118,150,0.02),rgba(49,110,76,0.1))]" />
         </motion.div>
         <img

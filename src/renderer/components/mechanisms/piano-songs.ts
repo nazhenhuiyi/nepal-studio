@@ -39,8 +39,6 @@ export type PianoSong = {
   melody: MelodyStep[];
 };
 
-export const defaultPianoSongId: PianoSongId = "two-tigers";
-
 const noteLabels: Record<PianoNoteId, string> = {
   A4: "6",
   "A#4": "b7",
@@ -292,7 +290,7 @@ export const pianoSongs: PianoSong[] = [
 ];
 
 export function getPianoSong(songId?: string) {
-  return pianoSongs.find((song) => song.id === songId) ?? pianoSongs[0];
+  return pianoSongs.find((song) => song.id === songId);
 }
 
 export function isPianoSongId(songId: string): songId is PianoSongId {
@@ -305,14 +303,16 @@ export function updatePianoSongForPage(
   updatedAt = new Date().toISOString()
 ): Page {
   const previousSong = getPianoSong(page.mechanism.settings?.songId);
-  const nextSong = getPianoSong(songId);
+  const nextSong = requirePianoSong(songId);
   const nextSlots = { ...page.mechanism.slots };
 
-  if (shouldSyncDefaultSlot(nextSlots.songTitle, previousSong.title, "title")) {
+  if (shouldSyncDefaultSlot(nextSlots.songTitle, previousSong?.title, "title")) {
     nextSlots.songTitle = createDefaultTextSlot(nextSong.title);
   }
 
-  if (shouldSyncDefaultSlot(nextSlots.playHint, previousSong.playHint, "playHint")) {
+  if (
+    shouldSyncDefaultSlot(nextSlots.playHint, previousSong?.playHint, "playHint")
+  ) {
     nextSlots.playHint = createDefaultTextSlot(nextSong.playHint);
   }
 
@@ -345,9 +345,19 @@ function createDefaultTextSlot(value: string): SlotValue {
   };
 }
 
+function requirePianoSong(songId: PianoSongId) {
+  const song = getPianoSong(songId);
+
+  if (!song) {
+    throw new Error(`Unknown piano song: ${songId}`);
+  }
+
+  return song;
+}
+
 function shouldSyncDefaultSlot(
   slot: SlotValue | undefined,
-  previousDefault: string,
+  previousDefault: string | undefined,
   kind: "playHint" | "title"
 ) {
   if (!slot) {
@@ -366,7 +376,7 @@ function shouldSyncDefaultSlot(
 
   return (
     currentValue.length === 0 ||
-    currentValue === previousDefault ||
+    (previousDefault ? currentValue === previousDefault : false) ||
     knownDefaults.includes(currentValue)
   );
 }

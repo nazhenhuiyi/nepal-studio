@@ -10,7 +10,7 @@ describe("doodle renderer smoke", () => {
     );
 
     expect(html).toContain("canvas");
-    expect(html).toContain("画布预览占位");
+    expect(html).toContain("通用画布预览");
   });
 
   it("renders light reveal text doodles inside the reveal layer", () => {
@@ -273,12 +273,12 @@ describe("doodle renderer smoke", () => {
     expect(cardTextLayerStart).toBeGreaterThan(activeCardStart);
     expect(cardNoteStart).toBeGreaterThan(cardTextLayerStart);
     expect(html).toContain('data-pocket-card="asset-pocket-photo"');
-    expect(html).toContain('data-pocket-card="fallback-sticker"');
+    expect(html).toContain('data-pocket-card="empty-pocket-card-3"');
     expect(html).toContain("这一袋夏天");
     expect(html).toContain("每一张都是当时没有说完的事。");
   });
 
-  it("renders accordion folds, fallback panels, and text layers", () => {
+  it("renders accordion folds, empty panels, and text layers", () => {
     const html = renderToString(
       <MechanismPreview
         assets={createAccordionAssets()}
@@ -298,14 +298,14 @@ describe("doodle renderer smoke", () => {
     expect(foldsStart).toBeGreaterThan(-1);
     expect(html.match(/data-accordion-fold=/g)?.length).toBe(5);
     expect(html).toContain('data-accordion-fold="asset-accordion-photo"');
-    expect(html).toContain('data-accordion-fold="fallback-3"');
+    expect(html).toContain('data-accordion-fold="empty-fold-3"');
     expect(html).toContain("出发");
     expect(html).toContain("回头");
     expect(html).toContain("原来这一段一直都在。");
     expect(html).toContain("拉开这一段");
   });
 
-  it("renders stop-motion fireworks fallback particles without summary assets", () => {
+  it("renders stop-motion fireworks ignition without summary assets", () => {
     const html = renderToString(
       <MechanismPreview assets={[]} canvasMode="edit" page={createFireworksPage()} />
     );
@@ -315,6 +315,7 @@ describe("doodle renderer smoke", () => {
     expect(html).toContain('data-fireworks-layer="ignition"');
     expect(html).toContain('data-fireworks-layer="launch-trails"');
     expect(html).toContain('data-fireworks-layer="particles"');
+    expect(html).not.toContain('data-fireworks-layer="summary-card"');
     expect(html).not.toContain('data-fireworks-layer="burst-streaks"');
     expect(html).toContain('data-fireworks-layer="timeline"');
     expect(html).toContain('data-text-layer="stop-motion-fireworks"');
@@ -960,6 +961,7 @@ function createPianoPage(): Page {
     doodles: [],
     mechanism: {
       id: "mechanism-piano",
+      settings: { songId: "two-tigers" },
       templateId: "piano",
       slots: {
         captionText: {

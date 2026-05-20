@@ -123,6 +123,13 @@ const staticParticles: PianoParticle[] = [
   createStaticParticle("static-note-3", "♬", 506, 388, 30, "#3668a4", -4, 1.14),
   createStaticParticle("static-note-4", "♩", 590, 442, -14, "#b48725", 5, 0.9),
 ];
+const defaultPianoActiveColor = "#147d83";
+const defaultPianoParticleColors = [
+  "#147d83",
+  "#d6a53c",
+  "#d45b4e",
+  "#3668a4",
+];
 
 export function PianoMechanism({
   canvasMode = "preview",
@@ -140,13 +147,15 @@ export function PianoMechanism({
   const canEditCanvas = isCanvasEditing && onCommitPageChange && onDraftPageChange;
   const slots = page.mechanism.slots;
   const pianoSong = getPianoSong(page.mechanism.settings?.songId);
+  const pianoParticleColors =
+    pianoSong?.particleColors ?? defaultPianoParticleColors;
   const scoreNotes = useMemo(
-    () => createScoreNotes(pianoSong.melody),
-    [pianoSong.melody]
+    () => createScoreNotes(pianoSong?.melody ?? []),
+    [pianoSong]
   );
   const staticSongParticles = useMemo(
-    () => createStaticParticlesForSong(pianoSong),
-    [pianoSong]
+    () => createStaticParticlesForColors(pianoParticleColors),
+    [pianoParticleColors]
   );
   const [activeNoteId, setActiveNoteId] = useState<PianoNoteId | null>(null);
   const [activeScoreIndex, setActiveScoreIndex] = useState<number | null>(null);
@@ -157,21 +166,23 @@ export function PianoMechanism({
   const visualTimeoutsRef = useRef<number[]>([]);
   const particleIndexRef = useRef(0);
   const displayActiveNoteId = isCanvasEditing ? "G4" : activeNoteId;
-  const displayActiveScoreIndex = isCanvasEditing
-    ? Math.min(10, pianoSong.melody.length - 1)
-    : activeScoreIndex;
+  const displayActiveScoreIndex =
+    isCanvasEditing && pianoSong && pianoSong.melody.length > 0
+      ? Math.min(10, pianoSong.melody.length - 1)
+      : activeScoreIndex;
   const displayIsPlaying = isPlaying;
   const displayParticles =
     isCanvasEditing && particles.length === 0 ? staticSongParticles : particles;
-  const playHintText = slotText(slots, "playHint") || pianoSong.playHint;
-  const songTitleText = slotText(slots, "songTitle") || pianoSong.title;
+  const playHintText = slotText(slots, "playHint");
+  const scorePlayHintText = playHintText || pianoSong?.playHint || "";
+  const songTitleText = slotText(slots, "songTitle");
+  const scoreSongTitleText = songTitleText || pianoSong?.title || "";
+  const pageTitleText = fieldText(page.title);
   const textNodes = createPianoTextNodes(page, {
-    captionText:
-      slotText(slots, "captionText") ||
-      "点一下琴键，听见这一页的旋律。",
+    captionText: slotText(slots, "captionText"),
     playHintText,
     songTitleText,
-    titleText: fieldText(page.title) || "钢琴机关页",
+    titleText: pageTitleText,
   });
 
   useEffect(
@@ -204,7 +215,7 @@ export function PianoMechanism({
     setActiveNoteId(null);
     setActiveScoreIndex(null);
     setParticles([]);
-  }, [pianoSong.id]);
+  }, [pianoSong?.id]);
 
   function handleKeyPress(noteId: PianoNoteId) {
     if (isCanvasEditing) {
@@ -229,6 +240,10 @@ export function PianoMechanism({
   }
 
   function startPlayback() {
+    if (!pianoSong) {
+      return;
+    }
+
     clearTimeouts(playbackTimeoutsRef);
     setIsPlaying(true);
 
@@ -288,7 +303,7 @@ export function PianoMechanism({
   }
 
   function spawnParticles(key: PianoKey) {
-    const colors = pianoSong.particleColors;
+    const colors = pianoParticleColors;
     const nextParticles = Array.from({ length: 2 }, (_, index) => {
       const particleIndex = particleIndexRef.current + index;
 
@@ -357,7 +372,10 @@ export function PianoMechanism({
 
   return (
     <MechanismCanvasFrame
-      aria-label={`${fieldText(page.title) || "钢琴机关页"}，点击琴键弹奏或${playHintText}`}
+      aria-label={createPianoCanvasLabel({
+        interactionText: scorePlayHintText,
+        titleText: pageTitleText,
+      })}
       className={cn(
         "select-none bg-[#f7efd9] outline-none",
         isCanvasEditing ? "cursor-default" : "cursor-auto"
@@ -388,12 +406,13 @@ export function PianoMechanism({
       >
         <PianoScoreSheet
           activeScoreIndex={displayActiveScoreIndex}
-          activeColor={pianoSong.activeColor}
+          activeColor={pianoSong?.activeColor ?? defaultPianoActiveColor}
+          canPlay={Boolean(pianoSong)}
           disabled={isCanvasEditing}
           isPlaying={displayIsPlaying}
-          playHintText={playHintText}
+          playHintText={scorePlayHintText}
           scoreNotes={scoreNotes}
-          songTitle={pianoSong.title}
+          songTitle={scoreSongTitleText}
           onPlayToggle={handlePlayToggle}
         />
       </div>
@@ -495,6 +514,7 @@ export function PianoMechanism({
 function PianoScoreSheet({
   activeScoreIndex,
   activeColor,
+  canPlay,
   disabled,
   isPlaying,
   onPlayToggle,
@@ -504,6 +524,7 @@ function PianoScoreSheet({
 }: {
   activeScoreIndex: number | null;
   activeColor: string;
+  canPlay: boolean;
   disabled: boolean;
   isPlaying: boolean;
   onPlayToggle: () => void;
@@ -635,21 +656,41 @@ function PianoScoreSheet({
         </g>
       </svg>
 
-      <button
-        aria-label={isPlaying ? `停止播放${songTitle}` : playHintText}
-        className={cn(
-          "absolute right-[30px] top-[40px] z-40 h-[104px] w-[112px] border-0 bg-transparent p-0 text-[#8a5527] transition",
-          disabled ? "opacity-85" : "cursor-pointer active:translate-y-0.5"
-        )}
-        data-piano-layer="play-button"
-        disabled={disabled}
-        type="button"
-        onClick={onPlayToggle}
-      >
-        <HandDrawnPlayMark isPlaying={isPlaying} />
-      </button>
+      {canPlay ? (
+        <button
+          aria-label={isPlaying ? createStopLabel(songTitle) : playHintText}
+          className={cn(
+            "absolute right-[30px] top-[40px] z-40 h-[104px] w-[112px] border-0 bg-transparent p-0 text-[#8a5527] transition",
+            disabled ? "opacity-85" : "cursor-pointer active:translate-y-0.5"
+          )}
+          data-piano-layer="play-button"
+          disabled={disabled}
+          type="button"
+          onClick={onPlayToggle}
+        >
+          <HandDrawnPlayMark isPlaying={isPlaying} />
+        </button>
+      ) : null}
     </>
   );
+}
+
+function createStopLabel(songTitle: string) {
+  return songTitle ? `停止播放${songTitle}` : "停止播放";
+}
+
+function createPianoCanvasLabel({
+  interactionText,
+  titleText,
+}: {
+  interactionText: string;
+  titleText: string;
+}) {
+  const title = titleText || "钢琴机关";
+
+  return interactionText
+    ? `${title}，点击琴键弹奏或${interactionText}`
+    : `${title}，点击琴键弹奏`;
 }
 
 function HandDrawnPlayMark({ isPlaying }: { isPlaying: boolean }) {
@@ -989,10 +1030,10 @@ function createStaticParticle(
   };
 }
 
-function createStaticParticlesForSong(song: PianoSong): PianoParticle[] {
+function createStaticParticlesForColors(colors: string[]): PianoParticle[] {
   return staticParticles.map((particle, index) => ({
     ...particle,
-    color: song.particleColors[index % song.particleColors.length],
+    color: colors[index % colors.length],
   }));
 }
 

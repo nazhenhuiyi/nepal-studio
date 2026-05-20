@@ -1,7 +1,6 @@
 import { ipcRenderer } from "electron";
 import { chatIpcChannels } from "@shared/ipc/channels";
 import type {
-  ConversationContext,
   NepalChatApi,
   RunProgressEvent,
   RunTurnPayload,
@@ -9,18 +8,8 @@ import type {
 } from "@shared/types";
 
 export const nepalChatApi: NepalChatApi = {
-  bootstrapWorkspace() {
-    return ipcRenderer.invoke(chatIpcChannels.bootstrapWorkspace);
-  },
   listConversations(projectId: string) {
     return ipcRenderer.invoke(chatIpcChannels.listConversations, projectId);
-  },
-  startConversation(projectId: string, context: ConversationContext) {
-    return ipcRenderer.invoke(
-      chatIpcChannels.startConversation,
-      projectId,
-      context
-    );
   },
   loadConversation(projectId: string, conversationId: string) {
     return ipcRenderer.invoke(
@@ -70,9 +59,6 @@ export const nepalChatApi: NepalChatApi = {
       .finally(() => {
         ipcRenderer.removeListener(chatIpcChannels.runTurnProgress, listener);
       });
-  },
-  restoreRun(projectId: string, runId: string) {
-    return ipcRenderer.invoke(chatIpcChannels.restoreRun, projectId, runId);
   },
 };
 

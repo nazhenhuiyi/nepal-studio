@@ -72,17 +72,6 @@ export type CurrentProjectContext = {
   selectionPaths: string[];
 };
 
-export type BootstrapChatWorkspaceResult = {
-  project: {
-    id: string;
-    title: string;
-    path: string;
-    createdAt: string;
-    updatedAt: string;
-  };
-  context: CurrentProjectContext;
-};
-
 export type ChangedFileSummary = {
   path: string;
   kind: "add" | "delete" | "update";
@@ -107,7 +96,6 @@ export type ChatMessage = {
   contextTags?: ChatMessageContextTag[];
   runId?: string;
   changedFiles?: ChangedFileSummary[];
-  canRestore?: boolean;
 };
 
 export type RunProgressEvent = {
@@ -161,20 +149,8 @@ export type SaveChatImageAttachmentsResult = {
   attachments: ChatImageAttachment[];
 };
 
-export type RestoreRunResult = {
-  projectId: string;
-  runId: string;
-  restoredFiles: ChangedFileSummary[];
-  restoredAt: string;
-};
-
 export type NepalChatApi = {
-  bootstrapWorkspace(): Promise<BootstrapChatWorkspaceResult>;
   listConversations(projectId: string): Promise<ConversationSummary[]>;
-  startConversation(
-    projectId: string,
-    context: ConversationContext
-  ): Promise<ConversationDetail>;
   loadConversation(
     projectId: string,
     conversationId: string
@@ -191,5 +167,4 @@ export type NepalChatApi = {
     payload: RunTurnPayload,
     onProgress?: (event: RunProgressEvent) => void
   ): Promise<RunTurnResult>;
-  restoreRun(projectId: string, runId: string): Promise<RestoreRunResult>;
 };

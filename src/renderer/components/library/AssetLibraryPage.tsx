@@ -517,7 +517,6 @@ export function AssetLibraryPage({
             )
           )
         }
-        onRestoreRun={() => undefined}
         onSelectConversation={(conversationId) =>
           void handleSelectConversation(conversationId)
         }

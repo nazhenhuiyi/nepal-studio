@@ -3,13 +3,8 @@ import path from "node:path";
 import { projectIpcChannels } from "@shared/ipc/channels";
 import { createProject } from "../project/create-project";
 import {
-  readProjectNote,
-  writeProjectNote,
-} from "../project/project-note-store";
-import {
   assertInsideDirectory,
   assertProjectId,
-  ensureProjectScaffold,
   ensureProjectsDirectory,
   getNepalDataDirectory,
   getProjectsDirectory,
@@ -21,12 +16,10 @@ import {
   rememberLastProject,
   rememberProjectWorkspaceState,
 } from "../project/project-state-store";
-import { readProject } from "../project/read-project";
-import { writeProject } from "../project/write-project";
-
-function notImplemented(action: string): never {
-  throw new Error(`${action} is scaffolded but not implemented yet.`);
-}
+import {
+  readProjectDocument,
+  writeProjectDocument,
+} from "../project/project-document-store";
 
 export function registerProjectIpc() {
   ipcMain.handle(projectIpcChannels.loadLastProject, () =>
@@ -66,21 +59,11 @@ export function registerProjectIpc() {
       )
   );
   ipcMain.handle(projectIpcChannels.readProject, (_event, projectId) =>
-    readProject(getNepalDataDirectory(), projectId)
+    readProjectDocument(getNepalDataDirectory(), projectId)
   );
-  ipcMain.handle(projectIpcChannels.writeProject, (_event, projectId, document) =>
-    writeProject(getNepalDataDirectory(), projectId, document)
-  );
-  ipcMain.handle(projectIpcChannels.importAssets, () =>
-    notImplemented("importAssets")
-  );
-  ipcMain.handle(projectIpcChannels.readNote, (_event, projectId, notePath) =>
-    readProjectNote(getNepalDataDirectory(), projectId, notePath)
-  );
-  ipcMain.handle(
-    projectIpcChannels.writeNote,
-    (_event, projectId, notePath, content) =>
-      writeProjectNote(getNepalDataDirectory(), projectId, notePath, content)
+  ipcMain.handle(projectIpcChannels.writeProject, async (_event, projectId, document) =>
+    (await writeProjectDocument(getNepalDataDirectory(), projectId, document))
+      .validation
   );
 }
 
@@ -105,7 +88,6 @@ async function openProject(dataDirectory: string) {
 
   assertInsideDirectory(projectDirectory, projectsDirectory);
   assertProjectId(path.basename(projectDirectory));
-  await ensureProjectScaffold(projectDirectory, path.basename(projectDirectory));
 
   return readProjectHandle(dataDirectory, projectDirectory);
 }

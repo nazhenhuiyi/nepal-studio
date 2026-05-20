@@ -4,9 +4,11 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { PROJECT_NOTE_PATHS } from "../src/shared/data/project-notes";
 import { ensureProjectScaffold } from "../src/main/project/project-paths";
-import { readProject } from "../src/main/project/read-project";
+import {
+  readProjectDocument,
+  writeProjectDocument,
+} from "../src/main/project/project-document-store";
 import { updateProjectDocument } from "../src/main/project/update-project";
-import { writeProject } from "../src/main/project/write-project";
 
 const now = "2026-05-17T00:00:00.000Z";
 
@@ -17,7 +19,7 @@ describe("project document IO schema boundaries", () => {
     const invalidDocument = createInvalidLegacyProjectDocument();
 
     await expect(
-      writeProject(dataDirectory, projectId, invalidDocument)
+      writeProjectDocument(dataDirectory, projectId, invalidDocument)
     ).rejects.toThrow("Project document is invalid");
 
     const storedDocument = JSON.parse(
@@ -37,7 +39,7 @@ describe("project document IO schema boundaries", () => {
       "utf8"
     );
 
-    await expect(readProject(dataDirectory, projectId)).rejects.toThrow(
+    await expect(readProjectDocument(dataDirectory, projectId)).rejects.toThrow(
       "Project document is invalid"
     );
   });

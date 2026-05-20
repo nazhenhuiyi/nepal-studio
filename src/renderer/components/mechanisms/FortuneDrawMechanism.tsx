@@ -70,15 +70,13 @@ export function FortuneDrawMechanism({
   const canEditCanvas = isCanvasEditing && onCommitPageChange && onDraftPageChange;
   const slots = page.mechanism.slots;
 
-  const drawHintText = slotText(slots, "drawHint") || "抽一支看看";
+  const drawHintText = slotText(slots, "drawHint");
   const drawHintBinding: PageTextBinding = {
     type: "mechanismSlot",
     slotId: "drawHint",
   };
   const drawHintHidden = hasMechanismSlotDoodle(page, "drawHint");
-  const fortuneText = formatFortuneText(
-    slotText(slots, "fortuneText") || "上上签一切都顺顺顺"
-  );
+  const fortuneText = formatFortuneText(slotText(slots, "fortuneText"));
   const fortuneTextBinding: PageTextBinding = {
     type: "mechanismSlot",
     slotId: "fortuneText",

@@ -48,17 +48,36 @@ describe("project state store", () => {
     ).rejects.toThrow("Workspace state is invalid");
   });
 
-  it("ignores malformed persisted state", async () => {
+  it("uses the project folder name when the document title is blank", async () => {
+    const { dataDirectory, projectDirectory, projectId } =
+      await createProjectFixture();
+    const projectJsonPath = path.join(projectDirectory, "project.json");
+    const document = JSON.parse(await readFile(projectJsonPath, "utf8")) as {
+      project: { title: { value: string } };
+    };
+
+    document.project.title.value = "";
+    await writeFile(projectJsonPath, `${JSON.stringify(document, null, 2)}\n`);
+    await rememberLastProject(dataDirectory, projectId);
+
+    await expect(loadLastProject(dataDirectory)).resolves.toMatchObject({
+      id: projectId,
+      name: projectId,
+      rootPath: projectDirectory,
+    });
+  });
+
+  it("rejects malformed persisted state", async () => {
     const dataDirectory = await mkdtemp(
       path.join(os.tmpdir(), "nepal-project-state-")
     );
 
     await writeFile(path.join(dataDirectory, "state.json"), "{not-json", "utf8");
 
-    await expect(loadLastProject(dataDirectory)).resolves.toBeNull();
+    await expect(loadLastProject(dataDirectory)).rejects.toThrow();
   });
 
-  it("filters invalid persisted workspace entries", async () => {
+  it("rejects invalid persisted workspace entries", async () => {
     const { dataDirectory, projectId } = await createProjectFixture();
 
     await writeFile(
@@ -80,15 +99,9 @@ describe("project state store", () => {
       "utf8"
     );
 
-    await rememberLastProject(dataDirectory, projectId);
-
-    const persistedState = JSON.parse(
-      await readFile(path.join(dataDirectory, "state.json"), "utf8")
+    await expect(rememberLastProject(dataDirectory, projectId)).rejects.toThrow(
+      "Project workspace state id is invalid"
     );
-
-    expect(persistedState.projects).toEqual({
-      [projectId]: { currentTab: "Assets", pageId: "page-2" },
-    });
   });
 });
 

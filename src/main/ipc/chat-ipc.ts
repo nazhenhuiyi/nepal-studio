@@ -1,26 +1,17 @@
 import { ipcMain, shell } from "electron";
 import { chatIpcChannels } from "@shared/ipc/channels";
 import {
-  bootstrapChatWorkspace,
   listConversations,
   loadConversation,
   resolveConversationCodexSessionPath,
-  restoreRun,
   runChatTurn,
   saveChatImageAttachments,
-  startConversation,
 } from "../chat/nepal-chat";
 import { getNepalDataDirectory } from "../project/project-paths";
 
 export function registerChatIpc() {
-  ipcMain.handle(chatIpcChannels.bootstrapWorkspace, () =>
-    bootstrapChatWorkspace(getNepalDataDirectory())
-  );
   ipcMain.handle(chatIpcChannels.listConversations, (_event, projectId) =>
     listConversations(getNepalDataDirectory(), projectId)
-  );
-  ipcMain.handle(chatIpcChannels.startConversation, (_event, projectId, context) =>
-    startConversation(getNepalDataDirectory(), projectId, context)
   );
   ipcMain.handle(chatIpcChannels.loadConversation, (_event, projectId, conversationId) =>
     loadConversation(getNepalDataDirectory(), projectId, conversationId)
@@ -62,9 +53,6 @@ export function registerChatIpc() {
         : undefined,
     });
   });
-  ipcMain.handle(chatIpcChannels.restoreRun, (_event, projectId, runId) =>
-    restoreRun(getNepalDataDirectory(), projectId, runId)
-  );
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

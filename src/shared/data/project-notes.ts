@@ -8,21 +8,6 @@ export const PROJECT_NOTE_PATHS = [
 
 export type ProjectNotePath = (typeof PROJECT_NOTE_PATHS)[number];
 
-export function isProjectNotePath(value: unknown): value is ProjectNotePath {
-  return (
-    typeof value === "string" &&
-    PROJECT_NOTE_PATHS.includes(value as ProjectNotePath)
-  );
-}
-
-export function assertProjectNotePath(
-  value: unknown
-): asserts value is ProjectNotePath {
-  if (!isProjectNotePath(value)) {
-    throw new TypeError("Note path is invalid.");
-  }
-}
-
 export const PROJECT_NOTE_TEMPLATES: readonly {
   path: ProjectNotePath;
   content: string;

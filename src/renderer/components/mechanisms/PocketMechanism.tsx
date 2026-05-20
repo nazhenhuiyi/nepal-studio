@@ -69,65 +69,6 @@ const drawnCardPosition = {
   x: -18,
   y: -224,
 };
-const fallbackCards: PocketCard[] = [
-  {
-    accent: "#d85f53",
-    detail: "一张还没贴上的照片。",
-    id: "fallback-photo",
-    imageSource: "",
-    title: "照片角",
-    typeLabel: "PHOTO",
-  },
-  {
-    accent: "#2f79a8",
-    detail: "一小段没来得及保存的聊天。",
-    id: "fallback-chat",
-    imageSource: "",
-    title: "截图",
-    typeLabel: "CHAT",
-  },
-  {
-    accent: "#7c9b52",
-    detail: "一张被夹住的旧车票。",
-    id: "fallback-ticket",
-    imageSource: "",
-    title: "票根",
-    typeLabel: "TICKET",
-  },
-  {
-    accent: "#d2a646",
-    detail: "一枚晒得发亮的小贴纸。",
-    id: "fallback-sticker",
-    imageSource: "",
-    title: "贴纸",
-    typeLabel: "STICKER",
-  },
-  {
-    accent: "#8b6ab3",
-    detail: "一张写着日期的便签。",
-    id: "fallback-note",
-    imageSource: "",
-    title: "便签",
-    typeLabel: "NOTE",
-  },
-  {
-    accent: "#c87342",
-    detail: "半截冰棒包装纸。",
-    id: "fallback-wrapper",
-    imageSource: "",
-    title: "包装纸",
-    typeLabel: "WRAP",
-  },
-  {
-    accent: "#459184",
-    detail: "一小片海边的蓝色。",
-    id: "fallback-shell",
-    imageSource: "",
-    title: "贝壳签",
-    typeLabel: "SHELL",
-  },
-];
-
 const cardTypeLabels: Partial<Record<Asset["type"], string>> = {
   chat: "CHAT",
   decoration: "ITEM",
@@ -148,6 +89,18 @@ const cardAccents = [
   "#c87342",
   "#459184",
 ];
+
+const emptyCards: PocketCard[] = Array.from(
+  { length: minPocketCards },
+  (_, index) => ({
+    accent: cardAccents[index % cardAccents.length],
+    detail: "",
+    id: `empty-pocket-card-${index + 1}`,
+    imageSource: "",
+    title: "",
+    typeLabel: "",
+  })
+);
 
 export function PocketMechanism({
   assets,
@@ -189,26 +142,21 @@ export function PocketMechanism({
     isCanvasEditing ? "open" : motionPhase
   );
 
-  const labelText = slotText(slots, "pocketLabel") || "今天的小收纳";
+  const labelText = slotText(slots, "pocketLabel");
   const labelBinding: PageTextBinding = {
     type: "mechanismSlot",
     slotId: "pocketLabel",
   };
   const labelHidden = hasMechanismSlotDoodle(page, "pocketLabel");
 
-  const cardNoteText =
-    slotText(slots, "cardNote") ||
-    activeCard.detail ||
-    "把这张也收进去。";
+  const cardNoteText = slotText(slots, "cardNote") || activeCard.detail;
   const cardNoteBinding: PageTextBinding = {
     type: "mechanismSlot",
     slotId: "cardNote",
   };
   const cardNoteHidden = hasMechanismSlotDoodle(page, "cardNote");
 
-  const hintText =
-    slotText(slots, "pocketHint") ||
-    (cards.length > 1 ? "点一点抽一张" : "点一点抽出来");
+  const hintText = slotText(slots, "pocketHint");
   const hintBinding: PageTextBinding = {
     type: "mechanismSlot",
     slotId: "pocketHint",
@@ -563,8 +511,8 @@ function createPocketCards(
     return cards;
   }
 
-  const supportCards = fallbackCards
-    .filter((fallbackCard) => !cards.some((card) => card.id === fallbackCard.id))
+  const supportCards = emptyCards
+    .filter((emptyCard) => !cards.some((card) => card.id === emptyCard.id))
     .slice(0, minPocketCards - cards.length);
 
   return [...cards, ...supportCards].slice(0, maxPocketCards);
@@ -577,7 +525,7 @@ function cardFromAsset(asset: Asset, index: number): PocketCard {
       assetDescription(asset) ||
       fieldText(asset.dateHint) ||
       cardTypeLabels[asset.type] ||
-      "被收进来的记忆碎片",
+      "",
     id: asset.id,
     imageSource: assetImageSource(asset),
     title: fieldText(asset.title) || asset.id,
@@ -661,13 +609,15 @@ function PocketMemoryCard({
           <FallbackCardVisual card={card} compact={compact} />
         )}
         <div className="absolute inset-x-0 bottom-0 h-[30px] bg-[linear-gradient(180deg,rgba(246,239,218,0),rgba(246,239,218,0.88))]" />
-        <span
-          className="absolute left-[16px] top-[14px] text-[0.62rem] font-bold tracking-[0.18em] drop-shadow-[0_1px_0_rgba(255,255,255,0.6)]"
-          style={{ color: card.accent }}
-        >
-          {card.typeLabel}
-        </span>
-        {!compact ? (
+        {card.typeLabel ? (
+          <span
+            className="absolute left-[16px] top-[14px] text-[0.62rem] font-bold tracking-[0.18em] drop-shadow-[0_1px_0_rgba(255,255,255,0.6)]"
+            style={{ color: card.accent }}
+          >
+            {card.typeLabel}
+          </span>
+        ) : null}
+        {!compact && card.title ? (
           <span className="absolute bottom-[13px] left-[16px] max-w-[190px] truncate text-[0.68rem] font-semibold tracking-[0.08em] text-[#6a573b]/78">
             {card.title}
           </span>
@@ -713,17 +663,19 @@ function FallbackCardVisual({
       aria-hidden="true"
       className="relative size-full bg-[linear-gradient(135deg,rgba(255,253,243,0.74),rgba(226,211,178,0.22))]"
     >
-      <div
-        className={cn(
-          "absolute left-[118px] top-[20px] grid h-[58px] w-[108px] rotate-[-5deg] place-items-center rounded-[6px] border border-white/70 bg-[#fffdf4]/78 px-2 text-center text-[0.62rem] font-bold tracking-[0.16em] shadow-[0_6px_10px_rgba(79,53,24,0.11)]",
-          compact ? "opacity-75" : ""
-        )}
-        style={{ color: card.accent }}
-      >
-        <span className="max-w-[88px] truncate">
-          {compact ? card.typeLabel : card.title}
-        </span>
-      </div>
+      {card.title || card.typeLabel ? (
+        <div
+          className={cn(
+            "absolute left-[118px] top-[20px] grid h-[58px] w-[108px] rotate-[-5deg] place-items-center rounded-[6px] border border-white/70 bg-[#fffdf4]/78 px-2 text-center text-[0.62rem] font-bold tracking-[0.16em] shadow-[0_6px_10px_rgba(79,53,24,0.11)]",
+            compact ? "opacity-75" : ""
+          )}
+          style={{ color: card.accent }}
+        >
+          <span className="max-w-[88px] truncate">
+            {compact ? card.typeLabel : card.title}
+          </span>
+        </div>
+      ) : null}
       <span
         className="absolute left-[42px] top-[74px] h-[3px] w-[98px] rounded-full opacity-28"
         style={{ backgroundColor: card.accent }}

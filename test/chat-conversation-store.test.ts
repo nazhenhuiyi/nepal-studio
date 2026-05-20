@@ -3,15 +3,22 @@ import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  appendConversationMessages,
-  readConversationMessages,
-  readConversationsFile,
-  upsertConversation,
-} from "../src/main/chat/chat-conversation-store";
+  createConversationStore,
+  normalizeWorkspaceConversationContext,
+} from "../src/main/conversation/conversation-store";
 import { ensureProjectScaffold } from "../src/main/project/project-paths";
 import type { ChatMessage, ConversationSummary } from "../src/shared/types";
 
 const now = "2026-05-17T00:00:00.000Z";
+const {
+  appendConversationMessages,
+  readConversationMessages,
+  readConversationsFile,
+  upsertConversation,
+} = createConversationStore({
+  missingConversationMessage: "找不到这个对话。",
+  normalizeContext: normalizeWorkspaceConversationContext,
+});
 
 describe("chat conversation store", () => {
   it("initializes missing conversation files", async () => {
@@ -62,7 +69,7 @@ describe("chat conversation store", () => {
     ]);
   });
 
-  it("normalizes malformed persisted conversations", async () => {
+  it("rejects malformed persisted conversations", async () => {
     const { projectDirectory } = await createProjectFixture();
 
     await writeFile(
@@ -92,31 +99,9 @@ describe("chat conversation store", () => {
       "utf8"
     );
 
-    await expect(readConversationsFile(projectDirectory)).resolves.toEqual({
-      schemaVersion: 1,
-      conversations: [
-        {
-          id: "conv-valid",
-          title: "未命名对话",
-          createdAt: now,
-          updatedAt: now,
-          status: "active",
-          runIds: ["20260517000000-good_run"],
-          context: {
-            tab: "Memory",
-            selectionPaths: ["a"],
-            chips: [
-              {
-                id: "chip-1",
-                label: "Intent",
-                type: "intent",
-                removable: true,
-              },
-            ],
-          },
-        },
-      ],
-    });
+    await expect(readConversationsFile(projectDirectory)).rejects.toThrow(
+      "Conversation summary is invalid"
+    );
   });
 });
 

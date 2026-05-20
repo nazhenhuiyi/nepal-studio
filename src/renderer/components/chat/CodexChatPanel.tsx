@@ -41,7 +41,6 @@ type CodexChatPanelProps = {
   onNewConversation: () => void;
   onOpenCodexJsonl: () => void;
   onRemoveAttachment: (attachmentId: string) => void;
-  onRestoreRun: (runId: string) => void;
   onSelectConversation: (conversationId: string) => void;
   onSend: () => void;
 };
@@ -69,7 +68,6 @@ export function CodexChatPanel({
   onNewConversation,
   onOpenCodexJsonl,
   onRemoveAttachment,
-  onRestoreRun,
   onSelectConversation,
   onSend,
 }: CodexChatPanelProps) {
@@ -139,7 +137,6 @@ export function CodexChatPanel({
             messages={messages}
             progressEvents={progressEvents}
             isRunning={isRunning}
-            onRestoreRun={onRestoreRun}
           />
 
           <ChatComposer

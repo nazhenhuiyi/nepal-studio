@@ -21,7 +21,6 @@ import {
   type PageTextLayerNode,
 } from "./PageTextLayer";
 import {
-  assetDescription,
   assetImageSource,
   fieldText,
   slotAsset,
@@ -82,9 +81,9 @@ export function LightRevealMechanism({
   const backgroundAsset = slotAsset(assets, slots, "backgroundAsset");
   const backgroundImageSource = assetImageSource(backgroundAsset);
   const canRenderBackgroundImage = Boolean(backgroundImageSource) && !imageFailed;
-  const surfaceText = slotText(slots, "darkLayerText") || "只是普通的一天";
-  const revealText = slotText(slots, "revealText") || "但它后来会发光。";
-  const revealHint = slotText(slots, "revealHint") || "移开这片光";
+  const surfaceText = slotText(slots, "darkLayerText");
+  const revealText = slotText(slots, "revealText");
+  const revealHint = slotText(slots, "revealHint");
   const visibleText = surfaceText;
   const hasSurfaceTextDoodle = hasMechanismSlotDoodle(page, "darkLayerText");
   const hasRevealTextDoodle = hasMechanismSlotDoodle(page, "revealText");
@@ -104,10 +103,7 @@ export function LightRevealMechanism({
   const textNodes = [...stageTextNodes, ...revealTextNodes];
   const isCanvasEditing = canvasMode === "edit";
   const canEditCanvas = isCanvasEditing && onCommitPageChange && onDraftPageChange;
-  const backgroundTitle = fieldText(backgroundAsset?.title) || "空教室和窗边光";
-  const backgroundDetail =
-    assetDescription(backgroundAsset) ||
-    "等待真实照片后，这里会换成教室、窗光或课桌底图。";
+  const backgroundTitle = fieldText(backgroundAsset?.title);
   const spotlightStyle: SpotlightStyle = {
     "--reveal-x": `${spotlight.x}%`,
     "--reveal-y": `${spotlight.y}%`,
@@ -281,7 +277,7 @@ export function LightRevealMechanism({
           onError={() => setImageFailed(true)}
         />
       ) : (
-        <FallbackPaperBackground detail={backgroundDetail} title={backgroundTitle} />
+        <FallbackPaperBackground />
       )}
 
       <PaperTexture />
@@ -505,19 +501,13 @@ function PaperTexture() {
   );
 }
 
-function FallbackPaperBackground({
-  detail,
-  title,
-}: {
-  detail: string;
-  title: string;
-}) {
+function FallbackPaperBackground() {
   return (
     <div className="absolute inset-0 overflow-hidden bg-[#eee3cf]">
       <div className="absolute -left-[20%] top-[8%] h-[34%] w-[70%] rotate-[-18deg] rounded-full bg-white/40 blur-3xl" />
       <div className="absolute bottom-[11%] right-[-22%] h-[30%] w-[66%] rotate-[14deg] rounded-full bg-[#f4c958]/20 blur-3xl" />
       <div
-        aria-label={`${title}：${detail}`}
+        aria-hidden="true"
         className="absolute right-[7%] top-[5%] h-[13%] w-[26%] rotate-[5deg] rounded-[4px] border border-[#e2d1ae]/70 bg-[#fff8e9]/46 shadow-sm"
       />
     </div>

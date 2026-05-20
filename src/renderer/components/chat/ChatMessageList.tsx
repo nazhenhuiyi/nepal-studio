@@ -9,14 +9,12 @@ type ChatMessageListProps = {
   messages: ChatMessage[];
   progressEvents: RunProgressEvent[];
   isRunning: boolean;
-  onRestoreRun: (runId: string) => void;
 };
 
 export function ChatMessageList({
   messages,
   progressEvents,
   isRunning,
-  onRestoreRun,
 }: ChatMessageListProps) {
   return (
     <div
@@ -26,10 +24,8 @@ export function ChatMessageList({
       {messages.length > 0 ? (
         messages.map((message) => (
           <MessageBubble
-            isRunning={isRunning}
             key={message.id}
             message={message}
-            onRestoreRun={onRestoreRun}
           />
         ))
       ) : (
@@ -44,12 +40,8 @@ export function ChatMessageList({
 
 function MessageBubble({
   message,
-  isRunning,
-  onRestoreRun,
 }: {
   message: ChatMessage;
-  isRunning: boolean;
-  onRestoreRun: (runId: string) => void;
 }) {
   const isUser = message.role === "user";
 
@@ -100,9 +92,6 @@ function MessageBubble({
       {!isUser ? (
         <ChangedFilesReceipt
           changedFiles={message.changedFiles ?? []}
-          canRestore={Boolean(message.canRestore && message.runId)}
-          isRunning={isRunning}
-          onRestore={message.runId ? () => onRestoreRun(message.runId as string) : undefined}
         />
       ) : null}
     </div>

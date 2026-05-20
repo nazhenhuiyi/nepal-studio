@@ -1,6 +1,6 @@
-import { randomUUID } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { isRecord } from "@shared/data/record";
 import type {
   ChatImageAttachment,
   SaveChatImageAttachmentsResult,
@@ -9,6 +9,11 @@ import {
   CHAT_IMAGE_ATTACHMENT_LIMIT,
   CHAT_IMAGE_ATTACHMENT_MIME_TYPES,
 } from "@shared/types";
+import {
+  createTimestampedId,
+  normalizeRelativePath,
+} from "../common/normalization";
+import { assertInsideDirectory } from "../project/project-paths";
 
 const CHAT_IMAGE_MIME_TYPE_SET = new Set<string>(CHAT_IMAGE_ATTACHMENT_MIME_TYPES);
 const IMAGE_EXTENSIONS = new Set([".gif", ".jpeg", ".jpg", ".png", ".webp"]);
@@ -34,7 +39,7 @@ export async function saveChatImageAttachmentsToProject(
   );
   const attachments: ChatImageAttachment[] = [];
 
-  assertInsideProject(attachmentsDirectory, projectDirectory);
+  assertInsideDirectory(attachmentsDirectory, projectDirectory);
   await mkdir(attachmentsDirectory, { recursive: true });
 
   for (const [index, file] of files.entries()) {
@@ -48,7 +53,7 @@ export async function saveChatImageAttachmentsToProject(
       fileName
     );
 
-    assertInsideProject(targetPath, projectDirectory);
+    assertInsideDirectory(targetPath, projectDirectory);
     await writeFile(targetPath, normalizedFile.content);
 
     attachments.push({
@@ -74,47 +79,47 @@ export function normalizeChatImageAttachments(value: unknown): ChatImageAttachme
     throw new Error(`每轮最多上传 ${CHAT_IMAGE_ATTACHMENT_LIMIT} 张图片。`);
   }
 
-  return value
-    .map((attachment, index): ChatImageAttachment | null => {
-      if (!isRecord(attachment) || attachment.type !== "image") {
-        return null;
-      }
+  return value.map(normalizeChatImageAttachment);
+}
 
-      const normalizedPath = normalizeChatAttachmentRelativePath(attachment.path);
-      const mimeType =
-        typeof attachment.mimeType === "string" &&
-        CHAT_IMAGE_MIME_TYPE_SET.has(attachment.mimeType)
-          ? attachment.mimeType
-          : undefined;
-      const size =
-        typeof attachment.size === "number" && Number.isFinite(attachment.size)
-          ? Math.max(0, Math.round(attachment.size))
-          : 0;
+function normalizeChatImageAttachment(attachment: unknown): ChatImageAttachment {
+  if (!isRecord(attachment) || attachment.type !== "image") {
+    throw new TypeError("Chat image attachment is invalid.");
+  }
 
-      if (!normalizedPath || !mimeType || !isImageFile(normalizedPath)) {
-        return null;
-      }
+  const normalizedPath = normalizeChatAttachmentRelativePath(attachment.path);
+  const mimeType =
+    typeof attachment.mimeType === "string" &&
+    CHAT_IMAGE_MIME_TYPE_SET.has(attachment.mimeType)
+      ? attachment.mimeType
+      : "";
+  const id =
+    typeof attachment.id === "string" && attachment.id.trim()
+      ? attachment.id.trim().slice(0, 160)
+      : "";
+  const name =
+    typeof attachment.name === "string" && attachment.name.trim()
+      ? attachment.name.trim().slice(0, 160)
+      : "";
 
-      return {
-        id:
-          typeof attachment.id === "string" && attachment.id.trim()
-            ? attachment.id.trim().slice(0, 160)
-            : `chat-image-${index + 1}`,
-        type: "image",
-        name:
-          typeof attachment.name === "string" && attachment.name.trim()
-            ? attachment.name.trim().slice(0, 160)
-            : path.basename(normalizedPath),
-        mimeType,
-        size,
-        path: normalizedPath,
-        ...(typeof attachment.url === "string" &&
-        attachment.url.startsWith("data:image/")
-          ? { url: attachment.url }
-          : {}),
-      };
-    })
-    .filter((attachment): attachment is ChatImageAttachment => attachment !== null);
+  if (!id || !name || !normalizedPath || !mimeType || !isImageFile(normalizedPath)) {
+    throw new TypeError("Chat image attachment is invalid.");
+  }
+
+  return {
+    id,
+    type: "image",
+    name,
+    mimeType,
+    size:
+      typeof attachment.size === "number" && Number.isFinite(attachment.size)
+        ? Math.max(0, Math.round(attachment.size))
+        : 0,
+    path: normalizedPath,
+    ...(typeof attachment.url === "string" && attachment.url.startsWith("data:image/")
+      ? { url: attachment.url }
+      : {}),
+  };
 }
 
 export function resolveChatAttachmentPath(
@@ -129,7 +134,7 @@ export function resolveChatAttachmentPath(
 
   const absolutePath = path.join(projectDirectory, ...normalizedPath.split("/"));
 
-  assertInsideProject(absolutePath, projectDirectory);
+  assertInsideDirectory(absolutePath, projectDirectory);
   return absolutePath;
 }
 
@@ -190,34 +195,10 @@ function normalizeChatAttachmentRelativePath(value: unknown) {
   return normalized.startsWith("assets/chat-inputs/") ? normalized : "";
 }
 
-function normalizeRelativePath(value: string) {
-  const normalized = value.trim().split(path.sep).join("/");
-
-  if (!normalized || normalized.startsWith("/") || normalized.includes("..")) {
-    return "";
-  }
-
-  return normalized;
-}
-
 function isImageFile(fileName: string) {
   return IMAGE_EXTENSIONS.has(path.extname(fileName).toLowerCase());
 }
 
 function createUploadId() {
-  return `upload-${new Date().toISOString().replace(/\D/g, "").slice(0, 14)}-${randomUUID().slice(0, 8)}`;
-}
-
-function assertInsideProject(filePath: string, projectDirectory: string) {
-  const resolvedFilePath = path.resolve(filePath);
-  const resolvedDirectory = path.resolve(projectDirectory);
-  const relativePath = path.relative(resolvedDirectory, resolvedFilePath);
-
-  if (relativePath.startsWith("..") || path.isAbsolute(relativePath)) {
-    throw new Error("Path is outside the allowed directory.");
-  }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
+  return createTimestampedId("upload");
 }

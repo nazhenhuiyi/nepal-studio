@@ -67,7 +67,7 @@ type FireworkParticle = {
 };
 
 const maxFireworks = 8;
-const fallbackFireworks = 4;
+const ignitionStationCount = 4;
 const frameCount = 36;
 const lastFrame = frameCount - 1;
 const fireworkFrameDelay = 1;
@@ -146,14 +146,10 @@ export function StopMotionFireworksMechanism({
   const finalSealVisible = displayFrame >= lastFrame - 1;
   const textNodes = createFireworksTextNodes(page, {
     finalSealVisible: finalSealVisible || isCanvasEditing,
-    freezeNoteText:
-      slotText(slots, "freezeNote") ||
-      "这些碎片先停在这一帧。",
-    introText:
-      slotText(slots, "summaryIntro") ||
-      "把做过的机关定格成一场烟花。",
-    launchHintText: slotText(slots, "launchHint") || "点燃引线",
-    sealText: slotText(slots, "finalSealText") || "阶段完成",
+    freezeNoteText: slotText(slots, "freezeNote"),
+    introText: slotText(slots, "summaryIntro"),
+    launchHintText: slotText(slots, "launchHint"),
+    sealText: slotText(slots, "finalSealText"),
   });
 
   useEffect(() => {
@@ -530,7 +526,7 @@ function IgnitionFuseLayer({
   const emberX = interpolate(78, 642, emberProgress);
   const emberY = 800 - emberProgress * 18 + Math.sin(emberProgress * Math.PI * 4) * 9;
   const emberVisible = playbackState !== "complete" || frame < lastFrame;
-  const stationTotal = Math.max(itemCount, fallbackFireworks);
+  const stationTotal = Math.max(itemCount, ignitionStationCount);
 
   return (
     <div
@@ -934,16 +930,6 @@ function createFireworkItems(
     0,
     maxFireworks
   );
-
-  if (summaryAssets.length === 0) {
-    return Array.from({ length: fallbackFireworks }, (_, index) => ({
-      color: fireworkColors[index % fireworkColors.length],
-      description: "等一个要被定格的瞬间。",
-      id: `fallback-firework-${index + 1}`,
-      imageSource: "",
-      title: `待定机关 ${index + 1}`,
-    }));
-  }
 
   return summaryAssets.map((asset, index) => ({
     color: fireworkColors[index % fireworkColors.length],

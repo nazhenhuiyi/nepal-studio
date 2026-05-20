@@ -1,7 +1,7 @@
-import { app, BrowserWindow, net, protocol, shell } from "electron";
+import { app, BrowserWindow, protocol, shell } from "electron";
 import { readFile } from "node:fs/promises";
 import { dirname, extname, isAbsolute, join, normalize } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { registerChatIpc } from "./ipc/chat-ipc";
 import { registerLibraryIpc } from "./ipc/library-ipc";
 import { registerProjectIpc } from "./ipc/project-ipc";
@@ -50,10 +50,18 @@ function registerLocalFileProtocol() {
           "Content-Type": mimeTypeForPath(normalizedPath),
         },
       });
-    } catch {
-      return net.fetch(pathToFileURL(normalizedPath).toString());
+    } catch (error) {
+      if (isNodeError(error) && error.code === "ENOENT") {
+        return new Response("Local file not found.", { status: 404 });
+      }
+
+      return new Response("Failed to read local file.", { status: 500 });
     }
   });
+}
+
+function isNodeError(error: unknown): error is NodeJS.ErrnoException {
+  return error instanceof Error && "code" in error;
 }
 
 function mimeTypeForPath(filePath: string) {

@@ -42,17 +42,11 @@ describe("chat attachment store", () => {
         {
           id: "image-1",
           type: "image",
-          name: "",
+          name: "test.png",
           mimeType: "image/png",
           size: 12.7,
           path: "assets/chat-inputs/upload/test.png",
           url: "data:image/png;base64,abc",
-        },
-        {
-          type: "image",
-          mimeType: "image/png",
-          size: 1,
-          path: "../outside.png",
         },
       ])
     ).toEqual([
@@ -68,9 +62,19 @@ describe("chat attachment store", () => {
     ]);
   });
 
-  it("rejects unsupported attachment writes and unsafe runtime paths", async () => {
+  it("rejects invalid attachment metadata, unsupported writes, and unsafe runtime paths", async () => {
     const { projectDirectory } = await createProjectFixture();
 
+    expect(() =>
+      normalizeChatImageAttachments([
+        {
+          type: "image",
+          mimeType: "image/png",
+          size: 1,
+          path: "../outside.png",
+        },
+      ])
+    ).toThrow("Chat image attachment is invalid");
     await expect(
       saveChatImageAttachmentsToProject(projectDirectory, [
         {

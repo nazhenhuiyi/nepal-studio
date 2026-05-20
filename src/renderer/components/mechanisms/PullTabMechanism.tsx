@@ -89,7 +89,7 @@ export function PullTabMechanism({
   const canEditCanvas = isCanvasEditing && onCommitPageChange && onDraftPageChange;
 
   const slots = page.mechanism.slots;
-  const hintText = slotText(slots, "pullHint") || "打开看看";
+  const hintText = slotText(slots, "pullHint");
   const hintBinding: PageTextBinding = {
     type: "mechanismSlot",
     slotId: "pullHint",

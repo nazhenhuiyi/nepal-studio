@@ -1,21 +1,14 @@
-import { FileText, RotateCcw } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { FileText } from "lucide-react";
 import type { ChangedFileSummary } from "@shared/types/chat";
 
 type ChangedFilesReceiptProps = {
   changedFiles: ChangedFileSummary[];
-  canRestore?: boolean;
-  isRunning?: boolean;
-  onRestore?: () => void;
 };
 
 export function ChangedFilesReceipt({
   changedFiles,
-  canRestore = false,
-  isRunning = false,
-  onRestore,
 }: ChangedFilesReceiptProps) {
-  if (changedFiles.length === 0 && !canRestore) {
+  if (changedFiles.length === 0) {
     return null;
   }
 
@@ -42,19 +35,6 @@ export function ChangedFilesReceipt({
             ) : null}
           </div>
         </div>
-      ) : null}
-      {canRestore ? (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="h-7 justify-start text-xs"
-          disabled={isRunning}
-          onClick={onRestore}
-        >
-          <RotateCcw aria-hidden="true" />
-          恢复本轮前状态
-        </Button>
       ) : null}
     </div>
   );

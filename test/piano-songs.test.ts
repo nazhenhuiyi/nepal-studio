@@ -7,12 +7,9 @@ import {
 import type { Page } from "../src/shared/types";
 
 describe("piano song helpers", () => {
-  it("falls back to two tigers for legacy piano pages", () => {
-    expect(getPianoSong(undefined)).toMatchObject({
-      id: "two-tigers",
-      playHint: "播放两只老虎",
-      title: "两只老虎",
-    });
+  it("does not invent a song for pages without song settings", () => {
+    expect(getPianoSong(undefined)).toBeUndefined();
+    expect(getPianoSong("unknown")).toBeUndefined();
   });
 
   it("updates the selected song and syncs default text slots", () => {
@@ -108,7 +105,7 @@ describe("piano song helpers", () => {
 function createPianoPage(): Page {
   const now = "2026-05-17T00:00:00.000Z";
 
-    return {
+  return {
     assetIds: [],
     chapter: {
       confirmedByUser: false,

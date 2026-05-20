@@ -36,7 +36,6 @@ type BookWorkspacePageProps = {
   onOpenProject: () => void;
   onProjectDocumentChange: (document: NepalProjectDocument) => void;
   onRemoveAttachment: (attachmentId: string) => void;
-  onRestoreRun: (runId: string) => void;
   onSelectConversation: (conversationId: string) => void;
   onSelectPage: (pageId: string | undefined) => void;
   onSelectTab: (tab: WorkspaceTab) => void;
@@ -62,7 +61,6 @@ export function BookWorkspacePage({
   onOpenProject,
   onProjectDocumentChange,
   onRemoveAttachment,
-  onRestoreRun,
   onSelectConversation,
   onSelectPage,
   onSelectTab,
@@ -118,7 +116,6 @@ export function BookWorkspacePage({
         onNewConversation={onNewConversation}
         onOpenCodexJsonl={onOpenCodexJsonl}
         onRemoveAttachment={onRemoveAttachment}
-        onRestoreRun={onRestoreRun}
         onSelectConversation={onSelectConversation}
         onSend={onSend}
       />

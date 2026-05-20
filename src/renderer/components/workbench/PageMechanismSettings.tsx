@@ -102,12 +102,12 @@ export function PageMechanismSettings({
       <header className="grid gap-1 border-b border-border px-5 py-4 pr-14">
         <p className="m-0 text-xs font-medium text-muted-foreground">钢琴机关</p>
         <h4 className="m-0 text-base font-semibold tracking-normal">
-          {selectedSong.title}
+          {selectedSong?.title ?? "选择曲目"}
         </h4>
       </header>
       <div className="grid gap-2 overflow-y-auto px-5 py-4">
         {pianoSongs.map((song) => {
-          const isSelected = song.id === selectedSong.id;
+          const isSelected = song.id === selectedSong?.id;
 
           return (
             <button

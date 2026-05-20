@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { existsSync } from "node:fs";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { app } from "electron";
 import {
@@ -95,7 +94,7 @@ export async function readProjectHandle(
 
   return {
     id,
-    name: await readProjectName(resolvedProjectDirectory, id),
+    name: await readProjectName(resolvedProjectDirectory),
     rootPath: resolvedProjectDirectory,
   };
 }
@@ -112,30 +111,30 @@ export function assertInsideDirectory(filePath: string, directory: string) {
 
 async function ensureFile(filePath: string, content: string) {
   await mkdir(path.dirname(filePath), { recursive: true });
-  if (!existsSync(filePath)) {
+
+  try {
+    await access(filePath);
+  } catch (error) {
+    if (!isNodeError(error) || error.code !== "ENOENT") {
+      throw error;
+    }
+
     await writeFile(filePath, content, "utf8");
   }
 }
 
-async function readProjectName(projectDirectory: string, fallbackId: string) {
+async function readProjectName(projectDirectory: string) {
   const projectJsonPath = path.join(projectDirectory, PROJECT_DOCUMENT_FILE_NAME);
-  const content = await readFile(projectJsonPath, "utf8").catch(() => "");
+  const content = await readFile(projectJsonPath, "utf8");
+  const title = readProjectDocumentTitle(JSON.parse(content) as unknown);
 
-  if (content.trim()) {
-    try {
-      const title = readProjectDocumentTitle(JSON.parse(content) as unknown);
-
-      if (title) {
-        return title;
-      }
-    } catch {
-      // Fall through to a readable name from the folder id.
-    }
-  }
-
-  return fallbackId.replace(/[-_]+/g, " ").trim() || DEFAULT_PROJECT_NAME;
+  return title ?? (path.basename(projectDirectory) || DEFAULT_PROJECT_NAME);
 }
 
 export function createProjectIdSuffix() {
   return randomUUID().slice(0, 8);
+}
+
+function isNodeError(error: unknown): error is NodeJS.ErrnoException {
+  return error instanceof Error && "code" in error;
 }

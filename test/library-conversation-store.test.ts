@@ -3,14 +3,24 @@ import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  createConversationStore,
+  fixedConversationContext,
+} from "../src/main/conversation/conversation-store";
+import type { ChatMessage, ConversationSummary } from "../src/shared/types";
+
+const now = "2026-05-17T00:00:00.000Z";
+const {
   appendConversationMessages,
   readConversationMessages,
   readConversationsFile,
   upsertConversation,
-} from "../src/main/library/library-conversation-store";
-import type { ChatMessage, ConversationSummary } from "../src/shared/types";
-
-const now = "2026-05-17T00:00:00.000Z";
+} = createConversationStore({
+  missingConversationMessage: "找不到这个素材库对话。",
+  normalizeContext: fixedConversationContext({
+    selectionPaths: ["library/library.json"],
+    chips: [],
+  }),
+});
 
 describe("library conversation store", () => {
   it("initializes missing conversation files", async () => {
@@ -65,7 +75,7 @@ describe("library conversation store", () => {
     ]);
   });
 
-  it("normalizes malformed persisted conversations", async () => {
+  it("rejects malformed persisted conversations", async () => {
     const libraryDirectory = await createLibraryFixture();
     const runsDirectory = path.join(libraryDirectory, "runs");
 
@@ -93,20 +103,9 @@ describe("library conversation store", () => {
       "utf8"
     );
 
-    await expect(readConversationsFile(libraryDirectory)).resolves.toEqual({
-      schemaVersion: 1,
-      conversations: [
-        {
-          id: "library-valid",
-          title: "未命名素材对话",
-          createdAt: now,
-          updatedAt: now,
-          status: "active",
-          runIds: ["20260517000000-good_run"],
-          context: { selectionPaths: ["library/library.json"], chips: [] },
-        },
-      ],
-    });
+    await expect(readConversationsFile(libraryDirectory)).rejects.toThrow(
+      "Conversation summary is invalid"
+    );
   });
 });
 

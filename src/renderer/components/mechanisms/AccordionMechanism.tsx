@@ -69,48 +69,14 @@ const closedRotations = [-4.5, -2.2, 0.8, 2.4, 4.2];
 const openRotations = [-1.2, 0.6, -0.4, 0.9, -0.8];
 const foldOffsets = [6, -5, 3, -4, 5];
 const foldAccents = ["#d65f56", "#2e79a7", "#d2a646", "#719957", "#8c6ab0"];
-const fallbackFolds: AccordionFold[] = [
-  {
-    accent: "#d65f56",
-    detail: "第一张还在等素材。",
-    id: "fallback-1",
-    imageSource: "",
-    title: "片段 1",
-    typeLabel: "MEMORY",
-  },
-  {
-    accent: "#2e79a7",
-    detail: "可以放照片、截图或票根。",
-    id: "fallback-2",
-    imageSource: "",
-    title: "片段 2",
-    typeLabel: "PHOTO",
-  },
-  {
-    accent: "#d2a646",
-    detail: "这一折适合写一个转场。",
-    id: "fallback-3",
-    imageSource: "",
-    title: "片段 3",
-    typeLabel: "NOTE",
-  },
-  {
-    accent: "#719957",
-    detail: "连续经历会在这里展开。",
-    id: "fallback-4",
-    imageSource: "",
-    title: "片段 4",
-    typeLabel: "TIME",
-  },
-  {
-    accent: "#8c6ab0",
-    detail: "最后一折留给总结的话。",
-    id: "fallback-5",
-    imageSource: "",
-    title: "片段 5",
-    typeLabel: "END",
-  },
-];
+const emptyFolds: AccordionFold[] = Array.from({ length: foldCount }, (_, index) => ({
+  accent: foldAccents[index % foldAccents.length],
+  detail: "",
+  id: `empty-fold-${index + 1}`,
+  imageSource: "",
+  title: "",
+  typeLabel: "",
+}));
 
 const assetTypeLabels: Partial<Record<Asset["type"], string>> = {
   chat: "CHAT",
@@ -161,13 +127,13 @@ export function AccordionMechanism({
   };
   const closingNoteHidden = hasMechanismSlotDoodle(page, "closingNote");
 
-  const hintText = slotText(slots, "pullHint") || "拉开这一段";
+  const hintText = slotText(slots, "pullHint");
   const hintBinding: PageTextBinding = {
     type: "mechanismSlot",
     slotId: "pullHint",
   };
   const hintHidden = hasMechanismSlotDoodle(page, "pullHint");
-  const titleText = fieldText(page.title) || "这一段慢慢展开";
+  const titleText = fieldText(page.title);
   const titleBinding: PageTextBinding = { type: "pageField", field: "title" };
   const titleHidden = hasPageFieldDoodle(page, "title");
   const { allTextNodes, titleNodes } = createAccordionTextNodes(page, {
@@ -376,7 +342,7 @@ export function AccordionMechanism({
               caption={
                 isClosingFold
                   ? closingNoteText
-                  : foldCaptions[index] || fold.detail || fold.title
+                  : foldCaptions[index] || fold.detail
               }
               captionHidden={isClosingFold ? false : foldCaptionsHidden}
               captionStyle={isClosingFold ? closingNoteStyle : foldCaptionStyle}
@@ -570,19 +536,23 @@ function AccordionFoldPanel({
               className="mx-auto block h-2 w-10 rounded-full"
               style={{ backgroundColor: fold.accent }}
             />
-            <span className="text-[0.66rem] font-bold tracking-[0.12em] text-[#6d5132]">
-              {fold.typeLabel}
-            </span>
+            {fold.typeLabel ? (
+              <span className="text-[0.66rem] font-bold tracking-[0.12em] text-[#6d5132]">
+                {fold.typeLabel}
+              </span>
+            ) : null}
           </div>
         )}
       </div>
 
-      <div className="absolute left-[13px] top-[210px] w-[90px]">
-        <p className="m-0 truncate text-center text-[0.68rem] font-bold tracking-normal text-[#4b3927]">
-          {fold.title}
-        </p>
-        <div className="mx-auto mt-2 h-px w-12 bg-[#d0ad73]/70" />
-      </div>
+      {fold.title ? (
+        <div className="absolute left-[13px] top-[210px] w-[90px]">
+          <p className="m-0 truncate text-center text-[0.68rem] font-bold tracking-normal text-[#4b3927]">
+            {fold.title}
+          </p>
+          <div className="mx-auto mt-2 h-px w-12 bg-[#d0ad73]/70" />
+        </div>
+      ) : null}
 
       <motion.p
         animate={{ opacity: captionOpacity }}
@@ -726,16 +696,16 @@ function createAccordionFolds(
   const sourceAssets = groupedAssets.length > 0 ? groupedAssets : pageAssets;
   const assetFolds = sourceAssets.slice(0, foldCount).map(assetToAccordionFold);
 
-  return [...assetFolds, ...fallbackFolds].slice(0, foldCount);
+  return [...assetFolds, ...emptyFolds].slice(0, foldCount);
 }
 
 function assetToAccordionFold(asset: Asset, index: number): AccordionFold {
   return {
     accent: foldAccents[index % foldAccents.length],
-    detail: assetDescription(asset) || fieldText(asset.title) || "这一折还没有说明。",
+    detail: assetDescription(asset) || fieldText(asset.title),
     id: asset.id,
     imageSource: assetImageSource(asset),
-    title: fieldText(asset.title) || `片段 ${index + 1}`,
+    title: fieldText(asset.title),
     typeLabel: assetTypeLabels[asset.type] ?? "ITEM",
   };
 }

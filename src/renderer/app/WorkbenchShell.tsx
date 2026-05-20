@@ -409,37 +409,6 @@ export function WorkbenchShell() {
     }
   }
 
-  async function handleRestoreRun(runId: string) {
-    if (!projectContext || isRunning) {
-      return;
-    }
-
-    setIsRunning(true);
-
-    try {
-      const result = await window.nepalChat.restoreRun(
-        projectContext.projectId,
-        runId
-      );
-
-      setMessages((currentMessages) => [
-        ...currentMessages,
-        {
-          id: `restore-${runId}-${Date.now()}`,
-          role: "assistant",
-          content: "已恢复本轮前状态，项目文件可以继续编辑。",
-          createdAt: result.restoredAt,
-          conversationId: activeConversationId ?? "local",
-          changedFiles: result.restoredFiles,
-        },
-      ]);
-    } catch (error) {
-      addAssistantMessage(formatError(error, "恢复失败。"));
-    } finally {
-      setIsRunning(false);
-    }
-  }
-
   async function handleOpenCodexJsonl() {
     if (!projectContext || !activeConversationId) {
       return;
@@ -542,7 +511,6 @@ export function WorkbenchShell() {
               )
             )
           }
-          onRestoreRun={(runId) => void handleRestoreRun(runId)}
           onSelectConversation={(conversationId) =>
             void handleSelectConversation(conversationId)
           }

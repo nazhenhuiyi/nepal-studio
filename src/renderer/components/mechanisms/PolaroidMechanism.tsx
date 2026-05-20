@@ -8,7 +8,6 @@ import {
 import { motion } from "motion/react";
 import { hasMechanismSlotDoodle } from "@/components/doodles/doodle-utils";
 import polaroidPaperImage from "@/assets/mechanisms/polaroid/paper-page.jpg";
-import polaroidSamplePhotoImage from "@/assets/mechanisms/polaroid/sample-photo.jpg";
 import { cn } from "@/lib/utils";
 import type { PageTextBinding } from "@shared/types";
 import { MechanismCanvasFrame } from "./MechanismCanvasFrame";
@@ -79,34 +78,28 @@ export function PolaroidMechanism({
   const isCardVisible = isCanvasEditing || isPrinted;
   const cameraSvgId = useId().replace(/:/g, "");
 
-  const captionText = limitText(
-    slotText(slots, "photoCaption") || "这一刻先别褪色",
-    photoCaptionLimit
-  );
+  const captionText = limitText(slotText(slots, "photoCaption"), photoCaptionLimit);
   const captionBinding: PageTextBinding = {
     type: "mechanismSlot",
     slotId: "photoCaption",
   };
   const captionHidden = hasMechanismSlotDoodle(page, "photoCaption");
 
-  const dateText = limitText(slotText(slots, "dateLabel") || "2026 夏天", dateLabelLimit);
+  const dateText = limitText(slotText(slots, "dateLabel"), dateLabelLimit);
   const dateBinding: PageTextBinding = {
     type: "mechanismSlot",
     slotId: "dateLabel",
   };
   const dateHidden = hasMechanismSlotDoodle(page, "dateLabel");
 
-  const backNoteText = limitText(
-    slotText(slots, "backNote") || "以后翻到这张，记得我们真的一起亮过。",
-    backNoteLimit
-  );
+  const backNoteText = limitText(slotText(slots, "backNote"), backNoteLimit);
   const backNoteBinding: PageTextBinding = {
     type: "mechanismSlot",
     slotId: "backNote",
   };
   const backNoteHidden = hasMechanismSlotDoodle(page, "backNote");
 
-  const hintText = slotText(slots, "shutterHint") || "按下快门";
+  const hintText = slotText(slots, "shutterHint");
   const hintBinding: PageTextBinding = {
     type: "mechanismSlot",
     slotId: "shutterHint",
@@ -133,7 +126,7 @@ export function PolaroidMechanism({
     page.assetIds
       .map((assetId) => findAsset(assets, assetId))
       .find((asset) => asset?.file);
-  const photoSource = assetImageSource(photoAsset) || polaroidSamplePhotoImage;
+  const photoSource = assetImageSource(photoAsset);
 
   function printPhoto() {
     if (isCanvasEditing) {
@@ -304,23 +297,25 @@ export function PolaroidMechanism({
         >
           <div className="absolute inset-0 overflow-hidden rounded-[6px] border border-[#886f4c]/15 bg-[#fffaf0] p-[22px_22px_28px] shadow-[0_18px_28px_rgba(86,58,35,0.17),0_7px_10px_rgba(86,58,35,0.08),inset_0_0_0_6px_rgba(255,255,255,0.34)] [backface-visibility:hidden]">
             <div className="relative h-[238px] overflow-hidden rounded-[4px] bg-[#ddd5c1] shadow-[inset_0_0_0_1px_rgba(47,38,31,0.14)]">
-              <motion.img
-                alt={captionText || fieldText(photoAsset?.title) || "拍立得照片"}
-                animate={{
-                  filter: isCardVisible
-                    ? [
-                        "brightness(1.64) contrast(0.62) saturate(0.14) sepia(0.26)",
-                        "brightness(1.22) contrast(0.82) saturate(0.46) sepia(0.2)",
-                        "brightness(1.04) contrast(0.94) saturate(0.78) sepia(0.13)",
-                      ]
-                    : "brightness(1.64) contrast(0.62) saturate(0.14) sepia(0.26)",
-                }}
-                className="size-full object-cover"
-                draggable={false}
-                initial={false}
-                src={photoSource}
-                transition={{ duration: 3.1, ease: "easeOut", times: [0, 0.45, 1] }}
-              />
+              {photoSource ? (
+                <motion.img
+                  alt={captionText || fieldText(photoAsset?.title) || "拍立得照片"}
+                  animate={{
+                    filter: isCardVisible
+                      ? [
+                          "brightness(1.64) contrast(0.62) saturate(0.14) sepia(0.26)",
+                          "brightness(1.22) contrast(0.82) saturate(0.46) sepia(0.2)",
+                          "brightness(1.04) contrast(0.94) saturate(0.78) sepia(0.13)",
+                        ]
+                      : "brightness(1.64) contrast(0.62) saturate(0.14) sepia(0.26)",
+                  }}
+                  className="size-full object-cover"
+                  draggable={false}
+                  initial={false}
+                  src={photoSource}
+                  transition={{ duration: 3.1, ease: "easeOut", times: [0, 0.45, 1] }}
+                />
+              ) : null}
               <span
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 opacity-70 mix-blend-overlay"
