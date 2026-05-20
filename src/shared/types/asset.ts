@@ -1,23 +1,27 @@
 import type { Field, Origin } from "./field";
 
-export type AssetType =
-  | "photo"
-  | "chat"
-  | "ticket"
-  | "text"
-  | "place"
-  | "voice-note"
-  | "decoration"
-  | "other";
+export const ASSET_TYPES = [
+  "photo",
+  "chat",
+  "ticket",
+  "text",
+  "place",
+  "voice-note",
+  "decoration",
+  "other",
+] as const;
+export type AssetType = (typeof ASSET_TYPES)[number];
 
-export type AssetUse =
-  | "cover"
-  | "pocket"
-  | "flip"
-  | "accordion"
-  | "envelope"
-  | "ending"
-  | "decoration";
+export const ASSET_USES = [
+  "cover",
+  "pocket",
+  "flip",
+  "accordion",
+  "envelope",
+  "ending",
+  "decoration",
+] as const;
+export type AssetUse = (typeof ASSET_USES)[number];
 
 export type AssetFile = {
   path: string;

@@ -1,4 +1,5 @@
-export type SketchTool = "pencil" | "eraser";
+export const SKETCH_TOOLS = ["pencil", "eraser"] as const;
+export type SketchTool = (typeof SKETCH_TOOLS)[number];
 
 export type SketchPoint = {
   x: number;
@@ -63,8 +64,18 @@ export type SketchState = {
 export type PageDoodleCanvas = {
   width: number;
   height: number;
-  preset?: "landscape" | "wide" | "square" | "portrait" | "custom";
+  preset?: PageDoodleCanvasPreset;
 };
+
+export const PAGE_DOODLE_CANVAS_PRESETS = [
+  "landscape",
+  "wide",
+  "square",
+  "portrait",
+  "custom",
+] as const;
+export type PageDoodleCanvasPreset =
+  (typeof PAGE_DOODLE_CANVAS_PRESETS)[number];
 
 export type PageDoodlePlacement = {
   x: number;

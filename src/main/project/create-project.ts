@@ -1,7 +1,8 @@
 import { access } from "node:fs/promises";
-import type { CreateProjectInput, ProjectHandle } from "@shared/types";
+import { normalizeCreateProjectInput } from "@shared/data/project-document";
+import { createProjectIdSeed } from "@shared/data/project-id";
+import type { ProjectHandle } from "@shared/types";
 import {
-  createProjectIdSeed,
   createProjectIdSuffix,
   ensureProjectScaffold,
   ensureProjectsDirectory,
@@ -29,16 +30,6 @@ export async function createProject(
   return readProjectHandle(dataDirectory, projectDirectory);
 }
 
-function normalizeCreateProjectInput(input: unknown): CreateProjectInput {
-  const value = isRecord(input) ? input : {};
-  const name =
-    typeof value.name === "string" && value.name.trim()
-      ? value.name.trim().slice(0, 160)
-      : "未命名记忆书";
-
-  return { name };
-}
-
 async function createAvailableProjectId(dataDirectory: string, name: string) {
   await ensureProjectsDirectory(dataDirectory);
   const seed = createProjectIdSeed(name);
@@ -63,8 +54,4 @@ async function pathExists(filePath: string) {
     () => true,
     () => false
   );
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

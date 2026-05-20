@@ -13,20 +13,28 @@ export type PageLayoutPlacement = {
   zIndex: number;
 };
 
-export type PageTextFontFamily =
-  | "default"
-  | "songti"
-  | "kaiti"
-  | "heiti"
-  | "mono";
+export const PAGE_TEXT_FONT_FAMILIES = [
+  "default",
+  "songti",
+  "kaiti",
+  "heiti",
+  "mono",
+] as const;
+export type PageTextFontFamily = (typeof PAGE_TEXT_FONT_FAMILIES)[number];
+
+export const PAGE_TEXT_FONT_WEIGHTS = [400, 500, 600, 700] as const;
+export type PageTextFontWeight = (typeof PAGE_TEXT_FONT_WEIGHTS)[number];
+
+export const PAGE_TEXT_ALIGNMENTS = ["left", "center", "right"] as const;
+export type PageTextAlignment = (typeof PAGE_TEXT_ALIGNMENTS)[number];
 
 export type PageTextStyle = {
   color?: string;
   fontFamily?: PageTextFontFamily;
   fontSize?: number;
-  fontWeight?: 400 | 500 | 600 | 700;
+  fontWeight?: PageTextFontWeight;
   lineHeight?: number;
-  textAlign?: "left" | "center" | "right";
+  textAlign?: PageTextAlignment;
 };
 
 export type PageTextLayoutNode = {

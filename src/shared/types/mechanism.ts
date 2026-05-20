@@ -1,34 +1,39 @@
 import type { Field } from "./field";
 
+export const EMOTION_STATIC_VARIANT_IDS = [
+  "apple-frame",
+  "bandaged-heart",
+  "hourglass-flower",
+  "star-cat-cheer",
+  "blue-night-wave",
+  "butterfly-heart",
+  "seaside-shell",
+  "mountain-lake-dawn",
+  "river-valley-trail",
+  "seasonal-meal-grid",
+  "kitchen-supper-window",
+  "wind-flower-moon",
+  "snow-moon-letter",
+] as const;
 export type EmotionStaticVariantId =
-  | "apple-frame"
-  | "bandaged-heart"
-  | "hourglass-flower"
-  | "star-cat-cheer"
-  | "blue-night-wave"
-  | "butterfly-heart"
-  | "seaside-shell"
-  | "mountain-lake-dawn"
-  | "river-valley-trail"
-  | "seasonal-meal-grid"
-  | "kitchen-supper-window"
-  | "wind-flower-moon"
-  | "snow-moon-letter";
+  (typeof EMOTION_STATIC_VARIANT_IDS)[number];
 
-export type MechanismTemplateId =
-  | "cover"
-  | "flip"
-  | "envelope"
-  | "pocket"
-  | "accordion"
-  | "pull-tab"
-  | "polaroid"
-  | "fortune-draw"
-  | "open-window"
-  | "light-reveal"
-  | "emotion-static"
-  | "piano"
-  | "stop-motion-fireworks";
+export const MECHANISM_TEMPLATE_IDS = [
+  "cover",
+  "flip",
+  "envelope",
+  "pocket",
+  "accordion",
+  "pull-tab",
+  "fortune-draw",
+  "polaroid",
+  "open-window",
+  "light-reveal",
+  "piano",
+  "emotion-static",
+  "stop-motion-fireworks",
+] as const;
+export type MechanismTemplateId = (typeof MECHANISM_TEMPLATE_IDS)[number];
 
 export type SlotValue =
   | { type: "text"; field: Field<string> }

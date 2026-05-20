@@ -2,6 +2,7 @@ import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { PROJECT_NOTE_PATHS } from "../src/shared/data/project-notes";
 import { ensureProjectScaffold } from "../src/main/project/project-paths";
 import { readProject } from "../src/main/project/read-project";
 import { writeProject } from "../src/main/project/write-project";
@@ -37,6 +38,18 @@ describe("project document IO schema boundaries", () => {
 
     await expect(readProject(dataDirectory, projectId)).rejects.toThrow(
       "Project document is invalid"
+    );
+  });
+
+  it("scaffolds every supported project note file", async () => {
+    const { projectDirectory } = await createProjectFixture();
+
+    await Promise.all(
+      PROJECT_NOTE_PATHS.map(async (notePath) => {
+        await expect(
+          readFile(path.join(projectDirectory, "notes", notePath), "utf8")
+        ).resolves.toMatch(/^# /);
+      })
     );
   });
 });

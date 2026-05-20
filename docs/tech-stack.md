@@ -181,6 +181,7 @@ nepal-studio/
       styles/
         app.css
     shared/
+      data/
       types/
       schemas/
       prompts/
@@ -193,7 +194,9 @@ nepal-studio/
 - `src/main/`：Electron main process。只放桌面壳、IPC handler、文件系统读写、项目服务和运行时校验。
 - `src/preload/`：安全桥接层。只暴露 `window.nepal` 需要的最小 API。
 - `src/renderer/`：React 工作台和创作端预览。不能直接访问 Node.js API。
-- `src/shared/`：main、preload、renderer 都可以复用的类型、schema、prompt、机关模板和测试 fixture。
+- `src/shared/data/`：跨进程共用的数据常量、输入规范化、项目 ID、初始文档和 workspace state 解析规则。
+- `src/shared/types/`：main、preload、renderer 都可以复用的 TypeScript 类型定义。
+- `src/shared/` 其他目录：schema、prompt、机关模板和测试 fixture。
 - `docs/`：产品、技术和实现约定。
 - `test/`：项目读写、schema、机制校验等测试。
 - `scripts/`：脚手架、schema 生成、fixture 检查等工程脚本。

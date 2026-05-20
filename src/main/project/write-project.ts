@@ -1,5 +1,8 @@
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
+import { readProjectDocumentId } from "@shared/data/project-document";
+import { assertProjectId } from "@shared/data/project-id";
+import { isRecord } from "@shared/data/record";
 import type { NepalProjectDocument, ProjectValidation } from "@shared/types";
 import { validateProjectDocument } from "@shared/validation/project-document";
 import { assertProjectDocumentSchema } from "@shared/validation/project-schema";
@@ -10,10 +13,7 @@ export async function writeProject(
   projectId: unknown,
   document: unknown
 ): Promise<ProjectValidation> {
-  if (typeof projectId !== "string") {
-    throw new TypeError("Project id is invalid.");
-  }
-
+  assertProjectId(projectId);
   const normalizedDocument = normalizeProjectDocument(document, projectId);
   const projectDirectory = getProjectDirectory(dataDirectory, projectId);
   const projectJsonPath = path.join(projectDirectory, "project.json");
@@ -35,7 +35,7 @@ function normalizeProjectDocument(
     throw new TypeError("Project document is invalid.");
   }
 
-  const documentProjectId = readDocumentProjectId(document);
+  const documentProjectId = readProjectDocumentId(document);
 
   if (documentProjectId && documentProjectId !== projectId) {
     throw new Error("Project document id does not match the target project.");
@@ -49,18 +49,4 @@ function normalizeProjectDocument(
   assertProjectDocumentSchema(normalizedDocument);
 
   return normalizedDocument;
-}
-
-function readDocumentProjectId(document: Record<string, unknown>) {
-  const project = document.project;
-
-  if (!isRecord(project)) {
-    return "";
-  }
-
-  return typeof project.id === "string" ? project.id : "";
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

@@ -3,6 +3,20 @@ import addFormats from "ajv-formats";
 import { describe, expect, it } from "vitest";
 import { mechanismTemplates } from "../src/shared/mechanisms/templates";
 import schema from "../src/shared/schemas/project-document.schema.json";
+import {
+  ASSET_TYPES,
+  ASSET_USES,
+  BOOK_TONES,
+  CANVAS_PAPER_PRESET_IDS,
+  EMOTION_STATIC_VARIANT_IDS,
+  MECHANISM_TEMPLATE_IDS,
+  ORIGINS,
+  PAGE_DOODLE_CANVAS_PRESETS,
+  PAGE_TEXT_ALIGNMENTS,
+  PAGE_TEXT_FONT_FAMILIES,
+  PAGE_TEXT_FONT_WEIGHTS,
+  SKETCH_TOOLS,
+} from "../src/shared/types";
 import sampleProject from "../src/shared/fixtures/sample-project.json";
 
 describe("project document schema", () => {
@@ -18,9 +32,42 @@ describe("project document schema", () => {
     const mechanismEnum =
       schema.$defs.mechanismInstance.properties.templateId.enum;
 
+    expect(mechanismEnum).toEqual(MECHANISM_TEMPLATE_IDS);
     expect(mechanismEnum).toEqual(
       mechanismTemplates.map((template) => template.id)
     );
+  });
+
+  it("keeps schema enums aligned with shared type constants", () => {
+    expect(schema.$defs.origin.enum).toEqual(ORIGINS);
+    expect(schema.$defs.fieldTone.properties.value.enum).toEqual(BOOK_TONES);
+    expect(schema.$defs.paperPresetId.enum).toEqual(CANVAS_PAPER_PRESET_IDS);
+    expect(schema.$defs.asset.properties.type.enum).toEqual(ASSET_TYPES);
+    expect(schema.$defs.fieldAssetUses.properties.value.items.enum).toEqual(
+      ASSET_USES
+    );
+    expect(schema.$defs.pageTextStyle.properties.fontFamily.enum).toEqual(
+      PAGE_TEXT_FONT_FAMILIES
+    );
+    expect(schema.$defs.pageTextStyle.properties.fontWeight.enum).toEqual(
+      PAGE_TEXT_FONT_WEIGHTS
+    );
+    expect(schema.$defs.pageTextStyle.properties.textAlign.enum).toEqual(
+      PAGE_TEXT_ALIGNMENTS
+    );
+    expect(schema.$defs.pageDoodleCanvas.properties.preset.enum).toEqual(
+      PAGE_DOODLE_CANVAS_PRESETS
+    );
+    expect(schema.$defs.sketchEvent.oneOf).toContainEqual(
+      expect.objectContaining({
+        properties: expect.objectContaining({
+          tool: expect.objectContaining({ enum: SKETCH_TOOLS }),
+        }),
+      })
+    );
+    expect(
+      schema.$defs.mechanismSettings.properties.emotionStaticVariant.enum
+    ).toEqual(EMOTION_STATIC_VARIANT_IDS);
   });
 
   it("accepts pages without a stored status", () => {

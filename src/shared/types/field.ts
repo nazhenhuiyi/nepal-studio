@@ -1,4 +1,5 @@
-export type Origin = "user" | "ai";
+export const ORIGINS = ["user", "ai"] as const;
+export type Origin = (typeof ORIGINS)[number];
 
 export type Field<T> = {
   value: T;
@@ -6,4 +7,3 @@ export type Field<T> = {
   confirmedByUser: boolean;
   sourceIds?: string[];
 };
-

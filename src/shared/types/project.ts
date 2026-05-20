@@ -2,8 +2,13 @@ import type { Asset } from "./asset";
 import type { Field } from "./field";
 import type { Page } from "./page";
 
-export type BookTone = "quiet" | "warm" | "playful" | "ritual" | "private";
-export type CanvasPaperPresetId = "clean" | "warm" | "aged" | "plain";
+export const PROJECT_SCHEMA_VERSION = 1;
+
+export const BOOK_TONES = ["quiet", "warm", "playful", "ritual", "private"] as const;
+export type BookTone = (typeof BOOK_TONES)[number];
+
+export const CANVAS_PAPER_PRESET_IDS = ["clean", "warm", "aged", "plain"] as const;
+export type CanvasPaperPresetId = (typeof CANVAS_PAPER_PRESET_IDS)[number];
 
 export type ProjectTheme = {
   paperPresetId: CanvasPaperPresetId;
@@ -22,7 +27,7 @@ export type BookProject = {
 };
 
 export type NepalProjectDocument = {
-  schemaVersion: 1;
+  schemaVersion: typeof PROJECT_SCHEMA_VERSION;
   project?: BookProject;
   theme?: ProjectTheme;
   assets: Asset[];

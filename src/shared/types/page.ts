@@ -3,11 +3,13 @@ import type { MechanismInstance } from "./mechanism";
 import type { PageDoodle } from "./doodle";
 import type { PageLayout } from "./layout";
 
-export type PageStatus =
-  | "draft"
-  | "missing-assets"
-  | "needs-confirmation"
-  | "preview-ready";
+export const PAGE_STATUSES = [
+  "draft",
+  "missing-assets",
+  "needs-confirmation",
+  "preview-ready",
+] as const;
+export type PageStatus = (typeof PAGE_STATUSES)[number];
 
 export type Page = {
   id: string;

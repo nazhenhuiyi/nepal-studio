@@ -1,4 +1,5 @@
 import type { Asset } from "./asset";
+import type { ProjectNotePath } from "../data/project-notes";
 import type { WorkspaceTab } from "./chat";
 import type { NepalProjectDocument } from "./project";
 import type { ProjectValidation } from "./validation";
@@ -27,12 +28,7 @@ export type FileImportInput = {
   sizeBytes?: number;
 };
 
-export type NotePath =
-  | "brief.md"
-  | "memories.md"
-  | "asset-index.md"
-  | "arrangement.md"
-  | "plan.md";
+export type NotePath = ProjectNotePath;
 
 export type NepalDesktopApi = {
   loadLastProject(): Promise<ProjectHandle | null>;

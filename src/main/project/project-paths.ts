@@ -3,24 +3,27 @@ import { existsSync } from "node:fs";
 import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { app } from "electron";
+import {
+  createInitialProjectDocument,
+  DEFAULT_PROJECT_NAME,
+  readProjectDocumentTitle,
+} from "@shared/data/project-document";
+import {
+  assertProjectId,
+  isProjectId,
+} from "@shared/data/project-id";
+import { PROJECT_NOTE_TEMPLATES } from "@shared/data/project-notes";
+import { isRecord } from "@shared/data/record";
+import {
+  normalizeProjectWorkspaceState,
+  normalizeProjectWorkspaceStates,
+} from "@shared/data/workspace-state";
 import type {
-  BookTone,
-  Field,
-  NepalProjectDocument,
   ProjectHandle,
   ProjectWorkspaceState,
-  WorkspaceTab,
 } from "@shared/types";
 
-const FALLBACK_PROJECT_NAME = "未命名记忆书";
 const STATE_FILE_NAME = "state.json";
-const WORKSPACE_TABS: WorkspaceTab[] = ["Memory", "Assets", "Arrangement"];
-const NOTE_FILES = [
-  ["brief.md", "# Memory Context\n\n"],
-  ["memories.md", "# Memory Notes\n\n"],
-  ["asset-index.md", "# Asset Index\n\n"],
-  ["arrangement.md", "# Arrangement\n\n"],
-] as const;
 
 type NepalStudioState = {
   schemaVersion: 1;
@@ -130,31 +133,15 @@ export function getProjectDirectory(dataDirectory: string, projectId: string) {
   return path.join(getProjectsDirectory(dataDirectory), projectId);
 }
 
+export { assertProjectId, createProjectIdSeed } from "@shared/data/project-id";
+
 function getStateFilePath(dataDirectory: string) {
   return path.join(dataDirectory, STATE_FILE_NAME);
 }
 
-export function assertProjectId(value: string) {
-  if (!/^[a-zA-Z0-9_-]{1,120}$/.test(value)) {
-    throw new TypeError("Project id is invalid.");
-  }
-}
-
-export function createProjectIdSeed(name: string) {
-  const normalizedName = name
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 64);
-
-  return normalizedName || `project-${new Date().toISOString().replace(/\D/g, "").slice(0, 14)}`;
-}
-
 export async function ensureProjectScaffold(
   projectDirectory: string,
-  projectName = FALLBACK_PROJECT_NAME,
+  projectName = DEFAULT_PROJECT_NAME,
   projectId = path.basename(projectDirectory)
 ) {
   const now = new Date().toISOString();
@@ -174,8 +161,8 @@ export async function ensureProjectScaffold(
   );
 
   await Promise.all(
-    NOTE_FILES.map(([fileName, content]) =>
-      ensureFile(path.join(projectDirectory, "notes", fileName), content)
+    PROJECT_NOTE_TEMPLATES.map(({ path: notePath, content }) =>
+      ensureFile(path.join(projectDirectory, "notes", notePath), content)
     )
   );
 }
@@ -233,12 +220,18 @@ async function readStateFile(dataDirectory: string): Promise<NepalStudioState> {
   }
 
   try {
-    const parsed = JSON.parse(content) as Partial<NepalStudioState>;
-    const lastProjectId =
-      typeof parsed.lastProjectId === "string" &&
-      /^[a-zA-Z0-9_-]{1,120}$/.test(parsed.lastProjectId)
-        ? parsed.lastProjectId
-        : undefined;
+    const parsed = JSON.parse(content) as unknown;
+
+    if (!isRecord(parsed)) {
+      return {
+        schemaVersion: 1,
+        updatedAt: new Date().toISOString(),
+      };
+    }
+
+    const lastProjectId = isProjectId(parsed.lastProjectId)
+      ? parsed.lastProjectId
+      : undefined;
     const projects = normalizeProjectWorkspaceStates(parsed.projects);
 
     return {
@@ -281,57 +274,6 @@ async function writeStateFile(
   );
 }
 
-function normalizeProjectWorkspaceStates(value: unknown) {
-  if (!isRecord(value)) {
-    return {};
-  }
-
-  return Object.fromEntries(
-    Object.entries(value)
-      .filter(([projectId]) => /^[a-zA-Z0-9_-]{1,120}$/.test(projectId))
-      .map(([projectId, workspaceState]) => [
-        projectId,
-        normalizeProjectWorkspaceState(workspaceState),
-      ])
-      .filter(
-        (entry): entry is [string, ProjectWorkspaceState] => entry[1] !== null
-      )
-  );
-}
-
-function normalizeProjectWorkspaceState(
-  value: unknown
-): ProjectWorkspaceState | null {
-  if (!isRecord(value)) {
-    return null;
-  }
-
-  const currentTab = normalizeWorkspaceTab(value.currentTab);
-
-  if (!currentTab) {
-    return null;
-  }
-
-  const pageId =
-    typeof value.pageId === "string" ? value.pageId.trim().slice(0, 120) : "";
-
-  return {
-    currentTab,
-    ...(pageId ? { pageId } : {}),
-  };
-}
-
-function normalizeWorkspaceTab(value: unknown): WorkspaceTab | null {
-  return typeof value === "string" &&
-    WORKSPACE_TABS.includes(value as WorkspaceTab)
-    ? (value as WorkspaceTab)
-    : null;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 async function pathExists(filePath: string) {
   return access(filePath).then(
     () => true,
@@ -345,56 +287,17 @@ async function readProjectName(projectDirectory: string, fallbackId: string) {
 
   if (content.trim()) {
     try {
-      const parsed = JSON.parse(content) as {
-        project?: { title?: { value?: unknown } };
-      };
-      const title = parsed.project?.title?.value;
+      const title = readProjectDocumentTitle(JSON.parse(content) as unknown);
 
-      if (typeof title === "string" && title.trim()) {
-        return title.trim().slice(0, 160);
+      if (title) {
+        return title;
       }
     } catch {
       // Fall through to a readable name from the folder id.
     }
   }
 
-  return fallbackId.replace(/[-_]+/g, " ").trim() || FALLBACK_PROJECT_NAME;
-}
-
-function createInitialProjectDocument(
-  projectId: string,
-  projectName: string,
-  now: string
-): NepalProjectDocument {
-  return {
-    schemaVersion: 1,
-    project: {
-      id: projectId,
-      title: field(projectName),
-      recipient: field(""),
-      occasion: field(""),
-      relationship: field(""),
-      tone: field<BookTone>("warm"),
-      targetPageCount: 6,
-      creatorGoal: field(""),
-      styleIntent: field(""),
-    },
-    theme: {
-      paperPresetId: "warm",
-    },
-    assets: [],
-    pages: [],
-    createdAt: now,
-    updatedAt: now,
-  };
-}
-
-function field<T>(value: T): Field<T> {
-  return {
-    value,
-    origin: "user",
-    confirmedByUser: true,
-  };
+  return fallbackId.replace(/[-_]+/g, " ").trim() || DEFAULT_PROJECT_NAME;
 }
 
 export function createProjectIdSuffix() {
