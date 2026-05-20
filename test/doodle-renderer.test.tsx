@@ -273,9 +273,38 @@ describe("doodle renderer smoke", () => {
     expect(cardTextLayerStart).toBeGreaterThan(activeCardStart);
     expect(cardNoteStart).toBeGreaterThan(cardTextLayerStart);
     expect(html).toContain('data-pocket-card="asset-pocket-photo"');
-    expect(html).toContain('data-pocket-card="empty-pocket-card-3"');
+    expect(html).toContain('data-pocket-card="asset-pocket-ticket"');
+    expect(html).not.toContain("empty-pocket-card");
+    expect(html.match(/data-pocket-card="/g) ?? []).toHaveLength(2);
     expect(html).toContain("这一袋夏天");
     expect(html).toContain("每一张都是当时没有说完的事。");
+  });
+
+  it("renders only one pocket card when one asset is bound", () => {
+    const html = renderToString(
+      <MechanismPreview
+        assets={createPocketAssets()}
+        page={createPocketPage(["asset-pocket-photo"])}
+      />
+    );
+
+    expect(html).toContain('data-pocket-layer="active-card"');
+    expect(html).toContain('data-pocket-card="asset-pocket-photo"');
+    expect(html).not.toContain('data-pocket-card="asset-pocket-ticket"');
+    expect(html).not.toContain("empty-pocket-card");
+    expect(html.match(/data-pocket-card="/g) ?? []).toHaveLength(1);
+  });
+
+  it("renders an empty pocket without fake cards when no assets are bound", () => {
+    const html = renderToString(
+      <MechanismPreview assets={createPocketAssets()} page={createPocketPage([])} />
+    );
+
+    expect(html).toContain('data-pocket-layer="fan-cards"');
+    expect(html).toContain('data-pocket-layer="pocket-front"');
+    expect(html).not.toContain('data-pocket-layer="active-card"');
+    expect(html).not.toContain('data-pocket-card="');
+    expect(html).not.toContain("empty-pocket-card");
   });
 
   it("renders accordion folds, empty panels, and text layers", () => {
@@ -816,10 +845,12 @@ function createOpenWindowAssets(): Asset[] {
   ];
 }
 
-function createPocketPage(): Page {
+function createPocketPage(
+  pocketAssetIds = ["asset-pocket-photo", "asset-pocket-ticket"]
+): Page {
   return {
     ...createPageWithDoodle(),
-    assetIds: ["asset-pocket-photo", "asset-pocket-ticket"],
+    assetIds: pocketAssetIds,
     doodles: [],
     mechanism: {
       id: "mechanism-pocket",
@@ -843,7 +874,7 @@ function createPocketPage(): Page {
         },
         pocketItems: {
           type: "assetGroup",
-          assetIds: ["asset-pocket-photo", "asset-pocket-ticket"],
+          assetIds: pocketAssetIds,
         },
         pocketLabel: {
           type: "text",

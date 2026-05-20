@@ -44,30 +44,44 @@ type PocketCard = {
 
 type PocketMotionPhase = "closed" | "drawing" | "open" | "returning";
 
-const minPocketCards = 7;
-const maxPocketCards = 7;
+const maxPocketCards = 5;
 const pocketCardPosition = {
-  height: 276,
-  left: 155,
-  top: 370,
-  width: 414,
+  height: 448,
+  left: 184,
+  top: 374,
+  width: 352,
 };
 const pocketCardStackClipPath =
-  "polygon(10.8% 38%, 89.2% 38%, 89.2% 100%, 10.8% 100%)";
-const tuckedRotations = [-9, -6, -3, 0.5, 4, 7, 10];
-const tuckedOffsets = [
-  { x: -104, y: 238 },
-  { x: -70, y: 220 },
-  { x: -38, y: 228 },
-  { x: -6, y: 206 },
-  { x: 34, y: 222 },
-  { x: 70, y: 232 },
-  { x: 104, y: 244 },
+  "polygon(4.5% 37%, 95.5% 37%, 95.5% 100%, 4.5% 100%)";
+const tuckedCardLayouts = [
+  [{ rotate: 0, x: 0, y: 210 }],
+  [
+    { rotate: -5, x: -38, y: 210 },
+    { rotate: 5, x: 38, y: 215 },
+  ],
+  [
+    { rotate: -7, x: -70, y: 220 },
+    { rotate: 0.5, x: 0, y: 204 },
+    { rotate: 7, x: 70, y: 222 },
+  ],
+  [
+    { rotate: -8, x: -94, y: 232 },
+    { rotate: -3, x: -32, y: 214 },
+    { rotate: 3.5, x: 32, y: 212 },
+    { rotate: 8, x: 94, y: 232 },
+  ],
+  [
+    { rotate: -9, x: -112, y: 240 },
+    { rotate: -5, x: -56, y: 220 },
+    { rotate: 0.5, x: 0, y: 206 },
+    { rotate: 5, x: 56, y: 220 },
+    { rotate: 9, x: 112, y: 240 },
+  ],
 ];
 const drawnCardPosition = {
-  rotate: -3.8,
-  x: -18,
-  y: -224,
+  rotate: -3.2,
+  x: -12,
+  y: -344,
 };
 const cardTypeLabels: Partial<Record<Asset["type"], string>> = {
   chat: "CHAT",
@@ -90,18 +104,6 @@ const cardAccents = [
   "#459184",
 ];
 
-const emptyCards: PocketCard[] = Array.from(
-  { length: minPocketCards },
-  (_, index) => ({
-    accent: cardAccents[index % cardAccents.length],
-    detail: "",
-    id: `empty-pocket-card-${index + 1}`,
-    imageSource: "",
-    title: "",
-    typeLabel: "",
-  })
-);
-
 export function PocketMechanism({
   assets,
   canvasMode = "preview",
@@ -123,24 +125,20 @@ export function PocketMechanism({
   const canEditCanvas = isCanvasEditing && onCommitPageChange && onDraftPageChange;
   const slots = page.mechanism.slots;
   const cards = createPocketCards(page, assets);
-  const normalizedActiveIndex = activeIndex % cards.length;
+  const hasCards = cards.length > 0;
+  const normalizedActiveIndex = hasCards ? activeIndex % cards.length : 0;
   const activeCard = cards[normalizedActiveIndex] ?? cards[0];
   const cardDetailsVisible =
-    isCanvasEditing ||
-    motionPhase === "drawing" ||
-    motionPhase === "open" ||
-    motionPhase === "returning";
+    hasCards &&
+    (isCanvasEditing ||
+      motionPhase === "drawing" ||
+      motionPhase === "open" ||
+      motionPhase === "returning");
   const pocketIsMoving =
-    isCanvasEditing ||
-    motionPhase === "drawing" ||
-    motionPhase === "returning";
-  const activeCardAnimate = resolveActiveCardAnimate(
-    normalizedActiveIndex,
-    isCanvasEditing ? "open" : motionPhase
-  );
-  const activeCardTransition = resolveActiveCardTransition(
-    isCanvasEditing ? "open" : motionPhase
-  );
+    hasCards &&
+    (isCanvasEditing ||
+      motionPhase === "drawing" ||
+      motionPhase === "returning");
 
   const labelText = slotText(slots, "pocketLabel");
   const labelBinding: PageTextBinding = {
@@ -149,7 +147,7 @@ export function PocketMechanism({
   };
   const labelHidden = hasMechanismSlotDoodle(page, "pocketLabel");
 
-  const cardNoteText = slotText(slots, "cardNote") || activeCard.detail;
+  const cardNoteText = slotText(slots, "cardNote") || activeCard?.detail || "";
   const cardNoteBinding: PageTextBinding = {
     type: "mechanismSlot",
     slotId: "cardNote",
@@ -184,7 +182,11 @@ export function PocketMechanism({
   const cardFrameSource = assetImageSource(slotAsset(assets, slots, "cardFrame"));
 
   function drawOrCycle(direction: 1 | -1 = 1) {
-    if (motionPhase === "drawing" || motionPhase === "returning") {
+    if (
+      !hasCards ||
+      motionPhase === "drawing" ||
+      motionPhase === "returning"
+    ) {
       return;
     }
 
@@ -199,7 +201,7 @@ export function PocketMechanism({
   }
 
   function handleActiveCardAnimationComplete() {
-    if (isCanvasEditing) {
+    if (isCanvasEditing || !hasCards) {
       return;
     }
 
@@ -324,38 +326,48 @@ export function PocketMechanism({
                 cardFrameSource={cardFrameSource}
                 compact
                 index={index}
-                style={tuckedCardStyle(index, motionPhase)}
+                style={tuckedCardStyle(index, cards.length, motionPhase)}
               />
             );
           })}
         </motion.div>
       </div>
 
-      <motion.div
-        animate={activeCardAnimate}
-        className="pointer-events-none absolute inset-0 z-30"
-        data-pocket-layer="active-card"
-        initial={false}
-        onAnimationComplete={handleActiveCardAnimationComplete}
-        style={
-          motionPhase === "closed" ? { clipPath: pocketCardStackClipPath } : undefined
-        }
-        transition={activeCardTransition}
-      >
-        <PocketMemoryCard
-          card={activeCard}
-          cardFrameSource={cardFrameSource}
-          index={normalizedActiveIndex}
-          showDetails={cardDetailsVisible}
-        />
-        {cardDetailsVisible ? (
-          <PageTextLayer
-            className="z-[45]"
-            layerName="pocket-card"
-            nodes={cardTextNodes}
+      {activeCard ? (
+        <motion.div
+          animate={resolveActiveCardAnimate(
+            normalizedActiveIndex,
+            cards.length,
+            isCanvasEditing ? "open" : motionPhase
+          )}
+          className="pointer-events-none absolute inset-0 z-30"
+          data-pocket-layer="active-card"
+          initial={false}
+          onAnimationComplete={handleActiveCardAnimationComplete}
+          style={
+            motionPhase === "closed"
+              ? { clipPath: pocketCardStackClipPath }
+              : undefined
+          }
+          transition={resolveActiveCardTransition(
+            isCanvasEditing ? "open" : motionPhase
+          )}
+        >
+          <PocketMemoryCard
+            card={activeCard}
+            cardFrameSource={cardFrameSource}
+            index={normalizedActiveIndex}
+            showDetails={cardDetailsVisible}
           />
-        ) : null}
-      </motion.div>
+          {cardDetailsVisible ? (
+            <PageTextLayer
+              className="z-[45]"
+              layerName="pocket-card"
+              nodes={cardTextNodes}
+            />
+          ) : null}
+        </motion.div>
+      ) : null}
 
       <motion.div
         animate={{
@@ -364,7 +376,7 @@ export function PocketMechanism({
           y: pocketIsMoving ? 3 : 0,
         }}
         aria-hidden="true"
-        className="pointer-events-none absolute left-[92px] top-[540px] z-[45] h-[104px] w-[536px] rounded-[50%] bg-[radial-gradient(ellipse_at_center,rgba(75,43,20,0.35)_0%,rgba(75,43,20,0.18)_42%,rgba(75,43,20,0)_72%)] blur-[2px]"
+        className="pointer-events-none absolute left-[58px] top-[560px] z-[45] h-[118px] w-[604px] rounded-[50%] bg-[radial-gradient(ellipse_at_center,rgba(75,43,20,0.35)_0%,rgba(75,43,20,0.18)_42%,rgba(75,43,20,0)_72%)] blur-[2px]"
         data-pocket-layer="inner-shadow"
         initial={false}
         transition={{ type: "spring", stiffness: 360, damping: 30 }}
@@ -377,7 +389,7 @@ export function PocketMechanism({
           scaleY: pocketIsMoving ? 1.012 : 1,
           y: pocketIsMoving ? 3 : 0,
         }}
-        className="pointer-events-none absolute left-[46px] top-[496px] z-50 h-auto w-[628px] origin-top select-none drop-shadow-[0_22px_22px_rgba(77,47,22,0.14)]"
+        className="pointer-events-none absolute left-[24px] top-[516px] z-50 h-auto w-[672px] origin-top select-none drop-shadow-[0_22px_22px_rgba(77,47,22,0.14)]"
         data-pocket-layer="pocket-front"
         draggable={false}
         initial={false}
@@ -503,19 +515,9 @@ function createPocketCards(
     .map((assetId) => findAsset(assets, assetId))
     .filter((asset): asset is Asset => Boolean(asset));
   const sourceAssets = groupedAssets.length > 0 ? groupedAssets : pageAssets;
-  const cards = sourceAssets
+  return sourceAssets
     .slice(0, maxPocketCards)
     .map((asset, index) => cardFromAsset(asset, index));
-
-  if (cards.length >= minPocketCards) {
-    return cards;
-  }
-
-  const supportCards = emptyCards
-    .filter((emptyCard) => !cards.some((card) => card.id === emptyCard.id))
-    .slice(0, minPocketCards - cards.length);
-
-  return [...cards, ...supportCards].slice(0, maxPocketCards);
 }
 
 function cardFromAsset(asset: Asset, index: number): PocketCard {
@@ -548,7 +550,7 @@ function PocketMemoryCard({
   showDetails?: boolean;
   style?: CSSProperties;
 }) {
-  const tabLeft = compact ? 36 + (index % 4) * 26 : 42;
+  const tabLeft = compact ? 86 + (index % 3) * 42 : 38;
 
   return (
     <div
@@ -564,7 +566,7 @@ function PocketMemoryCard({
     >
       <span
         aria-hidden="true"
-        className="absolute top-[2px] h-[36px] w-[82px] rounded-t-[12px] border border-white/35 shadow-[0_4px_8px_rgba(72,47,23,0.14)]"
+        className="absolute top-[4px] h-[38px] w-[78px] rounded-t-[12px] border border-white/35 shadow-[0_4px_8px_rgba(72,47,23,0.14)]"
         style={{
           backgroundColor: card.accent,
           left: tabLeft,
@@ -573,15 +575,15 @@ function PocketMemoryCard({
       />
       <div
         aria-hidden="true"
-        className="absolute left-[8px] top-[18px] h-[242px] w-[398px] rounded-[13px] border border-[#bca77c]/88 bg-[#f8efd9] shadow-[0_18px_22px_rgba(70,47,25,0.22),inset_0_1px_0_rgba(255,255,255,0.82)]"
+        className="absolute left-[10px] top-[25px] h-[404px] w-[332px] rounded-[14px] border border-[#bca77c]/88 bg-[#f8efd9] shadow-[0_18px_22px_rgba(70,47,25,0.22),inset_0_1px_0_rgba(255,255,255,0.82)]"
       />
       <div
         aria-hidden="true"
-        className="absolute left-[13px] top-[23px] h-[232px] w-[388px] rounded-[10px] border border-white/55 bg-[radial-gradient(circle_at_22%_18%,rgba(255,255,255,0.66),transparent_34%),linear-gradient(180deg,rgba(255,251,238,0.76),rgba(232,216,177,0.3))]"
+        className="absolute left-[16px] top-[32px] h-[390px] w-[320px] rounded-[11px] border border-white/55 bg-[radial-gradient(circle_at_22%_18%,rgba(255,255,255,0.66),transparent_34%),linear-gradient(180deg,rgba(255,251,238,0.76),rgba(232,216,177,0.3))]"
       />
       <div
         aria-hidden="true"
-        className="absolute left-[16px] top-[28px] h-[222px] w-[382px] rounded-[9px] bg-[repeating-linear-gradient(0deg,rgba(92,63,34,0.055)_0px,rgba(92,63,34,0.055)_1px,transparent_1px,transparent_5px)] opacity-35 mix-blend-multiply"
+        className="absolute left-[20px] top-[38px] h-[378px] w-[312px] rounded-[9px] bg-[repeating-linear-gradient(0deg,rgba(92,63,34,0.055)_0px,rgba(92,63,34,0.055)_1px,transparent_1px,transparent_5px)] opacity-35 mix-blend-multiply"
       />
       {cardFrameSource ? (
         <img
@@ -594,47 +596,47 @@ function PocketMemoryCard({
       ) : null}
       <span
         aria-hidden="true"
-        className="absolute left-[166px] top-[9px] h-[20px] w-[88px] rotate-[-2deg] rounded-[2px] bg-[#dcc48c]/68 shadow-[0_2px_4px_rgba(100,73,34,0.14)]"
+        className="absolute left-[132px] top-[14px] h-[20px] w-[88px] rotate-[-2deg] rounded-[2px] bg-[#dcc48c]/68 shadow-[0_2px_4px_rgba(100,73,34,0.14)]"
       />
-      <div className="absolute left-[35px] top-[52px] h-[106px] w-[344px] overflow-hidden rounded-[8px] border border-[#ae986f]/78 bg-[#f7efd8] shadow-[inset_0_2px_9px_rgba(80,55,28,0.2),0_1px_0_rgba(255,255,255,0.78)]">
+      <div className="absolute left-[62px] top-[66px] h-[266px] w-[228px] overflow-hidden rounded-[10px] border border-[#ae986f]/78 bg-[#f7efd8] shadow-[inset_0_2px_9px_rgba(80,55,28,0.2),0_1px_0_rgba(255,255,255,0.78)]">
         {card.imageSource ? (
           <img
             alt=""
             aria-hidden="true"
-            className="size-full object-cover opacity-90"
+            className="size-full bg-[#fbf5e7] object-contain p-2 opacity-95"
             draggable={false}
             src={card.imageSource}
           />
         ) : (
           <FallbackCardVisual card={card} compact={compact} />
         )}
-        <div className="absolute inset-x-0 bottom-0 h-[30px] bg-[linear-gradient(180deg,rgba(246,239,218,0),rgba(246,239,218,0.88))]" />
+        <div className="absolute inset-x-0 bottom-0 h-[34px] bg-[linear-gradient(180deg,rgba(246,239,218,0),rgba(246,239,218,0.88))]" />
         {card.typeLabel ? (
           <span
-            className="absolute left-[16px] top-[14px] text-[0.62rem] font-bold tracking-[0.18em] drop-shadow-[0_1px_0_rgba(255,255,255,0.6)]"
+            className="absolute left-[16px] top-[14px] rounded-[4px] bg-[#fff7e4]/72 px-1.5 py-0.5 text-[0.62rem] font-bold tracking-[0.18em] drop-shadow-[0_1px_0_rgba(255,255,255,0.6)]"
             style={{ color: card.accent }}
           >
             {card.typeLabel}
           </span>
         ) : null}
         {!compact && card.title ? (
-          <span className="absolute bottom-[13px] left-[16px] max-w-[190px] truncate text-[0.68rem] font-semibold tracking-[0.08em] text-[#6a573b]/78">
+          <span className="absolute bottom-[12px] left-[16px] max-w-[176px] truncate text-[0.68rem] font-semibold tracking-[0.08em] text-[#6a573b]/78">
             {card.title}
           </span>
         ) : null}
       </div>
       <div
         aria-hidden="true"
-        className="absolute left-[36px] top-[183px] h-[60px] w-[342px] rounded-[7px] border border-[#d5c49e]/82 bg-[#fff7e4]/88 shadow-[inset_0_1px_0_rgba(255,255,255,0.82),0_5px_10px_rgba(85,59,31,0.08)]"
+        className="absolute left-[34px] top-[346px] h-[58px] w-[284px] rounded-[7px] border border-[#d5c49e]/82 bg-[#fff7e4]/88 shadow-[inset_0_1px_0_rgba(255,255,255,0.82),0_5px_10px_rgba(85,59,31,0.08)]"
       />
       <span
         aria-hidden="true"
-        className="absolute left-[45px] top-[172px] h-[3px] w-[322px] rounded-full opacity-55"
+        className="absolute left-[44px] top-[338px] h-[3px] w-[264px] rounded-full opacity-55"
         style={{ backgroundColor: card.accent }}
       />
       {showDetails && !compact ? (
         <span
-          className="absolute right-[23px] top-[164px] rounded-[6px] border border-white/30 px-2 py-1 text-[0.58rem] font-bold tracking-[0.12em] text-white shadow-[0_4px_8px_rgba(68,45,22,0.16)]"
+          className="absolute right-[25px] top-[329px] rounded-[6px] border border-white/30 px-2 py-1 text-[0.58rem] font-bold tracking-[0.12em] text-white shadow-[0_4px_8px_rgba(68,45,22,0.16)]"
           style={{ backgroundColor: card.accent }}
         >
           {String(index + 1).padStart(2, "0")}
@@ -643,7 +645,7 @@ function PocketMemoryCard({
       {!compact ? (
         <span
           aria-hidden="true"
-          className="absolute bottom-[25px] right-[42px] h-[10px] w-[54px] rotate-[-2deg] rounded-full opacity-[0.18]"
+          className="absolute bottom-[31px] right-[45px] h-[10px] w-[54px] rotate-[-2deg] rounded-full opacity-[0.18]"
           style={{ backgroundColor: card.accent }}
         />
       ) : null}
@@ -666,7 +668,7 @@ function FallbackCardVisual({
       {card.title || card.typeLabel ? (
         <div
           className={cn(
-            "absolute left-[118px] top-[20px] grid h-[58px] w-[108px] rotate-[-5deg] place-items-center rounded-[6px] border border-white/70 bg-[#fffdf4]/78 px-2 text-center text-[0.62rem] font-bold tracking-[0.16em] shadow-[0_6px_10px_rgba(79,53,24,0.11)]",
+            "absolute left-[52px] top-[86px] grid h-[62px] w-[124px] rotate-[-5deg] place-items-center rounded-[6px] border border-white/70 bg-[#fffdf4]/78 px-2 text-center text-[0.62rem] font-bold tracking-[0.16em] shadow-[0_6px_10px_rgba(79,53,24,0.11)]",
             compact ? "opacity-75" : ""
           )}
           style={{ color: card.accent }}
@@ -677,11 +679,11 @@ function FallbackCardVisual({
         </div>
       ) : null}
       <span
-        className="absolute left-[42px] top-[74px] h-[3px] w-[98px] rounded-full opacity-28"
+        className="absolute left-[34px] top-[172px] h-[3px] w-[98px] rounded-full opacity-28"
         style={{ backgroundColor: card.accent }}
       />
       <span
-        className="absolute right-[44px] top-[38px] h-[24px] w-[24px] rounded-full border opacity-30"
+        className="absolute right-[32px] top-[44px] h-[24px] w-[24px] rounded-full border opacity-30"
         style={{ borderColor: card.accent }}
       />
     </div>
@@ -690,16 +692,17 @@ function FallbackCardVisual({
 
 function resolveActiveCardAnimate(
   index: number,
+  total: number,
   phase: PocketMotionPhase
 ) {
-  const tucked = tuckedCardPosition(index);
+  const tucked = tuckedCardPosition(index, total);
 
   if (phase === "drawing") {
     return {
       rotate: [tucked.rotate, tucked.rotate - 1.2, drawnCardPosition.rotate],
       scale: [0.985, 1.01, 1],
       x: [tucked.x, tucked.x + 14, drawnCardPosition.x],
-      y: [tucked.y, tucked.y - 122, drawnCardPosition.y],
+      y: [tucked.y, tucked.y - 204, drawnCardPosition.y],
     };
   }
 
@@ -717,7 +720,7 @@ function resolveActiveCardAnimate(
       rotate: [drawnCardPosition.rotate, tucked.rotate + 2.4, tucked.rotate],
       scale: [1, 0.995, 0.985],
       x: [drawnCardPosition.x, tucked.x + 18, tucked.x],
-      y: [drawnCardPosition.y, tucked.y - 110, tucked.y],
+      y: [drawnCardPosition.y, tucked.y - 190, tucked.y],
     };
   }
 
@@ -749,21 +752,21 @@ function resolveActiveCardTransition(phase: PocketMotionPhase) {
   return { type: "spring", stiffness: 310, damping: 31 };
 }
 
-function tuckedCardPosition(index: number) {
-  const offset = tuckedOffsets[index % tuckedOffsets.length];
+function tuckedCardPosition(index: number, total: number) {
+  const boundedTotal = Math.min(Math.max(total, 1), maxPocketCards);
+  const layout =
+    tuckedCardLayouts[boundedTotal - 1] ??
+    tuckedCardLayouts[tuckedCardLayouts.length - 1];
 
-  return {
-    rotate: tuckedRotations[index % tuckedRotations.length],
-    x: offset.x,
-    y: offset.y,
-  };
+  return layout[index % layout.length];
 }
 
 function tuckedCardStyle(
   index: number,
+  total: number,
   phase: PocketMotionPhase
 ): CSSProperties {
-  const tucked = tuckedCardPosition(index);
+  const tucked = tuckedCardPosition(index, total);
   const movementLift = phase === "drawing" ? -6 : phase === "returning" ? 4 : 0;
 
   return {
@@ -785,13 +788,13 @@ function PocketInteriorDepth({ isActive }: { isActive: boolean }) {
         y: isActive ? 4 : 0,
       }}
       aria-hidden="true"
-      className="pointer-events-none absolute left-[72px] top-[520px] z-[12] h-[186px] w-[576px] overflow-hidden"
+      className="pointer-events-none absolute left-[42px] top-[536px] z-[12] h-[204px] w-[636px] overflow-hidden"
       data-pocket-layer="pocket-interior"
       initial={false}
       transition={{ type: "spring", stiffness: 360, damping: 32 }}
     >
-      <div className="absolute left-[22px] top-[20px] h-[124px] w-[532px] rounded-[50%] bg-[radial-gradient(ellipse_at_center,rgba(94,55,24,0.36)_0%,rgba(116,76,35,0.18)_46%,rgba(116,76,35,0)_74%)]" />
-      <div className="absolute left-[66px] top-[66px] h-[74px] w-[444px] rounded-[50%] bg-[radial-gradient(ellipse_at_center,rgba(58,35,18,0.2)_0%,rgba(58,35,18,0.08)_44%,rgba(58,35,18,0)_76%)] blur-[3px]" />
+      <div className="absolute left-[28px] top-[22px] h-[136px] w-[580px] rounded-[50%] bg-[radial-gradient(ellipse_at_center,rgba(94,55,24,0.36)_0%,rgba(116,76,35,0.18)_46%,rgba(116,76,35,0)_74%)]" />
+      <div className="absolute left-[86px] top-[72px] h-[82px] w-[464px] rounded-[50%] bg-[radial-gradient(ellipse_at_center,rgba(58,35,18,0.2)_0%,rgba(58,35,18,0.08)_44%,rgba(58,35,18,0)_76%)] blur-[3px]" />
     </motion.div>
   );
 }

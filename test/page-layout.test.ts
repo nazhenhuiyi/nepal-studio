@@ -225,19 +225,19 @@ describe("page canvas layout helpers", () => {
         type: "mechanismSlot",
         slotId: "pocketLabel",
       })
-    ).toMatchObject({ height: 46, width: 254, x: 233, y: 704, zIndex: 58 });
+    ).toMatchObject({ height: 46, width: 254, x: 233, y: 724, zIndex: 58 });
     expect(
       resolveCurrentPageTextPlacement(page, {
         type: "mechanismSlot",
         slotId: "cardNote",
       })
-    ).toMatchObject({ height: 54, width: 314, x: 201, y: 559, zIndex: 56 });
+    ).toMatchObject({ height: 62, width: 288, x: 216, y: 716, zIndex: 56 });
     expect(
       resolveCurrentPageTextPlacement(page, {
         type: "mechanismSlot",
         slotId: "pocketHint",
       })
-    ).toMatchObject({ height: 34, width: 236, x: 242, y: 872, zIndex: 62 });
+    ).toMatchObject({ height: 34, width: 236, x: 242, y: 906, zIndex: 62 });
   });
 
   it("uses accordion defaults for title, fold captions, closing note, and hint", () => {

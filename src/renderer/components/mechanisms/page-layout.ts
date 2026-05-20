@@ -153,11 +153,11 @@ const polaroidTextPlacements = {
 
 const pocketTextPlacements = {
   cardNote: {
-    height: 54,
+    height: 62,
     rotation: -2.1,
-    width: 314,
-    x: 201,
-    y: 559,
+    width: 288,
+    x: 216,
+    y: 716,
     zIndex: 56,
   },
   hint: {
@@ -165,7 +165,7 @@ const pocketTextPlacements = {
     rotation: 0,
     width: 236,
     x: 242,
-    y: 872,
+    y: 906,
     zIndex: 62,
   },
   label: {
@@ -173,7 +173,7 @@ const pocketTextPlacements = {
     rotation: -1.4,
     width: 254,
     x: 233,
-    y: 704,
+    y: 724,
     zIndex: 58,
   },
 } satisfies Record<string, PageLayoutPlacement>;
