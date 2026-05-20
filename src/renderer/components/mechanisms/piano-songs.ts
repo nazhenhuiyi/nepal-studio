@@ -31,6 +31,12 @@ export type MelodyStep = {
   noteId: PianoNoteId;
 };
 
+export type PianoPlaybackStep = {
+  delayBefore: number;
+  scoreIndex: number;
+  step: MelodyStep;
+};
+
 export type PianoSong = {
   activeColor: string;
   id: PianoSongId;
@@ -56,6 +62,8 @@ const noteLabels: Record<PianoNoteId, string> = {
   G4: "5",
   "G#4": "#5",
 };
+const pianoPlaybackRepriseDelay = 220;
+const pianoPlaybackRepriseMaxStepCount = 12;
 
 export const pianoSongs: PianoSong[] = [
   {
@@ -414,6 +422,33 @@ export function updatePianoSongForPage(
     },
     updatedAt,
   };
+}
+
+export function createPianoPlaybackSteps(
+  melody: MelodyStep[]
+): PianoPlaybackStep[] {
+  const baseSteps = melody.map((step, scoreIndex) => ({
+    delayBefore: 0,
+    scoreIndex,
+    step,
+  }));
+
+  if (melody.length === 0) {
+    return baseSteps;
+  }
+
+  const repriseStepCount = Math.min(
+    pianoPlaybackRepriseMaxStepCount,
+    Math.max(4, Math.ceil(melody.length / 3))
+  );
+  const repriseStartIndex = Math.max(0, melody.length - repriseStepCount);
+  const repriseSteps = melody.slice(repriseStartIndex).map((step, index) => ({
+    delayBefore: index === 0 ? pianoPlaybackRepriseDelay : 0,
+    scoreIndex: melody.length + index,
+    step,
+  }));
+
+  return [...baseSteps, ...repriseSteps];
 }
 
 function n(noteId: PianoNoteId, duration: number, label = noteLabels[noteId]) {

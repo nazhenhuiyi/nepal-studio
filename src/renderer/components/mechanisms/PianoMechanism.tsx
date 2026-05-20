@@ -25,9 +25,11 @@ import {
   resolvePageTextStyle,
 } from "./page-layout";
 import {
+  createPianoPlaybackSteps,
   getPianoSong,
   type MelodyStep,
   type PianoNoteId,
+  type PianoPlaybackStep,
   type PianoSong,
 } from "./piano-songs";
 
@@ -57,7 +59,6 @@ type PianoParticle = {
 type ScoreNote = {
   duration: number;
   index: number;
-  label: string;
   noteId: MelodyStep["noteId"];
   row: number;
   x: number;
@@ -69,16 +70,20 @@ type WebAudioWindow = Window & {
 };
 
 const keyboardLeft = 98;
-const keyboardTop = 555;
+const keyboardTop = 571;
 const whiteKeyWidth = 52;
 const whiteKeyGap = 2;
 const whiteKeyHeight = 260;
 const blackKeyWidth = 34;
 const particleSymbols = ["♪", "♫", "♬", "♩"];
+const scoreNotesPerRow = 16;
 const scoreRows = [
-  { clefY: 80, lineY: 52, noteBaseY: 98 },
-  { clefY: 176, lineY: 148, noteBaseY: 194 },
+  { clefY: 62, lineY: 34, noteBaseY: 80 },
+  { clefY: 138, lineY: 110, noteBaseY: 156 },
+  { clefY: 214, lineY: 186, noteBaseY: 232 },
 ];
+const scoreStaffStartY = scoreRows[0].lineY;
+const scoreStaffEndY = scoreRows[scoreRows.length - 1].lineY + 48;
 const scoreNoteOffsets: Record<PianoNoteId, number> = {
   A4: -30,
   "A#4": -33,
@@ -121,7 +126,7 @@ const staticParticles: PianoParticle[] = [
   createStaticParticle("static-note-1", "♪", 174, 388, -26, "#147d83", -8, 1.08),
   createStaticParticle("static-note-2", "♫", 322, 342, 18, "#d45b4e", 7, 0.96),
   createStaticParticle("static-note-3", "♬", 506, 388, 30, "#3668a4", -4, 1.14),
-  createStaticParticle("static-note-4", "♩", 590, 442, -14, "#b48725", 5, 0.9),
+  createStaticParticle("static-note-4", "♩", 590, 456, -14, "#b48725", 5, 0.9),
 ];
 const defaultPianoActiveColor = "#147d83";
 const defaultPianoParticleColors = [
@@ -130,7 +135,6 @@ const defaultPianoParticleColors = [
   "#d45b4e",
   "#3668a4",
 ];
-const pianoPlaybackTempoScale = 1.24;
 const pianoPlaybackFinaleDelay = 260;
 
 export function PianoMechanism({
@@ -151,9 +155,13 @@ export function PianoMechanism({
   const pianoSong = getPianoSong(page.mechanism.settings?.songId);
   const pianoParticleColors =
     pianoSong?.particleColors ?? defaultPianoParticleColors;
-  const scoreNotes = useMemo(
-    () => createScoreNotes(pianoSong?.melody ?? []),
+  const pianoPlaybackSteps = useMemo(
+    () => createPianoPlaybackSteps(pianoSong?.melody ?? []),
     [pianoSong]
+  );
+  const scoreNotes = useMemo(
+    () => createScoreNotes(pianoPlaybackSteps),
+    [pianoPlaybackSteps]
   );
   const staticSongParticles = useMemo(
     () => createStaticParticlesForColors(pianoParticleColors),
@@ -169,8 +177,8 @@ export function PianoMechanism({
   const particleIndexRef = useRef(0);
   const displayActiveNoteId = isCanvasEditing ? "G4" : activeNoteId;
   const displayActiveScoreIndex =
-    isCanvasEditing && pianoSong && pianoSong.melody.length > 0
-      ? Math.min(10, pianoSong.melody.length - 1)
+    isCanvasEditing && scoreNotes.length > 0
+      ? Math.min(10, scoreNotes.length - 1)
       : activeScoreIndex;
   const displayIsPlaying = isPlaying;
   const displayParticles =
@@ -256,15 +264,19 @@ export function PianoMechanism({
 
     let elapsed = 0;
 
-    pianoSong.melody.forEach((step, index) => {
-      const stepDuration = step.duration * pianoPlaybackTempoScale;
+    pianoPlaybackSteps.forEach((playbackStep) => {
+      elapsed += playbackStep.delayBefore;
+
       const timeoutId = window.setTimeout(() => {
-        setActiveScoreIndex(index);
-        triggerNote(step.noteId, playbackToneDurationSeconds(stepDuration));
+        setActiveScoreIndex(playbackStep.scoreIndex);
+        triggerNote(
+          playbackStep.step.noteId,
+          playbackToneDurationSeconds(playbackStep.step.duration)
+        );
       }, elapsed);
 
       playbackTimeoutsRef.current.push(timeoutId);
-      elapsed += stepDuration;
+      elapsed += playbackStep.step.duration;
     });
 
     const endTimeoutId = window.setTimeout(() => {
@@ -352,7 +364,7 @@ export function PianoMechanism({
         rotation: -22 + index * 7,
         scale: 0.86 + (index % 3) * 0.12,
         symbol: particleSymbols[(particleIndex + 1) % particleSymbols.length],
-        top: 478 - (index % 2) * 18,
+        top: 494 - (index % 2) * 18,
       };
     });
 
@@ -400,11 +412,11 @@ export function PianoMechanism({
         />
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_8%,rgba(255,235,174,0.3),transparent_36%),linear-gradient(180deg,rgba(255,247,222,0.34),rgba(29,36,38,0.12))]" />
         <div className="absolute inset-x-0 top-0 h-[188px] bg-[linear-gradient(180deg,rgba(16,31,35,0.14),transparent)]" />
-        <div className="absolute left-[118px] top-[468px] h-[86px] w-[430px] rounded-[50%] bg-[radial-gradient(ellipse_at_center,rgba(240,188,82,0.2),transparent_68%)]" />
+        <div className="absolute left-[118px] top-[484px] h-[86px] w-[430px] rounded-[50%] bg-[radial-gradient(ellipse_at_center,rgba(240,188,82,0.2),transparent_68%)]" />
       </div>
 
       <div
-        className="absolute left-[58px] top-[196px] z-20 h-[244px] w-[604px]"
+        className="absolute left-[58px] top-[196px] z-20 h-[260px] w-[604px]"
         data-piano-layer="score"
       >
         <PianoScoreSheet
@@ -421,7 +433,7 @@ export function PianoMechanism({
       </div>
 
       <div
-        className="absolute left-[72px] top-[488px] z-20 h-[356px] w-[468px]"
+        className="absolute left-[72px] top-[504px] z-20 h-[356px] w-[468px]"
         data-piano-layer="instrument"
       >
         <div className="absolute inset-x-0 top-0 h-[118px] rounded-t-lg border border-[#4f3425]/42 bg-[linear-gradient(180deg,#7b5947,#453029)] shadow-[0_18px_30px_rgba(56,37,25,0.18)]" />
@@ -542,7 +554,7 @@ function PianoScoreSheet({
         aria-hidden="true"
         className="absolute inset-0 overflow-visible"
         data-piano-layer="score-sheet"
-        viewBox="0 0 604 244"
+        viewBox="0 0 604 260"
       >
         <defs>
           <filter id="piano-score-pencil" x="-20%" y="-20%" width="140%" height="140%">
@@ -590,8 +602,8 @@ function PianoScoreSheet({
               strokeWidth="1"
               x1={56 + barIndex * 112}
               x2={56 + barIndex * 112}
-              y1="52"
-              y2="196"
+              y1={scoreStaffStartY}
+              y2={scoreStaffEndY}
             />
           ))}
         </g>
@@ -643,16 +655,6 @@ function PianoScoreSheet({
                   strokeWidth={isActive ? "2.2" : "1.4"}
                   transform={`rotate(-18 ${note.x} ${note.y})`}
                 />
-                <text
-                  fill={isActive ? activeColor : "#8a5527"}
-                  fontSize="10"
-                  fontWeight="700"
-                  textAnchor="middle"
-                  x={note.x}
-                  y={scoreRows[note.row].lineY + 78}
-                >
-                  {note.label}
-                </text>
               </g>
             );
           })}
@@ -970,7 +972,7 @@ function clearTimeouts(ref: MutableRefObject<number[]>) {
 }
 
 function playbackToneDurationSeconds(stepDuration: number) {
-  return Math.min(0.68, Math.max(0.24, (stepDuration / 1000) * 0.82));
+  return Math.min(0.62, Math.max(0.28, (stepDuration / 1000) * 0.9));
 }
 
 function createWhiteKey(
@@ -1044,19 +1046,21 @@ function createStaticParticlesForColors(colors: string[]): PianoParticle[] {
   }));
 }
 
-function createScoreNotes(melody: MelodyStep[]): ScoreNote[] {
-  return melody.map((step, index) => {
-    const row = index < 16 ? 0 : 1;
-    const column = index % 16;
+function createScoreNotes(playbackSteps: PianoPlaybackStep[]): ScoreNote[] {
+  return playbackSteps.map((playbackStep, index) => {
+    const row = Math.min(
+      scoreRows.length - 1,
+      Math.floor(index / scoreNotesPerRow)
+    );
+    const column = index % scoreNotesPerRow;
 
     return {
-      duration: step.duration,
-      index,
-      label: step.label,
-      noteId: step.noteId,
+      duration: playbackStep.step.duration,
+      index: playbackStep.scoreIndex,
+      noteId: playbackStep.step.noteId,
       row,
       x: 78 + column * 24,
-      y: scoreRows[row].noteBaseY + scoreNoteOffsets[step.noteId],
+      y: scoreRows[row].noteBaseY + scoreNoteOffsets[playbackStep.step.noteId],
     };
   });
 }

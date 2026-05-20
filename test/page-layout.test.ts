@@ -375,13 +375,13 @@ describe("page canvas layout helpers", () => {
         type: "mechanismSlot",
         slotId: "songTitle",
       })
-    ).toMatchObject({ height: 48, width: 250, x: 235, y: 516, zIndex: 80 });
+    ).toMatchObject({ height: 48, width: 250, x: 235, y: 532, zIndex: 80 });
     expect(
       resolveCurrentPageTextPlacement(page, {
         type: "mechanismSlot",
         slotId: "captionText",
       })
-    ).toMatchObject({ height: 36, width: 300, x: 210, y: 423, zIndex: 86 });
+    ).toMatchObject({ height: 36, width: 300, x: 210, y: 464, zIndex: 86 });
     expect(
       resolveCurrentPageTextPlacement(page, {
         type: "mechanismSlot",

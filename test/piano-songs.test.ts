@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  createPianoPlaybackSteps,
   getPianoSong,
   isPianoSongId,
   pianoSongs,
@@ -92,8 +93,36 @@ describe("piano song helpers", () => {
     });
   });
 
-  it("keeps every piano song within the two-row score preview", () => {
-    expect(pianoSongs.every((song) => song.melody.length <= 32)).toBe(true);
+  it("keeps every piano song within the three-row score preview", () => {
+    expect(
+      pianoSongs.every(
+        (song) => createPianoPlaybackSteps(song.melody).length <= 48
+      )
+    ).toBe(true);
+  });
+
+  it("extends playback by reprising the ending without slowing notes down", () => {
+    const song = getPianoSong("greensleeves");
+
+    expect(song).toBeDefined();
+
+    const playbackSteps = createPianoPlaybackSteps(song?.melody ?? []);
+    const baseDuration = song?.melody.reduce(
+      (total, step) => total + step.duration,
+      0
+    );
+    const playbackDuration = playbackSteps.reduce(
+      (total, playbackStep) =>
+        total + playbackStep.delayBefore + playbackStep.step.duration,
+      0
+    );
+
+    expect(playbackSteps.length).toBeGreaterThan(song?.melody.length ?? 0);
+    expect(playbackSteps[0]?.step.duration).toBe(song?.melody[0]?.duration);
+    expect(playbackDuration).toBeGreaterThan(baseDuration ?? 0);
+    expect(playbackSteps[playbackSteps.length - 1]?.scoreIndex).toBe(
+      playbackSteps.length - 1
+    );
   });
 
   it("keeps user-confirmed piano labels when changing songs", () => {

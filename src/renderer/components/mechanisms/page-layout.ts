@@ -297,7 +297,7 @@ const pianoTextPlacements = {
     rotation: -1.2,
     width: 300,
     x: 210,
-    y: 423,
+    y: 464,
     zIndex: 86,
   },
   hint: {
@@ -313,7 +313,7 @@ const pianoTextPlacements = {
     rotation: -0.4,
     width: 250,
     x: 235,
-    y: 516,
+    y: 532,
     zIndex: 80,
   },
   title: {
