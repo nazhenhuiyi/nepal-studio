@@ -118,10 +118,18 @@ type AssetFile = {
 
 type AssetUse =
   | 'cover'
-  | 'pocket'
   | 'flip'
-  | 'accordion'
   | 'envelope'
+  | 'pocket'
+  | 'accordion'
+  | 'pull-tab'
+  | 'fortune-draw'
+  | 'polaroid'
+  | 'open-window'
+  | 'light-reveal'
+  | 'piano'
+  | 'emotion-static'
+  | 'stop-motion-fireworks'
   | 'ending'
   | 'decoration'
 ```

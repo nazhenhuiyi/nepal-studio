@@ -31,10 +31,18 @@ export const assetTypeLabels: Record<AssetType, string> = {
 
 export const assetUseLabels: Record<AssetUse, string> = {
   cover: "封面",
-  pocket: "口袋",
   flip: "翻翻页",
-  accordion: "风琴页",
   envelope: "信封页",
+  pocket: "口袋",
+  accordion: "风琴页",
+  "pull-tab": "抽拉页",
+  "fortune-draw": "抽签页",
+  polaroid: "拍立得",
+  "open-window": "开窗页",
+  "light-reveal": "光照揭示",
+  piano: "钢琴页",
+  "emotion-static": "情绪静态",
+  "stop-motion-fireworks": "逐帧烟花",
   ending: "结尾",
   decoration: "装饰",
 };

@@ -14,10 +14,18 @@ export type AssetType = (typeof ASSET_TYPES)[number];
 
 export const ASSET_USES = [
   "cover",
-  "pocket",
   "flip",
-  "accordion",
   "envelope",
+  "pocket",
+  "accordion",
+  "pull-tab",
+  "fortune-draw",
+  "polaroid",
+  "open-window",
+  "light-reveal",
+  "piano",
+  "emotion-static",
+  "stop-motion-fireworks",
   "ending",
   "decoration",
 ] as const;
