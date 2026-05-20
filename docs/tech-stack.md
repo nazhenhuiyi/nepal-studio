@@ -214,7 +214,10 @@ src/main/
     prompt-ipc.ts
   project/
     create-project.ts
+    project-document-store.ts
+    project-note-store.ts
     read-project.ts
+    project-state-store.ts
     write-project.ts
     import-asset.ts
     project-paths.ts
@@ -245,6 +248,14 @@ type NepalDesktopApi = {
 ```
 
 API 名字可以调整，但边界不能变：renderer 只能通过 preload API 请求 main process。
+
+`src/main/project/` 内部职责边界：
+
+- `project-paths.ts`：只处理数据目录、项目目录、脚手架和 `ProjectHandle`。
+- `project-document-store.ts`：集中处理 `project.json` 路径、读取、写入规范化、schema 校验和 `ProjectValidation`。
+- `project-note-store.ts`：集中处理 `notes/*.md` 白名单路径、读取和写入。
+- `project-state-store.ts`：集中处理应用级 `state.json`，包括最近项目和 workspace state。
+- `create-project.ts`、`read-project.ts`、`write-project.ts`：保留为外部项目服务入口，不直接堆文件系统细节。
 
 ## Renderer 目录细分
 
@@ -467,7 +478,7 @@ src/renderer/components/ui/             shadcn CLI 生成的基础组件
 src/renderer/components/workbench/      三栏工作台、素材箱、检查面板
 src/renderer/components/mechanisms/     封面、翻翻页、信封页等机关渲染器
 src/renderer/components/project/        项目 brief、素材卡、页面配方
-src/main/project/                       project.nepal 读写
+src/main/project/                       project.nepal 路径、JSON、notes、state 分层读写
 src/shared/prompts/                     Codex 模式 prompt
 src/shared/mechanisms/                  机关模板注册表和校验
 src/shared/schemas/                     JSON Schema
