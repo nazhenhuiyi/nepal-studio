@@ -45,6 +45,8 @@ import {
   assertProjectId,
   getProjectDirectory,
 } from "../project/project-paths";
+import { readProject } from "../project/read-project";
+import { updateProjectDocument } from "../project/update-project";
 
 const LIBRARY_SCHEMA_VERSION = 1;
 const CONVERSATIONS_SCHEMA_VERSION = 1;
@@ -401,14 +403,8 @@ export async function addLibraryAssetToProject(
   const targetPath = path.join(projectDirectory, ...relativeTargetPath.split("/"));
 
   assertInsideDirectory(targetPath, projectDirectory);
-  await mkdir(path.dirname(targetPath), { recursive: true });
-
-  const projectJsonPath = path.join(projectDirectory, "project.json");
-  const document = JSON.parse(await readFile(projectJsonPath, "utf8")) as {
-    assets?: Asset[];
-    updatedAt?: string;
-  };
-  const existingAsset = document.assets?.find(
+  const document = await readProject(dataDirectory, normalizedProjectId);
+  const existingAsset = document.assets.find(
     (asset) => asset.id === projectAssetId
   );
 
@@ -425,6 +421,7 @@ export async function addLibraryAssetToProject(
     };
   }
 
+  await mkdir(path.dirname(targetPath), { recursive: true });
   await copyFile(sourcePath, targetPath);
   const now = new Date().toISOString();
   const fileStats = await stat(targetPath);
@@ -451,13 +448,14 @@ export async function addLibraryAssetToProject(
     createdAt: now,
     updatedAt: now,
   };
-  const nextDocument = {
-    ...document,
-    assets: [...(document.assets ?? []), asset],
-    updatedAt: now,
-  };
 
-  await writeFile(projectJsonPath, `${JSON.stringify(nextDocument, null, 2)}\n`, "utf8");
+  await updateProjectDocument(dataDirectory, normalizedProjectId, (currentDocument) => ({
+    ...currentDocument,
+    assets: currentDocument.assets.some((currentAsset) => currentAsset.id === asset.id)
+      ? currentDocument.assets
+      : [...currentDocument.assets, asset],
+    updatedAt: now,
+  }));
   const updatedLibraryAsset = await linkLibraryAssetToProject(
     libraryDirectory,
     libraryAsset.id,
