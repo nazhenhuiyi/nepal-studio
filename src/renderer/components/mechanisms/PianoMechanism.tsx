@@ -130,6 +130,8 @@ const defaultPianoParticleColors = [
   "#d45b4e",
   "#3668a4",
 ];
+const pianoPlaybackTempoScale = 1.24;
+const pianoPlaybackFinaleDelay = 260;
 
 export function PianoMechanism({
   canvasMode = "preview",
@@ -255,13 +257,14 @@ export function PianoMechanism({
     let elapsed = 0;
 
     pianoSong.melody.forEach((step, index) => {
+      const stepDuration = step.duration * pianoPlaybackTempoScale;
       const timeoutId = window.setTimeout(() => {
         setActiveScoreIndex(index);
-        triggerNote(step.noteId, 0.36);
+        triggerNote(step.noteId, playbackToneDurationSeconds(stepDuration));
       }, elapsed);
 
       playbackTimeoutsRef.current.push(timeoutId);
-      elapsed += step.duration;
+      elapsed += stepDuration;
     });
 
     const endTimeoutId = window.setTimeout(() => {
@@ -270,7 +273,7 @@ export function PianoMechanism({
       setActiveNoteId(null);
       setActiveScoreIndex(null);
       clearTimeouts(playbackTimeoutsRef);
-    }, elapsed + 160);
+    }, elapsed + pianoPlaybackFinaleDelay);
 
     playbackTimeoutsRef.current.push(endTimeoutId);
   }
@@ -964,6 +967,10 @@ function getAudioContext(
 function clearTimeouts(ref: MutableRefObject<number[]>) {
   ref.current.forEach((timeoutId) => window.clearTimeout(timeoutId));
   ref.current = [];
+}
+
+function playbackToneDurationSeconds(stepDuration: number) {
+  return Math.min(0.68, Math.max(0.24, (stepDuration / 1000) * 0.82));
 }
 
 function createWhiteKey(

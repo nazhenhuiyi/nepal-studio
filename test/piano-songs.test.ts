@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   getPianoSong,
   isPianoSongId,
+  pianoSongs,
   updatePianoSongForPage,
 } from "../src/renderer/components/mechanisms/piano-songs";
 import type { Page } from "../src/shared/types";
@@ -60,6 +61,39 @@ describe("piano song helpers", () => {
     expect(nextPage.mechanism.slots.playHint).toMatchObject({
       field: { value: "播放野蜂飞舞" },
     });
+  });
+
+  it("supports romantic piano songs as selectable options", () => {
+    expect(isPianoSongId("canon-in-d")).toBe(true);
+    expect(getPianoSong("canon-in-d")).toMatchObject({
+      id: "canon-in-d",
+      playHint: "播放卡农",
+      title: "卡农",
+    });
+    expect(isPianoSongId("greensleeves")).toBe(true);
+    expect(getPianoSong("greensleeves")).toMatchObject({
+      id: "greensleeves",
+      playHint: "播放绿袖子",
+      title: "绿袖子",
+    });
+
+    const nextPage = updatePianoSongForPage(
+      createPianoPage(),
+      "canon-in-d",
+      "2026-05-17T00:00:01.000Z"
+    );
+
+    expect(nextPage.mechanism.settings).toEqual({ songId: "canon-in-d" });
+    expect(nextPage.mechanism.slots.songTitle).toMatchObject({
+      field: { value: "卡农" },
+    });
+    expect(nextPage.mechanism.slots.playHint).toMatchObject({
+      field: { value: "播放卡农" },
+    });
+  });
+
+  it("keeps every piano song within the two-row score preview", () => {
+    expect(pianoSongs.every((song) => song.melody.length <= 32)).toBe(true);
   });
 
   it("keeps user-confirmed piano labels when changing songs", () => {
