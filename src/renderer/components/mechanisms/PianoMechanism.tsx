@@ -167,8 +167,7 @@ export function PianoMechanism({
   const songTitleText = slotText(slots, "songTitle") || pianoSong.title;
   const textNodes = createPianoTextNodes(page, {
     captionText:
-      fieldText(page.caption) ||
-      fieldText(page.story) ||
+      slotText(slots, "captionText") ||
       "点一下琴键，听见这一页的旋律。",
     playHintText,
     songTitleText,
@@ -773,7 +772,10 @@ function createPianoTextNodes(
   }
 ): PageTextLayerNode[] {
   const titleBinding: PageTextBinding = { type: "pageField", field: "title" };
-  const captionBinding: PageTextBinding = { type: "pageField", field: "caption" };
+  const captionBinding: PageTextBinding = {
+    type: "mechanismSlot",
+    slotId: "captionText",
+  };
   const songTitleBinding: PageTextBinding = {
     type: "mechanismSlot",
     slotId: "songTitle",
@@ -799,8 +801,8 @@ function createPianoTextNodes(
     },
     {
       binding: captionBinding,
-      hidden: hasPageFieldDoodle(page, "caption"),
-      label: "页面短句",
+      hidden: hasMechanismSlotDoodle(page, "captionText"),
+      label: "旋律短句",
       placement: resolvePageTextPlacement(
         page,
         captionBinding,

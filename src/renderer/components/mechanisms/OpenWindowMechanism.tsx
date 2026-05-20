@@ -120,26 +120,21 @@ export function OpenWindowMechanism({
   };
   const rightDoorHidden = hasMechanismSlotDoodle(page, "rightDoorText");
 
-  const explicitInsideNote = slotText(slots, "insideNote");
   const insideNoteText =
-    explicitInsideNote ||
-    fieldText(page.hiddenNote) ||
+    slotText(slots, "insideNote") ||
     "你会看到，我们还是亮着的。";
-  const insideNoteBinding: PageTextBinding = explicitInsideNote
-    ? { type: "mechanismSlot", slotId: "insideNote" }
-    : { type: "pageField", field: "hiddenNote" };
-  const insideNoteHidden = explicitInsideNote
-    ? hasMechanismSlotDoodle(page, "insideNote")
-    : hasPageFieldDoodle(page, "hiddenNote");
+  const insideNoteBinding: PageTextBinding = {
+    type: "mechanismSlot",
+    slotId: "insideNote",
+  };
+  const insideNoteHidden = hasMechanismSlotDoodle(page, "insideNote");
 
-  const explicitHint = slotText(slots, "openHint");
-  const hintText = explicitHint || fieldText(page.caption) || "点一下开窗";
-  const hintBinding: PageTextBinding = explicitHint
-    ? { type: "mechanismSlot", slotId: "openHint" }
-    : { type: "pageField", field: "caption" };
-  const hintHidden = explicitHint
-    ? hasMechanismSlotDoodle(page, "openHint")
-    : hasPageFieldDoodle(page, "caption");
+  const hintText = slotText(slots, "openHint") || "点一下开窗";
+  const hintBinding: PageTextBinding = {
+    type: "mechanismSlot",
+    slotId: "openHint",
+  };
+  const hintHidden = hasMechanismSlotDoodle(page, "openHint");
 
   const {
     allTextNodes,

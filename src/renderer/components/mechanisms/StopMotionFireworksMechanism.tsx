@@ -9,7 +9,6 @@ import {
 import { motion } from "motion/react";
 import {
   hasMechanismSlotDoodle,
-  hasPageFieldDoodle,
 } from "@/components/doodles/doodle-utils";
 import filmTimelineImage from "@/assets/mechanisms/stop-motion-fireworks/film-timeline.png";
 import finalSealImage from "@/assets/mechanisms/stop-motion-fireworks/final-seal.png";
@@ -149,14 +148,9 @@ export function StopMotionFireworksMechanism({
     finalSealVisible: finalSealVisible || isCanvasEditing,
     freezeNoteText:
       slotText(slots, "freezeNote") ||
-      fieldText(page.hiddenNote) ||
       "这些碎片先停在这一帧。",
-    hasExplicitFreezeNote: Boolean(slotText(slots, "freezeNote")),
-    hasExplicitIntro: Boolean(slotText(slots, "summaryIntro")),
     introText:
       slotText(slots, "summaryIntro") ||
-      fieldText(page.caption) ||
-      fieldText(page.story) ||
       "把做过的机关定格成一场烟花。",
     launchHintText: slotText(slots, "launchHint") || "点燃引线",
     sealText: slotText(slots, "finalSealText") || "阶段完成",
@@ -997,27 +991,25 @@ function createFireworksTextNodes(
   {
     finalSealVisible,
     freezeNoteText,
-    hasExplicitFreezeNote,
-    hasExplicitIntro,
     introText,
     launchHintText,
     sealText,
   }: {
     finalSealVisible: boolean;
     freezeNoteText: string;
-    hasExplicitFreezeNote: boolean;
-    hasExplicitIntro: boolean;
     introText: string;
     launchHintText: string;
     sealText: string;
   }
 ): PageTextLayerNode[] {
-  const introBinding: PageTextBinding = hasExplicitIntro
-    ? { type: "mechanismSlot", slotId: "summaryIntro" }
-    : { type: "pageField", field: "caption" };
-  const freezeNoteBinding: PageTextBinding = hasExplicitFreezeNote
-    ? { type: "mechanismSlot", slotId: "freezeNote" }
-    : { type: "pageField", field: "hiddenNote" };
+  const introBinding: PageTextBinding = {
+    type: "mechanismSlot",
+    slotId: "summaryIntro",
+  };
+  const freezeNoteBinding: PageTextBinding = {
+    type: "mechanismSlot",
+    slotId: "freezeNote",
+  };
   const launchHintBinding: PageTextBinding = {
     type: "mechanismSlot",
     slotId: "launchHint",
@@ -1030,18 +1022,14 @@ function createFireworksTextNodes(
   return [
     textNode(page, {
       binding: introBinding,
-      hidden: hasExplicitIntro
-        ? hasMechanismSlotDoodle(page, "summaryIntro")
-        : hasPageFieldDoodle(page, "caption"),
+      hidden: hasMechanismSlotDoodle(page, "summaryIntro"),
       label: "总结引言",
       text: limitText(introText, 70),
       variant: "fireworks-intro",
     }),
     textNode(page, {
       binding: freezeNoteBinding,
-      hidden: hasExplicitFreezeNote
-        ? hasMechanismSlotDoodle(page, "freezeNote")
-        : hasPageFieldDoodle(page, "hiddenNote"),
+      hidden: hasMechanismSlotDoodle(page, "freezeNote"),
       label: "定格短句",
       text: limitText(freezeNoteText, 56),
       variant: "fireworks-note",

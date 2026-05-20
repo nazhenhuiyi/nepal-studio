@@ -145,27 +145,21 @@ export function AccordionMechanism({
   const boundedProgress = isCanvasEditing ? openProgress : clamp(progress, 0, 1);
   const folds = createAccordionFolds(page, assets);
 
-  const explicitFoldCaptionText = slotText(slots, "foldCaptions");
-  const hasExplicitFoldCaptions = Boolean(explicitFoldCaptionText);
-  const foldCaptionText = explicitFoldCaptionText || fieldText(page.caption);
+  const foldCaptionText = slotText(slots, "foldCaptions");
   const foldCaptions = splitFoldCaptions(foldCaptionText);
-  const foldCaptionBinding: PageTextBinding = hasExplicitFoldCaptions
-    ? { type: "mechanismSlot", slotId: "foldCaptions" }
-    : { type: "pageField", field: "caption" };
-  const foldCaptionsHidden = hasExplicitFoldCaptions
-    ? hasMechanismSlotDoodle(page, "foldCaptions")
-    : hasPageFieldDoodle(page, "caption");
+  const foldCaptionBinding: PageTextBinding = {
+    type: "mechanismSlot",
+    slotId: "foldCaptions",
+  };
+  const foldCaptionsHidden = hasMechanismSlotDoodle(page, "foldCaptions");
   const foldCaptionStyle = resolveFoldCaptionStyle(page, foldCaptionBinding);
 
-  const explicitClosingNote = slotText(slots, "closingNote");
-  const hasExplicitClosingNote = Boolean(explicitClosingNote);
-  const closingNoteText = explicitClosingNote || fieldText(page.hiddenNote);
-  const closingNoteBinding: PageTextBinding = hasExplicitClosingNote
-    ? { type: "mechanismSlot", slotId: "closingNote" }
-    : { type: "pageField", field: "hiddenNote" };
-  const closingNoteHidden = hasExplicitClosingNote
-    ? hasMechanismSlotDoodle(page, "closingNote")
-    : hasPageFieldDoodle(page, "hiddenNote");
+  const closingNoteText = slotText(slots, "closingNote");
+  const closingNoteBinding: PageTextBinding = {
+    type: "mechanismSlot",
+    slotId: "closingNote",
+  };
+  const closingNoteHidden = hasMechanismSlotDoodle(page, "closingNote");
 
   const hintText = slotText(slots, "pullHint") || "拉开这一段";
   const hintBinding: PageTextBinding = {

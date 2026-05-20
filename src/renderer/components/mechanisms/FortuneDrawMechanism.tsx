@@ -5,7 +5,7 @@ import {
   type PointerEvent,
 } from "react";
 import { motion } from "motion/react";
-import { hasMechanismSlotDoodle, hasPageFieldDoodle } from "@/components/doodles/doodle-utils";
+import { hasMechanismSlotDoodle } from "@/components/doodles/doodle-utils";
 import fortuneBoxBackImage from "@/assets/mechanisms/fortune-draw/fortune-box-back.png";
 import fortuneBoxFrontImage from "@/assets/mechanisms/fortune-draw/fortune-box-front.png";
 import fortuneBoxLidImage from "@/assets/mechanisms/fortune-draw/fortune-box-lid.png";
@@ -70,9 +70,6 @@ export function FortuneDrawMechanism({
   const canEditCanvas = isCanvasEditing && onCommitPageChange && onDraftPageChange;
   const slots = page.mechanism.slots;
 
-  const captionText = fieldText(page.caption) || "我的幸运签";
-  const captionBinding: PageTextBinding = { type: "pageField", field: "caption" };
-  const captionHidden = hasPageFieldDoodle(page, "caption");
   const drawHintText = slotText(slots, "drawHint") || "抽一支看看";
   const drawHintBinding: PageTextBinding = {
     type: "mechanismSlot",
@@ -80,7 +77,7 @@ export function FortuneDrawMechanism({
   };
   const drawHintHidden = hasMechanismSlotDoodle(page, "drawHint");
   const fortuneText = formatFortuneText(
-    slotText(slots, "fortuneText") || fieldText(page.hiddenNote) || "上上签一切都顺顺顺"
+    slotText(slots, "fortuneText") || "上上签一切都顺顺顺"
   );
   const fortuneTextBinding: PageTextBinding = {
     type: "mechanismSlot",
@@ -89,9 +86,6 @@ export function FortuneDrawMechanism({
   const fortuneTextHidden = hasMechanismSlotDoodle(page, "fortuneText");
   const { allTextNodes, stageTextNodes, stickTextNodes } =
     createFortuneDrawTextNodes(page, {
-      captionBinding,
-      captionHidden,
-      captionText,
       drawHintBinding,
       drawHintHidden,
       drawHintText,
@@ -345,9 +339,6 @@ export function FortuneDrawMechanism({
 function createFortuneDrawTextNodes(
   page: MechanismRendererProps["page"],
   {
-    captionBinding,
-    captionHidden,
-    captionText,
     drawHintBinding,
     drawHintHidden,
     drawHintText,
@@ -355,9 +346,6 @@ function createFortuneDrawTextNodes(
     fortuneTextBinding,
     fortuneTextHidden,
   }: {
-    captionBinding: PageTextBinding;
-    captionHidden: boolean;
-    captionText: string;
     drawHintBinding: PageTextBinding;
     drawHintHidden: boolean;
     drawHintText: string;
@@ -371,13 +359,6 @@ function createFortuneDrawTextNodes(
   stickTextNodes: PageTextLayerNode[];
 } {
   const stageTextNodes: PageTextLayerNode[] = [
-    createTextNode(page, {
-      binding: captionBinding,
-      hidden: captionHidden,
-      label: "页面短句",
-      text: captionText,
-      variant: "fortune-caption",
-    }),
     createTextNode(page, {
       binding: drawHintBinding,
       hidden: drawHintHidden,

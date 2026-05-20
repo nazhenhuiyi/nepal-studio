@@ -21,7 +21,6 @@ export type MechanismTemplateId =
   | "envelope"
   | "pocket"
   | "accordion"
-  | "timeline"
   | "pull-tab"
   | "polaroid"
   | "fortune-draw"
@@ -51,15 +50,23 @@ export type MechanismSettings = {
 export type MechanismSlot = {
   id: string;
   label: string;
-  type: "text" | "image" | "asset" | "assetGroup" | "date" | "caption";
+  type: "text" | "asset" | "assetGroup";
   required: boolean;
   originRequirement: "user" | "ai" | "any";
+};
+
+export type MechanismDirectorGuidance = {
+  pageRole: string;
+  interactionPromise: string;
+  selectionHeuristic: string;
+  avoidWhen: string;
 };
 
 export type MechanismTemplate = {
   id: MechanismTemplateId;
   name: string;
   bestFor: string[];
+  directorGuidance: MechanismDirectorGuidance;
   requiredSlots: MechanismSlot[];
   interactionMode: "click" | "drag" | "toggle" | "none";
   animationPattern:

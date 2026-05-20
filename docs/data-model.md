@@ -94,7 +94,6 @@ type Asset = {
   people: Field<string[]>
   tags: Field<string[]>
   suggestedUses: Field<AssetUse[]>
-  linkedPageIds: string[]
   createdAt: string
   updatedAt: string
 }
@@ -119,7 +118,6 @@ type AssetFile = {
 
 type AssetUse =
   | 'cover'
-  | 'timeline'
   | 'pocket'
   | 'flip'
   | 'accordion'
@@ -150,12 +148,9 @@ type Page = {
   chapter: Field<string>
   story: Field<string>
   assetIds: string[]
-  caption?: Field<string>
-  hiddenNote?: Field<string>
   mechanism: MechanismInstance
   visualNote?: Field<string>
   creatorNote?: Field<string>
-  status: PageStatus
   createdAt: string
   updatedAt: string
 }
@@ -165,9 +160,10 @@ type PageStatus = 'draft' | 'missing-assets' | 'needs-confirmation' | 'preview-r
 
 规则：
 
-- `story`、`caption`、`hiddenNote` 如果来自 AI，进入预览前需要用户确认。
-- `assetIds` 应该引用用户素材，或引用明确属于装饰用途的 AI 素材。
-- 页面状态由槽位完整度、素材绑定和用户确认状态共同决定。
+- `story` 如果来自 AI，进入预览前需要用户确认。
+- 机关实际显示的文字必须写入 `mechanism.slots`；页面层不再保存 `caption`、`hiddenNote` 或 `status`。
+- `assetIds` 是页面证据池；具体机关位置使用 slot asset / assetGroup 绑定。
+- 页面状态由 `ProjectValidation` 根据槽位完整度、素材绑定和用户确认状态派生。
 
 ## MechanismInstance
 
@@ -186,10 +182,13 @@ type MechanismTemplateId =
   | 'envelope'
   | 'pocket'
   | 'accordion'
-  | 'timeline'
   | 'pull-tab'
+  | 'polaroid'
   | 'fortune-draw'
+  | 'open-window'
   | 'light-reveal'
+  | 'emotion-static'
+  | 'piano'
   | 'stop-motion-fireworks'
 
 type SlotValue =
@@ -235,6 +234,7 @@ type ProjectValidation = {
 type PageValidation = {
   pageId: string
   canPreview: boolean
+  computedStatus: PageStatus
   missingSlots: string[]
   missingAssets: string[]
   unconfirmedFields: string[]

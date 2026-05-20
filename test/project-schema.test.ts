@@ -1,6 +1,7 @@
 import Ajv2020 from "ajv/dist/2020";
 import addFormats from "ajv-formats";
 import { describe, expect, it } from "vitest";
+import { mechanismTemplates } from "../src/shared/mechanisms/templates";
 import schema from "../src/shared/schemas/project-document.schema.json";
 import sampleProject from "../src/shared/fixtures/sample-project.json";
 
@@ -11,6 +12,116 @@ describe("project document schema", () => {
     const validate = ajv.compile(schema);
 
     expect(validate(sampleProject), JSON.stringify(validate.errors)).toBe(true);
+  });
+
+  it("keeps supported mechanism ids aligned with the template catalog", () => {
+    const mechanismEnum =
+      schema.$defs.mechanismInstance.properties.templateId.enum;
+
+    expect(mechanismEnum).toEqual(
+      mechanismTemplates.map((template) => template.id)
+    );
+  });
+
+  it("accepts pages without a stored status", () => {
+    const ajv = new Ajv2020({ allErrors: true });
+    addFormats(ajv);
+    const validate = ajv.compile(schema);
+    const now = "2026-05-17T00:00:00.000Z";
+    const project = {
+      schemaVersion: 1,
+      assets: [],
+      pages: [
+        {
+          id: "page-derived-status",
+          order: 0,
+          title: field("不再存状态"),
+          chapter: field("派生状态"),
+          story: field("页面状态由校验器计算。"),
+          assetIds: [],
+          mechanism: {
+            id: "mechanism-derived-status",
+            templateId: "flip",
+            slots: {
+              frontContent: { type: "text", field: field("正面") },
+              backContent: { type: "text", field: field("背面") },
+            },
+          },
+          createdAt: now,
+          updatedAt: now,
+        },
+      ],
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    expect(validate(project), JSON.stringify(validate.errors)).toBe(true);
+  });
+
+  it("rejects removed page legacy fields", () => {
+    const ajv = new Ajv2020({ allErrors: true });
+    addFormats(ajv);
+    const validate = ajv.compile(schema);
+    const now = "2026-05-17T00:00:00.000Z";
+    const page = {
+      id: "page-no-legacy-fields",
+      order: 0,
+      title: field("不再存旧字段"),
+      chapter: field("正式数据层"),
+      story: field("页面文字和机关文字已经分层。"),
+      assetIds: [],
+      mechanism: {
+        id: "mechanism-no-legacy-fields",
+        templateId: "flip",
+        slots: {
+          frontContent: { type: "text", field: field("正面") },
+          backContent: { type: "text", field: field("背面") },
+        },
+      },
+      caption: field("旧页面短句"),
+      hiddenNote: field("旧隐藏文字"),
+      status: "preview-ready",
+      createdAt: now,
+      updatedAt: now,
+    };
+    const project = {
+      schemaVersion: 1,
+      assets: [],
+      pages: [page],
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    expect(validate(project)).toBe(false);
+  });
+
+  it("rejects linkedPageIds on assets", () => {
+    const ajv = new Ajv2020({ allErrors: true });
+    addFormats(ajv);
+    const validate = ajv.compile(schema);
+    const now = "2026-05-17T00:00:00.000Z";
+    const project = {
+      schemaVersion: 1,
+      assets: [
+        {
+          id: "asset-with-link-index",
+          type: "photo",
+          origin: "user",
+          title: field("旧反向索引"),
+          people: field([]),
+          tags: field([]),
+          suggestedUses: field(["decoration"]),
+          linkedPageIds: ["page-1"],
+          createdAt: now,
+          updatedAt: now,
+        },
+      ],
+      pages: [],
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    expect(validate(project)).toBe(false);
   });
 
   it("accepts a page with structured doodle events", () => {
@@ -29,7 +140,6 @@ describe("project document schema", () => {
           chapter: field("手写测试"),
           story: field("保留标准文本语义"),
           assetIds: [],
-          caption: field("这句会有手写覆盖"),
           doodles: [
             {
               id: "doodle-1",
@@ -115,7 +225,6 @@ describe("project document schema", () => {
             templateId: "flip",
             slots: {},
           },
-          status: "preview-ready",
           createdAt: now,
           updatedAt: now,
         },
@@ -170,7 +279,6 @@ describe("project document schema", () => {
             templateId: "flip",
             slots: {},
           },
-          status: "preview-ready",
           createdAt: now,
           updatedAt: now,
         },
@@ -219,7 +327,6 @@ describe("project document schema", () => {
             templateId: "flip",
             slots: {},
           },
-          status: "preview-ready",
           createdAt: now,
           updatedAt: now,
         },
@@ -247,7 +354,6 @@ describe("project document schema", () => {
           chapter: field("好运"),
           story: field("抽出一支给朋友的好运签"),
           assetIds: [],
-          caption: field("我的幸运签"),
           mechanism: {
             id: "mechanism-fortune-draw",
             templateId: "fortune-draw",
@@ -262,7 +368,6 @@ describe("project document schema", () => {
               },
             },
           },
-          status: "preview-ready",
           createdAt: now,
           updatedAt: now,
         },
@@ -297,7 +402,6 @@ describe("project document schema", () => {
           people: field([]),
           tags: field(["拍立得", "毕业"]),
           suggestedUses: field(["decoration"]),
-          linkedPageIds: ["page-polaroid"],
           createdAt: now,
           updatedAt: now,
         },
@@ -310,8 +414,6 @@ describe("project document schema", () => {
           chapter: field("毕业快照"),
           story: field("按下快门洗出毕业前的一张照片"),
           assetIds: ["asset-polaroid-photo"],
-          caption: field("这一刻先别褪色"),
-          hiddenNote: field("以后翻到这张，记得我们真的一起亮过。"),
           mechanism: {
             id: "mechanism-polaroid",
             templateId: "polaroid",
@@ -338,7 +440,6 @@ describe("project document schema", () => {
               },
             },
           },
-          status: "preview-ready",
           createdAt: now,
           updatedAt: now,
         },
@@ -373,7 +474,6 @@ describe("project document schema", () => {
           people: field([]),
           tags: field(["开窗", "毕业"]),
           suggestedUses: field(["decoration"]),
-          linkedPageIds: ["page-open-window"],
           createdAt: now,
           updatedAt: now,
         },
@@ -386,8 +486,6 @@ describe("project document schema", () => {
           chapter: field("最后一次开窗"),
           story: field("打开窗以后，看见我们一起亮过。"),
           assetIds: ["asset-window-photo"],
-          caption: field("点一下开窗"),
-          hiddenNote: field("你会看到，我们还是亮着的。"),
           mechanism: {
             id: "mechanism-open-window",
             templateId: "open-window",
@@ -418,7 +516,6 @@ describe("project document schema", () => {
               },
             },
           },
-          status: "preview-ready",
           createdAt: now,
           updatedAt: now,
         },
@@ -453,7 +550,6 @@ describe("project document schema", () => {
           people: field([]),
           tags: field(["照片", "夏天"]),
           suggestedUses: field(["pocket"]),
-          linkedPageIds: ["page-pocket"],
           createdAt: now,
           updatedAt: now,
         },
@@ -465,7 +561,6 @@ describe("project document schema", () => {
           people: field([]),
           tags: field(["票根"]),
           suggestedUses: field(["pocket"]),
-          linkedPageIds: ["page-pocket"],
           createdAt: now,
           updatedAt: now,
         },
@@ -478,8 +573,6 @@ describe("project document schema", () => {
           chapter: field("夏天口袋"),
           story: field("把照片、截图和票根收进口袋里"),
           assetIds: ["asset-pocket-photo", "asset-pocket-ticket"],
-          caption: field("这一袋夏天"),
-          hiddenNote: field("每一张都是当时没有说完的事。"),
           mechanism: {
             id: "mechanism-pocket",
             templateId: "pocket",
@@ -502,7 +595,6 @@ describe("project document schema", () => {
               },
             },
           },
-          status: "preview-ready",
           createdAt: now,
           updatedAt: now,
         },
@@ -537,7 +629,6 @@ describe("project document schema", () => {
           people: field([]),
           tags: field(["照片", "旅行"]),
           suggestedUses: field(["accordion"]),
-          linkedPageIds: ["page-accordion"],
           createdAt: now,
           updatedAt: now,
         },
@@ -549,7 +640,6 @@ describe("project document schema", () => {
           people: field([]),
           tags: field(["票根"]),
           suggestedUses: field(["accordion"]),
-          linkedPageIds: ["page-accordion"],
           createdAt: now,
           updatedAt: now,
         },
@@ -562,8 +652,6 @@ describe("project document schema", () => {
           chapter: field("一段路"),
           story: field("用五折风琴页展开连续记忆"),
           assetIds: ["asset-accordion-photo", "asset-accordion-ticket"],
-          caption: field("出发｜路上｜傍晚｜回头｜后来"),
-          hiddenNote: field("原来这一段一直都在。"),
           mechanism: {
             id: "mechanism-accordion",
             templateId: "accordion",
@@ -586,7 +674,6 @@ describe("project document schema", () => {
               },
             },
           },
-          status: "preview-ready",
           createdAt: now,
           updatedAt: now,
         },
@@ -615,7 +702,6 @@ describe("project document schema", () => {
           people: field([]),
           tags: field(["机关", "总结"]),
           suggestedUses: field(["ending"]),
-          linkedPageIds: ["page-fireworks"],
           createdAt: now,
           updatedAt: now,
         },
@@ -628,7 +714,6 @@ describe("project document schema", () => {
           people: field([]),
           tags: field(["机关"]),
           suggestedUses: field(["ending"]),
-          linkedPageIds: ["page-fireworks"],
           createdAt: now,
           updatedAt: now,
         },
@@ -641,8 +726,6 @@ describe("project document schema", () => {
           chapter: field("阶段总结"),
           story: field("把已经完成的机关定格成一场烟花"),
           assetIds: ["asset-firework-polaroid", "asset-firework-pocket"],
-          caption: field("我们把这些机关做完了"),
-          hiddenNote: field("每一朵都留在这一帧。"),
           mechanism: {
             id: "mechanism-stop-motion-fireworks",
             templateId: "stop-motion-fireworks",
@@ -669,7 +752,6 @@ describe("project document schema", () => {
               },
             },
           },
-          status: "preview-ready",
           createdAt: now,
           updatedAt: now,
         },
@@ -697,7 +779,6 @@ describe("project document schema", () => {
           chapter: field("纯音乐"),
           story: field("点开钢琴机关播放一首两只老虎。"),
           assetIds: [],
-          caption: field("每个音符都会飘出来。"),
           mechanism: {
             id: "mechanism-piano",
             templateId: "piano",
@@ -715,7 +796,6 @@ describe("project document schema", () => {
               },
             },
           },
-          status: "preview-ready",
           createdAt: now,
           updatedAt: now,
         },
@@ -780,7 +860,6 @@ describe("project document schema", () => {
                 },
               },
             },
-            status: "preview-ready",
             createdAt: now,
             updatedAt: now,
           },

@@ -1,7 +1,7 @@
 import type { CanvasPaperPresetId } from "./project";
 
 export type PageTextBinding =
-  | { type: "pageField"; field: "title" | "caption" | "hiddenNote" | "story" }
+  | { type: "pageField"; field: "title" | "story" }
   | { type: "mechanismSlot"; slotId: string };
 
 export type PageLayoutPlacement = {

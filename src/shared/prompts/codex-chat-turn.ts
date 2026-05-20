@@ -1,4 +1,6 @@
 import { renderPromptTemplate } from "./render-template";
+import { mechanismTemplates } from "../mechanisms/templates";
+import type { MechanismTemplate } from "../types";
 
 type PromptVariables = {
   context: string;
@@ -28,6 +30,19 @@ const firstTurnPrompt = `你是 Nepal Studio 右侧常驻的 Codex 创作协作�
 - notes/asset-index.md：素材盘点。
 - notes/arrangement.md：页序、机关和编排说明。
 
+当前支持的记忆书机关页：
+${formatSupportedMechanismsForPrompt(mechanismTemplates)}
+
+机关使用规则：
+- 编排或写入 project.json 时，主机关 templateId 必须来自上面的支持列表。
+- 先按“页面角色”和“选用判断”选择机关，不要把机关当成只是不同皮肤的卡片。
+- 同一本书里相邻页面尽量避免重复同一种揭晓节奏；封面、停顿、推进、收纳、揭示、总结要各司其职。
+- 如果素材不足，写清缺口，不要为了填满槽位编造私人记忆。
+- 槽位 originRequirement=user 时，只能使用用户提供或用户确认过的内容。
+- 新页面的机关可见文字必须写入 mechanism.slots，不要写 caption/hiddenNote 这类旧页面字段。
+- 页面状态由 Nepal Studio 校验器派生；新写入页面时不要写 status 字段。
+- 可以建议后续想要的机关，但不要把未支持的机关写入 project.json。
+
 <context>
 {{context}}
 </context>
@@ -52,4 +67,47 @@ export function renderCodexChatTurnPrompt(
     options.includeCommonPrompt === false ? followupTurnPrompt : firstTurnPrompt,
     variables
   );
+}
+
+export function formatSupportedMechanismsForPrompt(
+  templates: MechanismTemplate[]
+) {
+  return templates.map(formatMechanismTemplateForPrompt).join("\n");
+}
+
+function formatMechanismTemplateForPrompt(template: MechanismTemplate) {
+  const requiredSlots = formatSlotsForPrompt(template, true);
+  const optionalSlots = formatSlotsForPrompt(template, false);
+  const guidance = template.directorGuidance;
+  const parts = [
+    `- ${template.id}：${template.name}`,
+    `  - 页面角色：${guidance.pageRole}`,
+    `  - 交互承诺：${guidance.interactionPromise}`,
+    `  - 选用判断：${guidance.selectionHeuristic}`,
+    `  - 避免场景：${guidance.avoidWhen}`,
+    `  - 适合：${template.bestFor.join("、")}`,
+    `  - 交互：${template.interactionMode}；难度：${template.difficulty}`,
+    `  - 必填槽位：${requiredSlots}`,
+    `  - 可选槽位：${optionalSlots}`,
+  ];
+
+  return parts.join("\n");
+}
+
+function formatSlotsForPrompt(
+  template: MechanismTemplate,
+  required: boolean
+) {
+  const slots = template.requiredSlots.filter((slot) => slot.required === required);
+
+  if (slots.length === 0) {
+    return "无";
+  }
+
+  return slots
+    .map(
+      (slot) =>
+        `${slot.id}(${slot.label}, ${slot.type}, origin=${slot.originRequirement})`
+    )
+    .join("；");
 }

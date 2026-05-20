@@ -58,6 +58,10 @@ import {
   resolveEmotionStaticVariantId,
 } from "@shared/mechanisms/emotion-static";
 import { getMechanismTemplate } from "@shared/mechanisms/templates";
+import {
+  projectValidationByPageId,
+  validateProjectDocument,
+} from "@shared/validation/project-document";
 import type {
   Asset,
   AssetType,
@@ -70,9 +74,9 @@ import type {
   Page,
   PageStatus,
   PageTextBinding,
-  SlotValue,
   WorkspaceTab,
 } from "@shared/types";
+import type { PageValidation, ProjectValidation } from "@shared/types";
 
 type PreviewPanelProps = {
   activeTab: WorkspaceTab;
@@ -106,7 +110,6 @@ const assetTypeLabels: Record<AssetType, string> = {
 
 const assetUseLabels: Record<AssetUse, string> = {
   cover: "封面",
-  timeline: "时间线",
   pocket: "口袋",
   flip: "翻翻页",
   accordion: "风琴页",
@@ -152,6 +155,16 @@ export function PreviewPanel({
   const readinessItems = getReadinessItems(projectDocument, projectContext);
   const readyCount = readinessItems.filter((item) => item.ready).length;
   const firstGap = readinessItems.find((item) => !item.ready) ?? null;
+  const validation = useMemo(
+    () =>
+      projectDocument
+        ? validateProjectDocument(
+            projectContext?.projectId ?? projectDocument.project?.id ?? "local",
+            projectDocument
+          )
+        : null,
+    [projectContext?.projectId, projectDocument]
+  );
 
   return (
     <section className="min-h-0 overflow-hidden bg-background p-6">
@@ -165,6 +178,7 @@ export function PreviewPanel({
                 projectDocument={projectDocument}
                 readyCount={readyCount}
                 readinessItems={readinessItems}
+                validation={validation}
               />
             ) : null}
 
@@ -173,6 +187,7 @@ export function PreviewPanel({
                 assets={assets}
                 projectDocument={projectDocument}
                 readinessItems={readinessItems}
+                validation={validation}
               />
             ) : null}
 
@@ -184,6 +199,7 @@ export function PreviewPanel({
                 projectDocument={projectDocument}
                 readinessItems={readinessItems}
                 selectedPageId={selectedPageId}
+                validation={validation}
               />
             ) : null}
           </div>
@@ -199,12 +215,14 @@ function MemoryWorkspace({
   projectDocument,
   readyCount,
   readinessItems,
+  validation,
 }: {
   firstGap: ReadinessItem | null;
   projectContext: CurrentProjectContext | null;
   projectDocument: NepalProjectDocument | null;
   readyCount: number;
   readinessItems: ReadinessItem[];
+  validation: ProjectValidation | null;
 }) {
   return (
     <>
@@ -222,6 +240,7 @@ function MemoryWorkspace({
         <ReadinessPanel
           items={readinessItems}
           projectDocument={projectDocument}
+          validation={validation}
         />
       </div>
     </>
@@ -232,10 +251,12 @@ function AssetsWorkspace({
   assets,
   projectDocument,
   readinessItems,
+  validation,
 }: {
   assets: Asset[];
   projectDocument: NepalProjectDocument | null;
   readinessItems: ReadinessItem[];
+  validation: ProjectValidation | null;
 }) {
   const assetGap = readinessItems.find((item) =>
     ["真实素材", "记忆片段", "可藏起来的话"].includes(item.label) && !item.ready
@@ -261,7 +282,11 @@ function AssetsWorkspace({
 
       <div className="grid grid-cols-[minmax(0,1fr)_320px] gap-4">
         <AssetEvidencePanel assets={assets} />
-        <AssetSummaryPanel assets={assets} projectDocument={projectDocument} />
+        <AssetSummaryPanel
+          assets={assets}
+          projectDocument={projectDocument}
+          validation={validation}
+        />
       </div>
     </>
   );
@@ -274,6 +299,7 @@ function ArrangementWorkspace({
   projectDocument,
   readinessItems,
   selectedPageId,
+  validation,
 }: {
   onProjectDocumentChange?: (document: NepalProjectDocument) => void;
   onSelectPage?: (pageId: string | undefined) => void;
@@ -281,13 +307,24 @@ function ArrangementWorkspace({
   projectDocument: NepalProjectDocument | null;
   readinessItems: ReadinessItem[];
   selectedPageId?: string;
+  validation: ProjectValidation | null;
 }) {
   const orderedPages = useMemo(
     () => [...pages].sort((a, b) => a.order - b.order),
     [pages]
   );
+  const validationByPageId = useMemo(
+    () =>
+      validation
+        ? projectValidationByPageId(validation)
+        : new Map<string, PageValidation>(),
+    [validation]
+  );
   const defaultSelectedPageId =
-    orderedPages.find((page) => page.status !== "preview-ready")?.id ??
+    orderedPages.find(
+      (page) =>
+        validationByPageId.get(page.id)?.computedStatus !== "preview-ready"
+    )?.id ??
     orderedPages[0]?.id ??
     null;
   const pageGap = readinessItems.find((item) => item.label === "页面草稿" && !item.ready);
@@ -322,6 +359,9 @@ function ArrangementWorkspace({
           <PageDetailPanel
             onProjectDocumentChange={onProjectDocumentChange}
             page={selectedPage}
+            pageValidation={
+              selectedPage ? validationByPageId.get(selectedPage.id) : undefined
+            }
             projectDocument={projectDocument}
           />
         </div>
@@ -458,13 +498,15 @@ function BriefPanel({
 function ReadinessPanel({
   items,
   projectDocument,
+  validation,
 }: {
   items: ReadinessItem[];
   projectDocument: NepalProjectDocument | null;
+  validation: ProjectValidation | null;
 }) {
-  const reviewCount = countReviewFields(projectDocument);
-  const missingSlotCount = countMissingRequiredSlots(projectDocument);
-  const missingAssetCount = countMissingAssetReferences(projectDocument);
+  const reviewCount = countReviewFields(projectDocument, validation);
+  const missingSlotCount = countValidationItems(validation, "missingSlots");
+  const missingAssetCount = countValidationItems(validation, "missingAssets");
 
   return (
     <section className="rounded-lg border border-border bg-card p-5">
@@ -565,13 +607,15 @@ function AssetEvidencePanel({ assets }: { assets: Asset[] }) {
 function AssetSummaryPanel({
   assets,
   projectDocument,
+  validation,
 }: {
   assets: Asset[];
   projectDocument: NepalProjectDocument | null;
+  validation: ProjectValidation | null;
 }) {
   const memoryAssets = getMemoryEvidenceAssets(assets);
   const userAssets = assets.filter((asset) => asset.origin === "user").length;
-  const reviewCount = countReviewFields(projectDocument);
+  const reviewCount = countReviewFields(projectDocument, validation);
   const typeCounts = getAssetTypeCounts(assets);
 
   return (
@@ -611,15 +655,17 @@ function AssetSummaryPanel({
 function PageDetailPanel({
   onProjectDocumentChange,
   page,
+  pageValidation,
   projectDocument,
 }: {
   onProjectDocumentChange?: (document: NepalProjectDocument) => void;
   page: Page | null;
+  pageValidation?: PageValidation;
   projectDocument: NepalProjectDocument | null;
 }) {
   const assets = projectDocument?.assets ?? [];
   const template = page ? getMechanismTemplate(page.mechanism.templateId) : undefined;
-  const missingSlotsForPage = page ? countMissingSlotsForPage(page) : 0;
+  const missingSlotsForPage = pageValidation?.missingSlots.length ?? 0;
   const pageAssets = page ? page.assetIds.map((assetId) => findAsset(assets, assetId)) : [];
   const [viewMode, setViewMode] = useState<PageDetailViewMode>("preview");
   const [activeEditor, setActiveEditor] = useState<PageEditorSection | null>(null);
@@ -635,6 +681,7 @@ function PageDetailPanel({
     ? page.mechanism.templateId === "piano" ||
       page.mechanism.templateId === "emotion-static"
     : false;
+  const pageStatus = pageValidation?.computedStatus ?? "draft";
 
   useEffect(() => {
     setActiveEditor(null);
@@ -723,8 +770,8 @@ function PageDetailPanel({
             <h3 className="m-0 min-w-0 truncate text-base font-semibold tracking-normal">
               {page.order + 1}. {fieldText(page.title) || "未命名页面"}
             </h3>
-            <Badge variant={page.status === "preview-ready" ? "default" : "secondary"}>
-              {pageStatusLabels[page.status]}
+            <Badge variant={pageStatus === "preview-ready" ? "default" : "secondary"}>
+              {pageStatusLabels[pageStatus]}
             </Badge>
             {canEditCanvas && viewMode === "edit" ? (
               <PageEditDock
@@ -1504,7 +1551,9 @@ function countPrivateTextSignals(projectDocument: NepalProjectDocument | null) {
     return asset.type === "text" && (hasPrivateUse || hasPrivateTag);
   }).length;
   const pageSignals = projectDocument.pages.filter((page) =>
-    Boolean(fieldText(page.hiddenNote))
+    pageTextSlotValues(page).some((text) =>
+      /隐藏|私密|悄悄|心里话|翻开|信封/u.test(text)
+    )
   ).length;
 
   return assetSignals + pageSignals;
@@ -1529,8 +1578,7 @@ function countEndingSignals(projectDocument: NepalProjectDocument | null) {
       fieldText(page.title),
       fieldText(page.chapter),
       fieldText(page.story),
-      fieldText(page.caption),
-      fieldText(page.hiddenNote),
+      ...pageTextSlotValues(page),
     ].join(" ");
 
     return /结尾|祝福|未来|最后/u.test(text);
@@ -1539,7 +1587,17 @@ function countEndingSignals(projectDocument: NepalProjectDocument | null) {
   return assetSignals + pageSignals;
 }
 
-function countReviewFields(projectDocument: NepalProjectDocument | null) {
+function pageTextSlotValues(page: Page) {
+  return Object.values(page.mechanism.slots)
+    .filter((slot) => slot.type === "text")
+    .map((slot) => (slot.type === "text" ? slot.field.value.trim() : ""))
+    .filter(Boolean);
+}
+
+function countReviewFields(
+  projectDocument: NepalProjectDocument | null,
+  validation: ProjectValidation | null
+) {
   if (!projectDocument) {
     return 0;
   }
@@ -1566,84 +1624,27 @@ function countReviewFields(projectDocument: NepalProjectDocument | null) {
     countField(asset.dateHint);
   });
 
-  projectDocument.pages.forEach((page) => {
-    countField(page.title);
-    countField(page.chapter);
-    countField(page.story);
-    countField(page.caption);
-    countField(page.hiddenNote);
-    countField(page.creatorNote);
-    Object.values(page.mechanism.slots).forEach((slot) => {
-      if (slot.type === "text") {
-        countField(slot.field);
-      }
-    });
-  });
+  count +=
+    validation?.pageResults.reduce(
+      (total, result) => total + result.unconfirmedFields.length,
+      0
+    ) ?? 0;
 
   return count;
 }
 
-function countMissingRequiredSlots(projectDocument: NepalProjectDocument | null) {
-  if (!projectDocument) {
+function countValidationItems(
+  validation: ProjectValidation | null,
+  key: "missingAssets" | "missingSlots"
+) {
+  if (!validation) {
     return 0;
   }
 
-  return projectDocument.pages.reduce(
-    (count, page) => count + countMissingSlotsForPage(page),
+  return validation.pageResults.reduce(
+    (count, result) => count + result[key].length,
     0
   );
-}
-
-function countMissingSlotsForPage(page: Page) {
-  const template = getMechanismTemplate(page.mechanism.templateId);
-
-  if (!template) {
-    return 0;
-  }
-
-  return template.requiredSlots.filter(
-    (slot) => slot.required && !isSlotComplete(page.mechanism.slots[slot.id])
-  ).length;
-}
-
-function isSlotComplete(slot?: SlotValue) {
-  if (!slot) {
-    return false;
-  }
-
-  if (slot.type === "text") {
-    return fieldText(slot.field).length > 0;
-  }
-
-  if (slot.type === "asset") {
-    return slot.assetId.trim().length > 0;
-  }
-
-  return slot.assetIds.length > 0;
-}
-
-function countMissingAssetReferences(projectDocument: NepalProjectDocument | null) {
-  if (!projectDocument) {
-    return 0;
-  }
-
-  const assetIds = new Set(projectDocument.assets.map((asset) => asset.id));
-  const references = new Set<string>();
-
-  projectDocument.pages.forEach((page) => {
-    page.assetIds.forEach((assetId) => references.add(assetId));
-    Object.values(page.mechanism.slots).forEach((slot) => {
-      if (slot.type === "asset") {
-        references.add(slot.assetId);
-      }
-
-      if (slot.type === "assetGroup") {
-        slot.assetIds.forEach((assetId) => references.add(assetId));
-      }
-    });
-  });
-
-  return Array.from(references).filter((assetId) => !assetIds.has(assetId)).length;
 }
 
 function getTopTags(assets: Asset[]) {

@@ -352,18 +352,6 @@ describe("page canvas layout helpers", () => {
         slotId: "openHint",
       })
     ).toMatchObject({ height: 40, width: 230, x: 245, y: 815, zIndex: 78 });
-    expect(
-      resolveCurrentPageTextPlacement(page, {
-        type: "pageField",
-        field: "hiddenNote",
-      })
-    ).toMatchObject({ height: 52, width: 340, x: 190, y: 699, zIndex: 72 });
-    expect(
-      resolveCurrentPageTextPlacement(page, {
-        type: "pageField",
-        field: "caption",
-      })
-    ).toMatchObject({ height: 40, width: 230, x: 245, y: 815, zIndex: 78 });
   });
 
   it("uses piano defaults for title, song title, caption, and play hint", () => {
@@ -390,8 +378,8 @@ describe("page canvas layout helpers", () => {
     ).toMatchObject({ height: 48, width: 250, x: 235, y: 516, zIndex: 80 });
     expect(
       resolveCurrentPageTextPlacement(page, {
-        type: "pageField",
-        field: "caption",
+        type: "mechanismSlot",
+        slotId: "captionText",
       })
     ).toMatchObject({ height: 36, width: 300, x: 210, y: 423, zIndex: 86 });
     expect(
@@ -668,7 +656,6 @@ function createPage(): Page {
       templateId: "flip",
       slots: {},
     },
-    status: "preview-ready",
     createdAt: now,
     updatedAt: now,
   };

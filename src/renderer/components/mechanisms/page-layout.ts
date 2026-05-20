@@ -724,7 +724,7 @@ export function defaultPageTextPlacement(
   binding: PageTextBinding
 ): PageLayoutPlacement {
   if (page.mechanism.templateId === "light-reveal") {
-    const lightRevealPlacement = defaultLightRevealTextPlacement(page, binding);
+    const lightRevealPlacement = defaultLightRevealTextPlacement(binding);
 
     if (lightRevealPlacement) {
       return clonePlacement(lightRevealPlacement);
@@ -1018,10 +1018,7 @@ function withOptionalUpdatedAt(page: Page, updatedAt?: string) {
   return updatedAt ? { ...page, updatedAt } : page;
 }
 
-function defaultLightRevealTextPlacement(
-  page: Page,
-  binding: PageTextBinding
-) {
+function defaultLightRevealTextPlacement(binding: PageTextBinding) {
   if (
     binding.type === "mechanismSlot" &&
     binding.slotId === "darkLayerText"
@@ -1037,22 +1034,6 @@ function defaultLightRevealTextPlacement(
     return lightRevealTextPlacements.hint;
   }
 
-  if (
-    binding.type === "pageField" &&
-    binding.field === "caption" &&
-    !hasTextSlot(page, "darkLayerText")
-  ) {
-    return lightRevealTextPlacements.surface;
-  }
-
-  if (
-    binding.type === "pageField" &&
-    binding.field === "hiddenNote" &&
-    !hasTextSlot(page, "revealText")
-  ) {
-    return lightRevealTextPlacements.reveal;
-  }
-
   return null;
 }
 
@@ -1062,22 +1043,6 @@ function defaultOpenWindowTextPlacement(
 ) {
   if (binding.type === "pageField" && binding.field === "title") {
     return openWindowTextPlacements.title;
-  }
-
-  if (
-    binding.type === "pageField" &&
-    binding.field === "hiddenNote" &&
-    !hasTextSlot(page, "insideNote")
-  ) {
-    return openWindowTextPlacements.insideNote;
-  }
-
-  if (
-    binding.type === "pageField" &&
-    binding.field === "caption" &&
-    !hasTextSlot(page, "openHint")
-  ) {
-    return openWindowTextPlacements.hint;
   }
 
   if (binding.type !== "mechanismSlot") {
@@ -1107,18 +1072,8 @@ function defaultOpenWindowTextPlacement(
   return null;
 }
 
-function hasTextSlot(page: Page, slotId: string) {
-  const slot = page.mechanism.slots[slotId];
-
-  return slot?.type === "text" && slot.field.value.trim().length > 0;
-}
-
 function defaultPullTabTextPlacement(binding: PageTextBinding) {
   if (binding.type === "mechanismSlot" && binding.slotId === "pullCardText") {
-    return pullTabTextPlacements.card;
-  }
-
-  if (binding.type === "pageField" && binding.field === "hiddenNote") {
     return pullTabTextPlacements.card;
   }
 
@@ -1126,18 +1081,10 @@ function defaultPullTabTextPlacement(binding: PageTextBinding) {
     return pullTabTextPlacements.hint;
   }
 
-  if (binding.type === "pageField" && binding.field === "caption") {
-    return pullTabTextPlacements.hint;
-  }
-
   return null;
 }
 
 function defaultFortuneDrawTextPlacement(binding: PageTextBinding) {
-  if (binding.type === "pageField" && binding.field === "caption") {
-    return fortuneDrawTextPlacements.caption;
-  }
-
   if (binding.type !== "mechanismSlot") {
     return null;
   }
@@ -1154,14 +1101,6 @@ function defaultFortuneDrawTextPlacement(binding: PageTextBinding) {
 }
 
 function defaultPolaroidTextPlacement(binding: PageTextBinding) {
-  if (binding.type === "pageField" && binding.field === "caption") {
-    return polaroidTextPlacements.caption;
-  }
-
-  if (binding.type === "pageField" && binding.field === "hiddenNote") {
-    return polaroidTextPlacements.backNote;
-  }
-
   if (binding.type !== "mechanismSlot") {
     return null;
   }
@@ -1186,14 +1125,6 @@ function defaultPolaroidTextPlacement(binding: PageTextBinding) {
 }
 
 function defaultPocketTextPlacement(binding: PageTextBinding) {
-  if (binding.type === "pageField" && binding.field === "caption") {
-    return pocketTextPlacements.label;
-  }
-
-  if (binding.type === "pageField" && binding.field === "hiddenNote") {
-    return pocketTextPlacements.cardNote;
-  }
-
   if (binding.type !== "mechanismSlot") {
     return null;
   }
@@ -1218,14 +1149,6 @@ function defaultAccordionTextPlacement(binding: PageTextBinding) {
     return accordionTextPlacements.title;
   }
 
-  if (binding.type === "pageField" && binding.field === "caption") {
-    return accordionTextPlacements.foldCaptions;
-  }
-
-  if (binding.type === "pageField" && binding.field === "hiddenNote") {
-    return accordionTextPlacements.closingNote;
-  }
-
   if (binding.type !== "mechanismSlot") {
     return null;
   }
@@ -1246,14 +1169,6 @@ function defaultAccordionTextPlacement(binding: PageTextBinding) {
 }
 
 function defaultStopMotionFireworksTextPlacement(binding: PageTextBinding) {
-  if (binding.type === "pageField" && binding.field === "caption") {
-    return stopMotionFireworksTextPlacements.intro;
-  }
-
-  if (binding.type === "pageField" && binding.field === "hiddenNote") {
-    return stopMotionFireworksTextPlacements.note;
-  }
-
   if (binding.type !== "mechanismSlot") {
     return null;
   }
@@ -1282,12 +1197,12 @@ function defaultPianoTextPlacement(binding: PageTextBinding) {
     return pianoTextPlacements.title;
   }
 
-  if (binding.type === "pageField" && binding.field === "caption") {
-    return pianoTextPlacements.caption;
-  }
-
   if (binding.type !== "mechanismSlot") {
     return null;
+  }
+
+  if (binding.slotId === "captionText") {
+    return pianoTextPlacements.caption;
   }
 
   if (binding.slotId === "songTitle") {

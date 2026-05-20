@@ -448,7 +448,6 @@ export async function addLibraryAssetToProject(
     people: field<string[]>([], "ai", true, [libraryAsset.id]),
     tags: field(libraryAsset.tags, "ai", true, [libraryAsset.id]),
     suggestedUses: field(["decoration"], "ai", true, [libraryAsset.id]),
-    linkedPageIds: [],
     createdAt: now,
     updatedAt: now,
   };

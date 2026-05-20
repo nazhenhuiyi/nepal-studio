@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import type { NepalProjectDocument } from "@shared/types";
+import { assertProjectDocumentSchema } from "@shared/validation/project-schema";
 import { getProjectDirectory } from "./project-paths";
 
 export async function readProject(
@@ -13,8 +14,9 @@ export async function readProject(
 
   const projectDirectory = getProjectDirectory(dataDirectory, projectId);
   const projectJsonPath = path.join(projectDirectory, "project.json");
+  const document = JSON.parse(await readFile(projectJsonPath, "utf8")) as unknown;
 
-  return JSON.parse(
-    await readFile(projectJsonPath, "utf8")
-  ) as NepalProjectDocument;
+  assertProjectDocumentSchema(document);
+
+  return document;
 }

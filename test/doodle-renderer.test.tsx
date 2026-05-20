@@ -22,15 +22,21 @@ describe("doodle renderer smoke", () => {
     expect(html).not.toContain('data-doodle-layer="page"');
   });
 
-  it("keeps the visible caption when a hidden note doodle exists", () => {
+  it("keeps the visible light reveal surface text when reveal text has a doodle", () => {
     const html = renderToString(
-      <MechanismPreview assets={[]} page={createPageWithHiddenNoteDoodle()} />
+      <MechanismPreview assets={[]} page={createLightRevealPageWithDoodle()} />
     );
-    const captionStart = html.indexOf('data-text-binding="pageField:caption"');
+    const surfaceTextStart = html.indexOf(
+      'data-text-binding="mechanismSlot:darkLayerText"'
+    );
 
-    expect(captionStart).toBeGreaterThan(-1);
-    expect(html.slice(captionStart, captionStart + 300)).toContain("可见短句");
-    expect(html.slice(captionStart, captionStart + 300)).not.toContain("opacity-0");
+    expect(surfaceTextStart).toBeGreaterThan(-1);
+    expect(html.slice(surfaceTextStart, surfaceTextStart + 500)).toContain(
+      "可见短句"
+    );
+    expect(html.slice(surfaceTextStart, surfaceTextStart + 500)).not.toContain(
+      "opacity-0"
+    );
   });
 
   it("uses saved page text layout for preview text", () => {
@@ -107,23 +113,6 @@ describe("doodle renderer smoke", () => {
     );
     expect(html).toContain("1234567890");
     expect(html).not.toContain("XYZ");
-  });
-
-  it("falls back to hidden note text for pull-tab card copy", () => {
-    const html = renderToString(
-      <MechanismPreview assets={[]} page={createPullTabPageWithHiddenNote()} />
-    );
-    const cardLayerStart = html.indexOf('data-text-layer="pull-tab-card"');
-    const cardTextStart = html.indexOf('data-text-binding="pageField:hiddenNote"');
-
-    expect(cardLayerStart).toBeGreaterThan(-1);
-    expect(cardTextStart).toBeGreaterThan(cardLayerStart);
-    expect(html.slice(cardTextStart, cardTextStart + 420)).toContain(
-      "writing-mode:vertical-rl"
-    );
-    expect(html).toContain(
-      "所以我一直偷偷觉得，\n认识你是一件\n很幸运的事。"
-    );
   });
 
   it("renders fortune draw stick text vertically in the moving stick layer", () => {
@@ -460,7 +449,6 @@ function createPageWithDoodle(): Page {
     chapter: { value: "手写测试", origin: "user", confirmedByUser: true },
     story: { value: "保留标准文本语义", origin: "user", confirmedByUser: true },
     assetIds: [],
-    caption: { value: "这句会有手写覆盖", origin: "user", confirmedByUser: true },
     doodles: [
       {
         id: "doodle-1",
@@ -509,7 +497,6 @@ function createPageWithDoodle(): Page {
       templateId: "flip",
       slots: {},
     },
-    status: "preview-ready",
     createdAt: now,
     updatedAt: now,
   };
@@ -567,6 +554,14 @@ function createLightRevealPageWithDoodle(): Page {
       id: "mechanism-light-reveal",
       templateId: "light-reveal",
       slots: {
+        darkLayerText: {
+          type: "text",
+          field: {
+            value: "可见短句",
+            origin: "user",
+            confirmedByUser: true,
+          },
+        },
         revealText: {
           type: "text",
           field: {
@@ -577,29 +572,6 @@ function createLightRevealPageWithDoodle(): Page {
         },
       },
     },
-  };
-}
-
-function createPageWithHiddenNoteDoodle(): Page {
-  const page = createPageWithDoodle();
-  const doodle = page.doodles?.[0];
-
-  if (!doodle) {
-    throw new Error("Expected base doodle fixture.");
-  }
-
-  return {
-    ...page,
-    caption: { value: "可见短句", origin: "user", confirmedByUser: true },
-    hiddenNote: { value: "隐藏文字", origin: "user", confirmedByUser: true },
-    doodles: [
-      {
-        ...doodle,
-        id: "doodle-hidden-note",
-        title: "隐藏文字手写",
-        binding: { type: "pageField", field: "hiddenNote" },
-      },
-    ],
   };
 }
 
@@ -673,31 +645,9 @@ function createPullTabPageWithCardText(): Page {
   };
 }
 
-function createPullTabPageWithHiddenNote(): Page {
-  return {
-    ...createPageWithDoodle(),
-    doodles: [],
-    hiddenNote: {
-      value: "所以我一直偷偷觉得，认识你是一件很幸运的事。",
-      origin: "user",
-      confirmedByUser: true,
-    },
-    mechanism: {
-      id: "mechanism-pull-tab",
-      templateId: "pull-tab",
-      slots: {},
-    },
-  };
-}
-
 function createFortuneDrawPage(): Page {
   return {
     ...createPageWithDoodle(),
-    caption: {
-      value: "我的幸运签",
-      origin: "user",
-      confirmedByUser: true,
-    },
     doodles: [],
     mechanism: {
       id: "mechanism-fortune-draw",
@@ -727,16 +677,6 @@ function createFortuneDrawPage(): Page {
 function createPolaroidPage(): Page {
   return {
     ...createPageWithDoodle(),
-    caption: {
-      value: "这一刻先别褪色",
-      origin: "user",
-      confirmedByUser: true,
-    },
-    hiddenNote: {
-      value: "以后翻到这张，记得我们真的一起亮过。",
-      origin: "user",
-      confirmedByUser: true,
-    },
     doodles: [],
     mechanism: {
       id: "mechanism-polaroid",
@@ -787,16 +727,6 @@ function createOpenWindowPage(): Page {
   return {
     ...createPageWithDoodle(),
     assetIds: ["asset-open-window-photo"],
-    caption: {
-      value: "点一下开窗",
-      origin: "user",
-      confirmedByUser: true,
-    },
-    hiddenNote: {
-      value: "你会看到，我们还是亮着的。",
-      origin: "user",
-      confirmedByUser: true,
-    },
     doodles: [],
     mechanism: {
       id: "mechanism-open-window",
@@ -879,7 +809,6 @@ function createOpenWindowAssets(): Asset[] {
         origin: "ai",
         confirmedByUser: false,
       },
-      linkedPageIds: ["page-open-window"],
       createdAt: now,
       updatedAt: now,
     },
@@ -890,16 +819,6 @@ function createPocketPage(): Page {
   return {
     ...createPageWithDoodle(),
     assetIds: ["asset-pocket-photo", "asset-pocket-ticket"],
-    caption: {
-      value: "这一袋夏天",
-      origin: "user",
-      confirmedByUser: true,
-    },
-    hiddenNote: {
-      value: "每一张都是当时没有说完的事。",
-      origin: "user",
-      confirmedByUser: true,
-    },
     doodles: [],
     mechanism: {
       id: "mechanism-pocket",
@@ -942,16 +861,6 @@ function createAccordionPage(): Page {
   return {
     ...createPageWithDoodle(),
     assetIds: ["asset-accordion-photo", "asset-accordion-ticket"],
-    caption: {
-      value: "出发｜路上｜傍晚｜回头｜后来",
-      origin: "user",
-      confirmedByUser: true,
-    },
-    hiddenNote: {
-      value: "原来这一段一直都在。",
-      origin: "user",
-      confirmedByUser: true,
-    },
     doodles: [],
     mechanism: {
       id: "mechanism-accordion",
@@ -994,16 +903,6 @@ function createFireworksPage(summaryAssetIds: string[] = []): Page {
   return {
     ...createPageWithDoodle(),
     assetIds: summaryAssetIds,
-    caption: {
-      value: "我们把这些机关做完了",
-      origin: "user",
-      confirmedByUser: true,
-    },
-    hiddenNote: {
-      value: "每一朵都留在这一帧。",
-      origin: "user",
-      confirmedByUser: true,
-    },
     doodles: [],
     mechanism: {
       id: "mechanism-stop-motion-fireworks",
@@ -1058,16 +957,19 @@ function createPianoPage(): Page {
   return {
     ...createPageWithDoodle(),
     assetIds: [],
-    caption: {
-      value: "每个音符都会飘出来。",
-      origin: "user",
-      confirmedByUser: true,
-    },
     doodles: [],
     mechanism: {
       id: "mechanism-piano",
       templateId: "piano",
       slots: {
+        captionText: {
+          type: "text",
+          field: {
+            value: "每个音符都会飘出来。",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
         playHint: {
           type: "text",
           field: {
@@ -1155,7 +1057,6 @@ function createPocketAssets(): Asset[] {
         origin: "user",
         confirmedByUser: true,
       },
-      linkedPageIds: ["page-pocket"],
       createdAt: now,
       updatedAt: now,
     },
@@ -1171,7 +1072,6 @@ function createPocketAssets(): Asset[] {
         origin: "user",
         confirmedByUser: true,
       },
-      linkedPageIds: ["page-pocket"],
       createdAt: now,
       updatedAt: now,
     },
@@ -1209,7 +1109,6 @@ function createFireworksAssets(count: number): Asset[] {
         origin: "user",
         confirmedByUser: true,
       },
-      linkedPageIds: ["page-fireworks"],
       createdAt: now,
       updatedAt: now,
     };
@@ -1241,7 +1140,6 @@ function createAccordionAssets(): Asset[] {
         origin: "user",
         confirmedByUser: true,
       },
-      linkedPageIds: ["page-accordion"],
       createdAt: now,
       updatedAt: now,
     },
@@ -1257,7 +1155,6 @@ function createAccordionAssets(): Asset[] {
         origin: "user",
         confirmedByUser: true,
       },
-      linkedPageIds: ["page-accordion"],
       createdAt: now,
       updatedAt: now,
     },

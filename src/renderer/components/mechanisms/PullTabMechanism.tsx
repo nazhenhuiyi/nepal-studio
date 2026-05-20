@@ -5,7 +5,7 @@ import {
   type PointerEvent,
 } from "react";
 import { motion } from "motion/react";
-import { hasMechanismSlotDoodle, hasPageFieldDoodle } from "@/components/doodles/doodle-utils";
+import { hasMechanismSlotDoodle } from "@/components/doodles/doodle-utils";
 import giftPocketImage from "@/assets/mechanisms/gift-box-pull/gift-pocket.png";
 import paperPageImage from "@/assets/mechanisms/gift-box-pull/paper-page.png";
 import pullCardBearImage from "@/assets/mechanisms/gift-box-pull/pull-card-bear.png";
@@ -89,34 +89,18 @@ export function PullTabMechanism({
   const canEditCanvas = isCanvasEditing && onCommitPageChange && onDraftPageChange;
 
   const slots = page.mechanism.slots;
-  const hintText =
-    slotText(slots, "pullHint") ||
-    fieldText(page.caption) ||
-    "打开看看";
-  const hasExplicitHint = Boolean(slotText(slots, "pullHint"));
-  const hintBinding: PageTextBinding = hasExplicitHint
-    ? { type: "mechanismSlot", slotId: "pullHint" }
-    : { type: "pageField", field: "caption" };
-  const hintHidden =
-    (hasExplicitHint && hasMechanismSlotDoodle(page, "pullHint")) ||
-    (!hasExplicitHint && hasPageFieldDoodle(page, "caption"));
-  const explicitCardText = slotText(slots, "pullCardText");
-  const hasExplicitCardText = Boolean(explicitCardText);
-  const cardText = formatPullCardText(
-    explicitCardText || fieldText(page.hiddenNote)
-  );
-  const cardTextBinding: PageTextBinding = hasExplicitCardText
-    ? {
-        type: "mechanismSlot",
-        slotId: "pullCardText",
-      }
-    : {
-        type: "pageField",
-        field: "hiddenNote",
-      };
-  const cardTextHidden = hasExplicitCardText
-    ? hasMechanismSlotDoodle(page, "pullCardText")
-    : hasPageFieldDoodle(page, "hiddenNote");
+  const hintText = slotText(slots, "pullHint") || "打开看看";
+  const hintBinding: PageTextBinding = {
+    type: "mechanismSlot",
+    slotId: "pullHint",
+  };
+  const hintHidden = hasMechanismSlotDoodle(page, "pullHint");
+  const cardText = formatPullCardText(slotText(slots, "pullCardText"));
+  const cardTextBinding: PageTextBinding = {
+    type: "mechanismSlot",
+    slotId: "pullCardText",
+  };
+  const cardTextHidden = hasMechanismSlotDoodle(page, "pullCardText");
   const { allTextNodes, cardTextNodes, hintTextNodes } = createPullTabTextNodes(page, {
     cardText,
     cardTextBinding,

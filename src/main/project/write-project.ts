@@ -1,6 +1,8 @@
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { NepalProjectDocument, ProjectValidation } from "@shared/types";
+import { validateProjectDocument } from "@shared/validation/project-document";
+import { assertProjectDocumentSchema } from "@shared/validation/project-schema";
 import { getProjectDirectory } from "./project-paths";
 
 export async function writeProject(
@@ -29,47 +31,36 @@ function normalizeProjectDocument(
   document: unknown,
   projectId: string
 ): NepalProjectDocument {
-  if (!isProjectDocument(document)) {
+  if (!isRecord(document)) {
     throw new TypeError("Project document is invalid.");
   }
 
-  if (document.project?.id && document.project.id !== projectId) {
+  const documentProjectId = readDocumentProjectId(document);
+
+  if (documentProjectId && documentProjectId !== projectId) {
     throw new Error("Project document id does not match the target project.");
   }
 
-  return {
+  const normalizedDocument = {
     ...document,
     updatedAt: document.updatedAt || new Date().toISOString(),
   };
+
+  assertProjectDocumentSchema(normalizedDocument);
+
+  return normalizedDocument;
 }
 
-function isProjectDocument(document: unknown): document is NepalProjectDocument {
-  return (
-    typeof document === "object" &&
-    document !== null &&
-    (document as { schemaVersion?: unknown }).schemaVersion === 1 &&
-    Array.isArray((document as { assets?: unknown }).assets) &&
-    Array.isArray((document as { pages?: unknown }).pages) &&
-    typeof (document as { createdAt?: unknown }).createdAt === "string" &&
-    typeof (document as { updatedAt?: unknown }).updatedAt === "string"
-  );
+function readDocumentProjectId(document: Record<string, unknown>) {
+  const project = document.project;
+
+  if (!isRecord(project)) {
+    return "";
+  }
+
+  return typeof project.id === "string" ? project.id : "";
 }
 
-function validateProjectDocument(
-  projectId: string,
-  document: NepalProjectDocument
-): ProjectValidation {
-  return {
-    projectId,
-    canPreview: document.pages.length > 0,
-    pageResults: document.pages.map((page) => ({
-      pageId: page.id,
-      canPreview: page.status === "preview-ready",
-      missingSlots: [],
-      missingAssets: [],
-      unconfirmedFields: [],
-      truthWarnings: [],
-    })),
-    globalWarnings: [],
-  };
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

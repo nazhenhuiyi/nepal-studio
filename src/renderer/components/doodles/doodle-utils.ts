@@ -3,7 +3,7 @@ import type { Page, PageDoodle } from "@shared/types";
 
 export function hasPageFieldDoodle(
   page: Page,
-  field: "title" | "caption" | "hiddenNote" | "story"
+  field: "title" | "story"
 ) {
   return (page.doodles ?? []).some(
     (doodle) =>
@@ -44,7 +44,5 @@ export function pageDoodleLabel(doodle: PageDoodle) {
 
 const pageFieldLabels = {
   title: "标题手写",
-  caption: "页面短句手写",
-  hiddenNote: "隐藏文字手写",
   story: "故事线索手写",
 };

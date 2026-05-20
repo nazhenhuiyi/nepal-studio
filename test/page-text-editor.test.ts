@@ -10,7 +10,17 @@ describe("page text editor data helpers", () => {
   it("collects page fields and editable mechanism text slots", () => {
     const items = collectPageTextEditorItems(createLightRevealPage());
 
-    expect(items.map((item) => item.key)).toContain("pageField:caption");
+    expect(items.map((item) => item.key)).toContain("pageField:title");
+    expect(items.map((item) => item.key)).toContain("pageField:story");
+    expect(items.map((item) => item.key)).not.toContain("pageField:caption");
+    expect(
+      items.find((item) => item.key === "mechanismSlot:darkLayerText")
+    ).toMatchObject({
+      group: "机关文字",
+      label: "明面短句",
+      required: true,
+      value: "明面短句",
+    });
     expect(items.map((item) => item.key)).toContain("mechanismSlot:revealText");
     expect(
       items.find((item) => item.key === "mechanismSlot:revealText")
@@ -212,20 +222,23 @@ describe("page text editor data helpers", () => {
     });
   });
 
-  it("saves page field text without touching layout", () => {
+  it("saves mechanism slot text", () => {
     const page = createLightRevealPage();
     const nextPage = updatePageTextValue(
       page,
-      { type: "pageField", field: "caption" },
+      { type: "mechanismSlot", slotId: "darkLayerText" },
       "新的明面短句",
       "2026-05-17T00:00:01.000Z"
     );
 
-    expect(nextPage.caption).toMatchObject({
-      confirmedByUser: true,
-      origin: "user",
-      sourceIds: ["asset-1"],
-      value: "新的明面短句",
+    expect(nextPage.mechanism.slots.darkLayerText).toEqual({
+      type: "text",
+      field: {
+        confirmedByUser: true,
+        origin: "user",
+        sourceIds: ["asset-1"],
+        value: "新的明面短句",
+      },
     });
     expect(nextPage.layout).toBe(page.layout);
     expect(nextPage.updatedAt).toBe("2026-05-17T00:00:01.000Z");
@@ -235,7 +248,7 @@ describe("page text editor data helpers", () => {
     const page = createLightRevealPage();
     const nextPage = updatePageTextStyle(
       page,
-      { type: "pageField", field: "caption" },
+      { type: "mechanismSlot", slotId: "darkLayerText" },
       {
         color: "#2459bc",
         fontFamily: "kaiti",
@@ -246,10 +259,14 @@ describe("page text editor data helpers", () => {
       },
       "2026-05-17T00:00:01.000Z"
     );
+    const textNode = nextPage.layout?.textNodes?.find(
+      (node) =>
+        node.binding.type === "mechanismSlot" &&
+        node.binding.slotId === "darkLayerText"
+    );
 
-    expect(nextPage.layout?.textNodes?.[0]).toMatchObject({
-      binding: { type: "pageField", field: "caption" },
-      placement: page.layout?.textNodes?.[0]?.placement,
+    expect(textNode).toMatchObject({
+      binding: { type: "mechanismSlot", slotId: "darkLayerText" },
       style: {
         color: "#2459bc",
         fontFamily: "kaiti",
@@ -266,7 +283,7 @@ describe("page text editor data helpers", () => {
     const page = createLightRevealPage();
     const nextPage = updatePageTextStyle(
       page,
-      { type: "pageField", field: "caption" },
+      { type: "mechanismSlot", slotId: "darkLayerText" },
       {
         color: "blue",
         fontSize: 300,
@@ -276,8 +293,13 @@ describe("page text editor data helpers", () => {
       } as never,
       "2026-05-17T00:00:01.000Z"
     );
+    const textNode = nextPage.layout?.textNodes?.find(
+      (node) =>
+        node.binding.type === "mechanismSlot" &&
+        node.binding.slotId === "darkLayerText"
+    );
 
-    expect(nextPage.layout?.textNodes?.[0]?.style).toEqual({
+    expect(textNode?.style).toEqual({
       fontSize: 96,
       lineHeight: 2.4,
     });
@@ -314,17 +336,11 @@ function createLightRevealPage(): Page {
     chapter: { value: "章节", origin: "ai", confirmedByUser: false },
     story: { value: "故事", origin: "ai", confirmedByUser: false },
     assetIds: [],
-    caption: {
-      value: "明面短句",
-      origin: "ai",
-      confirmedByUser: false,
-      sourceIds: ["asset-1"],
-    },
     layout: {
       textNodes: [
         {
-          id: "text-pageField-caption",
-          binding: { type: "pageField", field: "caption" },
+          id: "text-mechanismSlot-darkLayerText",
+          binding: { type: "mechanismSlot", slotId: "darkLayerText" },
           placement: {
             height: 100,
             rotation: 0,
@@ -340,6 +356,15 @@ function createLightRevealPage(): Page {
       id: "mechanism-light",
       templateId: "light-reveal",
       slots: {
+        darkLayerText: {
+          type: "text",
+          field: {
+            value: "明面短句",
+            origin: "ai",
+            confirmedByUser: false,
+            sourceIds: ["asset-1"],
+          },
+        },
         revealText: {
           type: "text",
           field: {
@@ -350,7 +375,6 @@ function createLightRevealPage(): Page {
         },
       },
     },
-    status: "preview-ready",
     createdAt: now,
     updatedAt: now,
   };
@@ -371,7 +395,6 @@ function createPullTabPage(): Page {
       templateId: "pull-tab",
       slots: {},
     },
-    status: "preview-ready",
     createdAt: now,
     updatedAt: now,
   };
@@ -409,7 +432,6 @@ function createFortuneDrawPage(): Page {
         },
       },
     },
-    status: "preview-ready",
     createdAt: now,
     updatedAt: now,
   };
@@ -471,7 +493,6 @@ function createPolaroidPage(): Page {
         },
       },
     },
-    status: "preview-ready",
     createdAt: now,
     updatedAt: now,
   };
@@ -541,7 +562,6 @@ function createOpenWindowPage(): Page {
         },
       },
     },
-    status: "preview-ready",
     createdAt: now,
     updatedAt: now,
   };
@@ -595,7 +615,6 @@ function createPocketPage(): Page {
         },
       },
     },
-    status: "preview-ready",
     createdAt: now,
     updatedAt: now,
   };
@@ -649,7 +668,6 @@ function createAccordionPage(): Page {
         },
       },
     },
-    status: "preview-ready",
     createdAt: now,
     updatedAt: now,
   };
@@ -692,7 +710,6 @@ function createPianoPage(): Page {
         },
       },
     },
-    status: "preview-ready",
     createdAt: now,
     updatedAt: now,
   };

@@ -6,7 +6,6 @@ import {
 import { motion } from "motion/react";
 import {
   hasMechanismSlotDoodle,
-  hasPageFieldDoodle,
 } from "@/components/doodles/doodle-utils";
 import paperPageImage from "@/assets/mechanisms/pocket/paper-page.png";
 import pocketFrontImage from "@/assets/mechanisms/pocket/pocket-front.png";
@@ -190,28 +189,22 @@ export function PocketMechanism({
     isCanvasEditing ? "open" : motionPhase
   );
 
-  const explicitLabelText = slotText(slots, "pocketLabel");
-  const labelText =
-    explicitLabelText || fieldText(page.caption) || "今天的小收纳";
-  const labelBinding: PageTextBinding = explicitLabelText
-    ? { type: "mechanismSlot", slotId: "pocketLabel" }
-    : { type: "pageField", field: "caption" };
-  const labelHidden = explicitLabelText
-    ? hasMechanismSlotDoodle(page, "pocketLabel")
-    : hasPageFieldDoodle(page, "caption");
+  const labelText = slotText(slots, "pocketLabel") || "今天的小收纳";
+  const labelBinding: PageTextBinding = {
+    type: "mechanismSlot",
+    slotId: "pocketLabel",
+  };
+  const labelHidden = hasMechanismSlotDoodle(page, "pocketLabel");
 
-  const explicitCardNote = slotText(slots, "cardNote");
   const cardNoteText =
-    explicitCardNote ||
-    fieldText(page.hiddenNote) ||
+    slotText(slots, "cardNote") ||
     activeCard.detail ||
     "把这张也收进去。";
-  const cardNoteBinding: PageTextBinding = explicitCardNote
-    ? { type: "mechanismSlot", slotId: "cardNote" }
-    : { type: "pageField", field: "hiddenNote" };
-  const cardNoteHidden = explicitCardNote
-    ? hasMechanismSlotDoodle(page, "cardNote")
-    : hasPageFieldDoodle(page, "hiddenNote");
+  const cardNoteBinding: PageTextBinding = {
+    type: "mechanismSlot",
+    slotId: "cardNote",
+  };
+  const cardNoteHidden = hasMechanismSlotDoodle(page, "cardNote");
 
   const hintText =
     slotText(slots, "pocketHint") ||

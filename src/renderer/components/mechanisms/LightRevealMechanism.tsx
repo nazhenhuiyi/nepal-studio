@@ -11,7 +11,6 @@ import { motion } from "motion/react";
 import { PageDoodleLayer } from "@/components/doodles/PageDoodleLayer";
 import {
   hasMechanismSlotDoodle,
-  hasPageFieldDoodle,
 } from "@/components/doodles/doodle-utils";
 import { cn } from "@/lib/utils";
 import { MechanismCanvasFrame } from "./MechanismCanvasFrame";
@@ -83,32 +82,18 @@ export function LightRevealMechanism({
   const backgroundAsset = slotAsset(assets, slots, "backgroundAsset");
   const backgroundImageSource = assetImageSource(backgroundAsset);
   const canRenderBackgroundImage = Boolean(backgroundImageSource) && !imageFailed;
-  const surfaceText =
-    slotText(slots, "darkLayerText") ||
-    fieldText(page.caption) ||
-    "只是普通的一天";
-  const revealText =
-    slotText(slots, "revealText") ||
-    fieldText(page.hiddenNote) ||
-    "但它后来会发光。";
-  const hasExplicitRevealText = Boolean(slotText(slots, "revealText"));
+  const surfaceText = slotText(slots, "darkLayerText") || "只是普通的一天";
+  const revealText = slotText(slots, "revealText") || "但它后来会发光。";
   const revealHint = slotText(slots, "revealHint") || "移开这片光";
   const visibleText = surfaceText;
-  const hasSurfaceTextDoodle =
-    hasMechanismSlotDoodle(page, "darkLayerText") ||
-    (!slotText(slots, "darkLayerText") && hasPageFieldDoodle(page, "caption"));
-  const hasRevealTextDoodle =
-    hasMechanismSlotDoodle(page, "revealText") ||
-    (!hasExplicitRevealText && hasPageFieldDoodle(page, "hiddenNote"));
+  const hasSurfaceTextDoodle = hasMechanismSlotDoodle(page, "darkLayerText");
+  const hasRevealTextDoodle = hasMechanismSlotDoodle(page, "revealText");
   const hasRevealHintDoodle = hasMechanismSlotDoodle(page, "revealHint");
-  const revealLayerDoodles = (page.doodles ?? []).filter((doodle) =>
-    isRevealLayerDoodle(doodle, hasExplicitRevealText)
-  );
+  const revealLayerDoodles = (page.doodles ?? []).filter(isRevealLayerDoodle);
   const stageDoodles = (page.doodles ?? []).filter(
-    (doodle) => !isRevealLayerDoodle(doodle, hasExplicitRevealText)
+    (doodle) => !isRevealLayerDoodle(doodle)
   );
   const { revealTextNodes, stageTextNodes } = createLightRevealTextNodes(page, {
-    hasExplicitRevealText,
     revealHint,
     revealHintHidden: hasRevealHintDoodle,
     revealText,
@@ -388,7 +373,6 @@ function RevealTextLayer({
 function createLightRevealTextNodes(
   page: Page,
   {
-    hasExplicitRevealText,
     revealHint,
     revealHintHidden,
     revealText,
@@ -396,7 +380,6 @@ function createLightRevealTextNodes(
     surfaceText,
     surfaceTextHidden,
   }: {
-    hasExplicitRevealText: boolean;
     revealHint: string;
     revealHintHidden: boolean;
     revealText: string;
@@ -405,15 +388,14 @@ function createLightRevealTextNodes(
     surfaceTextHidden: boolean;
   }
 ): { revealTextNodes: PageTextLayerNode[]; stageTextNodes: PageTextLayerNode[] } {
-  const surfaceBinding: PageTextBinding = slotText(
-    page.mechanism.slots,
-    "darkLayerText"
-  )
-    ? { type: "mechanismSlot", slotId: "darkLayerText" }
-    : { type: "pageField", field: "caption" };
-  const revealBinding: PageTextBinding = hasExplicitRevealText
-    ? { type: "mechanismSlot", slotId: "revealText" }
-    : { type: "pageField", field: "hiddenNote" };
+  const surfaceBinding: PageTextBinding = {
+    type: "mechanismSlot",
+    slotId: "darkLayerText",
+  };
+  const revealBinding: PageTextBinding = {
+    type: "mechanismSlot",
+    slotId: "revealText",
+  };
   const hintBinding: PageTextBinding = { type: "mechanismSlot", slotId: "revealHint" };
 
   return {
@@ -600,19 +582,10 @@ function clamp(value: number, min: number, max: number) {
 }
 
 function isRevealLayerDoodle(
-  doodle: NonNullable<MechanismRendererProps["page"]["doodles"]>[number],
-  hasExplicitRevealText: boolean
+  doodle: NonNullable<MechanismRendererProps["page"]["doodles"]>[number]
 ) {
-  if (
+  return (
     doodle.binding.type === "mechanismSlot" &&
     doodle.binding.slotId === "revealText"
-  ) {
-    return true;
-  }
-
-  return (
-    !hasExplicitRevealText &&
-    doodle.binding.type === "pageField" &&
-    doodle.binding.field === "hiddenNote"
   );
 }

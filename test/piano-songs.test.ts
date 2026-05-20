@@ -108,13 +108,8 @@ describe("piano song helpers", () => {
 function createPianoPage(): Page {
   const now = "2026-05-17T00:00:00.000Z";
 
-  return {
+    return {
     assetIds: [],
-    caption: {
-      confirmedByUser: false,
-      origin: "ai",
-      value: "听完这首，我们就先下课。",
-    },
     chapter: {
       confirmedByUser: false,
       origin: "ai",
@@ -126,6 +121,14 @@ function createPianoPage(): Page {
       id: "mechanism-piano",
       templateId: "piano",
       slots: {
+        captionText: {
+          type: "text",
+          field: {
+            confirmedByUser: false,
+            origin: "ai",
+            value: "听完这首，我们就先下课。",
+          },
+        },
         playHint: {
           type: "text",
           field: {
@@ -145,7 +148,6 @@ function createPianoPage(): Page {
       },
     },
     order: 10,
-    status: "preview-ready",
     story: {
       confirmedByUser: false,
       origin: "ai",

@@ -190,7 +190,6 @@ describe("global asset library", () => {
     const projectDirectory = path.join(dataDirectory, "projects", projectId);
 
     await ensureProjectScaffold(projectDirectory, "Test Project", projectId);
-    await makeProjectSchemaValid(projectDirectory);
 
     const generated = await runLibraryTurn(
       dataDirectory,
@@ -273,19 +272,4 @@ function createStoredLibraryAsset(
     updatedAt: now,
     ...overrides,
   };
-}
-
-async function makeProjectSchemaValid(projectDirectory: string) {
-  const projectJsonPath = path.join(projectDirectory, "project.json");
-  const projectDocument = JSON.parse(await readFile(projectJsonPath, "utf8"));
-
-  if (projectDocument.project?.targetPageCount === 0) {
-    projectDocument.project.targetPageCount = 6;
-  }
-
-  await writeFile(
-    projectJsonPath,
-    `${JSON.stringify(projectDocument, null, 2)}\n`,
-    "utf8"
-  );
 }

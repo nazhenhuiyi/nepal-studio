@@ -119,7 +119,6 @@
           "items": {
             "enum": [
               "cover",
-              "timeline",
               "pocket",
               "flip",
               "accordion",
@@ -212,7 +211,6 @@
         "people",
         "tags",
         "suggestedUses",
-        "linkedPageIds",
         "createdAt",
         "updatedAt"
       ],
@@ -258,12 +256,6 @@
         },
         "suggestedUses": {
           "$ref": "#/$defs/fieldAssetUses"
-        },
-        "linkedPageIds": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
         },
         "createdAt": {
           "type": "string",
@@ -311,7 +303,6 @@
         "story",
         "assetIds",
         "mechanism",
-        "status",
         "createdAt",
         "updatedAt"
       ],
@@ -338,12 +329,6 @@
             "type": "string"
           }
         },
-        "caption": {
-          "$ref": "#/$defs/fieldString"
-        },
-        "hiddenNote": {
-          "$ref": "#/$defs/fieldString"
-        },
         "doodles": {
           "type": "array",
           "items": {
@@ -361,14 +346,6 @@
         },
         "creatorNote": {
           "$ref": "#/$defs/fieldString"
-        },
-        "status": {
-          "enum": [
-            "draft",
-            "missing-assets",
-            "needs-confirmation",
-            "preview-ready"
-          ]
         },
         "createdAt": {
           "type": "string",
@@ -481,7 +458,7 @@
               "const": "pageField"
             },
             "field": {
-              "enum": ["title", "caption", "hiddenNote", "story"]
+              "enum": ["title", "story"]
             }
           }
         },
@@ -610,7 +587,7 @@
               "const": "pageField"
             },
             "field": {
-              "enum": ["title", "caption", "hiddenNote", "story"]
+              "enum": ["title", "story"]
             }
           }
         },
@@ -768,14 +745,13 @@
             "envelope",
             "pocket",
             "accordion",
-            "timeline",
             "pull-tab",
-            "polaroid",
             "fortune-draw",
+            "polaroid",
             "open-window",
             "light-reveal",
-            "emotion-static",
             "piano",
+            "emotion-static",
             "stop-motion-fireworks"
           ]
         },

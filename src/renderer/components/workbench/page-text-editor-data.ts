@@ -26,23 +26,18 @@ export type PageTextEditorItem = {
 };
 
 type PageFieldTextBinding = Extract<PageTextBinding, { type: "pageField" }>;
+type PrimaryPageTextField = Extract<PageFieldTextBinding["field"], "title" | "story">;
 
-const pageFieldLabels: Record<PageFieldTextBinding["field"], string> = {
+const pageFieldLabels: Record<PrimaryPageTextField, string> = {
   title: "标题",
-  caption: "页面短句",
-  hiddenNote: "隐藏文字",
   story: "故事",
 };
 
-const editableSlotTypes = new Set<MechanismSlot["type"]>([
-  "caption",
-  "date",
-  "text",
-]);
+const editableSlotTypes = new Set<MechanismSlot["type"]>(["text"]);
 
 export function collectPageTextEditorItems(page: Page): PageTextEditorItem[] {
   const pageItems = (Object.entries(pageFieldLabels) as Array<
-    [PageFieldTextBinding["field"], string]
+    [PrimaryPageTextField, string]
   >).map(([field, label]) => {
     const binding: PageTextBinding = { type: "pageField", field };
 
@@ -103,7 +98,11 @@ export function readPageTextValue(page: Page, binding: PageTextBinding) {
   if (binding.type === "mechanismSlot") {
     const slot = page.mechanism.slots[binding.slotId];
 
-    return slot?.type === "text" ? slot.field.value : "";
+    if (slot?.type === "text") {
+      return slot.field.value;
+    }
+
+    return "";
   }
 
   return page[binding.field]?.value ?? "";
@@ -127,7 +126,8 @@ export function updatePageTextValue(
 ): Page {
   if (binding.type === "mechanismSlot") {
     const existingSlot = page.mechanism.slots[binding.slotId];
-    const existingField = existingSlot?.type === "text" ? existingSlot.field : undefined;
+    const existingField =
+      existingSlot?.type === "text" ? existingSlot.field : undefined;
     const nextSlot: SlotValue = {
       type: "text",
       field: createUserTextField(value, existingField),
@@ -156,11 +156,7 @@ export function updatePageTextValue(
     return { ...page, story: nextField, updatedAt: updatedAt ?? page.updatedAt };
   }
 
-  if (binding.field === "caption") {
-    return { ...page, caption: nextField, updatedAt: updatedAt ?? page.updatedAt };
-  }
-
-  return { ...page, hiddenNote: nextField, updatedAt: updatedAt ?? page.updatedAt };
+  return { ...page, story: nextField, updatedAt: updatedAt ?? page.updatedAt };
 }
 
 export function updatePageTextStyle(

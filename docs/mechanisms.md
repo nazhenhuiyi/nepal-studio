@@ -65,7 +65,7 @@ type MechanismTemplate = {
 type MechanismSlot = {
   id: string
   label: string
-  type: 'text' | 'image' | 'asset' | 'assetGroup' | 'date' | 'caption'
+  type: 'text' | 'asset' | 'assetGroup'
   required: boolean
   originRequirement: 'user' | 'ai' | 'any'
 }

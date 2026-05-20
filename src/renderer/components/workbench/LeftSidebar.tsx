@@ -11,14 +11,18 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getMechanismTemplate } from "@shared/mechanisms/templates";
+import {
+  projectValidationByPageId,
+  validateProjectDocument,
+} from "@shared/validation/project-document";
 import { workspaceTabMetadata, workspaceTabs } from "./workspaceTabs";
 import type {
   NepalProjectDocument,
   Page,
   PageStatus,
-  SlotValue,
   WorkspaceTab,
 } from "@shared/types";
+import type { PageValidation } from "@shared/types";
 
 type LeftSidebarProps = {
   activeTab: WorkspaceTab;
@@ -45,9 +49,18 @@ export function LeftSidebar({
   const arrangementPages = [...(projectDocument?.pages ?? [])].sort(
     (a, b) => a.order - b.order
   );
+  const validation = projectDocument
+    ? validateProjectDocument(projectDocument.project?.id ?? "local", projectDocument)
+    : null;
+  const validationByPageId = validation
+    ? projectValidationByPageId(validation)
+    : new Map<string, PageValidation>();
   const activeArrangementPageId =
     selectedPageId ||
-    arrangementPages.find((page) => page.status !== "preview-ready")?.id ||
+    arrangementPages.find(
+      (page) =>
+        validationByPageId.get(page.id)?.computedStatus !== "preview-ready"
+    )?.id ||
     arrangementPages[0]?.id;
 
   return (
@@ -109,6 +122,7 @@ export function LeftSidebar({
                 {tab.value === "Arrangement" ? (
                   <ArrangementPageSelector
                     pages={arrangementPages}
+                    validationByPageId={validationByPageId}
                     selectedPageId={activeArrangementPageId}
                     onSelectPage={onSelectPage}
                   />
@@ -168,10 +182,12 @@ function ArrangementPageSelector({
   onSelectPage,
   pages,
   selectedPageId,
+  validationByPageId,
 }: {
   onSelectPage: (pageId: string | undefined) => void;
   pages: Page[];
   selectedPageId?: string;
+  validationByPageId: Map<string, PageValidation>;
 }) {
   return (
     <div className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)] gap-2 border-t border-border pt-3">
@@ -186,6 +202,7 @@ function ArrangementPageSelector({
               key={page.id}
               isSelected={page.id === selectedPageId}
               page={page}
+              pageValidation={validationByPageId.get(page.id)}
               onSelectPage={onSelectPage}
             />
           ))}
@@ -210,13 +227,16 @@ function ArrangementPageButton({
   isSelected,
   onSelectPage,
   page,
+  pageValidation,
 }: {
   isSelected: boolean;
   onSelectPage: (pageId: string | undefined) => void;
   page: Page;
+  pageValidation?: PageValidation;
 }) {
   const mechanism = getMechanismTemplate(page.mechanism.templateId);
-  const missingSlots = countMissingSlotsForPage(page);
+  const missingSlots = pageValidation?.missingSlots.length ?? 0;
+  const status = pageValidation?.computedStatus ?? "draft";
   const detail = [
     mechanism?.name ?? page.mechanism.templateId,
     `${page.assetIds.length} 素材`,
@@ -250,39 +270,11 @@ function ArrangementPageButton({
         </span>
         <span className="truncate text-muted-foreground">{detail}</span>
         <span className="text-[0.65rem] text-muted-foreground">
-          {pageStatusLabels[page.status]}
+          {pageStatusLabels[status]}
         </span>
       </span>
     </button>
   );
-}
-
-function countMissingSlotsForPage(page: Page) {
-  const template = getMechanismTemplate(page.mechanism.templateId);
-
-  if (!template) {
-    return 0;
-  }
-
-  return template.requiredSlots.filter(
-    (slot) => slot.required && !isSlotComplete(page.mechanism.slots[slot.id])
-  ).length;
-}
-
-function isSlotComplete(slot?: SlotValue) {
-  if (!slot) {
-    return false;
-  }
-
-  if (slot.type === "text") {
-    return slot.field.value.trim().length > 0;
-  }
-
-  if (slot.type === "asset") {
-    return slot.assetId.trim().length > 0;
-  }
-
-  return slot.assetIds.length > 0;
 }
 
 function tabActionIcon(tab: WorkspaceTab) {

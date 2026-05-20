@@ -68,7 +68,6 @@ function createPage(): Page {
       templateId: "flip",
       slots: {},
     },
-    status: "preview-ready",
     createdAt: now,
     updatedAt: now,
   };

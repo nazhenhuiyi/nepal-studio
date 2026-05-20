@@ -12,7 +12,6 @@ export type AssetType =
 
 export type AssetUse =
   | "cover"
-  | "timeline"
   | "pocket"
   | "flip"
   | "accordion"
@@ -40,8 +39,6 @@ export type Asset = {
   people: Field<string[]>;
   tags: Field<string[]>;
   suggestedUses: Field<AssetUse[]>;
-  linkedPageIds: string[];
   createdAt: string;
   updatedAt: string;
 };
-

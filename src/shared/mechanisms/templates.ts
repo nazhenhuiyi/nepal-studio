@@ -5,6 +5,12 @@ export const mechanismTemplates: MechanismTemplate[] = [
     id: "cover",
     name: "封面页",
     bestFor: ["入口", "对象", "整体语气"],
+    directorGuidance: {
+      pageRole: "整本书的入口和承诺，先交代这本书送给谁、是什么气质、为什么值得翻开。",
+      interactionPromise: "点击后像打开一本被郑重放好的手作本，适合建立仪式感，不负责讲完整故事。",
+      selectionHeuristic: "用于第一页或章节入口；需要书名、封面视觉和一句能定调的短句。",
+      avoidWhen: "不要用来塞多张素材、长回忆或结尾总结；这些内容应该交给后续页面。",
+    },
     requiredSlots: [
       {
         id: "coverImage",
@@ -43,6 +49,12 @@ export const mechanismTemplates: MechanismTemplate[] = [
     id: "flip",
     name: "翻翻页",
     bestFor: ["聊天截图", "隐藏话", "表里对照"],
+    directorGuidance: {
+      pageRole: "制造正反两面的瞬间反差：表面一句话，翻开才看到另一层真心或证据。",
+      interactionPromise: "点击翻开纸片，用户获得一个小揭晓，而不是阅读一段长内容。",
+      selectionHeuristic: "适合单条聊天、玩笑转认真、照片正面和背后留言、前后对照。",
+      avoidWhen: "如果内容需要连续展开、多素材收纳或完整信件，不要选翻翻页。",
+    },
     requiredSlots: [
       {
         id: "frontContent",
@@ -74,6 +86,12 @@ export const mechanismTemplates: MechanismTemplate[] = [
     id: "envelope",
     name: "信封页",
     bestFor: ["长信", "祝福", "正式表达"],
+    directorGuidance: {
+      pageRole: "承载不适合直接摊开的正式表达，把长一点、重一点的话收进信封。",
+      interactionPromise: "点击打开信封后读到一封完整的信，节奏比翻翻页更慢、更郑重。",
+      selectionHeuristic: "适合用户原文、祝福、感谢、道歉、毕业信或必须保持完整语气的文本。",
+      avoidWhen: "不要用 AI 编私人信；没有用户原文或明确确认时，只能先提示缺信件正文。",
+    },
     requiredSlots: [
       {
         id: "envelopeLabel",
@@ -112,6 +130,12 @@ export const mechanismTemplates: MechanismTemplate[] = [
     id: "pocket",
     name: "口袋页",
     bestFor: ["照片组", "票据", "截图", "碎片记忆"],
+    directorGuidance: {
+      pageRole: "把一组零散证据收纳成一个可抽取的小口袋，强调收藏感和翻找感。",
+      interactionPromise: "点击后从口袋里抽出卡片或素材，像把票根、照片、小纸条拿出来看。",
+      selectionHeuristic: "适合 2-5 个同一主题的碎片素材；素材之间可以松散相关，不必形成严格时间线。",
+      avoidWhen: "如果素材讲的是清楚的连续过程，应优先选风琴；如果只有一条隐藏话，应选翻翻或光照。",
+    },
     requiredSlots: [
       {
         id: "pocketItems",
@@ -178,6 +202,12 @@ export const mechanismTemplates: MechanismTemplate[] = [
     id: "accordion",
     name: "风琴展开页",
     bestFor: ["连续记忆", "旅行片段", "关系时间线", "照片组"],
+    directorGuidance: {
+      pageRole: "把一段连续经历展开成几个折面，强调时间推进、路线推进或关系变化。",
+      interactionPromise: "拖动展开纸带，用户按顺序看到一组片段，最后一折可以留下回望。",
+      selectionHeuristic: "适合 3-5 个有先后顺序的素材，例如一次旅行、一次毕业流程、一段关系节点。",
+      avoidWhen: "素材只是杂物收藏而非连续过程时不要用；缺少顺序线索时先追问时间或阶段。",
+    },
     requiredSlots: [
       {
         id: "accordionItems",
@@ -223,6 +253,12 @@ export const mechanismTemplates: MechanismTemplate[] = [
     id: "pull-tab",
     name: "礼盒抽拉页",
     bestFor: ["惊喜", "隐藏角色", "礼物"],
+    directorGuidance: {
+      pageRole: "制造一个被拉出来的惊喜，像从礼盒里抽出角色、礼物或一句突然出现的话。",
+      interactionPromise: "拖动抽拉后隐藏卡片出现，重点是惊喜出现的一刻。",
+      selectionHeuristic: "适合生日、礼物、应援、小角色登场、表面普通但拉出后变可爱的内容。",
+      avoidWhen: "不适合严肃长文、连续时间线或需要细看真实照片的页面。",
+    },
     requiredSlots: [
       {
         id: "pullHint",
@@ -282,6 +318,12 @@ export const mechanismTemplates: MechanismTemplate[] = [
     id: "fortune-draw",
     name: "抽签页",
     bestFor: ["好运签", "祝福", "仪式感"],
+    directorGuidance: {
+      pageRole: "把祝福变成一次抽签仪式，让一句话以运势、签文或今日提示的形式出现。",
+      interactionPromise: "拖出木签后才读到签文，体验像收到一个轻巧的好运预言。",
+      selectionHeuristic: "适合短祝福、好运、鼓励、生日愿望、阶段开始前的仪式感。",
+      avoidWhen: "不要承载真实事件叙述或多素材回顾；签文必须短，不能像普通正文段落。",
+    },
     requiredSlots: [
       {
         id: "drawHint",
@@ -348,6 +390,12 @@ export const mechanismTemplates: MechanismTemplate[] = [
     id: "polaroid",
     name: "拍立得页",
     bestFor: ["照片", "毕业瞬间", "背面留言"],
+    directorGuidance: {
+      pageRole: "让一张关键照片成为记忆锚点，并保留背面留言或日期感。",
+      interactionPromise: "点击像按下快门或翻看拍立得，重点是某一个瞬间被保存。",
+      selectionHeuristic: "适合单张强照片、毕业瞬间、一次合照、一个必须被定格的场景。",
+      avoidWhen: "不适合没有照片的纯文字页，也不适合多张素材平均分配的收纳页。",
+    },
     requiredSlots: [
       {
         id: "photoAsset",
@@ -393,6 +441,12 @@ export const mechanismTemplates: MechanismTemplate[] = [
     id: "open-window",
     name: "开窗页",
     bestFor: ["隐藏风景", "想念", "毕业分别", "看见对方"],
+    directorGuidance: {
+      pageRole: "把一个想看见的画面藏在窗后，强调距离、等待和打开后的看见。",
+      interactionPromise: "点击打开窗扇后露出里面的风景、照片或一句在窗内的话。",
+      selectionHeuristic: "适合分别、想念、远方风景、宿舍窗外、某个被藏起来的地点或画面。",
+      avoidWhen: "如果揭晓的是文字秘密而不是画面，优先考虑光照或翻翻页。",
+    },
     requiredSlots: [
       {
         id: "windowImage",
@@ -452,6 +506,12 @@ export const mechanismTemplates: MechanismTemplate[] = [
     id: "light-reveal",
     name: "光照揭示页",
     bestFor: ["隐藏短句", "普通日子", "慢慢发现"],
+    directorGuidance: {
+      pageRole: "让一句隐秘的话通过光慢慢显现，表达平常表面下藏着的情绪。",
+      interactionPromise: "拖动光照区域才看见隐藏文字，用户需要主动寻找。",
+      selectionHeuristic: "适合秘密、迟到的告白、只有认真看才发现的小心意、普通照片里的隐藏情绪。",
+      avoidWhen: "不要用于长文或多段信息；如果只是正反两面揭晓，翻翻页更直接。",
+    },
     requiredSlots: [
       {
         id: "backgroundAsset",
@@ -490,10 +550,23 @@ export const mechanismTemplates: MechanismTemplate[] = [
     id: "piano",
     name: "钢琴机关页",
     bestFor: ["纯音乐", "童年旋律", "音符飘散", "可弹奏互动"],
+    directorGuidance: {
+      pageRole: "把一段共同旋律或童年记忆变成可弹奏的互动，不以图片叙事为主。",
+      interactionPromise: "点击琴键或播放旋律，音符飘出，体验是听见而不是翻看。",
+      selectionHeuristic: "适合明确歌曲、童年旋律、音乐课、应援曲、某首你们都知道的旋律。",
+      avoidWhen: "没有歌曲线索时不要硬用；照片、信件和素材组应交给其他机关。",
+    },
     requiredSlots: [
       {
         id: "songTitle",
         label: "曲名",
+        type: "text",
+        required: false,
+        originRequirement: "any",
+      },
+      {
+        id: "captionText",
+        label: "旋律短句",
         type: "text",
         required: false,
         originRequirement: "any",
@@ -514,6 +587,12 @@ export const mechanismTemplates: MechanismTemplate[] = [
     id: "emotion-static",
     name: "情绪静态页",
     bestFor: ["短句", "情绪", "留白", "手帐"],
+    directorGuidance: {
+      pageRole: "作为呼吸页或情绪停顿页，用少量文字和插画留白承接前后节奏。",
+      interactionPromise: "没有机关动作，价值在安静停顿、视觉气质和一句话的落点。",
+      selectionHeuristic: "适合章节间隔、情绪余韵、没有足够素材但需要节奏停顿的短句页。",
+      avoidWhen: "不要把它当万能占位；如果有明确可互动的揭晓、收纳、时间推进，应选对应机关。",
+    },
     requiredSlots: [
       {
         id: "headline",
@@ -545,6 +624,12 @@ export const mechanismTemplates: MechanismTemplate[] = [
     id: "stop-motion-fireworks",
     name: "定格烟花总结页",
     bestFor: ["阶段总结", "机关回看", "完成仪式"],
+    directorGuidance: {
+      pageRole: "作为阶段或整本书的完成仪式，把前面出现过的素材定格成庆祝性的总结。",
+      interactionPromise: "拖动点燃后纸片烟花展开，最后停在完成章或总结句上。",
+      selectionHeuristic: "适合结尾页、章节收束、回看已经完成的几个机关或素材组。",
+      avoidWhen: "不适合作为早期普通内容页；没有可回看的素材组时先不要使用。",
+    },
     requiredSlots: [
       {
         id: "summaryItems",

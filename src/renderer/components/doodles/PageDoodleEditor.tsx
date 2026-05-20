@@ -304,18 +304,6 @@ export function PageDoodleEditor({
               }
             />
             <BindingButton
-              label="短句"
-              onClick={() =>
-                createOrSelectDoodle({ type: "pageField", field: "caption" })
-              }
-            />
-            <BindingButton
-              label="隐藏字"
-              onClick={() =>
-                createOrSelectDoodle({ type: "pageField", field: "hiddenNote" })
-              }
-            />
-            <BindingButton
               label="故事"
               onClick={() =>
                 createOrSelectDoodle({ type: "pageField", field: "story" })
@@ -1027,7 +1015,7 @@ function getMechanismTextSlots(page: Page) {
   const template = getMechanismTemplate(page.mechanism.templateId);
   const templateTextSlots =
     template?.requiredSlots
-      .filter((slot) => slot.type === "text" || slot.type === "caption")
+      .filter((slot) => slot.type === "text")
       .map((slot) => ({ id: slot.id, label: slot.label })) ?? [];
   const slotTextIds = Object.entries(page.mechanism.slots)
     .filter(([, value]) => value.type === "text")
@@ -1060,10 +1048,6 @@ function createPageDoodle(
 }
 
 function canvasForBinding(binding: PageDoodleBinding) {
-  if (binding.type === "pageField" && binding.field === "hiddenNote") {
-    return { width: 560, height: 180, preset: "wide" as const };
-  }
-
   if (binding.type === "pageField" && binding.field === "title") {
     return { width: 640, height: 150, preset: "wide" as const };
   }
@@ -1108,8 +1092,6 @@ function titleForBinding(binding: PageDoodleBinding) {
   if (binding.type === "pageField") {
     const labels = {
       title: "标题手写",
-      caption: "页面短句手写",
-      hiddenNote: "隐藏文字手写",
       story: "故事线索手写",
     };
 

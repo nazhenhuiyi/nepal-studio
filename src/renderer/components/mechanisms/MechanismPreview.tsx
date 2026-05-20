@@ -23,7 +23,10 @@ import { PocketMechanism } from "./PocketMechanism";
 import { PolaroidMechanism } from "./PolaroidMechanism";
 import { PullTabMechanism } from "./PullTabMechanism";
 import { StopMotionFireworksMechanism } from "./StopMotionFireworksMechanism";
-import { hasPageFieldDoodle } from "@/components/doodles/doodle-utils";
+import {
+  hasMechanismSlotDoodle,
+  hasPageFieldDoodle,
+} from "@/components/doodles/doodle-utils";
 import type { CanvasPaperPreset } from "./canvas-paper";
 import { fieldText, findAsset } from "./mechanism-data";
 import {
@@ -147,25 +150,18 @@ function GenericMechanismPreview({
 }: MechanismRendererProps) {
   const template = getMechanismTemplate(page.mechanism.templateId);
   const title = fieldText(page.title) || "未命名页面";
-  const caption = fieldText(page.caption);
-  const hiddenNote = fieldText(page.hiddenNote);
+  const bodySlot = firstTextSlot(page);
   const boundAssets = page.assetIds
     .map((assetId) => findAsset(assets, assetId))
     .filter((asset): asset is Asset => Boolean(asset));
 
   const hasTitleDoodle = hasPageFieldDoodle(page, "title");
-  const hasCaptionDoodle = hasPageFieldDoodle(page, "caption");
-  const hasHiddenNoteDoodle = hasPageFieldDoodle(page, "hiddenNote");
-  const bodyText = caption || hiddenNote || "这个机关还没有专属画布渲染器。";
-  const bodyField = caption ? "caption" : hiddenNote ? "hiddenNote" : null;
-  const hasBodyDoodle =
-    bodyField === "caption"
-      ? hasCaptionDoodle
-      : bodyField === "hiddenNote"
-        ? hasHiddenNoteDoodle
-        : false;
+  const bodyText = bodySlot?.text || "这个机关还没有专属画布渲染器。";
+  const hasBodyDoodle = bodySlot
+    ? hasMechanismSlotDoodle(page, bodySlot.slotId)
+    : false;
   const textNodes = createGenericTextNodes(page, {
-    bodyField,
+    bodySlotId: bodySlot?.slotId,
     bodyHidden: hasBodyDoodle,
     bodyText,
     title,
@@ -235,13 +231,13 @@ function GenericMechanismPreview({
 function createGenericTextNodes(
   page: Page,
   {
-    bodyField,
+    bodySlotId,
     bodyHidden,
     bodyText,
     title,
     titleHidden,
   }: {
-    bodyField: "caption" | "hiddenNote" | null;
+    bodySlotId?: string;
     bodyHidden: boolean;
     bodyText: string;
     title: string;
@@ -250,8 +246,8 @@ function createGenericTextNodes(
 ): PageTextLayerNode[] {
   const titleBinding: PageTextBinding = { type: "pageField", field: "title" };
   const bodyBinding: PageTextBinding = {
-    type: "pageField",
-    field: bodyField ?? "caption",
+    type: "mechanismSlot",
+    slotId: bodySlotId ?? "body",
   };
 
   return [
@@ -271,7 +267,7 @@ function createGenericTextNodes(
     {
       binding: bodyBinding,
       hidden: bodyHidden,
-      label: bodyField === "hiddenNote" ? "隐藏文字" : "页面短句",
+      label: "机关文字",
       placement: resolvePageTextPlacement(
         page,
         bodyBinding,
@@ -282,4 +278,25 @@ function createGenericTextNodes(
       variant: "body",
     },
   ];
+}
+
+function firstTextSlot(page: Page) {
+  const entry = Object.entries(page.mechanism.slots).find(
+    ([, slot]) => slot.type === "text" && slot.field.value.trim().length > 0
+  );
+
+  if (!entry) {
+    return undefined;
+  }
+
+  const [slotId, slot] = entry;
+
+  if (slot.type !== "text") {
+    return undefined;
+  }
+
+  return {
+    slotId,
+    text: slot.field.value.trim(),
+  };
 }

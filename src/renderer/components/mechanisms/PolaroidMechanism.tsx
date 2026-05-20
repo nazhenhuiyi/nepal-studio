@@ -6,7 +6,7 @@ import {
   type ReactNode,
 } from "react";
 import { motion } from "motion/react";
-import { hasMechanismSlotDoodle, hasPageFieldDoodle } from "@/components/doodles/doodle-utils";
+import { hasMechanismSlotDoodle } from "@/components/doodles/doodle-utils";
 import polaroidPaperImage from "@/assets/mechanisms/polaroid/paper-page.jpg";
 import polaroidSamplePhotoImage from "@/assets/mechanisms/polaroid/sample-photo.jpg";
 import { cn } from "@/lib/utils";
@@ -79,17 +79,15 @@ export function PolaroidMechanism({
   const isCardVisible = isCanvasEditing || isPrinted;
   const cameraSvgId = useId().replace(/:/g, "");
 
-  const explicitCaption = slotText(slots, "photoCaption");
   const captionText = limitText(
-    explicitCaption || fieldText(page.caption) || "这一刻先别褪色",
+    slotText(slots, "photoCaption") || "这一刻先别褪色",
     photoCaptionLimit
   );
-  const captionBinding: PageTextBinding = explicitCaption
-    ? { type: "mechanismSlot", slotId: "photoCaption" }
-    : { type: "pageField", field: "caption" };
-  const captionHidden = explicitCaption
-    ? hasMechanismSlotDoodle(page, "photoCaption")
-    : hasPageFieldDoodle(page, "caption");
+  const captionBinding: PageTextBinding = {
+    type: "mechanismSlot",
+    slotId: "photoCaption",
+  };
+  const captionHidden = hasMechanismSlotDoodle(page, "photoCaption");
 
   const dateText = limitText(slotText(slots, "dateLabel") || "2026 夏天", dateLabelLimit);
   const dateBinding: PageTextBinding = {
@@ -98,19 +96,15 @@ export function PolaroidMechanism({
   };
   const dateHidden = hasMechanismSlotDoodle(page, "dateLabel");
 
-  const explicitBackNote = slotText(slots, "backNote");
   const backNoteText = limitText(
-    explicitBackNote ||
-      fieldText(page.hiddenNote) ||
-      "以后翻到这张，记得我们真的一起亮过。",
+    slotText(slots, "backNote") || "以后翻到这张，记得我们真的一起亮过。",
     backNoteLimit
   );
-  const backNoteBinding: PageTextBinding = explicitBackNote
-    ? { type: "mechanismSlot", slotId: "backNote" }
-    : { type: "pageField", field: "hiddenNote" };
-  const backNoteHidden = explicitBackNote
-    ? hasMechanismSlotDoodle(page, "backNote")
-    : hasPageFieldDoodle(page, "hiddenNote");
+  const backNoteBinding: PageTextBinding = {
+    type: "mechanismSlot",
+    slotId: "backNote",
+  };
+  const backNoteHidden = hasMechanismSlotDoodle(page, "backNote");
 
   const hintText = slotText(slots, "shutterHint") || "按下快门";
   const hintBinding: PageTextBinding = {

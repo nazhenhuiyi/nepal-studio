@@ -77,7 +77,7 @@ export type PageDoodlePlacement = {
 
 export type PageDoodleBinding =
   | { type: "freeform" }
-  | { type: "pageField"; field: "title" | "caption" | "hiddenNote" | "story" }
+  | { type: "pageField"; field: "title" | "story" }
   | { type: "mechanismSlot"; slotId: string };
 
 export type PageDoodle = {

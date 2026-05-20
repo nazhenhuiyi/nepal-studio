@@ -16,14 +16,11 @@ export type Page = {
   chapter: Field<string>;
   story: Field<string>;
   assetIds: string[];
-  caption?: Field<string>;
-  hiddenNote?: Field<string>;
   doodles?: PageDoodle[];
   layout?: PageLayout;
   mechanism: MechanismInstance;
   visualNote?: Field<string>;
   creatorNote?: Field<string>;
-  status: PageStatus;
   createdAt: string;
   updatedAt: string;
 };

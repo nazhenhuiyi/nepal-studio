@@ -375,7 +375,7 @@ function createInitialProjectDocument(
       occasion: field(""),
       relationship: field(""),
       tone: field<BookTone>("warm"),
-      targetPageCount: 0,
+      targetPageCount: 6,
       creatorGoal: field(""),
       styleIntent: field(""),
     },
