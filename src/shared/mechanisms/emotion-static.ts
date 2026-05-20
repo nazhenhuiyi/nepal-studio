@@ -53,6 +53,42 @@ export const emotionStaticVariants: EmotionStaticVariant[] = [
     label: "海边留白页",
     swatch: "#1c8ccd",
   },
+  {
+    description: "远山湖面和晨光小纸船，适合安静补能。",
+    id: "mountain-lake-dawn",
+    label: "山湖晨雾页",
+    swatch: "#2d86a0",
+  },
+  {
+    description: "溪流山路和小旗贴纸，适合把心带出去走走。",
+    id: "river-valley-trail",
+    label: "溪谷远山页",
+    swatch: "#3b8b57",
+  },
+  {
+    description: "四季餐食围绕便签，适合温暖日常。",
+    id: "seasonal-meal-grid",
+    label: "四季三餐页",
+    swatch: "#e07d3c",
+  },
+  {
+    description: "窗边四季和热汤餐桌，适合家常陪伴。",
+    id: "kitchen-supper-window",
+    label: "暖窗饭香页",
+    swatch: "#d78332",
+  },
+  {
+    description: "风线花枝和弯月星点，适合轻柔想念。",
+    id: "wind-flower-moon",
+    label: "风花月夜页",
+    swatch: "#7368b8",
+  },
+  {
+    description: "雪夜窗格和月光信纸，适合慢慢写心事。",
+    id: "snow-moon-letter",
+    label: "雪月信笺页",
+    swatch: "#466ca3",
+  },
 ];
 
 const emotionStaticVariantIds = new Set<EmotionStaticVariantId>(

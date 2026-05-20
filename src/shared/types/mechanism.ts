@@ -7,7 +7,13 @@ export type EmotionStaticVariantId =
   | "star-cat-cheer"
   | "blue-night-wave"
   | "butterfly-heart"
-  | "seaside-shell";
+  | "seaside-shell"
+  | "mountain-lake-dawn"
+  | "river-valley-trail"
+  | "seasonal-meal-grid"
+  | "kitchen-supper-window"
+  | "wind-flower-moon"
+  | "snow-moon-letter";
 
 export type MechanismTemplateId =
   | "cover"

@@ -459,6 +459,54 @@ describe("page canvas layout helpers", () => {
         tinyNote: { height: 62, width: 300, x: 218, y: 704, zIndex: 55 },
       },
     ],
+    [
+      "mountain-lake-dawn",
+      {
+        body: { height: 274, width: 468, x: 126, y: 340, zIndex: 54 },
+        headline: { height: 78, width: 436, x: 142, y: 246, zIndex: 55 },
+        tinyNote: { height: 62, width: 332, x: 196, y: 704, zIndex: 55 },
+      },
+    ],
+    [
+      "river-valley-trail",
+      {
+        body: { height: 326, width: 334, x: 250, y: 298, zIndex: 54 },
+        headline: { height: 74, width: 340, x: 252, y: 206, zIndex: 55 },
+        tinyNote: { height: 62, width: 402, x: 112, y: 730, zIndex: 55 },
+      },
+    ],
+    [
+      "seasonal-meal-grid",
+      {
+        body: { height: 306, width: 456, x: 132, y: 326, zIndex: 54 },
+        headline: { height: 76, width: 436, x: 142, y: 228, zIndex: 55 },
+        tinyNote: { height: 60, width: 340, x: 192, y: 720, zIndex: 55 },
+      },
+    ],
+    [
+      "kitchen-supper-window",
+      {
+        body: { height: 322, width: 404, x: 132, y: 284, zIndex: 54 },
+        headline: { height: 76, width: 384, x: 138, y: 190, zIndex: 55 },
+        tinyNote: { height: 62, width: 320, x: 250, y: 684, zIndex: 55 },
+      },
+    ],
+    [
+      "wind-flower-moon",
+      {
+        body: { height: 312, width: 406, x: 104, y: 322, zIndex: 54 },
+        headline: { height: 78, width: 382, x: 116, y: 228, zIndex: 55 },
+        tinyNote: { height: 62, width: 340, x: 184, y: 732, zIndex: 55 },
+      },
+    ],
+    [
+      "snow-moon-letter",
+      {
+        body: { height: 300, width: 400, x: 160, y: 340, zIndex: 54 },
+        headline: { height: 76, width: 372, x: 174, y: 250, zIndex: 55 },
+        tinyNote: { height: 62, width: 330, x: 204, y: 706, zIndex: 55 },
+      },
+    ],
   ] as const)(
     "uses emotion static defaults for %s",
     (emotionStaticVariant, expected) => {

@@ -65,6 +65,48 @@ ASSETS = {
             ("ellipse", (116, 658, 500, 128), 0.16),
         ],
     },
+    "mountain-lake-dawn": {
+        "source": "mountain-lake-dawn.png",
+        "regions": [
+            ("rect", (116, 236, 498, 398), 0.18),
+            ("ellipse", (182, 684, 370, 96), 0.2),
+        ],
+    },
+    "river-valley-trail": {
+        "source": "river-valley-trail.png",
+        "regions": [
+            ("rect", (238, 194, 362, 446), 0.16),
+            ("rect", (98, 708, 434, 102), 0.22),
+        ],
+    },
+    "seasonal-meal-grid": {
+        "source": "seasonal-meal-grid.png",
+        "regions": [
+            ("rect", (124, 210, 474, 442), 0.14),
+            ("rect", (178, 700, 368, 100), 0.2),
+        ],
+    },
+    "kitchen-supper-window": {
+        "source": "kitchen-supper-window.png",
+        "regions": [
+            ("rect", (118, 176, 430, 448), 0.16),
+            ("rect", (236, 662, 350, 100), 0.2),
+        ],
+    },
+    "wind-flower-moon": {
+        "source": "wind-flower-moon.png",
+        "regions": [
+            ("rect", (92, 210, 434, 444), 0.16),
+            ("rect", (170, 710, 366, 104), 0.2),
+        ],
+    },
+    "snow-moon-letter": {
+        "source": "snow-moon-letter.png",
+        "regions": [
+            ("rect", (148, 228, 424, 430), 0.12),
+            ("rect", (190, 686, 358, 100), 0.18),
+        ],
+    },
 }
 
 

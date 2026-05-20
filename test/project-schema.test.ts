@@ -735,6 +735,12 @@ describe("project document schema", () => {
     "blue-night-wave",
     "butterfly-heart",
     "seaside-shell",
+    "mountain-lake-dawn",
+    "river-valley-trail",
+    "seasonal-meal-grid",
+    "kitchen-supper-window",
+    "wind-flower-moon",
+    "snow-moon-letter",
   ])(
     "accepts an emotion static mechanism page with %s",
     (emotionStaticVariant) => {
