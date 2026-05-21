@@ -5,8 +5,10 @@ directories:
 files:
   - dist/renderer/**
   - dist-electron/**
+extraResources:
+  - from: skills
+    to: skills
 mac:
   category: public.app-category.graphics-design
   target:
     - dmg
-

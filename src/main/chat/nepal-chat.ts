@@ -45,6 +45,8 @@ import {
 import { mapChatCodexThreadEventToProgress } from "../codex-progress";
 import {
   assertInsideDirectory,
+  ensureProjectCodexSkillLink,
+  findNepalStudioSkillsDirectory,
   assertProjectId,
   getProjectDirectory,
 } from "../project/project-paths";
@@ -205,6 +207,9 @@ export async function runChatTurn(
     includeCommonPrompt,
   });
   const codexRunner = options.codexRunner ?? runCodexChatTurn;
+
+  await ensureProjectCodexSkillLink(projectDirectory);
+
   const codexResult = await codexRunner({
     instruction,
     projectDirectory,
@@ -389,6 +394,8 @@ async function runCodexChatTurn({
   resumeThreadId,
   onProgress,
 }: ChatCodexRunnerPayload): Promise<CodexTurnResult> {
+  const skillsDirectory = await findNepalStudioSkillsDirectory();
+
   return runCodexJsonTurn({
     collectChangedFiles: true,
     input: buildCodexInputWithImages(instruction, attachments, (attachment) =>
@@ -399,9 +406,14 @@ async function runCodexChatTurn({
     outputSchema: chatCodexOutputSchema,
     parseResponse: parseCodexJsonResult,
     resumeThreadId,
-    threadOptions: createDefaultCodexThreadOptions({
-      sandboxMode: "workspace-write",
-    }),
+    threadOptions: {
+      ...createDefaultCodexThreadOptions({
+        sandboxMode: "workspace-write",
+      }),
+      ...(skillsDirectory
+        ? { additionalDirectories: [skillsDirectory] }
+        : {}),
+    },
     timeoutMessage: `Codex 这轮运行超过 ${formatDuration(CODEX_RUN_TIMEOUT_MS)}，已自动停止。可以稍后重试，或先缩小本轮请求范围。`,
     workingDirectory: projectDirectory,
   });

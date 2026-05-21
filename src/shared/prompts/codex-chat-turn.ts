@@ -22,6 +22,7 @@ const firstTurnPrompt = `你是 Nepal Studio 右侧常驻的 Codex 创作协作�
 - 高风险、破坏性或真实性相关修改必须先让用户确认。
 - 不要编辑 runs/，Nepal Studio 会记录本轮请求、事件、摘要和对话历史。
 - Codex prompt 是产品资产，长 prompt 应沉淀到 src/shared/prompts/ 或项目 notes 中，不要散落在 UI 组件里。
+- 当任务涉及记忆收集、素材盘点、页序编排、机关选择、机关槽位填写、notes/arrangement.md 或 project.json 写入时，必须使用 \`nepal-memory-book\` skill。
 
 项目结构参考：
 - project.json：程序读取的结构化运行数据。
@@ -31,8 +32,14 @@ const firstTurnPrompt = `你是 Nepal Studio 右侧常驻的 Codex 创作协作�
 - notes/asset-index.md：素材盘点。
 - notes/arrangement.md：页序、机关和编排说明。
 
-当前支持的记忆书机关页：
-${formatSupportedMechanismsForPrompt(mechanismTemplates)}
+项目级 skill 入口：
+- .codex/skills/nepal-memory-book/SKILL.md
+- 机关参数、settings、槽位和选择规则在 .codex/skills/nepal-memory-book/references/mechanism-catalog.md
+- project.json 写入契约在 .codex/skills/nepal-memory-book/references/project-json-contract.md
+- 私人事实和用户确认边界在 .codex/skills/nepal-memory-book/references/truth-boundaries.md
+
+当前支持的记忆书机关 templateId：
+${formatMechanismIdListForPrompt(mechanismTemplates)}
 
 机关使用规则：
 - 编排或写入 project.json 时，主机关 templateId 必须来自上面的支持列表。
@@ -74,6 +81,12 @@ export function formatSupportedMechanismsForPrompt(
   templates: MechanismTemplate[]
 ) {
   return templates.map(formatMechanismTemplateForPrompt).join("\n");
+}
+
+export function formatMechanismIdListForPrompt(templates: MechanismTemplate[]) {
+  return templates
+    .map((template) => `- ${template.id}：${template.name}`)
+    .join("\n");
 }
 
 function formatMechanismTemplateForPrompt(template: MechanismTemplate) {

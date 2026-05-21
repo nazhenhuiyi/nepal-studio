@@ -421,7 +421,7 @@ describe("doodle renderer smoke", () => {
 
     expect(html).toContain("生日快乐");
     expect(html).toContain("播放生日快乐");
-    expect(html).toContain("b7");
+    expect(html).toContain("#c47a2b");
     expect(html).not.toContain("播放两只老虎");
   });
 

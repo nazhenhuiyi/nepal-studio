@@ -1,7 +1,11 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { pianoSongs } from "../src/renderer/components/mechanisms/piano-songs";
 import { emotionStaticVariants } from "../src/shared/mechanisms/emotion-static";
 import { mechanismTemplates } from "../src/shared/mechanisms/templates";
 import {
+  formatMechanismIdListForPrompt,
   formatSupportedMechanismsForPrompt,
   renderCodexChatTurnPrompt,
 } from "../src/shared/prompts/codex-chat-turn";
@@ -33,13 +37,16 @@ describe("codex chat turn prompt", () => {
       user_request: "开始整理这本书",
     });
 
-    expect(prompt).toContain("当前支持的记忆书机关页");
+    expect(prompt).toContain("nepal-memory-book");
+    expect(prompt).toContain(".codex/skills/nepal-memory-book/SKILL.md");
+    expect(prompt).toContain("references/mechanism-catalog.md");
+    expect(prompt).toContain("当前支持的记忆书机关 templateId");
     for (const template of mechanismTemplates) {
       expect(prompt).toContain(`- ${template.id}：${template.name}`);
     }
   });
 
-  it("omits the mechanism catalog from follow-up prompts", () => {
+  it("keeps follow-up prompts compact without repeating skill guidance", () => {
     const prompt = renderCodexChatTurnPrompt(
       {
         context: "project_path: /tmp/nepal",
@@ -48,7 +55,16 @@ describe("codex chat turn prompt", () => {
       { includeCommonPrompt: false }
     );
 
-    expect(prompt).not.toContain("当前支持的记忆书机关页");
+    expect(prompt).not.toContain("nepal-memory-book");
+    expect(prompt).not.toContain("当前支持的记忆书机关 templateId");
+  });
+
+  it("formats a compact supported mechanism id list", () => {
+    const promptSection = formatMechanismIdListForPrompt(mechanismTemplates);
+
+    expect(promptSection).toContain("light-reveal：光照揭示页");
+    expect(promptSection).toContain("stop-motion-fireworks：定格烟花总结页");
+    expect(promptSection).not.toContain("页面角色");
   });
 
   it("formats supported mechanisms with slots and usage hints", () => {
@@ -65,6 +81,35 @@ describe("codex chat turn prompt", () => {
     expect(promptSection).toContain("mechanism.settings.emotionStaticVariant");
     for (const variant of emotionStaticVariants) {
       expect(promptSection).toContain(`${variant.id}：${variant.label}`);
+    }
+  });
+
+  it("keeps the Nepal memory book skill catalog aligned with supported mechanisms", async () => {
+    const catalog = await readFile(
+      path.join(
+        process.cwd(),
+        "skills",
+        "nepal-memory-book",
+        "references",
+        "mechanism-catalog.md"
+      ),
+      "utf8"
+    );
+
+    for (const template of mechanismTemplates) {
+      expect(catalog).toContain(`## ${template.id} - ${template.name}`);
+
+      for (const slot of template.requiredSlots) {
+        expect(catalog).toContain(`\`${slot.id}(`);
+      }
+    }
+
+    for (const variant of emotionStaticVariants) {
+      expect(catalog).toContain(`\`${variant.id}\``);
+    }
+
+    for (const song of pianoSongs) {
+      expect(catalog).toContain(`\`${song.id}\``);
     }
   });
 });

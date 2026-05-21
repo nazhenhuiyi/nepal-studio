@@ -1,0 +1,192 @@
+# Mechanism Catalog
+
+Use this catalog when choosing a page mechanism or filling `mechanism.slots`.
+
+Slot notation: `slotId(label, type, required, origin)`.
+
+## cover - 封面页
+
+- Page role: entrance and promise for the whole book.
+- Best for: opening, recipient, overall tone.
+- Choose when: first page or section opener needs a title, cover image, and one tone-setting line.
+- Avoid when: the page needs many assets, long memory text, or an ending summary.
+- Interaction: click. Difficulty: 1.
+- Slots:
+  - `coverImage(封面图, asset, required, any)`
+  - `bookTitle(书名, text, required, any)`
+  - `subtitle(副标题, text, optional, any)`
+  - `openingHint(进入提示, text, optional, any)`
+
+## flip - 翻翻页
+
+- Page role: a small front/back reveal, often a playful surface and a more sincere back.
+- Best for: chat screenshots, hidden words, contrast.
+- Choose when: one short joke, photo-front/back note, or before/after comparison needs a quick reveal.
+- Avoid when: content needs continuous expansion, grouped assets, or a full letter.
+- Interaction: click. Difficulty: 1.
+- Slots:
+  - `frontContent(正面内容, text, required, any)`
+  - `backContent(背面内容, text, required, any)`
+  - `flipHint(翻开提示, text, optional, any)`
+
+## envelope - 信封页
+
+- Page role: a slower and more formal private letter.
+- Best for: long letters, blessings, formal expression.
+- Choose when: the user has source wording for a complete letter, thanks, apology, graduation note, or birthday wish.
+- Avoid when: there is no user source text or explicit confirmation for the letter body.
+- Interaction: click. Difficulty: 2.
+- Slots:
+  - `envelopeLabel(信封标签, text, required, any)`
+  - `letterTitle(信件标题, text, required, any)`
+  - `letterBody(信件正文, text, required, user)`
+  - `sealDecoration(封口装饰, asset, optional, any)`
+
+## pocket - 口袋页
+
+- Page role: collect loose evidence into a small paper pocket.
+- Best for: photo groups, tickets, screenshots, fragmented memories.
+- Choose when: 2-5 assets share a theme but do not require strict sequence.
+- Avoid when: the assets form a clear ordered journey; use `accordion` instead.
+- Interaction: click. Difficulty: 2.
+- Slots:
+  - `pocketItems(口袋素材, assetGroup, optional, any)`
+  - `pocketLabel(口袋标签, text, optional, any)`
+  - `cardNote(抽出卡片文字, text, optional, any)`
+  - `pocketHint(抽卡提示, text, optional, any)`
+  - `backgroundAsset(纸页背景, asset, optional, any)`
+  - `pocketBack(口袋后片, asset, optional, any)`
+  - `pocketFront(口袋前片, asset, optional, any)`
+  - `cardFrame(卡片框, asset, optional, any)`
+
+## accordion - 风琴展开页
+
+- Page role: unfold a continuous experience across several panels.
+- Best for: continuous memory, trip fragments, relationship timeline, photo groups.
+- Choose when: 3-5 assets have order, stages, route movement, or relationship progression.
+- Avoid when: assets are just a loose collection with no sequence clues.
+- Interaction: drag. Difficulty: 2.
+- Slots:
+  - `accordionItems(风琴素材组, assetGroup, optional, any)`
+  - `foldCaptions(每折短句, text, optional, any)`
+  - `closingNote(最后一折隐藏话, text, optional, any)`
+  - `pullHint(展开提示, text, optional, any)`
+  - `backgroundAsset(纸页背景, asset, optional, any)`
+
+## pull-tab - 礼盒抽拉页
+
+- Page role: a surprise revealed by pulling a hidden card.
+- Best for: surprise, hidden character, gift.
+- Choose when: birthdays, gifts, support, cute character reveals, or a playful surprise moment matters.
+- Avoid when: the page needs serious long text, a timeline, or close inspection of a real photo.
+- Interaction: drag. Difficulty: 2.
+- Slots:
+  - `pullHint(抽拉提示, text, optional, any)`
+  - `backgroundAsset(纸页背景, asset, optional, any)`
+  - `pullCard(隐藏卡片, asset, optional, any)`
+  - `pullCardText(卡片竖排文字, text, optional, any)`
+  - `giftPocket(礼盒口袋, asset, optional, any)`
+  - `ribbonBow(蓝色蝴蝶结, asset, optional, any)`
+  - `guideStrip(顶部盒盖, asset, optional, any)`
+
+## fortune-draw - 抽签页
+
+- Page role: turn a short wish into a ritual draw.
+- Best for: lucky slips, blessings, ritual feeling.
+- Choose when: the page needs a short blessing, encouragement, birthday wish, or stage-opening charm.
+- Avoid when: the page narrates real events or contains multiple assets; the fortune text must stay short.
+- Interaction: drag. Difficulty: 2.
+- Slots:
+  - `drawHint(抽签提示, text, optional, any)`
+  - `fortuneText(签文, text, required, any)`
+  - `backgroundAsset(纸页背景, asset, optional, any)`
+  - `fortuneBox(完整抽签盒, asset, optional, any)`
+  - `fortuneBoxBack(签盒后槽, asset, optional, any)`
+  - `fortuneBoxFront(签盒前挡, asset, optional, any)`
+  - `fortuneBoxLid(签盒口沿, asset, optional, any)`
+  - `fortuneStick(木签, asset, optional, any)`
+
+## polaroid - 拍立得页
+
+- Page role: make one key photo the memory anchor.
+- Best for: photos, graduation moments, back notes.
+- Choose when: one strong photo, group photo, moment, or scene deserves a focused frame.
+- Avoid when: there is no photo or many assets need equal weight.
+- Interaction: click. Difficulty: 2.
+- Slots:
+  - `photoAsset(拍立得照片, asset, required, any)`
+  - `photoCaption(照片短句, text, required, any)`
+  - `dateLabel(日期标签, text, optional, any)`
+  - `backNote(背面隐藏话, text, optional, any)`
+  - `shutterHint(快门提示, text, optional, any)`
+
+## open-window - 开窗页
+
+- Page role: hide a desired view behind a window.
+- Best for: hidden scenery, longing, graduation separation, seeing someone.
+- Choose when: the reveal is a view, place, photo, or window-like image.
+- Avoid when: the reveal is mainly a text secret; use `light-reveal` or `flip`.
+- Interaction: click. Difficulty: 2.
+- Slots:
+  - `windowImage(展开后图片, asset, required, any)`
+  - `windowTitle(窗上标题, text, optional, any)`
+  - `leftDoorText(左窗扇文字, text, optional, any)`
+  - `rightDoorText(右窗扇文字, text, optional, any)`
+  - `insideNote(窗内短句, text, optional, any)`
+  - `openHint(开窗提示, text, optional, any)`
+  - `backgroundAsset(纸页背景, asset, optional, any)`
+
+## light-reveal - 光照揭示页
+
+- Page role: reveal hidden feeling under an ordinary surface.
+- Best for: hidden short phrases, ordinary days, slow discovery.
+- Choose when: a secret, late confession, small intention, or hidden emotion should be found by moving light.
+- Avoid when: the text is long or there are multiple messages.
+- Interaction: drag. Difficulty: 2.
+- Slots:
+  - `backgroundAsset(背景素材, asset, required, any)`
+  - `darkLayerText(明面短句, text, required, any)`
+  - `revealText(光照显露文字, text, required, any)`
+  - `revealHint(交互提示, text, optional, any)`
+
+## piano - 钢琴机关页
+
+- Page role: turn a shared melody or music clue into a playable moment.
+- Best for: music, childhood melody, floating notes, playable interaction.
+- Choose when: the user provided a song, melody, music class, concert, support song, or known tune.
+- Avoid when: there is no music clue; do not invent a shared song as fact.
+- Interaction: click. Difficulty: 2.
+- Settings:
+  - `mechanism.settings.songId`: one of `birthday`, `bumblebee`, `canon-in-d`, `farewell`, `greensleeves`, `ode-to-joy`, `twinkle`, `two-tigers`.
+- Slots:
+  - `songTitle(曲名, text, optional, any)`
+  - `captionText(旋律短句, text, optional, any)`
+  - `playHint(播放提示, text, optional, any)`
+
+## emotion-static - 情绪静态页
+
+- Page role: a quiet pause or emotional breathing page.
+- Best for: short phrases, emotion, blank space, journaling.
+- Choose when: a section needs a visual pause, emotional aftertaste, or text-only ending.
+- Avoid when: there is a clear interactive reveal, collection, or sequence that should use another mechanism.
+- Interaction: none. Difficulty: 1.
+- Settings:
+  - `mechanism.settings.emotionStaticVariant`: one of `apple-frame`, `bandaged-heart`, `hourglass-flower`, `star-cat-cheer`, `blue-night-wave`, `butterfly-heart`, `seaside-shell`, `mountain-lake-dawn`, `river-valley-trail`, `seasonal-meal-grid`, `kitchen-supper-window`, `wind-flower-moon`, `snow-moon-letter`.
+- Slots:
+  - `headline(醒目短句, text, optional, any)`
+  - `body(情绪正文, text, optional, any)`
+  - `tinyNote(角落小字, text, optional, any)`
+
+## stop-motion-fireworks - 定格烟花总结页
+
+- Page role: a completion ritual that celebrates and reviews what came before.
+- Best for: stage summary, mechanism recap, completion ceremony.
+- Choose when: an ending or section close can reuse a group of already meaningful items as celebration.
+- Avoid when: it is an early ordinary content page or there are no summary items.
+- Interaction: drag. Difficulty: 3.
+- Slots:
+  - `summaryItems(烟花总结素材, assetGroup, required, any)`
+  - `summaryIntro(总结引言, text, optional, any)`
+  - `freezeNote(定格短句, text, optional, any)`
+  - `launchHint(点燃提示, text, optional, any)`
+  - `finalSealText(完成章文字, text, optional, any)`

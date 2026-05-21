@@ -1,5 +1,14 @@
 import { randomUUID } from "node:crypto";
-import { access, mkdir, readFile, writeFile } from "node:fs/promises";
+import {
+  access,
+  lstat,
+  mkdir,
+  readFile,
+  readlink,
+  rm,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
 import path from "node:path";
 import { app } from "electron";
 import {
@@ -14,6 +23,8 @@ import { PROJECT_NOTE_TEMPLATES } from "@shared/data/project-notes";
 import type { ProjectHandle } from "@shared/types";
 
 export const PROJECT_DOCUMENT_FILE_NAME = "project.json";
+export const PROJECT_CODEX_DIRECTORY_NAME = ".codex";
+export const PROJECT_CODEX_SKILLS_LINK_NAME = "skills";
 
 export function getNepalDataDirectory() {
   const overrideDirectory = process.env.NEPAL_STUDIO_DATA_DIR?.trim();
@@ -46,6 +57,59 @@ export function getProjectDirectory(dataDirectory: string, projectId: string) {
   return path.join(getProjectsDirectory(dataDirectory), projectId);
 }
 
+export function getNepalStudioSkillsDirectory() {
+  return getNepalStudioSkillsDirectoryCandidates()[0];
+}
+
+export async function findNepalStudioSkillsDirectory() {
+  for (const skillsDirectory of getNepalStudioSkillsDirectoryCandidates()) {
+    if (await pathExists(skillsDirectory)) {
+      return skillsDirectory;
+    }
+  }
+
+  return null;
+}
+
+function getNepalStudioSkillsDirectoryCandidates() {
+  const overrideDirectory = process.env.NEPAL_STUDIO_SKILLS_DIR?.trim();
+
+  if (overrideDirectory) {
+    if (!path.isAbsolute(overrideDirectory)) {
+      throw new Error("NEPAL_STUDIO_SKILLS_DIR must be an absolute path.");
+    }
+
+    return [overrideDirectory];
+  }
+
+  const appPath = getElectronAppPath();
+  const resourcesPath = getProcessResourcesPath();
+
+  return uniquePaths(
+    [
+      path.resolve(process.cwd(), "skills"),
+      appPath ? path.join(appPath, "skills") : null,
+      resourcesPath ? path.join(resourcesPath, "skills") : null,
+    ].filter((candidate): candidate is string => Boolean(candidate))
+  );
+}
+
+function getElectronAppPath() {
+  try {
+    return typeof app.getAppPath === "function" ? app.getAppPath() : null;
+  } catch {
+    return null;
+  }
+}
+
+function getProcessResourcesPath() {
+  return (process as NodeJS.Process & { resourcesPath?: string }).resourcesPath;
+}
+
+function uniquePaths(paths: string[]) {
+  return Array.from(new Set(paths.map((entry) => path.resolve(entry))));
+}
+
 export { assertProjectId, createProjectIdSeed } from "@shared/data/project-id";
 
 export async function ensureProjectScaffold(
@@ -74,6 +138,70 @@ export async function ensureProjectScaffold(
       ensureFile(path.join(projectDirectory, "notes", notePath), content)
     )
   );
+
+  await ensureProjectCodexSkillLink(projectDirectory);
+}
+
+export async function ensureProjectCodexSkillLink(projectDirectory: string) {
+  const skillsDirectory = await findNepalStudioSkillsDirectory();
+
+  if (!skillsDirectory) {
+    return;
+  }
+
+  const codexDirectory = path.join(projectDirectory, PROJECT_CODEX_DIRECTORY_NAME);
+  const skillsLinkPath = path.join(codexDirectory, PROJECT_CODEX_SKILLS_LINK_NAME);
+  const dataDirectory = inferDataDirectoryFromProjectDirectory(projectDirectory);
+  const dataSkillsLinkPath = dataDirectory
+    ? path.join(
+        dataDirectory,
+        PROJECT_CODEX_DIRECTORY_NAME,
+        PROJECT_CODEX_SKILLS_LINK_NAME
+      )
+    : null;
+  const projectSkillsTarget =
+    dataSkillsLinkPath &&
+    (await ensureDirectorySymlink(dataSkillsLinkPath, skillsDirectory))
+      ? dataSkillsLinkPath
+      : skillsDirectory;
+
+  await ensureDirectorySymlink(skillsLinkPath, projectSkillsTarget);
+}
+
+async function ensureDirectorySymlink(linkPath: string, targetDirectory: string) {
+  await mkdir(path.dirname(linkPath), { recursive: true });
+
+  try {
+    const existing = await lstat(linkPath);
+
+    if (!existing.isSymbolicLink()) {
+      return false;
+    }
+
+    const currentTarget = await readlink(linkPath);
+    const currentResolvedTarget = path.resolve(path.dirname(linkPath), currentTarget);
+
+    if (currentResolvedTarget === path.resolve(targetDirectory)) {
+      return true;
+    }
+
+    await rm(linkPath);
+  } catch (error) {
+    if (!isNodeError(error) || error.code !== "ENOENT") {
+      throw error;
+    }
+  }
+
+  await symlink(targetDirectory, linkPath, "dir");
+  return true;
+}
+
+function inferDataDirectoryFromProjectDirectory(projectDirectory: string) {
+  const projectsDirectory = path.dirname(projectDirectory);
+
+  return path.basename(projectsDirectory) === "projects"
+    ? path.dirname(projectsDirectory)
+    : null;
 }
 
 export async function readProjectHandle(
@@ -121,6 +249,13 @@ async function ensureFile(filePath: string, content: string) {
 
     await writeFile(filePath, content, "utf8");
   }
+}
+
+async function pathExists(filePath: string) {
+  return access(filePath).then(
+    () => true,
+    () => false
+  );
 }
 
 async function readProjectName(projectDirectory: string) {

@@ -1,8 +1,17 @@
-import { mkdtemp, readFile, writeFile } from "node:fs/promises";
+import {
+  lstat,
+  mkdtemp,
+  readFile,
+  readlink,
+  writeFile,
+} from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { ensureProjectScaffold } from "../src/main/project/project-paths";
+import {
+  ensureProjectScaffold,
+  getNepalStudioSkillsDirectory,
+} from "../src/main/project/project-paths";
 import {
   loadLastProject,
   loadProjectWorkspaceState,
@@ -65,6 +74,25 @@ describe("project state store", () => {
       name: projectId,
       rootPath: projectDirectory,
     });
+  });
+
+  it("links project-local Codex skills into the scaffold", async () => {
+    const { dataDirectory, projectDirectory } = await createProjectFixture();
+    const skillsLinkPath = path.join(projectDirectory, ".codex", "skills");
+    const dataSkillsLinkPath = path.join(dataDirectory, ".codex", "skills");
+    const stat = await lstat(skillsLinkPath);
+    const target = await readlink(skillsLinkPath);
+    const dataStat = await lstat(dataSkillsLinkPath);
+    const dataTarget = await readlink(dataSkillsLinkPath);
+
+    expect(stat.isSymbolicLink()).toBe(true);
+    expect(path.resolve(path.dirname(skillsLinkPath), target)).toBe(
+      dataSkillsLinkPath
+    );
+    expect(dataStat.isSymbolicLink()).toBe(true);
+    expect(path.resolve(path.dirname(dataSkillsLinkPath), dataTarget)).toBe(
+      getNepalStudioSkillsDirectory()
+    );
   });
 
   it("rejects malformed persisted state", async () => {
