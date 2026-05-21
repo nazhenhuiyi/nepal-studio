@@ -101,6 +101,12 @@ const cardAccents = [
   "#c87342",
   "#459184",
 ];
+const pocketFrontPlacement = {
+  height: 700,
+  left: 24,
+  top: 330,
+  width: 672,
+};
 
 export function PocketMechanism({
   assets,
@@ -370,7 +376,7 @@ export function PocketMechanism({
           y: pocketIsMoving ? 3 : 0,
         }}
         aria-hidden="true"
-        className="pointer-events-none absolute left-[58px] top-[560px] z-[45] h-[118px] w-[604px] rounded-[50%] bg-[radial-gradient(ellipse_at_center,rgba(75,43,20,0.35)_0%,rgba(75,43,20,0.18)_42%,rgba(75,43,20,0)_72%)] blur-[2px]"
+        className="pointer-events-none absolute left-[58px] top-[500px] z-[45] h-[168px] w-[604px] rounded-[50%] bg-[radial-gradient(ellipse_at_center,rgba(75,43,20,0.35)_0%,rgba(75,43,20,0.18)_42%,rgba(75,43,20,0)_72%)] blur-[2px]"
         data-pocket-layer="inner-shadow"
         initial={false}
         transition={{ type: "spring", stiffness: 360, damping: 30 }}
@@ -383,11 +389,12 @@ export function PocketMechanism({
           scaleY: pocketIsMoving ? 1.012 : 1,
           y: pocketIsMoving ? 3 : 0,
         }}
-        className="pointer-events-none absolute left-[24px] top-[516px] z-50 h-auto w-[672px] origin-top select-none drop-shadow-[0_22px_22px_rgba(77,47,22,0.14)]"
+        className="pointer-events-none absolute z-50 origin-top select-none object-fill drop-shadow-[0_22px_22px_rgba(77,47,22,0.14)]"
         data-pocket-layer="pocket-front"
         draggable={false}
         initial={false}
         src={pocketFrontSource}
+        style={pocketFrontPlacement}
         transition={{ type: "spring", stiffness: 360, damping: 30 }}
       />
 
@@ -771,7 +778,7 @@ function PocketInteriorDepth({ isActive }: { isActive: boolean }) {
         y: isActive ? 4 : 0,
       }}
       aria-hidden="true"
-      className="pointer-events-none absolute left-[42px] top-[536px] z-[12] h-[204px] w-[636px] overflow-hidden"
+      className="pointer-events-none absolute left-[42px] top-[452px] z-[12] h-[304px] w-[636px] overflow-hidden"
       data-pocket-layer="pocket-interior"
       initial={false}
       transition={{ type: "spring", stiffness: 360, damping: 32 }}
