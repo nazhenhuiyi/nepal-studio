@@ -28,6 +28,11 @@ export type PageTextLayerVariant =
   | "gachapon-hint"
   | "gachapon-label"
   | "gift-hint"
+  | "mailbox-hint"
+  | "mailbox-label"
+  | "mailbox-letter-body"
+  | "mailbox-letter-signature"
+  | "mailbox-letter-title"
   | "pull-card-vertical"
   | "light-surface"
   | "light-reveal"
@@ -105,6 +110,16 @@ const variantClassNames: Record<PageTextLayerVariant, string> = {
     "text-left text-[1.32rem] font-bold leading-[1.24] text-[#15120d] drop-shadow-[0_1px_0_rgba(255,249,183,0.65)]",
   "light-surface":
     "grid gap-1 text-[1.24rem] font-semibold leading-[1.28] text-[#2a231b]",
+  "mailbox-hint":
+    "rounded-full border border-[#b74b40]/25 bg-[#fff7dc]/72 px-3 py-1 text-center text-[0.82rem] font-bold leading-5 text-[#9d3b32] shadow-[0_5px_10px_rgba(87,60,24,0.08)]",
+  "mailbox-label":
+    "grid place-items-center rounded-[5px] border border-[#8f5e2c]/20 bg-[#f8dfaa]/70 px-2 py-1 text-center text-[0.86rem] font-bold leading-tight text-[#5a3426] shadow-sm",
+  "mailbox-letter-body":
+    "px-5 py-2 text-left text-[1.1rem] font-semibold leading-[1.45] text-[#3d2a1f] drop-shadow-[0_1px_0_rgba(255,250,224,0.72)]",
+  "mailbox-letter-signature":
+    "px-3 py-1 text-right text-[1.02rem] font-bold leading-tight text-[#875142] drop-shadow-[0_1px_0_rgba(255,250,224,0.72)]",
+  "mailbox-letter-title":
+    "grid place-items-center text-center text-[1.5rem] font-bold leading-tight text-[#5c2f28] drop-shadow-[0_1px_0_rgba(255,250,224,0.74)]",
   "open-window-door":
     "grid place-items-center text-center text-[1.28rem] font-bold leading-tight text-[#2b241d] drop-shadow-[0_1px_0_rgba(255,249,224,0.72)]",
   "open-window-hint":

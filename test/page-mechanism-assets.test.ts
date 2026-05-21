@@ -85,6 +85,31 @@ describe("page mechanism asset helpers", () => {
       role: "skin",
       type: "asset",
     });
+
+    const mailboxPage = page({
+      content: {},
+      templateId: "love-letter-mailbox",
+    });
+
+    expect(
+      collectMechanismContentSlots(mailboxPage).find(
+        (slot) => slot.id === "letterBody"
+      )
+    ).toMatchObject({
+      label: "情书正文",
+      required: true,
+      role: "content",
+      type: "text",
+    });
+    expect(
+      collectMechanismVisualSlots(mailboxPage).find(
+        (slot) => slot.id === "mailboxBody"
+      )
+    ).toMatchObject({
+      label: "信箱主体",
+      role: "skin",
+      type: "asset",
+    });
   });
 
   it("replaces a single content asset without touching skin selection", () => {

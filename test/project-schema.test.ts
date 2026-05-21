@@ -585,6 +585,59 @@ content: {
     expect(validate(project), JSON.stringify(validate.errors)).toBe(true);
   });
 
+  it("accepts a love letter mailbox mechanism page", () => {
+    const ajv = new Ajv2020({ allErrors: true });
+    addFormats(ajv);
+    const validate = ajv.compile(schema);
+    const now = "2026-05-17T00:00:00.000Z";
+    const project = {
+      schemaVersion: 1,
+      assets: [],
+      pages: [
+        {
+          id: "page-love-letter-mailbox",
+          order: 4,
+          title: field("520 邮箱情书"),
+          chapter: field("收信时间"),
+          story: field("点开信箱，取出一封短情书。"),
+          mechanism: {
+            id: "mechanism-love-letter-mailbox",
+            templateId: "love-letter-mailbox",
+            skin: { id: "default" },
+            content: {
+              letterBody: {
+                type: "text",
+                field: field("谢谢你和我一起把小事收成纪念。"),
+              },
+              letterTitle: {
+                type: "text",
+                field: field("写给我的老婆"),
+              },
+              mailboxLabel: {
+                type: "text",
+                field: field("520 Mail"),
+              },
+              openHint: {
+                type: "text",
+                field: field("点开这封信"),
+              },
+              signature: {
+                type: "text",
+                field: field("from 我"),
+              },
+            },
+          },
+          createdAt: now,
+          updatedAt: now,
+        },
+      ],
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    expect(validate(project), JSON.stringify(validate.errors)).toBe(true);
+  });
+
   it("accepts an open window mechanism page", () => {
     const ajv = new Ajv2020({ allErrors: true });
     addFormats(ajv);

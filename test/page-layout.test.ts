@@ -245,6 +245,49 @@ content: {},
     ).toMatchObject({ height: 86, width: 250, x: 235, y: 690, zIndex: 61 });
   });
 
+  it("uses love letter mailbox defaults for label, hint, and letter text", () => {
+    const page = {
+      ...createPage(),
+      mechanism: {
+        id: "mechanism-love-letter-mailbox",
+        templateId: "love-letter-mailbox" as const,
+        skin: { id: "default" },
+        content: {},
+      },
+    };
+
+    expect(
+      resolveCurrentPageTextPlacement(page, {
+        type: "mechanismSlot",
+        slotId: "mailboxLabel",
+      })
+    ).toMatchObject({ height: 34, width: 158, x: 227, y: 273, zIndex: 78 });
+    expect(
+      resolveCurrentPageTextPlacement(page, {
+        type: "mechanismSlot",
+        slotId: "openHint",
+      })
+    ).toMatchObject({ height: 38, width: 286, x: 217, y: 846, zIndex: 78 });
+    expect(
+      resolveCurrentPageTextPlacement(page, {
+        type: "mechanismSlot",
+        slotId: "letterTitle",
+      })
+    ).toMatchObject({ height: 48, width: 336, x: 192, y: 424, zIndex: 86 });
+    expect(
+      resolveCurrentPageTextPlacement(page, {
+        type: "mechanismSlot",
+        slotId: "letterBody",
+      })
+    ).toMatchObject({ height: 150, width: 360, x: 180, y: 498, zIndex: 86 });
+    expect(
+      resolveCurrentPageTextPlacement(page, {
+        type: "mechanismSlot",
+        slotId: "signature",
+      })
+    ).toMatchObject({ height: 34, width: 148, x: 392, y: 654, zIndex: 86 });
+  });
+
   it("uses pocket defaults for label, card note, and hint", () => {
     const page = {
       ...createPage(),

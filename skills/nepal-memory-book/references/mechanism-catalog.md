@@ -165,6 +165,30 @@ refs are only for default skins or explicit visual overrides.
   - `tray(出货托盘, asset, optional, any)`
 - Decoration slots: none.
 
+## love-letter-mailbox - 信箱情书
+
+- Page role: hide a short love letter in a vintage mailbox.
+- Best for: short love letters, gentle confessions, anniversaries, warm reveals.
+- Choose when: 2-4 lines should feel delivered as a private letter.
+- Avoid when: the page needs photos, ticket memories, random multiple letters, or a long formal letter.
+- Interaction: click. Difficulty: 2.
+- Content slots:
+  - `mailboxLabel(信箱标签, text, optional, any)`
+  - `openHint(开信提示, text, optional, any)`
+  - `letterTitle(信纸标题, text, optional, any)`
+  - `letterBody(情书正文, text, required, any)`
+  - `signature(落款, text, optional, any)`
+- Skin slots:
+  - `backgroundAsset(纸页背景, asset, optional, any)`
+  - `mailboxBody(信箱主体, asset, optional, any)`
+  - `mailboxDoor(信箱门板, asset, optional, any)`
+  - `mailboxFlag(信箱小旗, asset, optional, any)`
+  - `envelopeBack(信封后片, asset, optional, any)`
+  - `envelopeFlap(信封封口, asset, optional, any)`
+  - `envelopeFront(信封前片, asset, optional, any)`
+  - `letterPaper(展开信纸, asset, optional, any)`
+- Decoration slots: none.
+
 ## open-window - 开窗页
 
 - Page role: hide a desired view behind a window.

@@ -8,6 +8,14 @@ import giftPocketImage from "@/assets/mechanisms/gift-box-pull/gift-pocket.png";
 import giftPaperPageImage from "@/assets/mechanisms/gift-box-pull/paper-page.png";
 import ribbonBowImage from "@/assets/mechanisms/gift-box-pull/ribbon-bow.png";
 import topLidParallelogramImage from "@/assets/mechanisms/gift-box-pull/top-lid-parallelogram.png";
+import loveLetterMailboxBodyImage from "@/assets/mechanisms/love-letter-mailbox/mailbox-body.png";
+import loveLetterMailboxDoorImage from "@/assets/mechanisms/love-letter-mailbox/mailbox-door.png";
+import loveLetterMailboxEnvelopeBackImage from "@/assets/mechanisms/love-letter-mailbox/envelope-back.png";
+import loveLetterMailboxEnvelopeFlapImage from "@/assets/mechanisms/love-letter-mailbox/envelope-flap.png";
+import loveLetterMailboxEnvelopeFrontImage from "@/assets/mechanisms/love-letter-mailbox/envelope-front.png";
+import loveLetterMailboxFlagImage from "@/assets/mechanisms/love-letter-mailbox/mailbox-flag.png";
+import loveLetterMailboxLetterPaperImage from "@/assets/mechanisms/love-letter-mailbox/letter-paper.png";
+import loveLetterMailboxPaperPageImage from "@/assets/mechanisms/love-letter-mailbox/paper-page.png";
 import noteStripImage from "@/assets/mechanisms/open-window/note-strip.png";
 import windowFrameImage from "@/assets/mechanisms/open-window/window-frame.png";
 import windowLeftDoorImage from "@/assets/mechanisms/open-window/window-left-door.png";
@@ -46,6 +54,14 @@ export const builtinMechanismAssetSources: Record<
   "gift-guide-strip": topLidParallelogramImage,
   "gift-pocket": giftPocketImage,
   "gift-ribbon-bow": ribbonBowImage,
+  "love-letter-mailbox-body": loveLetterMailboxBodyImage,
+  "love-letter-mailbox-door": loveLetterMailboxDoorImage,
+  "love-letter-mailbox-envelope-back": loveLetterMailboxEnvelopeBackImage,
+  "love-letter-mailbox-envelope-flap": loveLetterMailboxEnvelopeFlapImage,
+  "love-letter-mailbox-envelope-front": loveLetterMailboxEnvelopeFrontImage,
+  "love-letter-mailbox-flag": loveLetterMailboxFlagImage,
+  "love-letter-mailbox-letter-paper": loveLetterMailboxLetterPaperImage,
+  "love-letter-mailbox-paper-page": loveLetterMailboxPaperPageImage,
   "open-window-frame": windowFrameImage,
   "open-window-left-door": windowLeftDoorImage,
   "open-window-note-strip": noteStripImage,

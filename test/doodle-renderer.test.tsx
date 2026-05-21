@@ -163,6 +163,30 @@ describe("doodle renderer smoke", () => {
     expect(html).toContain("你今天也被认真喜欢着。");
   });
 
+  it("renders love letter mailbox text in the letter layer", () => {
+    const html = renderToString(
+      <MechanismPreview assets={[]} page={createLoveLetterMailboxPage()} />
+    );
+    const stageLayerStart = html.indexOf(
+      'data-text-layer="love-letter-mailbox"'
+    );
+    const letterLayerStart = html.indexOf(
+      'data-text-layer="love-letter-mailbox-letter"'
+    );
+    const letterBodyStart = html.indexOf(
+      'data-text-binding="mechanismSlot:letterBody"'
+    );
+
+    expect(stageLayerStart).toBeGreaterThan(-1);
+    expect(letterLayerStart).toBeGreaterThan(-1);
+    expect(letterBodyStart).toBeGreaterThan(letterLayerStart);
+    expect(html).toContain('data-mailbox-layer="body"');
+    expect(html).toContain('data-mailbox-layer="door"');
+    expect(html).toContain('data-mailbox-layer="envelope-flap"');
+    expect(html).toContain('data-mailbox-layer="letter-paper"');
+    expect(html).toContain("谢谢你和我一起把小事收成纪念。");
+  });
+
   it("renders polaroid front and back text layers", () => {
     const html = renderToString(
       <MechanismPreview assets={[]} page={createPolaroidPage()} />
@@ -759,6 +783,60 @@ function createRetroGachaponPage(): Page {
           type: "text",
           field: {
             value: "拉下拉杆",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+      },
+    },
+  };
+}
+
+function createLoveLetterMailboxPage(): Page {
+  return {
+    ...createPageWithDoodle(),
+    doodles: [],
+    mechanism: {
+      id: "mechanism-love-letter-mailbox",
+      templateId: "love-letter-mailbox",
+      skin: { id: "default" },
+      content: {
+        letterBody: {
+          type: "text",
+          field: {
+            value: "谢谢你和我一起把小事收成纪念。",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        letterTitle: {
+          type: "text",
+          field: {
+            value: "写给我的老婆",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        mailboxLabel: {
+          type: "text",
+          field: {
+            value: "520 Mail",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        openHint: {
+          type: "text",
+          field: {
+            value: "点开这封信",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        signature: {
+          type: "text",
+          field: {
+            value: "from 我",
             origin: "ai",
             confirmedByUser: false,
           },

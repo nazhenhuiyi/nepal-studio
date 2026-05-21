@@ -4,6 +4,7 @@ import { AccordionMechanism } from "./AccordionMechanism";
 import { EmotionStaticMechanism } from "./EmotionStaticMechanism";
 import { FortuneDrawMechanism } from "./FortuneDrawMechanism";
 import { LightRevealMechanism } from "./LightRevealMechanism";
+import { LoveLetterMailboxMechanism } from "./LoveLetterMailboxMechanism";
 import { OpenWindowMechanism } from "./OpenWindowMechanism";
 import { PianoMechanism } from "./PianoMechanism";
 import { PocketMechanism } from "./PocketMechanism";
@@ -26,6 +27,7 @@ export const mechanismPreviewCapabilityByTemplateId = {
   flip: { renderer: "generic", label: "通用画布预览" },
   "fortune-draw": { renderer: "specialized", label: "专属画布预览" },
   "light-reveal": { renderer: "specialized", label: "专属画布预览" },
+  "love-letter-mailbox": { renderer: "specialized", label: "专属画布预览" },
   "open-window": { renderer: "specialized", label: "专属画布预览" },
   piano: { renderer: "specialized", label: "专属画布预览" },
   pocket: { renderer: "specialized", label: "专属画布预览" },
@@ -45,6 +47,7 @@ const specializedMechanismRenderers: Partial<
   "emotion-static": EmotionStaticMechanism,
   "fortune-draw": FortuneDrawMechanism,
   "light-reveal": LightRevealMechanism,
+  "love-letter-mailbox": LoveLetterMailboxMechanism,
   "open-window": OpenWindowMechanism,
   piano: PianoMechanism,
   pocket: PocketMechanism,

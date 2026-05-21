@@ -27,6 +27,14 @@ export const BUILTIN_MECHANISM_ASSET_IDS = [
   "retro-gachapon-lever",
   "retro-gachapon-capsule",
   "retro-gachapon-tray",
+  "love-letter-mailbox-paper-page",
+  "love-letter-mailbox-body",
+  "love-letter-mailbox-door",
+  "love-letter-mailbox-flag",
+  "love-letter-mailbox-envelope-back",
+  "love-letter-mailbox-envelope-front",
+  "love-letter-mailbox-envelope-flap",
+  "love-letter-mailbox-letter-paper",
 ] as const;
 
 export type BuiltinMechanismAssetId =
