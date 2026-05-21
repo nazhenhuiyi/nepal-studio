@@ -540,6 +540,51 @@ content: {
     expect(validate(project), JSON.stringify(validate.errors)).toBe(true);
   });
 
+  it("accepts a retro gachapon mechanism page", () => {
+    const ajv = new Ajv2020({ allErrors: true });
+    addFormats(ajv);
+    const validate = ajv.compile(schema);
+    const now = "2026-05-17T00:00:00.000Z";
+    const project = {
+      schemaVersion: 1,
+      assets: [],
+      pages: [
+        {
+          id: "page-retro-gachapon",
+          order: 3,
+          title: field("抽到今天的小惊喜"),
+          chapter: field("扭蛋时间"),
+          story: field("拉下拉杆，让胶囊掉出一句小纸条。"),
+          mechanism: {
+            id: "mechanism-retro-gachapon",
+            templateId: "retro-gachapon",
+            skin: { id: "default" },
+content: {
+              capsuleText: {
+                type: "text",
+                field: field("你今天也被认真喜欢着。"),
+              },
+              machineLabel: {
+                type: "text",
+                field: field("今日扭蛋"),
+              },
+              pullHint: {
+                type: "text",
+                field: field("拉下拉杆"),
+              },
+            },
+          },
+          createdAt: now,
+          updatedAt: now,
+        },
+      ],
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    expect(validate(project), JSON.stringify(validate.errors)).toBe(true);
+  });
+
   it("accepts an open window mechanism page", () => {
     const ajv = new Ajv2020({ allErrors: true });
     addFormats(ajv);

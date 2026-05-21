@@ -24,6 +24,9 @@ export type PageTextLayerVariant =
   | "fireworks-intro"
   | "fireworks-note"
   | "fireworks-seal"
+  | "gachapon-capsule-note"
+  | "gachapon-hint"
+  | "gachapon-label"
   | "gift-hint"
   | "pull-card-vertical"
   | "light-surface"
@@ -89,6 +92,12 @@ const variantClassNames: Record<PageTextLayerVariant, string> = {
     "rounded-[6px] border border-[#fff3c9]/24 bg-[#101723]/62 px-3 py-2 text-center text-[0.9rem] font-semibold leading-[1.46] text-[#e9ddbf] shadow-[0_8px_16px_rgba(0,0,0,0.24)]",
   "fireworks-seal":
     "grid place-items-center text-center text-[1.2rem] font-bold leading-tight text-[#4f261e] drop-shadow-[0_1px_0_rgba(255,249,221,0.78)]",
+  "gachapon-capsule-note":
+    "grid place-items-center px-5 py-3 text-center text-[1.05rem] font-bold leading-[1.38] text-[#4a2a1f] drop-shadow-[0_1px_0_rgba(255,250,224,0.78)]",
+  "gachapon-hint":
+    "rounded-full border border-[#bb493d]/25 bg-[#fff7dc]/72 px-3 py-1 text-center text-[0.82rem] font-bold leading-5 text-[#9d382f] shadow-[0_5px_10px_rgba(87,60,24,0.08)]",
+  "gachapon-label":
+    "grid place-items-center rounded-[5px] border border-[#8f5e2c]/20 bg-[#f8e0a8]/70 px-2 py-1 text-center text-[0.9rem] font-bold leading-tight text-[#573325] shadow-sm",
   "gift-hint":
     "text-center text-[2.25rem] font-bold leading-tight text-[#0b4e9f] drop-shadow-[0_1px_0_rgba(255,255,255,0.72)]",
   hint: "rounded-[5px] bg-[#17120d]/80 px-3 py-2 text-xs leading-5 text-white/[0.84] shadow-sm",

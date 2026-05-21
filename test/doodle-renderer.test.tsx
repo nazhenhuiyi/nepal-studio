@@ -140,6 +140,29 @@ describe("doodle renderer smoke", () => {
     expect(html).toContain('data-text-layer="fortune-draw"');
   });
 
+  it("renders retro gachapon capsule text in the revealed note layer", () => {
+    const html = renderToString(
+      <MechanismPreview assets={[]} page={createRetroGachaponPage()} />
+    );
+    const stageLayerStart = html.indexOf('data-text-layer="retro-gachapon"');
+    const noteLayerStart = html.indexOf(
+      'data-text-layer="retro-gachapon-note"'
+    );
+    const capsuleTextStart = html.indexOf(
+      'data-text-binding="mechanismSlot:capsuleText"'
+    );
+
+    expect(stageLayerStart).toBeGreaterThan(-1);
+    expect(noteLayerStart).toBeGreaterThan(-1);
+    expect(capsuleTextStart).toBeGreaterThan(noteLayerStart);
+    expect(html).toContain('data-gachapon-capsule-half="top"');
+    expect(html).toContain('data-gachapon-capsule-half="bottom"');
+    expect(html).toContain('data-gachapon-lever="mounted"');
+    expect(html).toContain('data-gachapon-roll-layer="internal-capsules"');
+    expect(html).toContain('data-gachapon-note="paper"');
+    expect(html).toContain("你今天也被认真喜欢着。");
+  });
+
   it("renders polaroid front and back text layers", () => {
     const html = renderToString(
       <MechanismPreview assets={[]} page={createPolaroidPage()} />
@@ -698,6 +721,44 @@ content: {
           type: "text",
           field: {
             value: "上上签一切都顺顺顺",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+      },
+    },
+  };
+}
+
+function createRetroGachaponPage(): Page {
+  return {
+    ...createPageWithDoodle(),
+    doodles: [],
+    mechanism: {
+      id: "mechanism-retro-gachapon",
+      templateId: "retro-gachapon",
+      skin: { id: "default" },
+      content: {
+        capsuleText: {
+          type: "text",
+          field: {
+            value: "你今天也被认真喜欢着。",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        machineLabel: {
+          type: "text",
+          field: {
+            value: "今日扭蛋",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        pullHint: {
+          type: "text",
+          field: {
+            value: "拉下拉杆",
             origin: "ai",
             confirmedByUser: false,
           },

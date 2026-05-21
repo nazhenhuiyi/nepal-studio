@@ -38,6 +38,7 @@ export const assetUseLabels: Record<AssetSuggestedUse, string> = {
   "pull-tab": "抽拉页",
   "fortune-draw": "抽签页",
   polaroid: "拍立得",
+  "retro-gachapon": "复古扭蛋机",
   "open-window": "开窗页",
   "light-reveal": "光照揭示",
   piano: "钢琴页",

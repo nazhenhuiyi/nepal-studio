@@ -60,6 +60,31 @@ describe("page mechanism asset helpers", () => {
       role: "decoration",
       type: "asset",
     });
+
+    const gachaponPage = page({
+      content: {},
+      templateId: "retro-gachapon",
+    });
+
+    expect(
+      collectMechanismContentSlots(gachaponPage).find(
+        (slot) => slot.id === "capsuleText"
+      )
+    ).toMatchObject({
+      label: "胶囊纸条",
+      required: true,
+      role: "content",
+      type: "text",
+    });
+    expect(
+      collectMechanismVisualSlots(gachaponPage).find(
+        (slot) => slot.id === "machineBody"
+      )
+    ).toMatchObject({
+      label: "扭蛋机机身",
+      role: "skin",
+      type: "asset",
+    });
   });
 
   it("replaces a single content asset without touching skin selection", () => {

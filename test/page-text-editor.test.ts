@@ -103,6 +103,35 @@ describe("page text editor data helpers", () => {
     });
   });
 
+  it("collects retro gachapon text slots", () => {
+    const items = collectPageTextEditorItems(createRetroGachaponPage());
+
+    expect(
+      items.find((item) => item.key === "mechanismSlot:capsuleText")
+    ).toMatchObject({
+      group: "机关文字",
+      label: "胶囊纸条",
+      required: true,
+      value: "你今天也被认真喜欢着。",
+    });
+    expect(
+      items.find((item) => item.key === "mechanismSlot:machineLabel")
+    ).toMatchObject({
+      group: "机关文字",
+      label: "机器标签",
+      required: false,
+      value: "今日扭蛋",
+    });
+    expect(
+      items.find((item) => item.key === "mechanismSlot:pullHint")
+    ).toMatchObject({
+      group: "机关文字",
+      label: "拉杆提示",
+      required: false,
+      value: "拉下拉杆",
+    });
+  });
+
   it("collects open window text slots", () => {
     const items = collectPageTextEditorItems(createOpenWindowPage());
 
@@ -487,6 +516,55 @@ content: {
           type: "text",
           field: {
             value: "按下快门",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+      },
+    },
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+function createRetroGachaponPage(): Page {
+  const now = "2026-05-17T00:00:00.000Z";
+
+  return {
+    id: "page-retro-gachapon",
+    order: 0,
+    title: { value: "抽到今天的小惊喜", origin: "ai", confirmedByUser: false },
+    chapter: { value: "扭蛋时间", origin: "ai", confirmedByUser: false },
+    story: {
+      value: "拉下拉杆，让胶囊掉出一句小纸条。",
+      origin: "ai",
+      confirmedByUser: false,
+    },
+    mechanism: {
+      id: "mechanism-retro-gachapon",
+      templateId: "retro-gachapon",
+      skin: { id: "default" },
+content: {
+        capsuleText: {
+          type: "text",
+          field: {
+            value: "你今天也被认真喜欢着。",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        machineLabel: {
+          type: "text",
+          field: {
+            value: "今日扭蛋",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        pullHint: {
+          type: "text",
+          field: {
+            value: "拉下拉杆",
             origin: "ai",
             confirmedByUser: false,
           },

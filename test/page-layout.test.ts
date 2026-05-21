@@ -214,6 +214,37 @@ content: {},
     ).toMatchObject({ height: 38, width: 270, x: 225, y: 900, zIndex: 54 });
   });
 
+  it("uses retro gachapon defaults for label, hint, and capsule text", () => {
+    const page = {
+      ...createPage(),
+      mechanism: {
+        id: "mechanism-retro-gachapon",
+        templateId: "retro-gachapon" as const,
+        skin: { id: "default" },
+content: {},
+      },
+    };
+
+    expect(
+      resolveCurrentPageTextPlacement(page, {
+        type: "mechanismSlot",
+        slotId: "machineLabel",
+      })
+    ).toMatchObject({ height: 48, width: 172, x: 274, y: 463, zIndex: 76 });
+    expect(
+      resolveCurrentPageTextPlacement(page, {
+        type: "mechanismSlot",
+        slotId: "pullHint",
+      })
+    ).toMatchObject({ height: 38, width: 256, x: 232, y: 840, zIndex: 78 });
+    expect(
+      resolveCurrentPageTextPlacement(page, {
+        type: "mechanismSlot",
+        slotId: "capsuleText",
+      })
+    ).toMatchObject({ height: 86, width: 250, x: 235, y: 690, zIndex: 61 });
+  });
+
   it("uses pocket defaults for label, card note, and hint", () => {
     const page = {
       ...createPage(),

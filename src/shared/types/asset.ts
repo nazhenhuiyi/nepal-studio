@@ -21,6 +21,7 @@ export const ASSET_SUGGESTED_USES = [
   "pull-tab",
   "fortune-draw",
   "polaroid",
+  "retro-gachapon",
   "open-window",
   "light-reveal",
   "piano",

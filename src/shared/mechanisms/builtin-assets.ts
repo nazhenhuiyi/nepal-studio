@@ -21,6 +21,12 @@ export const BUILTIN_MECHANISM_ASSET_IDS = [
   "fireworks-film-timeline",
   "fireworks-final-seal",
   "fireworks-fuse-strip",
+  "retro-gachapon-paper-page",
+  "retro-gachapon-machine-body",
+  "retro-gachapon-glass-dome",
+  "retro-gachapon-lever",
+  "retro-gachapon-capsule",
+  "retro-gachapon-tray",
 ] as const;
 
 export type BuiltinMechanismAssetId =

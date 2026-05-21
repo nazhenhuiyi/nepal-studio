@@ -16,6 +16,12 @@ import openWindowPaperPageImage from "@/assets/mechanisms/polaroid/paper-page.jp
 import polaroidPaperPageImage from "@/assets/mechanisms/polaroid/paper-page.jpg";
 import pocketPaperPageImage from "@/assets/mechanisms/pocket/paper-page.png";
 import pocketFrontImage from "@/assets/mechanisms/pocket/pocket-front.png";
+import retroGachaponCapsuleImage from "@/assets/mechanisms/retro-gachapon/capsule.png";
+import retroGachaponGlassDomeImage from "@/assets/mechanisms/retro-gachapon/glass-dome.png";
+import retroGachaponLeverImage from "@/assets/mechanisms/retro-gachapon/lever.png";
+import retroGachaponMachineBodyImage from "@/assets/mechanisms/retro-gachapon/machine-body.png";
+import retroGachaponPaperPageImage from "@/assets/mechanisms/retro-gachapon/paper-page.png";
+import retroGachaponTrayImage from "@/assets/mechanisms/retro-gachapon/tray.png";
 import filmTimelineImage from "@/assets/mechanisms/stop-motion-fireworks/film-timeline.png";
 import finalSealImage from "@/assets/mechanisms/stop-motion-fireworks/final-seal.png";
 import fuseStripImage from "@/assets/mechanisms/stop-motion-fireworks/fuse-strip.png";
@@ -48,6 +54,12 @@ export const builtinMechanismAssetSources: Record<
   "pocket-front": pocketFrontImage,
   "pocket-paper-page": pocketPaperPageImage,
   "polaroid-paper-page": polaroidPaperPageImage,
+  "retro-gachapon-capsule": retroGachaponCapsuleImage,
+  "retro-gachapon-glass-dome": retroGachaponGlassDomeImage,
+  "retro-gachapon-lever": retroGachaponLeverImage,
+  "retro-gachapon-machine-body": retroGachaponMachineBodyImage,
+  "retro-gachapon-paper-page": retroGachaponPaperPageImage,
+  "retro-gachapon-tray": retroGachaponTrayImage,
 };
 
 export function builtinMechanismAssetSource(id: BuiltinMechanismAssetId) {

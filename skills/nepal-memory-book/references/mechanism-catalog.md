@@ -145,6 +145,26 @@ refs are only for default skins or explicit visual overrides.
   - `backgroundAsset(纸页背景, asset, optional, any)`
 - Decoration slots: none.
 
+## retro-gachapon - 复古扭蛋机
+
+- Page role: turn one short wish or secret note into a capsule toy surprise.
+- Best for: random surprises, short blessings, small notes, playful rituals.
+- Choose when: a birthday wish, encouragement, private code word, or light section transition should arrive as a capsule surprise.
+- Avoid when: the page needs long text, real material review, photo display, or continuous narrative.
+- Interaction: drag. Difficulty: 2.
+- Content slots:
+  - `machineLabel(机器标签, text, optional, any)`
+  - `pullHint(拉杆提示, text, optional, any)`
+  - `capsuleText(胶囊纸条, text, required, any)`
+- Skin slots:
+  - `backgroundAsset(纸页背景, asset, optional, any)`
+  - `machineBody(扭蛋机机身, asset, optional, any)`
+  - `glassDome(玻璃球仓, asset, optional, any)`
+  - `lever(拉杆, asset, optional, any)`
+  - `capsule(胶囊, asset, optional, any)`
+  - `tray(出货托盘, asset, optional, any)`
+- Decoration slots: none.
+
 ## open-window - 开窗页
 
 - Page role: hide a desired view behind a window.

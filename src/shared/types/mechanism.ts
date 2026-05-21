@@ -29,6 +29,7 @@ export const MECHANISM_TEMPLATE_IDS = [
   "pull-tab",
   "fortune-draw",
   "polaroid",
+  "retro-gachapon",
   "open-window",
   "light-reveal",
   "piano",

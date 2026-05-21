@@ -9,6 +9,7 @@ import { PianoMechanism } from "./PianoMechanism";
 import { PocketMechanism } from "./PocketMechanism";
 import { PolaroidMechanism } from "./PolaroidMechanism";
 import { PullTabMechanism } from "./PullTabMechanism";
+import { RetroGachaponMechanism } from "./RetroGachaponMechanism";
 import { StopMotionFireworksMechanism } from "./StopMotionFireworksMechanism";
 import type { MechanismRendererProps } from "./MechanismPreview";
 
@@ -29,6 +30,7 @@ export const mechanismPreviewCapabilityByTemplateId = {
   piano: { renderer: "specialized", label: "专属画布预览" },
   pocket: { renderer: "specialized", label: "专属画布预览" },
   polaroid: { renderer: "specialized", label: "专属画布预览" },
+  "retro-gachapon": { renderer: "specialized", label: "专属画布预览" },
   "pull-tab": { renderer: "specialized", label: "专属画布预览" },
   "stop-motion-fireworks": {
     renderer: "specialized",
@@ -47,6 +49,7 @@ const specializedMechanismRenderers: Partial<
   piano: PianoMechanism,
   pocket: PocketMechanism,
   polaroid: PolaroidMechanism,
+  "retro-gachapon": RetroGachaponMechanism,
   "pull-tab": PullTabMechanism,
   "stop-motion-fireworks": StopMotionFireworksMechanism,
 };

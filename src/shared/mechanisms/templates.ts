@@ -319,6 +319,53 @@ export const mechanismTemplates: MechanismTemplate[] = [
     difficulty: 2,
   },
   {
+    id: "retro-gachapon",
+    name: "复古扭蛋机",
+    aiDescription: "把一句短祝福或秘密纸条装进胶囊，拉下拉杆后掉出惊喜。",
+    bestFor: ["随机惊喜", "短祝福", "小纸条", "可爱仪式"],
+    directorGuidance: {
+      pageRole: "把一句轻巧的短句做成胶囊惊喜，像从旧式扭蛋机里抽到一张只给对方的小纸条。",
+      interactionPromise: "拖下拉杆后胶囊落到出货口并展开短句，重点是从机器里掉出惊喜的瞬间。",
+      selectionHeuristic: "适合短祝福、暗号、鼓励、生日小惊喜、章节间轻松转场或一句不适合直接摊开的可爱话。",
+      avoidWhen: "不要用于长文、真实素材回顾、照片展示或连续叙事；如果内容是完整信件、素材组或关键照片，应选对应机关。",
+    },
+    aiEditingGuide: guide("用户想要扭蛋、抽中惊喜、短祝福或小纸条时使用。", [
+      "改胶囊短句：修改 content.capsuleText。",
+      "改机器标签：修改 content.machineLabel。",
+      "改拉杆提示：修改 content.pullHint。",
+      "换扭蛋机外观：修改 skin.id 或 skin.overrides.machineBody。",
+    ]),
+    contentSlots: [
+      text("machineLabel", "机器标签", "扭蛋机机身上的短标签或主题名。"),
+      text("pullHint", "拉杆提示", "提示用户拖下拉杆。"),
+      text("capsuleText", "胶囊纸条", "胶囊打开后展示的一句短祝福、暗号或小纸条。", {
+        required: true,
+      }),
+    ],
+    skinSlots: [
+      skin("backgroundAsset", "纸页背景", "扭蛋机页背景纸。"),
+      skin("machineBody", "扭蛋机机身", "复古扭蛋机主体外观。"),
+      skin("glassDome", "玻璃球仓", "装有胶囊的透明球仓。"),
+      skin("lever", "拉杆", "用户拖动的拉杆外观。"),
+      skin("capsule", "胶囊", "掉出的扭蛋胶囊外观。"),
+      skin("tray", "出货托盘", "胶囊落入的出货托盘。"),
+    ],
+    decorationSlots: [],
+    skins: [
+      defaultSkin({
+        backgroundAsset: builtin("retro-gachapon-paper-page"),
+        capsule: builtin("retro-gachapon-capsule"),
+        glassDome: builtin("retro-gachapon-glass-dome"),
+        lever: builtin("retro-gachapon-lever"),
+        machineBody: builtin("retro-gachapon-machine-body"),
+        tray: builtin("retro-gachapon-tray"),
+      }),
+    ],
+    interactionMode: "drag",
+    animationPattern: "static",
+    difficulty: 2,
+  },
+  {
     id: "open-window",
     name: "开窗页",
     aiDescription: "把一张想看见的图片藏在窗后，点击打开后显露。",

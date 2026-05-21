@@ -151,6 +151,33 @@ const polaroidTextPlacements = {
   },
 } satisfies Record<string, PageLayoutPlacement>;
 
+const retroGachaponTextPlacements = {
+  capsuleText: {
+    height: 86,
+    rotation: -1.2,
+    width: 250,
+    x: 235,
+    y: 690,
+    zIndex: 61,
+  },
+  hint: {
+    height: 38,
+    rotation: -1,
+    width: 256,
+    x: 232,
+    y: 840,
+    zIndex: 78,
+  },
+  label: {
+    height: 48,
+    rotation: -0.8,
+    width: 172,
+    x: 274,
+    y: 463,
+    zIndex: 76,
+  },
+} satisfies Record<string, PageLayoutPlacement>;
+
 const pocketTextPlacements = {
   cardNote: {
     height: 62,
@@ -755,6 +782,14 @@ export function defaultPageTextPlacement(
     }
   }
 
+  if (page.mechanism.templateId === "retro-gachapon") {
+    const retroGachaponPlacement = defaultRetroGachaponTextPlacement(binding);
+
+    if (retroGachaponPlacement) {
+      return clonePlacement(retroGachaponPlacement);
+    }
+  }
+
   if (page.mechanism.templateId === "pocket") {
     const pocketPlacement = defaultPocketTextPlacement(binding);
 
@@ -1119,6 +1154,26 @@ function defaultPolaroidTextPlacement(binding: PageTextBinding) {
 
   if (binding.slotId === "shutterHint") {
     return polaroidTextPlacements.hint;
+  }
+
+  return null;
+}
+
+function defaultRetroGachaponTextPlacement(binding: PageTextBinding) {
+  if (binding.type !== "mechanismSlot") {
+    return null;
+  }
+
+  if (binding.slotId === "machineLabel") {
+    return retroGachaponTextPlacements.label;
+  }
+
+  if (binding.slotId === "pullHint") {
+    return retroGachaponTextPlacements.hint;
+  }
+
+  if (binding.slotId === "capsuleText") {
+    return retroGachaponTextPlacements.capsuleText;
   }
 
   return null;
