@@ -23,6 +23,7 @@ import {
 import {
   assetImageSource,
   fieldText,
+  resolvedMechanismSlots,
   slotAsset,
   slotText,
 } from "./mechanism-data";
@@ -77,7 +78,7 @@ export function LightRevealMechanism({
   const [isDragging, setIsDragging] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
 
-  const slots = page.mechanism.slots;
+  const slots = resolvedMechanismSlots(page.mechanism);
   const backgroundAsset = slotAsset(assets, slots, "backgroundAsset");
   const backgroundImageSource = assetImageSource(backgroundAsset);
   const canRenderBackgroundImage = Boolean(backgroundImageSource) && !imageFailed;

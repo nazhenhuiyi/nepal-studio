@@ -6,6 +6,7 @@
 - [MVP 需求文档](./mvp-requirements.md)
 - [技术栈约定](./tech-stack.md)
 - [互动机关设计文档](./mechanisms.md)
+- [机关页素材替换与换装问题记录](./mechanism-asset-replacement.md)
 - [数据模型草案](./data-model.md)
 - [Codex 工作区](./codex-workspace.md)
 - [素材生成与抠图经验](./asset-generation-and-cutout.md)

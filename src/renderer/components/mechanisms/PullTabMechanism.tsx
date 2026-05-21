@@ -6,11 +6,6 @@ import {
 } from "react";
 import { motion } from "motion/react";
 import { hasMechanismSlotDoodle } from "@/components/doodles/doodle-utils";
-import giftPocketImage from "@/assets/mechanisms/gift-box-pull/gift-pocket.png";
-import paperPageImage from "@/assets/mechanisms/gift-box-pull/paper-page.png";
-import pullCardBearImage from "@/assets/mechanisms/gift-box-pull/pull-card-bear.png";
-import ribbonBowImage from "@/assets/mechanisms/gift-box-pull/ribbon-bow.png";
-import topLidParallelogramImage from "@/assets/mechanisms/gift-box-pull/top-lid-parallelogram.png";
 import { cn } from "@/lib/utils";
 import { MechanismCanvasFrame } from "./MechanismCanvasFrame";
 import type { MechanismRendererProps } from "./MechanismPreview";
@@ -19,7 +14,9 @@ import { PageTextLayer, type PageTextLayerNode } from "./PageTextLayer";
 import {
   assetImageSource,
   fieldText,
+  resolvedMechanismSlots,
   slotAsset,
+  slotAssetSource,
   slotText,
 } from "./mechanism-data";
 import {
@@ -88,7 +85,7 @@ export function PullTabMechanism({
   const isCanvasEditing = canvasMode === "edit";
   const canEditCanvas = isCanvasEditing && onCommitPageChange && onDraftPageChange;
 
-  const slots = page.mechanism.slots;
+  const slots = resolvedMechanismSlots(page.mechanism);
   const hintText = slotText(slots, "pullHint");
   const hintBinding: PageTextBinding = {
     type: "mechanismSlot",
@@ -110,17 +107,11 @@ export function PullTabMechanism({
     hintText,
   });
 
-  const backgroundSource =
-    assetImageSource(slotAsset(assets, slots, "backgroundAsset")) || paperPageImage;
-  const cardSource =
-    assetImageSource(slotAsset(assets, slots, "pullCard")) || pullCardBearImage;
-  const giftSource =
-    assetImageSource(slotAsset(assets, slots, "giftPocket")) || giftPocketImage;
-  const guideSource =
-    assetImageSource(slotAsset(assets, slots, "guideStrip")) ||
-    topLidParallelogramImage;
-  const bowSource =
-    assetImageSource(slotAsset(assets, slots, "ribbonBow")) || ribbonBowImage;
+  const backgroundSource = slotAssetSource(assets, slots, "backgroundAsset");
+  const cardSource = assetImageSource(slotAsset(assets, slots, "pullCard"));
+  const giftSource = slotAssetSource(assets, slots, "giftPocket");
+  const guideSource = slotAssetSource(assets, slots, "guideStrip");
+  const bowSource = slotAssetSource(assets, slots, "ribbonBow");
 
   const boundedProgress = clamp(progress, 0, 1);
   const cardOffsetY = interpolate(
@@ -261,14 +252,22 @@ export function PullTabMechanism({
           style={{ top: -cardRevealTop }}
           transition={{ type: "spring", stiffness: 330, damping: 33 }}
         >
-          <img
-            alt=""
-            aria-hidden="true"
-            className="absolute h-auto w-[154px] drop-shadow-[0_12px_15px_rgba(56,39,18,0.18)]"
-            draggable={false}
-            src={cardSource}
-            style={{ left: cardLeft, top: cardOpenTop }}
-          />
+          {cardSource ? (
+            <img
+              alt=""
+              aria-hidden="true"
+              className="absolute h-auto w-[154px] drop-shadow-[0_12px_15px_rgba(56,39,18,0.18)]"
+              draggable={false}
+              src={cardSource}
+              style={{ left: cardLeft, top: cardOpenTop }}
+            />
+          ) : (
+            <div
+              aria-hidden="true"
+              className="absolute h-[214px] w-[154px] rounded-[8px] border border-[#d8b887] bg-[#fff5df] shadow-[0_12px_15px_rgba(56,39,18,0.18),inset_0_0_0_6px_rgba(255,255,255,0.35)]"
+              style={{ left: cardLeft, top: cardOpenTop }}
+            />
+          )}
           <PageTextLayer
             className="z-[45]"
             layerName="pull-tab-card"

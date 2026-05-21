@@ -6,11 +6,6 @@ import {
 } from "react";
 import { motion } from "motion/react";
 import { hasMechanismSlotDoodle } from "@/components/doodles/doodle-utils";
-import fortuneBoxBackImage from "@/assets/mechanisms/fortune-draw/fortune-box-back.png";
-import fortuneBoxFrontImage from "@/assets/mechanisms/fortune-draw/fortune-box-front.png";
-import fortuneBoxLidImage from "@/assets/mechanisms/fortune-draw/fortune-box-lid.png";
-import fortuneStickImage from "@/assets/mechanisms/fortune-draw/fortune-stick.png";
-import paperPageImage from "@/assets/mechanisms/fortune-draw/paper-page.png";
 import { cn } from "@/lib/utils";
 import type { PageTextBinding } from "@shared/types";
 import { MechanismCanvasFrame } from "./MechanismCanvasFrame";
@@ -18,9 +13,9 @@ import type { MechanismRendererProps } from "./MechanismPreview";
 import { PageCanvasEditLayer } from "./PageCanvasEditLayer";
 import { PageTextLayer, type PageTextLayerNode } from "./PageTextLayer";
 import {
-  assetImageSource,
   fieldText,
-  slotAsset,
+  resolvedMechanismSlots,
+  slotAssetSource,
   slotText,
 } from "./mechanism-data";
 import {
@@ -68,7 +63,7 @@ export function FortuneDrawMechanism({
   const didDragRef = useRef(false);
   const isCanvasEditing = canvasMode === "edit";
   const canEditCanvas = isCanvasEditing && onCommitPageChange && onDraftPageChange;
-  const slots = page.mechanism.slots;
+  const slots = resolvedMechanismSlots(page.mechanism);
 
   const drawHintText = slotText(slots, "drawHint");
   const drawHintBinding: PageTextBinding = {
@@ -92,19 +87,14 @@ export function FortuneDrawMechanism({
       fortuneTextHidden,
     });
 
-  const backgroundSource =
-    assetImageSource(slotAsset(assets, slots, "backgroundAsset")) || paperPageImage;
-  const fullBoxSource = assetImageSource(slotAsset(assets, slots, "fortuneBox"));
-  const boxBackAsset = slotAsset(assets, slots, "fortuneBoxBack");
-  const boxFrontAsset = slotAsset(assets, slots, "fortuneBoxFront");
-  const boxLidAsset = slotAsset(assets, slots, "fortuneBoxLid");
-  const boxBackSource = assetImageSource(boxBackAsset) || fortuneBoxBackImage;
-  const boxFrontSource = assetImageSource(boxFrontAsset) || fortuneBoxFrontImage;
-  const boxLidSource = assetImageSource(boxLidAsset) || fortuneBoxLidImage;
+  const backgroundSource = slotAssetSource(assets, slots, "backgroundAsset");
+  const fullBoxSource = slotAssetSource(assets, slots, "fortuneBox");
+  const boxBackSource = slotAssetSource(assets, slots, "fortuneBoxBack");
+  const boxFrontSource = slotAssetSource(assets, slots, "fortuneBoxFront");
+  const boxLidSource = slotAssetSource(assets, slots, "fortuneBoxLid");
   const useSplitBoxLayers =
-    Boolean(boxBackAsset || boxFrontAsset || boxLidAsset) || !fullBoxSource;
-  const stickSource =
-    assetImageSource(slotAsset(assets, slots, "fortuneStick")) || fortuneStickImage;
+    Boolean(boxBackSource || boxFrontSource || boxLidSource) || !fullBoxSource;
+  const stickSource = slotAssetSource(assets, slots, "fortuneStick");
 
   const boundedProgress = clamp(progress, 0, 1);
   const stickOffsetY = interpolate(

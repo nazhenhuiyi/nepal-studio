@@ -18,7 +18,7 @@ import { MechanismCanvasFrame } from "./MechanismCanvasFrame";
 import type { MechanismRendererProps } from "./MechanismPreview";
 import { PageCanvasEditLayer } from "./PageCanvasEditLayer";
 import { PageTextLayer, type PageTextLayerNode } from "./PageTextLayer";
-import { fieldText, slotText } from "./mechanism-data";
+import { fieldText, resolvedMechanismSlots, slotText } from "./mechanism-data";
 import {
   defaultPageTextPlacement,
   resolvePageTextPlacement,
@@ -151,7 +151,7 @@ export function PianoMechanism({
 }: MechanismRendererProps) {
   const isCanvasEditing = canvasMode === "edit";
   const canEditCanvas = isCanvasEditing && onCommitPageChange && onDraftPageChange;
-  const slots = page.mechanism.slots;
+  const slots = resolvedMechanismSlots(page.mechanism);
   const pianoSong = getPianoSong(page.mechanism.settings?.songId);
   const pianoParticleColors =
     pianoSong?.particleColors ?? defaultPianoParticleColors;

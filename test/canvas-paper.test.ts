@@ -62,11 +62,11 @@ function createPage(): Page {
     title: { value: "标题", origin: "user", confirmedByUser: true },
     chapter: { value: "章节", origin: "user", confirmedByUser: true },
     story: { value: "故事", origin: "user", confirmedByUser: true },
-    assetIds: [],
     mechanism: {
       id: "mechanism-paper",
       templateId: "flip",
-      slots: {},
+      skin: { id: "default" },
+content: {},
     },
     createdAt: now,
     updatedAt: now,

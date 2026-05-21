@@ -37,9 +37,12 @@ When writing pages:
 - Preserve unrelated existing project fields and assets.
 - Use stable page IDs.
 - Keep `order` zero-based and contiguous.
-- Fill `title`, `chapter`, `story`, `assetIds`, `mechanism`, `createdAt`, and `updatedAt`.
+- Fill `title`, `chapter`, `story`, `mechanism`, `createdAt`, and `updatedAt`.
 - Do not write `status`; Nepal Studio derives it from validation.
-- Put required mechanism text and assets in `mechanism.slots`.
+- Put required mechanism text and content assets in `mechanism.content`.
+- Put skin and decoration overrides only in `mechanism.skin.overrides`.
+- Keep content assets and visual assets separate: photos, tickets, chats, and user story evidence go in content slots; paper backgrounds, pockets, frames, boxes, ribbons, and seals go in skin/decoration slots.
+- Respect each template slot's accepted asset types and asset group bounds.
 - Use `sourceIds` in fields when wording is grounded in specific assets or notes.
 
 ## Check
@@ -48,7 +51,9 @@ After editing:
 
 - Verify every `assetId` exists in `project.json.assets`.
 - Verify every `mechanism.templateId` is supported.
-- Verify required slots are present and non-empty.
-- Verify `originRequirement: "user"` slots use user-origin or user-confirmed fields.
+- Verify required content slots are present and non-empty.
+- Verify asset group slots meet their `minItems` and `maxItems`.
+- Verify content slots do not use builtin asset refs.
+- Verify `provenanceRequirement: "user"` slots use user-origin or user-confirmed fields.
 - Leave unconfirmed AI private wording as `confirmedByUser: false`.
 - Summarize gaps and next user questions in `notes/arrangement.md`.

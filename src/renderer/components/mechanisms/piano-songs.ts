@@ -398,16 +398,16 @@ export function updatePianoSongForPage(
 ): Page {
   const previousSong = getPianoSong(page.mechanism.settings?.songId);
   const nextSong = requirePianoSong(songId);
-  const nextSlots = { ...page.mechanism.slots };
+  const nextContent = { ...page.mechanism.content };
 
-  if (shouldSyncDefaultSlot(nextSlots.songTitle, previousSong?.title, "title")) {
-    nextSlots.songTitle = createDefaultTextSlot(nextSong.title);
+  if (shouldSyncDefaultSlot(nextContent.songTitle, previousSong?.title, "title")) {
+    nextContent.songTitle = createDefaultTextSlot(nextSong.title);
   }
 
   if (
-    shouldSyncDefaultSlot(nextSlots.playHint, previousSong?.playHint, "playHint")
+    shouldSyncDefaultSlot(nextContent.playHint, previousSong?.playHint, "playHint")
   ) {
-    nextSlots.playHint = createDefaultTextSlot(nextSong.playHint);
+    nextContent.playHint = createDefaultTextSlot(nextSong.playHint);
   }
 
   return {
@@ -418,7 +418,7 @@ export function updatePianoSongForPage(
         ...(page.mechanism.settings ?? {}),
         songId: nextSong.id,
       },
-      slots: nextSlots,
+      content: nextContent,
     },
     updatedAt,
   };

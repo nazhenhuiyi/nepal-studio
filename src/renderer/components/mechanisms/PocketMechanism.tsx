@@ -7,10 +7,8 @@ import { motion } from "motion/react";
 import {
   hasMechanismSlotDoodle,
 } from "@/components/doodles/doodle-utils";
-import paperPageImage from "@/assets/mechanisms/pocket/paper-page.png";
-import pocketFrontImage from "@/assets/mechanisms/pocket/pocket-front.png";
 import { cn } from "@/lib/utils";
-import type { Asset, PageTextBinding } from "@shared/types";
+import type { Asset, PageTextBinding, SlotValue } from "@shared/types";
 import { MechanismCanvasFrame } from "./MechanismCanvasFrame";
 import type { MechanismRendererProps } from "./MechanismPreview";
 import { PageCanvasEditLayer } from "./PageCanvasEditLayer";
@@ -22,9 +20,9 @@ import {
   assetDescription,
   assetImageSource,
   fieldText,
-  findAsset,
-  slotAsset,
+  resolvedMechanismSlots,
   slotAssetGroup,
+  slotAssetSource,
   slotText,
 } from "./mechanism-data";
 import {
@@ -123,8 +121,8 @@ export function PocketMechanism({
     useState<PocketMotionPhase>("closed");
   const isCanvasEditing = canvasMode === "edit";
   const canEditCanvas = isCanvasEditing && onCommitPageChange && onDraftPageChange;
-  const slots = page.mechanism.slots;
-  const cards = createPocketCards(page, assets);
+  const slots = resolvedMechanismSlots(page.mechanism);
+  const cards = createPocketCards(slots, assets);
   const hasCards = cards.length > 0;
   const normalizedActiveIndex = hasCards ? activeIndex % cards.length : 0;
   const activeCard = cards[normalizedActiveIndex] ?? cards[0];
@@ -173,13 +171,9 @@ export function PocketMechanism({
       labelText,
     });
 
-  const backgroundSource = assetImageSource(
-    slotAsset(assets, slots, "backgroundAsset")
-  );
-  const paperSource = backgroundSource || paperPageImage;
-  const pocketFrontSource =
-    assetImageSource(slotAsset(assets, slots, "pocketFront")) || pocketFrontImage;
-  const cardFrameSource = assetImageSource(slotAsset(assets, slots, "cardFrame"));
+  const paperSource = slotAssetSource(assets, slots, "backgroundAsset");
+  const pocketFrontSource = slotAssetSource(assets, slots, "pocketFront");
+  const cardFrameSource = slotAssetSource(assets, slots, "cardFrame");
 
   function drawOrCycle(direction: 1 | -1 = 1) {
     if (
@@ -502,20 +496,9 @@ function createTextNode(
   };
 }
 
-function createPocketCards(
-  page: MechanismRendererProps["page"],
-  assets: Asset[]
-): PocketCard[] {
-  const groupedAssets = slotAssetGroup(
-    assets,
-    page.mechanism.slots,
-    "pocketItems"
-  );
-  const pageAssets = page.assetIds
-    .map((assetId) => findAsset(assets, assetId))
-    .filter((asset): asset is Asset => Boolean(asset));
-  const sourceAssets = groupedAssets.length > 0 ? groupedAssets : pageAssets;
-  return sourceAssets
+function createPocketCards(slots: Record<string, SlotValue>, assets: Asset[]): PocketCard[] {
+  const groupedAssets = slotAssetGroup(assets, slots, "pocketItems");
+  return groupedAssets
     .slice(0, maxPocketCards)
     .map((asset, index) => cardFromAsset(asset, index));
 }

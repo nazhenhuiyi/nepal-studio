@@ -1,0 +1,55 @@
+import accordionPaperPageImage from "@/assets/mechanisms/accordion/paper-page.png";
+import fortuneBoxBackImage from "@/assets/mechanisms/fortune-draw/fortune-box-back.png";
+import fortuneBoxFrontImage from "@/assets/mechanisms/fortune-draw/fortune-box-front.png";
+import fortuneBoxLidImage from "@/assets/mechanisms/fortune-draw/fortune-box-lid.png";
+import fortuneStickImage from "@/assets/mechanisms/fortune-draw/fortune-stick.png";
+import fortunePaperPageImage from "@/assets/mechanisms/fortune-draw/paper-page.png";
+import giftPocketImage from "@/assets/mechanisms/gift-box-pull/gift-pocket.png";
+import giftPaperPageImage from "@/assets/mechanisms/gift-box-pull/paper-page.png";
+import ribbonBowImage from "@/assets/mechanisms/gift-box-pull/ribbon-bow.png";
+import topLidParallelogramImage from "@/assets/mechanisms/gift-box-pull/top-lid-parallelogram.png";
+import noteStripImage from "@/assets/mechanisms/open-window/note-strip.png";
+import windowFrameImage from "@/assets/mechanisms/open-window/window-frame.png";
+import windowLeftDoorImage from "@/assets/mechanisms/open-window/window-left-door.png";
+import windowRightDoorImage from "@/assets/mechanisms/open-window/window-right-door.png";
+import openWindowPaperPageImage from "@/assets/mechanisms/polaroid/paper-page.jpg";
+import polaroidPaperPageImage from "@/assets/mechanisms/polaroid/paper-page.jpg";
+import pocketPaperPageImage from "@/assets/mechanisms/pocket/paper-page.png";
+import pocketFrontImage from "@/assets/mechanisms/pocket/pocket-front.png";
+import filmTimelineImage from "@/assets/mechanisms/stop-motion-fireworks/film-timeline.png";
+import finalSealImage from "@/assets/mechanisms/stop-motion-fireworks/final-seal.png";
+import fuseStripImage from "@/assets/mechanisms/stop-motion-fireworks/fuse-strip.png";
+import fireworksPaperPageImage from "@/assets/mechanisms/stop-motion-fireworks/paper-page.png";
+import type { BuiltinMechanismAssetId } from "@shared/mechanisms/builtin-assets";
+
+export const builtinMechanismAssetSources: Record<
+  BuiltinMechanismAssetId,
+  string
+> = {
+  "accordion-paper-page": accordionPaperPageImage,
+  "fireworks-film-timeline": filmTimelineImage,
+  "fireworks-final-seal": finalSealImage,
+  "fireworks-fuse-strip": fuseStripImage,
+  "fireworks-paper-page": fireworksPaperPageImage,
+  "fortune-box-back": fortuneBoxBackImage,
+  "fortune-box-front": fortuneBoxFrontImage,
+  "fortune-box-lid": fortuneBoxLidImage,
+  "fortune-paper-page": fortunePaperPageImage,
+  "fortune-stick": fortuneStickImage,
+  "gift-box-paper-page": giftPaperPageImage,
+  "gift-guide-strip": topLidParallelogramImage,
+  "gift-pocket": giftPocketImage,
+  "gift-ribbon-bow": ribbonBowImage,
+  "open-window-frame": windowFrameImage,
+  "open-window-left-door": windowLeftDoorImage,
+  "open-window-note-strip": noteStripImage,
+  "open-window-paper-page": openWindowPaperPageImage,
+  "open-window-right-door": windowRightDoorImage,
+  "pocket-front": pocketFrontImage,
+  "pocket-paper-page": pocketPaperPageImage,
+  "polaroid-paper-page": polaroidPaperPageImage,
+};
+
+export function builtinMechanismAssetSource(id: BuiltinMechanismAssetId) {
+  return builtinMechanismAssetSources[id];
+}

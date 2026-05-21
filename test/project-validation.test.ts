@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { validateProjectDocument } from "../src/shared/validation/project-document";
-import type { Asset, Field, NepalProjectDocument, Page } from "../src/shared/types";
+import type {
+  Asset,
+  Field,
+  NepalProjectDocument,
+  Page,
+  SlotValue,
+} from "../src/shared/types";
 
 const now = "2026-05-17T00:00:00.000Z";
 
@@ -11,9 +17,8 @@ describe("project document validation", () => {
       assets: [asset("asset-photo")],
       pages: [
         page({
-          assetIds: ["asset-photo"],
-          slots: {
-            photoAsset: { type: "asset", assetId: "asset-photo" },
+          content: {
+            photoAsset: assetSlot("asset-photo"),
             photoCaption: { type: "text", field: field("这一刻先别褪色") },
           },
           templateId: "polaroid",
@@ -37,9 +42,8 @@ describe("project document validation", () => {
       ...baseDocument(),
       pages: [
         page({
-          assetIds: ["asset-missing"],
-          slots: {
-            photoAsset: { type: "asset", assetId: "asset-missing" },
+          content: {
+            photoAsset: assetSlot("asset-missing"),
           },
           templateId: "polaroid",
         }),
@@ -59,7 +63,7 @@ describe("project document validation", () => {
       ...baseDocument(),
       pages: [
         page({
-          slots: {
+          content: {
             frontContent: { type: "text", field: field("表面", "user", true) },
             backContent: { type: "text", field: field("背面", "ai", false) },
           },
@@ -79,7 +83,7 @@ describe("project document validation", () => {
       ...baseDocument(),
       pages: [
         page({
-          slots: {
+          content: {
             envelopeLabel: { type: "text", field: field("给你") },
             letterTitle: { type: "text", field: field("一封信") },
             letterBody: { type: "text", field: field("AI 代写的信", "ai", false) },
@@ -101,7 +105,7 @@ describe("project document validation", () => {
       ...baseDocument(),
       pages: [
         page({
-          slots: {},
+          content: {},
           templateId: "flip",
         }),
       ],
@@ -112,6 +116,106 @@ describe("project document validation", () => {
       computedStatus: "missing-assets",
       missingSlots: ["slot.frontContent", "slot.backContent"],
     });
+  });
+
+  it("rejects content assets with skin sources or incompatible asset types", () => {
+    const result = validateProjectDocument("project-1", {
+      ...baseDocument(),
+      assets: [asset("asset-decoration", "user", "decoration")],
+      pages: [
+        page({
+          content: {
+            photoAsset: assetSlot("asset-decoration"),
+            photoCaption: { type: "text", field: field("这张照片不该是装饰") },
+          },
+          templateId: "polaroid",
+        }),
+        page({
+          content: {
+            coverImage: {
+              asset: {
+                ref: {
+                  id: "polaroid-paper-page",
+                  source: "builtin",
+                },
+              },
+              type: "asset",
+            },
+            bookTitle: { type: "text", field: field("内置资源不能当内容") },
+          },
+          templateId: "cover",
+        }),
+      ],
+    });
+
+    expect(result.pageResults[0].missingSlots).toEqual([
+      "slot.photoAsset.assetType",
+    ]);
+    expect(result.pageResults[1].missingSlots).toEqual([
+      "slot.coverImage.source",
+    ]);
+  });
+
+  it("enforces asset group item bounds from template definitions", () => {
+    const result = validateProjectDocument("project-1", {
+      ...baseDocument(),
+      assets: [
+        asset("asset-1"),
+        asset("asset-2"),
+        asset("asset-3"),
+        asset("asset-4"),
+        asset("asset-5"),
+        asset("asset-6"),
+      ],
+      pages: [
+        page({
+          content: {
+            accordionItems: assetGroupSlot(["asset-1"]),
+          },
+          templateId: "accordion",
+        }),
+        page({
+          content: {
+            pocketItems: assetGroupSlot([
+              "asset-1",
+              "asset-2",
+              "asset-3",
+              "asset-4",
+              "asset-5",
+              "asset-6",
+            ]),
+          },
+          templateId: "pocket",
+        }),
+      ],
+    });
+
+    expect(result.pageResults[0].missingSlots).toEqual([
+      "slot.accordionItems.minItems",
+    ]);
+    expect(result.pageResults[1].missingSlots).toEqual([
+      "slot.pocketItems.maxItems",
+    ]);
+  });
+
+  it("rejects skin overrides that bind content-only asset types", () => {
+    const result = validateProjectDocument("project-1", {
+      ...baseDocument(),
+      assets: [asset("asset-chat", "user", "chat")],
+      pages: [
+        page({
+          content: {},
+          skinOverrides: {
+            pocketFront: assetSlot("asset-chat"),
+          },
+          templateId: "pocket",
+        }),
+      ],
+    });
+
+    expect(result.pageResults[0].missingSlots).toEqual([
+      "skin.overrides.pocketFront.assetType",
+    ]);
   });
 });
 
@@ -126,12 +230,12 @@ function baseDocument(): NepalProjectDocument {
 }
 
 function page({
-  assetIds = [],
-  slots,
+  content,
+  skinOverrides,
   templateId,
 }: {
-  assetIds?: string[];
-  slots: Page["mechanism"]["slots"];
+  content: Record<string, SlotValue>;
+  skinOverrides?: Record<string, Extract<SlotValue, { type: "asset" }>>;
   templateId: Page["mechanism"]["templateId"];
 }): Page {
   return {
@@ -140,21 +244,52 @@ function page({
     title: field("标题"),
     chapter: field("章节"),
     story: field("故事"),
-    assetIds,
     mechanism: {
+      content,
       id: "mechanism-1",
+      skin: {
+        id: "default",
+        ...(skinOverrides ? { overrides: skinOverrides } : {}),
+      },
       templateId,
-      slots,
     },
     createdAt: now,
     updatedAt: now,
   };
 }
 
-function asset(id: string, origin: Asset["origin"] = "user"): Asset {
+function assetSlot(assetId: string): Extract<SlotValue, { type: "asset" }> {
+  return {
+    asset: {
+      ref: {
+        assetId,
+        source: "project",
+      },
+    },
+    type: "asset",
+  };
+}
+
+function assetGroupSlot(assetIds: string[]): SlotValue {
+  return {
+    assets: assetIds.map((assetId) => ({
+      ref: {
+        assetId,
+        source: "project",
+      },
+    })),
+    type: "assetGroup",
+  };
+}
+
+function asset(
+  id: string,
+  origin: Asset["origin"] = "user",
+  type: Asset["type"] = "photo"
+): Asset {
   return {
     id,
-    type: "photo",
+    type,
     origin,
     title: field("照片"),
     people: field([]),

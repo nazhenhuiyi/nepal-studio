@@ -1,7 +1,7 @@
 import type {
   Asset,
   AssetType,
-  AssetUse,
+  AssetSuggestedUse,
   BookTone,
   CurrentProjectContext,
   Field,
@@ -29,7 +29,7 @@ export const assetTypeLabels: Record<AssetType, string> = {
   other: "其他",
 };
 
-export const assetUseLabels: Record<AssetUse, string> = {
+export const assetUseLabels: Record<AssetSuggestedUse, string> = {
   cover: "封面",
   flip: "翻翻页",
   envelope: "信封页",
@@ -312,7 +312,7 @@ function countEndingSignals(projectDocument: NepalProjectDocument | null) {
 }
 
 function pageTextSlotValues(page: Page) {
-  return Object.values(page.mechanism.slots)
+  return Object.values(page.mechanism.content)
     .filter((slot) => slot.type === "text")
     .map((slot) => (slot.type === "text" ? slot.field.value.trim() : ""))
     .filter(Boolean);

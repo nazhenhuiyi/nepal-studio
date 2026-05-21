@@ -231,7 +231,7 @@ describe("page text editor data helpers", () => {
       "2026-05-17T00:00:01.000Z"
     );
 
-    expect(nextPage.mechanism.slots.darkLayerText).toEqual({
+    expect(nextPage.mechanism.content.darkLayerText).toEqual({
       type: "text",
       field: {
         confirmedByUser: true,
@@ -314,7 +314,7 @@ describe("page text editor data helpers", () => {
       "2026-05-17T00:00:01.000Z"
     );
 
-    expect(nextPage.mechanism.slots.revealHint).toEqual({
+    expect(nextPage.mechanism.content.revealHint).toEqual({
       type: "text",
       field: {
         confirmedByUser: true,
@@ -335,7 +335,6 @@ function createLightRevealPage(): Page {
     title: { value: "标题", origin: "ai", confirmedByUser: false },
     chapter: { value: "章节", origin: "ai", confirmedByUser: false },
     story: { value: "故事", origin: "ai", confirmedByUser: false },
-    assetIds: [],
     layout: {
       textNodes: [
         {
@@ -355,7 +354,8 @@ function createLightRevealPage(): Page {
     mechanism: {
       id: "mechanism-light",
       templateId: "light-reveal",
-      slots: {
+      skin: { id: "default" },
+content: {
         darkLayerText: {
           type: "text",
           field: {
@@ -389,11 +389,11 @@ function createPullTabPage(): Page {
     title: { value: "标题", origin: "ai", confirmedByUser: false },
     chapter: { value: "章节", origin: "ai", confirmedByUser: false },
     story: { value: "故事", origin: "ai", confirmedByUser: false },
-    assetIds: [],
     mechanism: {
       id: "mechanism-pull-tab",
       templateId: "pull-tab",
-      slots: {},
+      skin: { id: "default" },
+content: {},
     },
     createdAt: now,
     updatedAt: now,
@@ -409,11 +409,11 @@ function createFortuneDrawPage(): Page {
     title: { value: "标题", origin: "ai", confirmedByUser: false },
     chapter: { value: "章节", origin: "ai", confirmedByUser: false },
     story: { value: "故事", origin: "ai", confirmedByUser: false },
-    assetIds: [],
     mechanism: {
       id: "mechanism-fortune-draw",
       templateId: "fortune-draw",
-      slots: {
+      skin: { id: "default" },
+content: {
         drawHint: {
           type: "text",
           field: {
@@ -450,14 +450,14 @@ function createPolaroidPage(): Page {
       origin: "ai",
       confirmedByUser: false,
     },
-    assetIds: ["asset-polaroid-photo"],
     mechanism: {
       id: "mechanism-polaroid",
       templateId: "polaroid",
-      slots: {
+      skin: { id: "default" },
+content: {
         photoAsset: {
           type: "asset",
-          assetId: "asset-polaroid-photo",
+          asset: { ref: { source: "project", assetId: "asset-polaroid-photo" } },
         },
         photoCaption: {
           type: "text",
@@ -511,11 +511,11 @@ function createOpenWindowPage(): Page {
       origin: "ai",
       confirmedByUser: false,
     },
-    assetIds: ["asset-window-photo"],
     mechanism: {
       id: "mechanism-open-window",
       templateId: "open-window",
-      slots: {
+      skin: { id: "default" },
+content: {
         insideNote: {
           type: "text",
           field: {
@@ -550,7 +550,7 @@ function createOpenWindowPage(): Page {
         },
         windowImage: {
           type: "asset",
-          assetId: "asset-window-photo",
+          asset: { ref: { source: "project", assetId: "asset-window-photo" } },
         },
         windowTitle: {
           type: "text",
@@ -580,11 +580,11 @@ function createPocketPage(): Page {
       origin: "ai",
       confirmedByUser: false,
     },
-    assetIds: ["asset-photo", "asset-ticket"],
     mechanism: {
       id: "mechanism-pocket",
       templateId: "pocket",
-      slots: {
+      skin: { id: "default" },
+content: {
         cardNote: {
           type: "text",
           field: {
@@ -611,7 +611,7 @@ function createPocketPage(): Page {
         },
         pocketItems: {
           type: "assetGroup",
-          assetIds: ["asset-photo", "asset-ticket"],
+          assets: ["asset-photo", "asset-ticket"].map((assetId) => ({ ref: { source: "project" as const, assetId } })),
         },
       },
     },
@@ -633,14 +633,14 @@ function createAccordionPage(): Page {
       origin: "ai",
       confirmedByUser: false,
     },
-    assetIds: ["asset-photo", "asset-ticket"],
     mechanism: {
       id: "mechanism-accordion",
       templateId: "accordion",
-      slots: {
+      skin: { id: "default" },
+content: {
         accordionItems: {
           type: "assetGroup",
-          assetIds: ["asset-photo", "asset-ticket"],
+          assets: ["asset-photo", "asset-ticket"].map((assetId) => ({ ref: { source: "project" as const, assetId } })),
         },
         closingNote: {
           type: "text",
@@ -686,12 +686,12 @@ function createPianoPage(): Page {
       origin: "ai",
       confirmedByUser: false,
     },
-    assetIds: [],
     mechanism: {
       id: "mechanism-piano",
       settings: { songId: "two-tigers" },
       templateId: "piano",
-      slots: {
+      skin: { id: "default" },
+content: {
         playHint: {
           type: "text",
           field: {

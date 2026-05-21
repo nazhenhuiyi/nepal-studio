@@ -33,8 +33,6 @@ const pageFieldLabels: Record<PrimaryPageTextField, string> = {
   story: "故事",
 };
 
-const editableSlotTypes = new Set<MechanismSlot["type"]>(["text"]);
-
 export function collectPageTextEditorItems(page: Page): PageTextEditorItem[] {
   const pageItems = (Object.entries(pageFieldLabels) as Array<
     [PrimaryPageTextField, string]
@@ -53,8 +51,8 @@ export function collectPageTextEditorItems(page: Page): PageTextEditorItem[] {
   });
   const template = getMechanismTemplate(page.mechanism.templateId);
   const templateSlots =
-    template?.requiredSlots.filter((slot) => editableSlotTypes.has(slot.type)) ?? [];
-  const existingTextSlots = Object.entries(page.mechanism.slots)
+    template?.contentSlots.filter((slot) => slot.type === "text") ?? [];
+  const existingTextSlots = Object.entries(page.mechanism.content)
     .filter(([, value]) => value.type === "text")
     .map(([slotId]) => ({
       id: slotId,
@@ -96,7 +94,7 @@ export function preferredPageTextBinding(page: Page): PageTextBinding | undefine
 
 export function readPageTextValue(page: Page, binding: PageTextBinding) {
   if (binding.type === "mechanismSlot") {
-    const slot = page.mechanism.slots[binding.slotId];
+    const slot = page.mechanism.content[binding.slotId];
 
     if (slot?.type === "text") {
       return slot.field.value;
@@ -125,7 +123,7 @@ export function updatePageTextValue(
   updatedAt?: string
 ): Page {
   if (binding.type === "mechanismSlot") {
-    const existingSlot = page.mechanism.slots[binding.slotId];
+    const existingSlot = page.mechanism.content[binding.slotId];
     const existingField =
       existingSlot?.type === "text" ? existingSlot.field : undefined;
     const nextSlot: SlotValue = {
@@ -137,8 +135,8 @@ export function updatePageTextValue(
       ...page,
       mechanism: {
         ...page.mechanism,
-        slots: {
-          ...page.mechanism.slots,
+        content: {
+          ...page.mechanism.content,
           [binding.slotId]: nextSlot,
         },
       },

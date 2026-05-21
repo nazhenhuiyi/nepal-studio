@@ -1,4 +1,6 @@
+import type { AssetType } from "./asset";
 import type { Field } from "./field";
+import type { BuiltinMechanismAssetId } from "../mechanisms/builtin-assets";
 
 export const EMOTION_STATIC_VARIANT_IDS = [
   "apple-frame",
@@ -35,29 +37,52 @@ export const MECHANISM_TEMPLATE_IDS = [
 ] as const;
 export type MechanismTemplateId = (typeof MECHANISM_TEMPLATE_IDS)[number];
 
+export type AssetRef =
+  | { source: "project"; assetId: string }
+  | { source: "builtin"; id: BuiltinMechanismAssetId };
+
+export type AssetUse = {
+  ref: AssetRef;
+  crop?: {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  };
+  focus?: {
+    x: number;
+    y: number;
+  };
+};
+
+export type TextSlotValue = { type: "text"; field: Field<string> };
+export type AssetSlotValue = { type: "asset"; asset: AssetUse };
+export type AssetGroupSlotValue = {
+  type: "assetGroup";
+  assets: AssetUse[];
+};
+
 export type SlotValue =
-  | { type: "text"; field: Field<string> }
-  | { type: "asset"; assetId: string }
-  | { type: "assetGroup"; assetIds: string[] };
+  | TextSlotValue
+  | AssetSlotValue
+  | AssetGroupSlotValue;
+
+export type MechanismSkinSelection = {
+  id: string;
+  overrides?: Record<string, AssetSlotValue>;
+};
 
 export type MechanismInstance = {
+  content: Record<string, SlotValue>;
   id: string;
+  skin: MechanismSkinSelection;
   settings?: MechanismSettings;
   templateId: MechanismTemplateId;
-  slots: Record<string, SlotValue>;
 };
 
 export type MechanismSettings = {
   emotionStaticVariant?: EmotionStaticVariantId;
   songId?: string;
-};
-
-export type MechanismSlot = {
-  id: string;
-  label: string;
-  type: "text" | "asset" | "assetGroup";
-  required: boolean;
-  originRequirement: "user" | "ai" | "any";
 };
 
 export type MechanismDirectorGuidance = {
@@ -67,13 +92,62 @@ export type MechanismDirectorGuidance = {
   avoidWhen: string;
 };
 
-export type MechanismTemplate = {
-  id: MechanismTemplateId;
+export type MechanismSlotRole = "content" | "skin" | "decoration";
+
+type MechanismSlotBase = {
+  aiRules: string[];
+  id: string;
+  label: string;
+  provenanceRequirement: "user" | "ai" | "any";
+  purpose: string;
+  required: boolean;
+};
+
+export type MechanismTextSlot = MechanismSlotBase & {
+  role: "content";
+  type: "text";
+};
+
+export type MechanismAssetSlot = MechanismSlotBase & {
+  acceptedAssetTypes?: AssetType[];
+  role: "content";
+  type: "asset" | "assetGroup";
+} & (
+    | { type: "asset" }
+    | { type: "assetGroup"; maxItems?: number; minItems?: number }
+  );
+
+export type MechanismVisualSlot = MechanismSlotBase & {
+  acceptedAssetTypes?: AssetType[];
+  role: "skin" | "decoration";
+  type: "asset";
+};
+
+export type MechanismContentSlot = MechanismTextSlot | MechanismAssetSlot;
+export type MechanismSlot = MechanismContentSlot | MechanismVisualSlot;
+
+export type MechanismAiEditingGuide = {
+  commonEdits: string[];
+  contentRules: string[];
+  skinRules: string[];
+  whenToUse: string;
+};
+
+export type MechanismSkinDefinition = {
+  defaultSlots: Record<string, AssetSlotValue>;
+  id: string;
   name: string;
+  preview?: AssetRef;
+};
+
+export type MechanismTemplate = {
+  aiDescription: string;
+  aiEditingGuide: MechanismAiEditingGuide;
   bestFor: string[];
+  contentSlots: MechanismContentSlot[];
+  decorationSlots: MechanismVisualSlot[];
   directorGuidance: MechanismDirectorGuidance;
-  requiredSlots: MechanismSlot[];
-  interactionMode: "click" | "drag" | "toggle" | "none";
+  id: MechanismTemplateId;
   animationPattern:
     | "cover-open"
     | "flip-card"
@@ -81,4 +155,8 @@ export type MechanismTemplate = {
     | "light-reveal"
     | "static";
   difficulty: 1 | 2 | 3;
+  interactionMode: "click" | "drag" | "toggle" | "none";
+  name: string;
+  skinSlots: MechanismVisualSlot[];
+  skins: MechanismSkinDefinition[];
 };

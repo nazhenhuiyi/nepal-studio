@@ -309,7 +309,6 @@
         "title",
         "chapter",
         "story",
-        "assetIds",
         "mechanism",
         "createdAt",
         "updatedAt"
@@ -330,12 +329,6 @@
         },
         "story": {
           "$ref": "#/$defs/fieldString"
-        },
-        "assetIds": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
         },
         "doodles": {
           "type": "array",
@@ -750,13 +743,22 @@
     "mechanismInstance": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "templateId", "slots"],
+      "required": ["id", "templateId", "content", "skin"],
       "properties": {
+        "content": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/slotValue"
+          }
+        },
         "id": {
           "type": "string"
         },
         "settings": {
           "$ref": "#/$defs/mechanismSettings"
+        },
+        "skin": {
+          "$ref": "#/$defs/mechanismSkinSelection"
         },
         "templateId": {
           "enum": [
@@ -774,11 +776,21 @@
             "emotion-static",
             "stop-motion-fireworks"
           ]
+        }
+      }
+    },
+    "mechanismSkinSelection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id"],
+      "properties": {
+        "id": {
+          "type": "string"
         },
-        "slots": {
+        "overrides": {
           "type": "object",
           "additionalProperties": {
-            "$ref": "#/$defs/slotValue"
+            "$ref": "#/$defs/assetSlotValue"
           }
         }
       }
@@ -824,13 +836,77 @@
             }
           }
         },
+        { "$ref": "#/$defs/assetSlotValue" },
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["type", "assetId"],
+          "required": ["type", "assets"],
           "properties": {
             "type": {
-              "const": "asset"
+              "const": "assetGroup"
+            },
+            "assets": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/assetUse"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "assetSlotValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "asset"],
+      "properties": {
+        "type": {
+          "const": "asset"
+        },
+        "asset": {
+          "$ref": "#/$defs/assetUse"
+        }
+      }
+    },
+    "assetUse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ref"],
+      "properties": {
+        "ref": {
+          "$ref": "#/$defs/assetRef"
+        },
+        "crop": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["x", "y", "width", "height"],
+          "properties": {
+            "x": { "type": "number" },
+            "y": { "type": "number" },
+            "width": { "type": "number" },
+            "height": { "type": "number" }
+          }
+        },
+        "focus": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["x", "y"],
+          "properties": {
+            "x": { "type": "number" },
+            "y": { "type": "number" }
+          }
+        }
+      }
+    },
+    "assetRef": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["source", "assetId"],
+          "properties": {
+            "source": {
+              "const": "project"
             },
             "assetId": {
               "type": "string"
@@ -840,16 +916,13 @@
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["type", "assetIds"],
+          "required": ["source", "id"],
           "properties": {
-            "type": {
-              "const": "assetGroup"
+            "source": {
+              "const": "builtin"
             },
-            "assetIds": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
+            "id": {
+              "type": "string"
             }
           }
         }

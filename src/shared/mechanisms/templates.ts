@@ -1,9 +1,47 @@
-import type { MechanismTemplate, MechanismTemplateId } from "../types";
+import type {
+  AssetSlotValue,
+  MechanismAssetSlot,
+  MechanismSkinDefinition,
+  MechanismTemplate,
+  MechanismTemplateId,
+  MechanismTextSlot,
+  MechanismVisualSlot,
+} from "../types";
+import type { BuiltinMechanismAssetId } from "./builtin-assets";
+
+type TextSlotInput = {
+  id: string;
+  label: string;
+  purpose: string;
+  required?: boolean;
+  provenanceRequirement?: MechanismTextSlot["provenanceRequirement"];
+};
+
+type AssetSlotInput = {
+  id: string;
+  label: string;
+  purpose: string;
+  required?: boolean;
+  minItems?: number;
+  maxItems?: number;
+  provenanceRequirement?: MechanismAssetSlot["provenanceRequirement"];
+};
+
+const contentRules = [
+  "真实照片、票根、聊天截图和用户确认文字只能写入 content 槽位。",
+  "不要把机关外观、背景、口袋、盒盖、边框或装饰贴纸写入 content 槽位。",
+];
+
+const skinRules = [
+  "换装只修改 mechanism.skin.id 或 mechanism.skin.overrides。",
+  "换装不得覆盖 mechanism.content 中的用户内容。",
+];
 
 export const mechanismTemplates: MechanismTemplate[] = [
   {
     id: "cover",
     name: "封面页",
+    aiDescription: "整本记忆书的入口页，用封面图、书名和短句建立第一眼气质。",
     bestFor: ["入口", "对象", "整体语气"],
     directorGuidance: {
       pageRole: "整本书的入口和承诺，先交代这本书送给谁、是什么气质、为什么值得翻开。",
@@ -11,36 +49,19 @@ export const mechanismTemplates: MechanismTemplate[] = [
       selectionHeuristic: "用于第一页或章节入口；需要书名、封面视觉和一句能定调的短句。",
       avoidWhen: "不要用来塞多张素材、长回忆或结尾总结；这些内容应该交给后续页面。",
     },
-    requiredSlots: [
-      {
-        id: "coverImage",
-        label: "封面图",
-        type: "asset",
-        required: true,
-        originRequirement: "any",
-      },
-      {
-        id: "bookTitle",
-        label: "书名",
-        type: "text",
-        required: true,
-        originRequirement: "any",
-      },
-      {
-        id: "subtitle",
-        label: "副标题",
-        type: "text",
-        required: false,
-        originRequirement: "any",
-      },
-      {
-        id: "openingHint",
-        label: "进入提示",
-        type: "text",
-        required: false,
-        originRequirement: "any",
-      },
+    aiEditingGuide: guide("用户需要封面、书名或入口仪式感时使用。", [
+      "换封面图：修改 content.coverImage。",
+      "改书名：修改 content.bookTitle。",
+    ]),
+    contentSlots: [
+      contentAsset("coverImage", "封面图", "封面的主视觉素材。", { required: true }),
+      text("bookTitle", "书名", "封面上最主要的书名。", { required: true }),
+      text("subtitle", "副标题", "封面辅助短句。"),
+      text("openingHint", "进入提示", "提示用户打开或进入记忆书。"),
     ],
+    skinSlots: [],
+    decorationSlots: [],
+    skins: [defaultSkin()],
     interactionMode: "click",
     animationPattern: "cover-open",
     difficulty: 1,
@@ -48,6 +69,7 @@ export const mechanismTemplates: MechanismTemplate[] = [
   {
     id: "flip",
     name: "翻翻页",
+    aiDescription: "用正反两面制造一个小揭晓，适合一句表面话和一句背后真心。",
     bestFor: ["聊天截图", "隐藏话", "表里对照"],
     directorGuidance: {
       pageRole: "制造正反两面的瞬间反差：表面一句话，翻开才看到另一层真心或证据。",
@@ -55,29 +77,18 @@ export const mechanismTemplates: MechanismTemplate[] = [
       selectionHeuristic: "适合单条聊天、玩笑转认真、照片正面和背后留言、前后对照。",
       avoidWhen: "如果内容需要连续展开、多素材收纳或完整信件，不要选翻翻页。",
     },
-    requiredSlots: [
-      {
-        id: "frontContent",
-        label: "正面内容",
-        type: "text",
-        required: true,
-        originRequirement: "any",
-      },
-      {
-        id: "backContent",
-        label: "背面内容",
-        type: "text",
-        required: true,
-        originRequirement: "any",
-      },
-      {
-        id: "flipHint",
-        label: "翻开提示",
-        type: "text",
-        required: false,
-        originRequirement: "any",
-      },
+    aiEditingGuide: guide("用户想做正反面、小秘密或一句话揭晓时使用。", [
+      "改正面：修改 content.frontContent。",
+      "改背面：修改 content.backContent。",
+    ]),
+    contentSlots: [
+      text("frontContent", "正面内容", "翻开前看到的正面文字。", { required: true }),
+      text("backContent", "背面内容", "翻开后看到的背面文字。", { required: true }),
+      text("flipHint", "翻开提示", "提示用户点击翻面。"),
     ],
+    skinSlots: [],
+    decorationSlots: [],
+    skins: [defaultSkin()],
     interactionMode: "click",
     animationPattern: "flip-card",
     difficulty: 1,
@@ -85,6 +96,7 @@ export const mechanismTemplates: MechanismTemplate[] = [
   {
     id: "envelope",
     name: "信封页",
+    aiDescription: "把较完整、较正式的一段话收进信封，形成慢打开的仪式感。",
     bestFor: ["长信", "祝福", "正式表达"],
     directorGuidance: {
       pageRole: "承载不适合直接摊开的正式表达，把长一点、重一点的话收进信封。",
@@ -92,36 +104,24 @@ export const mechanismTemplates: MechanismTemplate[] = [
       selectionHeuristic: "适合用户原文、祝福、感谢、道歉、毕业信或必须保持完整语气的文本。",
       avoidWhen: "不要用 AI 编私人信；没有用户原文或明确确认时，只能先提示缺信件正文。",
     },
-    requiredSlots: [
-      {
-        id: "envelopeLabel",
-        label: "信封标签",
-        type: "text",
+    aiEditingGuide: guide("用户提供完整信件、祝福或正式表达时使用。", [
+      "改信封标签：修改 content.envelopeLabel。",
+      "改信件正文：修改 content.letterBody。",
+      "换封口装饰：修改 skin.overrides.sealDecoration。",
+    ]),
+    contentSlots: [
+      text("envelopeLabel", "信封标签", "信封外面的收件或主题标签。", { required: true }),
+      text("letterTitle", "信件标题", "信件展开后的标题。", { required: true }),
+      text("letterBody", "信件正文", "用户原文或已确认的完整信件正文。", {
         required: true,
-        originRequirement: "any",
-      },
-      {
-        id: "letterTitle",
-        label: "信件标题",
-        type: "text",
-        required: true,
-        originRequirement: "any",
-      },
-      {
-        id: "letterBody",
-        label: "信件正文",
-        type: "text",
-        required: true,
-        originRequirement: "user",
-      },
-      {
-        id: "sealDecoration",
-        label: "封口装饰",
-        type: "asset",
-        required: false,
-        originRequirement: "any",
-      },
+        provenanceRequirement: "user",
+      }),
     ],
+    skinSlots: [],
+    decorationSlots: [
+      decoration("sealDecoration", "封口装饰", "信封封口处的贴纸或印章装饰。"),
+    ],
+    skins: [defaultSkin()],
     interactionMode: "click",
     animationPattern: "envelope-open",
     difficulty: 2,
@@ -129,6 +129,7 @@ export const mechanismTemplates: MechanismTemplate[] = [
   {
     id: "pocket",
     name: "口袋页",
+    aiDescription: "把多张照片、票根或碎片记忆收进一个可抽取口袋。",
     bestFor: ["照片组", "票据", "截图", "碎片记忆"],
     directorGuidance: {
       pageRole: "把一组零散证据收纳成一个可抽取的小口袋，强调收藏感和翻找感。",
@@ -136,63 +137,33 @@ export const mechanismTemplates: MechanismTemplate[] = [
       selectionHeuristic: "适合 2-5 个同一主题的碎片素材；素材之间可以松散相关，不必形成严格时间线。",
       avoidWhen: "如果素材讲的是清楚的连续过程，应优先选风琴；如果只有一条隐藏话，应选翻翻或光照。",
     },
-    requiredSlots: [
-      {
-        id: "pocketItems",
-        label: "口袋素材",
-        type: "assetGroup",
-        required: false,
-        originRequirement: "any",
-      },
-      {
-        id: "pocketLabel",
-        label: "口袋标签",
-        type: "text",
-        required: false,
-        originRequirement: "any",
-      },
-      {
-        id: "cardNote",
-        label: "抽出卡片文字",
-        type: "text",
-        required: false,
-        originRequirement: "any",
-      },
-      {
-        id: "pocketHint",
-        label: "抽卡提示",
-        type: "text",
-        required: false,
-        originRequirement: "any",
-      },
-      {
-        id: "backgroundAsset",
-        label: "纸页背景",
-        type: "asset",
-        required: false,
-        originRequirement: "any",
-      },
-      {
-        id: "pocketBack",
-        label: "口袋后片",
-        type: "asset",
-        required: false,
-        originRequirement: "any",
-      },
-      {
-        id: "pocketFront",
-        label: "口袋前片",
-        type: "asset",
-        required: false,
-        originRequirement: "any",
-      },
-      {
-        id: "cardFrame",
-        label: "卡片框",
-        type: "asset",
-        required: false,
-        originRequirement: "any",
-      },
+    aiEditingGuide: guide("用户有多张素材想收纳、抽取、翻看时使用。", [
+      "换口袋里的照片：修改 content.pocketItems。",
+      "调整卡片顺序：重排 content.pocketItems.assets。",
+      "换口袋样式：修改 skin.id 或 skin.overrides.pocketFront。",
+    ]),
+    contentSlots: [
+      contentAssetGroup("pocketItems", "口袋素材", "放进口袋里的真实记忆素材，顺序就是卡片抽出顺序。", {
+        maxItems: 5,
+        minItems: 1,
+      }),
+      text("pocketLabel", "口袋标签", "口袋正面的短标签，例如地点、日期或事件名。"),
+      text("cardNote", "抽出卡片文字", "抽出卡片后显示的一句话。"),
+      text("pocketHint", "抽卡提示", "提示用户点击或抽出口袋卡片。"),
+    ],
+    skinSlots: [
+      skin("backgroundAsset", "纸页背景", "口袋页的背景纸。"),
+      skin("pocketBack", "口袋后片", "口袋结构后片。"),
+      skin("pocketFront", "口袋前片", "口袋正面外观。"),
+    ],
+    decorationSlots: [
+      decoration("cardFrame", "卡片框", "卡片上的装饰边框，不改变卡片内容。"),
+    ],
+    skins: [
+      defaultSkin({
+        backgroundAsset: builtin("pocket-paper-page"),
+        pocketFront: builtin("pocket-front"),
+      }),
     ],
     interactionMode: "click",
     animationPattern: "static",
@@ -201,6 +172,7 @@ export const mechanismTemplates: MechanismTemplate[] = [
   {
     id: "accordion",
     name: "风琴展开页",
+    aiDescription: "把一段连续经历展开成几个折面，适合有顺序的素材组。",
     bestFor: ["连续记忆", "旅行片段", "关系时间线", "照片组"],
     directorGuidance: {
       pageRole: "把一段连续经历展开成几个折面，强调时间推进、路线推进或关系变化。",
@@ -208,43 +180,25 @@ export const mechanismTemplates: MechanismTemplate[] = [
       selectionHeuristic: "适合 3-5 个有先后顺序的素材，例如一次旅行、一次毕业流程、一段关系节点。",
       avoidWhen: "素材只是杂物收藏而非连续过程时不要用；缺少顺序线索时先追问时间或阶段。",
     },
-    requiredSlots: [
-      {
-        id: "accordionItems",
-        label: "风琴素材组",
-        type: "assetGroup",
-        required: false,
-        originRequirement: "any",
-      },
-      {
-        id: "foldCaptions",
-        label: "每折短句",
-        type: "text",
-        required: false,
-        originRequirement: "any",
-      },
-      {
-        id: "closingNote",
-        label: "最后一折隐藏话",
-        type: "text",
-        required: false,
-        originRequirement: "any",
-      },
-      {
-        id: "pullHint",
-        label: "展开提示",
-        type: "text",
-        required: false,
-        originRequirement: "any",
-      },
-      {
-        id: "backgroundAsset",
-        label: "纸页背景",
-        type: "asset",
-        required: false,
-        originRequirement: "any",
-      },
+    aiEditingGuide: guide("用户有一组有先后关系的照片、票根或片段时使用。", [
+      "换风琴素材：修改 content.accordionItems。",
+      "改每折短句：修改 content.foldCaptions。",
+      "换背景纸：修改 skin.overrides.backgroundAsset。",
+    ]),
+    contentSlots: [
+      contentAssetGroup("accordionItems", "风琴素材组", "按展开顺序展示的一组真实素材。", {
+        maxItems: 5,
+        minItems: 2,
+      }),
+      text("foldCaptions", "每折短句", "每一折上使用的短句，可以用换行分隔。"),
+      text("closingNote", "最后一折隐藏话", "风琴末尾的收束短句。"),
+      text("pullHint", "展开提示", "提示用户拖动展开风琴。"),
     ],
+    skinSlots: [
+      skin("backgroundAsset", "纸页背景", "风琴页的背景纸。"),
+    ],
+    decorationSlots: [],
+    skins: [defaultSkin({ backgroundAsset: builtin("accordion-paper-page") })],
     interactionMode: "drag",
     animationPattern: "static",
     difficulty: 2,
@@ -252,6 +206,7 @@ export const mechanismTemplates: MechanismTemplate[] = [
   {
     id: "pull-tab",
     name: "礼盒抽拉页",
+    aiDescription: "通过抽拉制造一个礼物或角色出现的惊喜瞬间。",
     bestFor: ["惊喜", "隐藏角色", "礼物"],
     directorGuidance: {
       pageRole: "制造一个被拉出来的惊喜，像从礼盒里抽出角色、礼物或一句突然出现的话。",
@@ -259,56 +214,31 @@ export const mechanismTemplates: MechanismTemplate[] = [
       selectionHeuristic: "适合生日、礼物、应援、小角色登场、表面普通但拉出后变可爱的内容。",
       avoidWhen: "不适合严肃长文、连续时间线或需要细看真实照片的页面。",
     },
-    requiredSlots: [
-      {
-        id: "pullHint",
-        label: "抽拉提示",
-        type: "text",
-        required: false,
-        originRequirement: "any",
-      },
-      {
-        id: "backgroundAsset",
-        label: "纸页背景",
-        type: "asset",
-        required: false,
-        originRequirement: "any",
-      },
-      {
-        id: "pullCard",
-        label: "隐藏卡片",
-        type: "asset",
-        required: false,
-        originRequirement: "any",
-      },
-      {
-        id: "pullCardText",
-        label: "卡片竖排文字",
-        type: "text",
-        required: false,
-        originRequirement: "any",
-      },
-      {
-        id: "giftPocket",
-        label: "礼盒口袋",
-        type: "asset",
-        required: false,
-        originRequirement: "any",
-      },
-      {
-        id: "ribbonBow",
-        label: "蓝色蝴蝶结",
-        type: "asset",
-        required: false,
-        originRequirement: "any",
-      },
-      {
-        id: "guideStrip",
-        label: "顶部盒盖",
-        type: "asset",
-        required: false,
-        originRequirement: "any",
-      },
+    aiEditingGuide: guide("用户想要礼物感、隐藏卡片或惊喜出现时使用。", [
+      "换隐藏卡片：修改 content.pullCard。",
+      "改卡片文字：修改 content.pullCardText。",
+      "换礼盒外观：修改 skin.id 或 skin.overrides.giftPocket。",
+    ]),
+    contentSlots: [
+      text("pullHint", "抽拉提示", "提示用户拖动抽拉机关。"),
+      contentAsset("pullCard", "隐藏卡片", "被抽出来的真实内容素材或角色卡片。"),
+      text("pullCardText", "卡片竖排文字", "隐藏卡片上显示的竖排短句。"),
+    ],
+    skinSlots: [
+      skin("backgroundAsset", "纸页背景", "礼盒页背景纸。"),
+      skin("giftPocket", "礼盒口袋", "礼盒口袋外观。"),
+      skin("guideStrip", "顶部盒盖", "抽拉导轨或盒盖外观。"),
+    ],
+    decorationSlots: [
+      decoration("ribbonBow", "蓝色蝴蝶结", "礼盒上的蝴蝶结装饰。"),
+    ],
+    skins: [
+      defaultSkin({
+        backgroundAsset: builtin("gift-box-paper-page"),
+        giftPocket: builtin("gift-pocket"),
+        guideStrip: builtin("gift-guide-strip"),
+        ribbonBow: builtin("gift-ribbon-bow"),
+      }),
     ],
     interactionMode: "drag",
     animationPattern: "static",
@@ -317,6 +247,7 @@ export const mechanismTemplates: MechanismTemplate[] = [
   {
     id: "fortune-draw",
     name: "抽签页",
+    aiDescription: "把短祝福变成一次抽签仪式，拖出签文才看到答案。",
     bestFor: ["好运签", "祝福", "仪式感"],
     directorGuidance: {
       pageRole: "把祝福变成一次抽签仪式，让一句话以运势、签文或今日提示的形式出现。",
@@ -324,63 +255,32 @@ export const mechanismTemplates: MechanismTemplate[] = [
       selectionHeuristic: "适合短祝福、好运、鼓励、生日愿望、阶段开始前的仪式感。",
       avoidWhen: "不要承载真实事件叙述或多素材回顾；签文必须短，不能像普通正文段落。",
     },
-    requiredSlots: [
-      {
-        id: "drawHint",
-        label: "抽签提示",
-        type: "text",
-        required: false,
-        originRequirement: "any",
-      },
-      {
-        id: "fortuneText",
-        label: "签文",
-        type: "text",
-        required: true,
-        originRequirement: "any",
-      },
-      {
-        id: "backgroundAsset",
-        label: "纸页背景",
-        type: "asset",
-        required: false,
-        originRequirement: "any",
-      },
-      {
-        id: "fortuneBox",
-        label: "完整抽签盒",
-        type: "asset",
-        required: false,
-        originRequirement: "any",
-      },
-      {
-        id: "fortuneBoxBack",
-        label: "签盒后槽",
-        type: "asset",
-        required: false,
-        originRequirement: "any",
-      },
-      {
-        id: "fortuneBoxFront",
-        label: "签盒前挡",
-        type: "asset",
-        required: false,
-        originRequirement: "any",
-      },
-      {
-        id: "fortuneBoxLid",
-        label: "签盒口沿",
-        type: "asset",
-        required: false,
-        originRequirement: "any",
-      },
-      {
-        id: "fortuneStick",
-        label: "木签",
-        type: "asset",
-        required: false,
-        originRequirement: "any",
-      },
+    aiEditingGuide: guide("用户要好运、祝福、签文或仪式感短句时使用。", [
+      "改签文：修改 content.fortuneText。",
+      "改抽签提示：修改 content.drawHint。",
+      "换签盒外观：修改 skin.id 或 skin.overrides.fortuneBoxFront。",
+    ]),
+    contentSlots: [
+      text("drawHint", "抽签提示", "提示用户拖出签文。"),
+      text("fortuneText", "签文", "木签上展示的短祝福或签文。", { required: true }),
+    ],
+    skinSlots: [
+      skin("backgroundAsset", "纸页背景", "抽签页背景纸。"),
+      skin("fortuneBox", "完整抽签盒", "完整签盒图层。"),
+      skin("fortuneBoxBack", "签盒后槽", "分层签盒的后槽。"),
+      skin("fortuneBoxFront", "签盒前挡", "分层签盒的前挡。"),
+      skin("fortuneBoxLid", "签盒口沿", "分层签盒的口沿。"),
+      skin("fortuneStick", "木签", "被拖出的木签外观。"),
+    ],
+    decorationSlots: [],
+    skins: [
+      defaultSkin({
+        backgroundAsset: builtin("fortune-paper-page"),
+        fortuneBoxBack: builtin("fortune-box-back"),
+        fortuneBoxFront: builtin("fortune-box-front"),
+        fortuneBoxLid: builtin("fortune-box-lid"),
+        fortuneStick: builtin("fortune-stick"),
+      }),
     ],
     interactionMode: "drag",
     animationPattern: "static",
@@ -389,6 +289,7 @@ export const mechanismTemplates: MechanismTemplate[] = [
   {
     id: "polaroid",
     name: "拍立得页",
+    aiDescription: "让一张关键照片成为记忆锚点，点击洗出相片并可翻看背面留言。",
     bestFor: ["照片", "毕业瞬间", "背面留言"],
     directorGuidance: {
       pageRole: "让一张关键照片成为记忆锚点，并保留背面留言或日期感。",
@@ -396,43 +297,23 @@ export const mechanismTemplates: MechanismTemplate[] = [
       selectionHeuristic: "适合单张强照片、毕业瞬间、一次合照、一个必须被定格的场景。",
       avoidWhen: "不适合没有照片的纯文字页，也不适合多张素材平均分配的收纳页。",
     },
-    requiredSlots: [
-      {
-        id: "photoAsset",
-        label: "拍立得照片",
-        type: "asset",
-        required: true,
-        originRequirement: "any",
-      },
-      {
-        id: "photoCaption",
-        label: "照片短句",
-        type: "text",
-        required: true,
-        originRequirement: "any",
-      },
-      {
-        id: "dateLabel",
-        label: "日期标签",
-        type: "text",
-        required: false,
-        originRequirement: "any",
-      },
-      {
-        id: "backNote",
-        label: "背面隐藏话",
-        type: "text",
-        required: false,
-        originRequirement: "any",
-      },
-      {
-        id: "shutterHint",
-        label: "快门提示",
-        type: "text",
-        required: false,
-        originRequirement: "any",
-      },
+    aiEditingGuide: guide("用户有一张关键照片或想要定格瞬间时使用。", [
+      "换照片：修改 content.photoAsset。",
+      "改照片短句：修改 content.photoCaption。",
+      "换背景纸：修改 skin.overrides.backgroundAsset。",
+    ]),
+    contentSlots: [
+      contentAsset("photoAsset", "拍立得照片", "拍立得相纸中展示的真实照片。", { required: true }),
+      text("photoCaption", "照片短句", "相纸正面的短句。", { required: true }),
+      text("dateLabel", "日期标签", "相纸上的日期或地点标签。"),
+      text("backNote", "背面隐藏话", "翻到背面后看到的短留言。"),
+      text("shutterHint", "快门提示", "提示用户点击快门。"),
     ],
+    skinSlots: [
+      skin("backgroundAsset", "纸页背景", "拍立得页背景纸。"),
+    ],
+    decorationSlots: [],
+    skins: [defaultSkin({ backgroundAsset: builtin("polaroid-paper-page") })],
     interactionMode: "click",
     animationPattern: "static",
     difficulty: 2,
@@ -440,6 +321,7 @@ export const mechanismTemplates: MechanismTemplate[] = [
   {
     id: "open-window",
     name: "开窗页",
+    aiDescription: "把一张想看见的图片藏在窗后，点击打开后显露。",
     bestFor: ["隐藏风景", "想念", "毕业分别", "看见对方"],
     directorGuidance: {
       pageRole: "把一个想看见的画面藏在窗后，强调距离、等待和打开后的看见。",
@@ -447,56 +329,36 @@ export const mechanismTemplates: MechanismTemplate[] = [
       selectionHeuristic: "适合分别、想念、远方风景、宿舍窗外、某个被藏起来的地点或画面。",
       avoidWhen: "如果揭晓的是文字秘密而不是画面，优先考虑光照或翻翻页。",
     },
-    requiredSlots: [
-      {
-        id: "windowImage",
-        label: "展开后图片",
-        type: "asset",
-        required: true,
-        originRequirement: "any",
-      },
-      {
-        id: "windowTitle",
-        label: "窗上标题",
-        type: "text",
-        required: false,
-        originRequirement: "any",
-      },
-      {
-        id: "leftDoorText",
-        label: "左窗扇文字",
-        type: "text",
-        required: false,
-        originRequirement: "any",
-      },
-      {
-        id: "rightDoorText",
-        label: "右窗扇文字",
-        type: "text",
-        required: false,
-        originRequirement: "any",
-      },
-      {
-        id: "insideNote",
-        label: "窗内短句",
-        type: "text",
-        required: false,
-        originRequirement: "any",
-      },
-      {
-        id: "openHint",
-        label: "开窗提示",
-        type: "text",
-        required: false,
-        originRequirement: "any",
-      },
-      {
-        id: "backgroundAsset",
-        label: "纸页背景",
-        type: "asset",
-        required: false,
-        originRequirement: "any",
-      },
+    aiEditingGuide: guide("用户想把照片、风景或地点藏在窗后时使用。", [
+      "换窗内图片：修改 content.windowImage。",
+      "改窗扇文字：修改 content.leftDoorText 或 content.rightDoorText。",
+      "换窗户外观：修改 skin.id 或 skin.overrides.windowFrame。",
+    ]),
+    contentSlots: [
+      contentAsset("windowImage", "展开后图片", "窗户打开后露出的真实图片。", { required: true }),
+      text("windowTitle", "窗上标题", "窗框上方的短标题。"),
+      text("leftDoorText", "左窗扇文字", "左窗扇上的短字。"),
+      text("rightDoorText", "右窗扇文字", "右窗扇上的短字。"),
+      text("insideNote", "窗内短句", "打开窗后配合图片出现的短句。"),
+      text("openHint", "开窗提示", "提示用户点击打开窗。"),
+    ],
+    skinSlots: [
+      skin("backgroundAsset", "纸页背景", "开窗页背景纸。"),
+      skin("windowFrame", "窗框", "窗户外框。"),
+      skin("windowLeftDoor", "左窗扇", "左侧可开启窗扇。"),
+      skin("windowRightDoor", "右窗扇", "右侧可开启窗扇。"),
+    ],
+    decorationSlots: [
+      decoration("noteStrip", "便签条", "窗下方承载短句的装饰便签。"),
+    ],
+    skins: [
+      defaultSkin({
+        backgroundAsset: builtin("open-window-paper-page"),
+        windowFrame: builtin("open-window-frame"),
+        windowLeftDoor: builtin("open-window-left-door"),
+        windowRightDoor: builtin("open-window-right-door"),
+        noteStrip: builtin("open-window-note-strip"),
+      }),
     ],
     interactionMode: "click",
     animationPattern: "static",
@@ -505,6 +367,7 @@ export const mechanismTemplates: MechanismTemplate[] = [
   {
     id: "light-reveal",
     name: "光照揭示页",
+    aiDescription: "通过拖动光照区域揭示隐藏文字，适合秘密和慢慢发现。",
     bestFor: ["隐藏短句", "普通日子", "慢慢发现"],
     directorGuidance: {
       pageRole: "让一句隐秘的话通过光慢慢显现，表达平常表面下藏着的情绪。",
@@ -512,36 +375,20 @@ export const mechanismTemplates: MechanismTemplate[] = [
       selectionHeuristic: "适合秘密、迟到的告白、只有认真看才发现的小心意、普通照片里的隐藏情绪。",
       avoidWhen: "不要用于长文或多段信息；如果只是正反两面揭晓，翻翻页更直接。",
     },
-    requiredSlots: [
-      {
-        id: "backgroundAsset",
-        label: "背景素材",
-        type: "asset",
-        required: true,
-        originRequirement: "any",
-      },
-      {
-        id: "darkLayerText",
-        label: "明面短句",
-        type: "text",
-        required: true,
-        originRequirement: "any",
-      },
-      {
-        id: "revealText",
-        label: "光照显露文字",
-        type: "text",
-        required: true,
-        originRequirement: "any",
-      },
-      {
-        id: "revealHint",
-        label: "交互提示",
-        type: "text",
-        required: false,
-        originRequirement: "any",
-      },
+    aiEditingGuide: guide("用户想让一张图片或一句话被光慢慢揭示时使用。", [
+      "换背景素材：修改 content.backgroundAsset。",
+      "改明面短句：修改 content.darkLayerText。",
+      "改隐藏文字：修改 content.revealText。",
+    ]),
+    contentSlots: [
+      contentAsset("backgroundAsset", "背景素材", "被光照揭示的真实背景素材。", { required: true }),
+      text("darkLayerText", "明面短句", "未照亮时可见的明面文字。", { required: true }),
+      text("revealText", "光照显露文字", "拖动光照后露出的隐藏文字。", { required: true }),
+      text("revealHint", "交互提示", "提示用户拖动光。"),
     ],
+    skinSlots: [],
+    decorationSlots: [],
+    skins: [defaultSkin()],
     interactionMode: "drag",
     animationPattern: "light-reveal",
     difficulty: 2,
@@ -549,6 +396,7 @@ export const mechanismTemplates: MechanismTemplate[] = [
   {
     id: "piano",
     name: "钢琴机关页",
+    aiDescription: "把一首共同旋律做成可点击琴键和飘出音符的互动页。",
     bestFor: ["纯音乐", "童年旋律", "音符飘散", "可弹奏互动"],
     directorGuidance: {
       pageRole: "把一段共同旋律或童年记忆变成可弹奏的互动，不以图片叙事为主。",
@@ -556,29 +404,19 @@ export const mechanismTemplates: MechanismTemplate[] = [
       selectionHeuristic: "适合明确歌曲、童年旋律、音乐课、应援曲、某首你们都知道的旋律。",
       avoidWhen: "没有歌曲线索时不要硬用；照片、信件和素材组应交给其他机关。",
     },
-    requiredSlots: [
-      {
-        id: "songTitle",
-        label: "曲名",
-        type: "text",
-        required: false,
-        originRequirement: "any",
-      },
-      {
-        id: "captionText",
-        label: "旋律短句",
-        type: "text",
-        required: false,
-        originRequirement: "any",
-      },
-      {
-        id: "playHint",
-        label: "播放提示",
-        type: "text",
-        required: false,
-        originRequirement: "any",
-      },
+    aiEditingGuide: guide("用户提到歌曲、旋律或可弹奏互动时使用。", [
+      "改曲名：修改 content.songTitle。",
+      "改旋律短句：修改 content.captionText。",
+      "换曲目设置：修改 mechanism.settings.songId。",
+    ]),
+    contentSlots: [
+      text("songTitle", "曲名", "钢琴页展示的歌曲名。"),
+      text("captionText", "旋律短句", "旋律上方或周边展示的短句。"),
+      text("playHint", "播放提示", "提示用户点击琴键。"),
     ],
+    skinSlots: [],
+    decorationSlots: [],
+    skins: [defaultSkin()],
     interactionMode: "click",
     animationPattern: "static",
     difficulty: 2,
@@ -586,6 +424,7 @@ export const mechanismTemplates: MechanismTemplate[] = [
   {
     id: "emotion-static",
     name: "情绪静态页",
+    aiDescription: "作为呼吸页或情绪停顿页，用少量文字和静态视觉留白。",
     bestFor: ["短句", "情绪", "留白", "手帐"],
     directorGuidance: {
       pageRole: "作为呼吸页或情绪停顿页，用少量文字和插画留白承接前后节奏。",
@@ -593,29 +432,19 @@ export const mechanismTemplates: MechanismTemplate[] = [
       selectionHeuristic: "适合章节间隔、情绪余韵、没有足够素材但需要节奏停顿的短句页。",
       avoidWhen: "不要把它当万能占位；如果有明确可互动的揭晓、收纳、时间推进，应选对应机关。",
     },
-    requiredSlots: [
-      {
-        id: "headline",
-        label: "醒目短句",
-        type: "text",
-        required: false,
-        originRequirement: "any",
-      },
-      {
-        id: "body",
-        label: "情绪正文",
-        type: "text",
-        required: false,
-        originRequirement: "any",
-      },
-      {
-        id: "tinyNote",
-        label: "角落小字",
-        type: "text",
-        required: false,
-        originRequirement: "any",
-      },
+    aiEditingGuide: guide("用户需要安静停顿、短句或章节呼吸页时使用。", [
+      "改醒目短句：修改 content.headline。",
+      "改正文：修改 content.body。",
+      "换静态插画：修改 mechanism.settings.emotionStaticVariant。",
+    ]),
+    contentSlots: [
+      text("headline", "醒目短句", "静态页最醒目的短句。"),
+      text("body", "情绪正文", "静态页正文或情绪说明。"),
+      text("tinyNote", "角落小字", "角落里的补充小字。"),
     ],
+    skinSlots: [],
+    decorationSlots: [],
+    skins: [defaultSkin()],
     interactionMode: "none",
     animationPattern: "static",
     difficulty: 1,
@@ -623,6 +452,7 @@ export const mechanismTemplates: MechanismTemplate[] = [
   {
     id: "stop-motion-fireworks",
     name: "定格烟花总结页",
+    aiDescription: "把一组回顾素材做成纸片烟花，适合作为章节或整本书的完成仪式。",
     bestFor: ["阶段总结", "机关回看", "完成仪式"],
     directorGuidance: {
       pageRole: "作为阶段或整本书的完成仪式，把前面出现过的素材定格成庆祝性的总结。",
@@ -630,42 +460,37 @@ export const mechanismTemplates: MechanismTemplate[] = [
       selectionHeuristic: "适合结尾页、章节收束、回看已经完成的几个机关或素材组。",
       avoidWhen: "不适合作为早期普通内容页；没有可回看的素材组时先不要使用。",
     },
-    requiredSlots: [
-      {
-        id: "summaryItems",
-        label: "烟花总结素材",
-        type: "assetGroup",
+    aiEditingGuide: guide("用户需要结尾、阶段总结或回看多个素材时使用。", [
+      "换烟花总结素材：修改 content.summaryItems。",
+      "改完成章文字：修改 content.finalSealText。",
+      "换烟花页外观：修改 skin.id 或 skin.overrides.finalSeal。",
+    ]),
+    contentSlots: [
+      contentAssetGroup("summaryItems", "烟花总结素材", "定格烟花中回看的真实素材组。", {
+        maxItems: 6,
+        minItems: 1,
         required: true,
-        originRequirement: "any",
-      },
-      {
-        id: "summaryIntro",
-        label: "总结引言",
-        type: "text",
-        required: false,
-        originRequirement: "any",
-      },
-      {
-        id: "freezeNote",
-        label: "定格短句",
-        type: "text",
-        required: false,
-        originRequirement: "any",
-      },
-      {
-        id: "launchHint",
-        label: "点燃提示",
-        type: "text",
-        required: false,
-        originRequirement: "any",
-      },
-      {
-        id: "finalSealText",
-        label: "完成章文字",
-        type: "text",
-        required: false,
-        originRequirement: "any",
-      },
+      }),
+      text("summaryIntro", "总结引言", "烟花启动前的总结引言。"),
+      text("freezeNote", "定格短句", "烟花定格时的短句。"),
+      text("launchHint", "点燃提示", "提示用户拖动或点燃。"),
+      text("finalSealText", "完成章文字", "最后完成章上的文字。"),
+    ],
+    skinSlots: [
+      skin("backgroundAsset", "纸页背景", "烟花页背景纸。"),
+      skin("fuseStrip", "引线", "烟花启动处的引线。"),
+      skin("filmTimeline", "底部胶片", "底部时间轴胶片。"),
+    ],
+    decorationSlots: [
+      decoration("finalSeal", "完成章", "最终出现的完成印章。"),
+    ],
+    skins: [
+      defaultSkin({
+        backgroundAsset: builtin("fireworks-paper-page"),
+        fuseStrip: builtin("fireworks-fuse-strip"),
+        filmTimeline: builtin("fireworks-film-timeline"),
+        finalSeal: builtin("fireworks-final-seal"),
+      }),
     ],
     interactionMode: "drag",
     animationPattern: "static",
@@ -675,4 +500,147 @@ export const mechanismTemplates: MechanismTemplate[] = [
 
 export function getMechanismTemplate(templateId: MechanismTemplateId) {
   return mechanismTemplates.find((template) => template.id === templateId);
+}
+
+export function getMechanismTemplateSlots(template: MechanismTemplate) {
+  return [
+    ...template.contentSlots,
+    ...template.skinSlots,
+    ...template.decorationSlots,
+  ];
+}
+
+function text(
+  id: string,
+  label: string,
+  purpose: string,
+  options: Omit<TextSlotInput, "id" | "label" | "purpose"> = {}
+): MechanismTextSlot {
+  return {
+    aiRules: [
+      "只写和页面叙事直接相关的文字。",
+      "用户要求改这段文字时，只修改这个 content 槽位。",
+    ],
+    id,
+    label,
+    provenanceRequirement: options.provenanceRequirement ?? "any",
+    purpose,
+    required: options.required ?? false,
+    role: "content",
+    type: "text",
+  };
+}
+
+function contentAsset(
+  id: string,
+  label: string,
+  purpose: string,
+  options: Omit<AssetSlotInput, "id" | "label" | "purpose"> = {}
+): MechanismAssetSlot {
+  return {
+    acceptedAssetTypes: ["photo", "ticket", "chat", "text", "place", "other"],
+    aiRules: [
+      "优先绑定用户真实素材或用户确认过的素材。",
+      "不要把背景、皮肤零件或装饰贴纸绑定到此槽位。",
+    ],
+    id,
+    label,
+    provenanceRequirement: options.provenanceRequirement ?? "any",
+    purpose,
+    required: options.required ?? false,
+    role: "content",
+    type: "asset",
+  };
+}
+
+function contentAssetGroup(
+  id: string,
+  label: string,
+  purpose: string,
+  options: Omit<AssetSlotInput, "id" | "label" | "purpose"> = {}
+): MechanismAssetSlot {
+  return {
+    acceptedAssetTypes: ["photo", "ticket", "chat", "text", "place", "other"],
+    aiRules: [
+      "数组顺序就是页面展示或互动出现的顺序。",
+      "只放真实内容素材，不放皮肤、背景或装饰零件。",
+    ],
+    id,
+    label,
+    maxItems: options.maxItems,
+    minItems: options.minItems,
+    provenanceRequirement: options.provenanceRequirement ?? "any",
+    purpose,
+    required: options.required ?? false,
+    role: "content",
+    type: "assetGroup",
+  };
+}
+
+function skin(id: string, label: string, purpose: string): MechanismVisualSlot {
+  return visual(id, label, purpose, "skin");
+}
+
+function decoration(
+  id: string,
+  label: string,
+  purpose: string
+): MechanismVisualSlot {
+  return visual(id, label, purpose, "decoration");
+}
+
+function visual(
+  id: string,
+  label: string,
+  purpose: string,
+  role: MechanismVisualSlot["role"]
+): MechanismVisualSlot {
+  return {
+    acceptedAssetTypes: ["decoration", "photo", "other"],
+    aiRules: [
+      "只影响机关外观，不得替换用户真实内容。",
+      "用户只要求换装或换视觉零件时，修改 skin.id 或 skin.overrides。",
+    ],
+    id,
+    label,
+    provenanceRequirement: "any",
+    purpose,
+    required: false,
+    role,
+    type: "asset",
+  };
+}
+
+function guide(
+  whenToUse: string,
+  commonEdits: string[]
+): MechanismTemplate["aiEditingGuide"] {
+  return {
+    commonEdits,
+    contentRules,
+    skinRules,
+    whenToUse,
+  };
+}
+
+function defaultSkin(
+  defaultSlots: Record<string, AssetSlotValue> = {}
+): MechanismSkinDefinition {
+  return {
+    defaultSlots,
+    id: "default",
+    name: "默认皮肤",
+  };
+}
+
+function builtin(id: BuiltinMechanismAssetId): AssetSlotValue {
+  return {
+    asset: {
+      ref: {
+        id,
+        source: "builtin",
+      },
+    },
+    type: "asset",
+  };
 }

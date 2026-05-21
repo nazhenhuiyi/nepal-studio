@@ -46,8 +46,10 @@ ${formatMechanismIdListForPrompt(mechanismTemplates)}
 - 先按“页面角色”和“选用判断”选择机关，不要把机关当成只是不同皮肤的卡片。
 - 同一本书里相邻页面尽量避免重复同一种揭晓节奏；封面、停顿、推进、收纳、揭示、总结要各司其职。
 - 如果素材不足，写清缺口，不要为了填满槽位编造私人记忆。
-- 槽位 originRequirement=user 时，只能使用用户提供或用户确认过的内容。
-- 新页面的机关可见文字必须写入 mechanism.slots，不要写 caption/hiddenNote 这类旧页面字段。
+- 槽位 provenanceRequirement=user 时，只能使用用户提供或用户确认过的内容。
+- 新页面必须写 mechanism.content 和 mechanism.skin；内容文字、照片、票根、素材组只写入 mechanism.content。
+- 皮肤和装饰只写入 mechanism.skin.overrides，换装不得覆盖 content 槽位。
+- 不要写 page.assetIds、mechanism.slots、mechanism.skinId、caption、hiddenNote 这类旧字段。
 - 页面状态由 Nepal Studio 校验器派生；新写入页面时不要写 status 字段。
 - 可以建议后续想要的机关，但不要把未支持的机关写入 project.json。
 
@@ -90,23 +92,36 @@ export function formatMechanismIdListForPrompt(templates: MechanismTemplate[]) {
 }
 
 function formatMechanismTemplateForPrompt(template: MechanismTemplate) {
-  const requiredSlots = formatSlotsForPrompt(template, true);
-  const optionalSlots = formatSlotsForPrompt(template, false);
   const guidance = template.directorGuidance;
   const parts = [
     `- ${template.id}：${template.name}`,
+    `  - AI 描述：${template.aiDescription}`,
     `  - 页面角色：${guidance.pageRole}`,
     `  - 交互承诺：${guidance.interactionPromise}`,
     `  - 选用判断：${guidance.selectionHeuristic}`,
     `  - 避免场景：${guidance.avoidWhen}`,
     `  - 适合：${template.bestFor.join("、")}`,
     `  - 交互：${template.interactionMode}；难度：${template.difficulty}`,
-    `  - 必填槽位：${requiredSlots}`,
-    `  - 可选槽位：${optionalSlots}`,
+    `  - 内容槽位 mechanism.content：${formatSlotsForPrompt(template.contentSlots)}`,
+    `  - 皮肤槽位 mechanism.skin.overrides：${formatSlotsForPrompt(template.skinSlots)}`,
+    `  - 装饰槽位 mechanism.skin.overrides：${formatSlotsForPrompt(template.decorationSlots)}`,
+    `  - 可选皮肤：${template.skins.map((skin) => skin.id).join("、")}`,
+    `  - AI 编辑指南：${formatAiEditingGuide(template)}`,
     ...formatSettingsForPrompt(template),
   ];
 
   return parts.join("\n");
+}
+
+function formatAiEditingGuide(template: MechanismTemplate) {
+  const guide = template.aiEditingGuide;
+
+  return [
+    `适用=${guide.whenToUse}`,
+    `内容规则=${guide.contentRules.join(" / ")}`,
+    `换装规则=${guide.skinRules.join(" / ")}`,
+    `常见编辑=${guide.commonEdits.join(" / ")}`,
+  ].join("；");
 }
 
 function formatSettingsForPrompt(template: MechanismTemplate) {
@@ -124,19 +139,50 @@ function formatSettingsForPrompt(template: MechanismTemplate) {
 }
 
 function formatSlotsForPrompt(
-  template: MechanismTemplate,
-  required: boolean
+  slots: Array<
+    | MechanismTemplate["contentSlots"][number]
+    | MechanismTemplate["skinSlots"][number]
+  >
 ) {
-  const slots = template.requiredSlots.filter((slot) => slot.required === required);
-
   if (slots.length === 0) {
     return "无";
   }
 
   return slots
-    .map(
-      (slot) =>
-        `${slot.id}(${slot.label}, ${slot.type}, origin=${slot.originRequirement})`
-    )
+    .map((slot) => `${slot.id}(${formatSlotForPrompt(slot)})`)
     .join("；");
+}
+
+function formatSlotForPrompt(
+  slot:
+    | MechanismTemplate["contentSlots"][number]
+    | MechanismTemplate["skinSlots"][number]
+) {
+  const details = [
+    slot.label,
+    slot.type,
+    `required=${slot.required}`,
+    `provenance=${slot.provenanceRequirement}`,
+    `purpose=${slot.purpose}`,
+  ];
+
+  if ("acceptedAssetTypes" in slot && slot.acceptedAssetTypes?.length) {
+    details.push(`accepted=${slot.acceptedAssetTypes.join("|")}`);
+  }
+
+  if (slot.type === "assetGroup") {
+    if (slot.minItems !== undefined) {
+      details.push(`minItems=${slot.minItems}`);
+    }
+
+    if (slot.maxItems !== undefined) {
+      details.push(`maxItems=${slot.maxItems}`);
+    }
+  }
+
+  if (slot.aiRules.length > 0) {
+    details.push(`rules=${slot.aiRules.join(" / ")}`);
+  }
+
+  return details.join(", ");
 }

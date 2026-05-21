@@ -10,6 +10,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { collectPageAssetRefs } from "@shared/mechanisms/asset-slots";
 import { getMechanismTemplate } from "@shared/mechanisms/templates";
 import {
   projectValidationByPageId,
@@ -237,9 +238,12 @@ function ArrangementPageButton({
   const mechanism = getMechanismTemplate(page.mechanism.templateId);
   const missingSlots = pageValidation?.missingSlots.length ?? 0;
   const status = pageValidation?.computedStatus ?? "draft";
+  const projectAssetCount = collectPageAssetRefs(page).filter(
+    (ref) => ref.source === "project"
+  ).length;
   const detail = [
     mechanism?.name ?? page.mechanism.templateId,
-    `${page.assetIds.length} 素材`,
+    `${projectAssetCount} 素材`,
     missingSlots > 0 ? `缺 ${missingSlots}` : "",
   ]
     .filter(Boolean)

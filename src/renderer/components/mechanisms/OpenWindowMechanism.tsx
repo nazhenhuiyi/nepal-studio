@@ -4,11 +4,6 @@ import {
   hasMechanismSlotDoodle,
   hasPageFieldDoodle,
 } from "@/components/doodles/doodle-utils";
-import noteStripImage from "@/assets/mechanisms/open-window/note-strip.png";
-import windowFrameImage from "@/assets/mechanisms/open-window/window-frame.png";
-import windowLeftDoorImage from "@/assets/mechanisms/open-window/window-left-door.png";
-import windowRightDoorImage from "@/assets/mechanisms/open-window/window-right-door.png";
-import paperPageImage from "@/assets/mechanisms/polaroid/paper-page.jpg";
 import { cn } from "@/lib/utils";
 import type { PageTextBinding } from "@shared/types";
 import {
@@ -25,8 +20,9 @@ import {
 import {
   assetImageSource,
   fieldText,
-  findAsset,
+  resolvedMechanismSlots,
   slotAsset,
+  slotAssetSource,
   slotText,
 } from "./mechanism-data";
 import {
@@ -95,7 +91,7 @@ export function OpenWindowMechanism({
   const progress = isCanvasEditing || isOpen ? openProgress : closedProgress;
   const revealTextAriaHidden =
     !isCanvasEditing && progress === closedProgress ? true : undefined;
-  const slots = page.mechanism.slots;
+  const slots = resolvedMechanismSlots(page.mechanism);
 
   const explicitTitle = slotText(slots, "windowTitle");
   const titleText = explicitTitle || fieldText(page.title);
@@ -157,14 +153,13 @@ export function OpenWindowMechanism({
       titleText,
     });
 
-  const backgroundSource =
-    assetImageSource(slotAsset(assets, slots, "backgroundAsset")) || paperPageImage;
-  const windowImageAsset =
-    slotAsset(assets, slots, "windowImage") ||
-    page.assetIds
-      .map((assetId) => findAsset(assets, assetId))
-      .find((asset) => asset?.file);
+  const backgroundSource = slotAssetSource(assets, slots, "backgroundAsset");
+  const windowImageAsset = slotAsset(assets, slots, "windowImage");
   const windowImageSource = assetImageSource(windowImageAsset);
+  const windowFrameSource = slotAssetSource(assets, slots, "windowFrame");
+  const windowLeftDoorSource = slotAssetSource(assets, slots, "windowLeftDoor");
+  const windowRightDoorSource = slotAssetSource(assets, slots, "windowRightDoor");
+  const noteStripSource = slotAssetSource(assets, slots, "noteStrip");
 
   function toggleOpen() {
     setIsOpen((currentValue) => !currentValue);
@@ -249,12 +244,12 @@ export function OpenWindowMechanism({
           className="pointer-events-none absolute inset-0 z-30 size-full object-fill drop-shadow-[0_16px_20px_rgba(69,42,24,0.2)]"
           data-open-window-layer="window-frame"
           draggable={false}
-          src={windowFrameImage}
+          src={windowFrameSource}
         />
 
         <WindowDoor
           door={leftDoor}
-          imageSource={windowLeftDoorImage}
+          imageSource={windowLeftDoorSource}
           layerName="left-door"
           progress={progress}
           side="left"
@@ -262,7 +257,7 @@ export function OpenWindowMechanism({
         />
         <WindowDoor
           door={rightDoor}
-          imageSource={windowRightDoorImage}
+          imageSource={windowRightDoorSource}
           layerName="right-door"
           progress={progress}
           side="right"
@@ -288,7 +283,7 @@ export function OpenWindowMechanism({
           className="absolute drop-shadow-[0_8px_12px_rgba(74,48,27,0.14)]"
           data-open-window-layer="note-strip"
           draggable={false}
-          src={noteStripImage}
+          src={noteStripSource}
           style={{
             height: noteStrip.height,
             left: noteStrip.left,

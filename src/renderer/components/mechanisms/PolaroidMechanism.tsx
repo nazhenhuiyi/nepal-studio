@@ -7,7 +7,6 @@ import {
 } from "react";
 import { motion } from "motion/react";
 import { hasMechanismSlotDoodle } from "@/components/doodles/doodle-utils";
-import polaroidPaperImage from "@/assets/mechanisms/polaroid/paper-page.jpg";
 import { cn } from "@/lib/utils";
 import type { PageTextBinding } from "@shared/types";
 import { MechanismCanvasFrame } from "./MechanismCanvasFrame";
@@ -17,8 +16,9 @@ import { PageTextLayer, type PageTextLayerNode } from "./PageTextLayer";
 import {
   assetImageSource,
   fieldText,
-  findAsset,
+  resolvedMechanismSlots,
   slotAsset,
+  slotAssetSource,
   slotText,
 } from "./mechanism-data";
 import {
@@ -74,7 +74,7 @@ export function PolaroidMechanism({
   const [flashPulse, setFlashPulse] = useState(0);
   const isCanvasEditing = canvasMode === "edit";
   const canEditCanvas = isCanvasEditing && onCommitPageChange && onDraftPageChange;
-  const slots = page.mechanism.slots;
+  const slots = resolvedMechanismSlots(page.mechanism);
   const isCardVisible = isCanvasEditing || isPrinted;
   const cameraSvgId = useId().replace(/:/g, "");
 
@@ -121,11 +121,8 @@ export function PolaroidMechanism({
       hintText,
     });
 
-  const photoAsset =
-    slotAsset(assets, slots, "photoAsset") ||
-    page.assetIds
-      .map((assetId) => findAsset(assets, assetId))
-      .find((asset) => asset?.file);
+  const backgroundSource = slotAssetSource(assets, slots, "backgroundAsset");
+  const photoAsset = slotAsset(assets, slots, "photoAsset");
   const photoSource = assetImageSource(photoAsset);
 
   function printPhoto() {
@@ -189,7 +186,7 @@ export function PolaroidMechanism({
         aria-hidden="true"
         className="absolute inset-0 size-full object-cover"
         draggable={false}
-        src={polaroidPaperImage}
+        src={backgroundSource}
       />
       <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(255,255,255,0.1),rgba(37,89,159,0.05))]" />
 

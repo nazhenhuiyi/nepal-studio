@@ -1,6 +1,8 @@
 import Ajv2020 from "ajv/dist/2020";
 import addFormats from "ajv-formats";
 import { describe, expect, it } from "vitest";
+import { assetUsesForSlotValue } from "../src/shared/mechanisms/asset-slots";
+import { isBuiltinMechanismAssetId } from "../src/shared/mechanisms/builtin-assets";
 import { mechanismTemplates } from "../src/shared/mechanisms/templates";
 import schema from "../src/shared/schemas/project-document.schema.json";
 import {
@@ -36,6 +38,46 @@ describe("project document schema", () => {
     expect(mechanismEnum).toEqual(
       mechanismTemplates.map((template) => template.id)
     );
+  });
+
+  it("requires clear AI-readable metadata for template slots and skins", () => {
+    for (const template of mechanismTemplates) {
+      expect(template.aiDescription).toBeTruthy();
+      expect(template.aiEditingGuide.whenToUse).toBeTruthy();
+      expect(template.aiEditingGuide.contentRules.length).toBeGreaterThan(0);
+      expect(template.aiEditingGuide.skinRules.length).toBeGreaterThan(0);
+      expect(template.skins.map((skin) => skin.id)).toContain("default");
+      const visualSlotIds = new Set(
+        [...template.skinSlots, ...template.decorationSlots].map((slot) => slot.id)
+      );
+
+      for (const slot of [
+        ...template.contentSlots,
+        ...template.skinSlots,
+        ...template.decorationSlots,
+      ]) {
+        expect(slot.purpose).toBeTruthy();
+        expect(slot.aiRules.length).toBeGreaterThan(0);
+
+        if (slot.type === "asset" || slot.type === "assetGroup") {
+          expect(["content", "skin", "decoration"]).toContain(slot.role);
+        }
+      }
+
+      for (const skin of template.skins) {
+        for (const [slotId, value] of Object.entries(skin.defaultSlots)) {
+          expect(visualSlotIds.has(slotId)).toBe(true);
+
+          for (const assetUse of assetUsesForSlotValue(value)) {
+            expect(assetUse.ref.source).toBe("builtin");
+
+            if (assetUse.ref.source === "builtin") {
+              expect(isBuiltinMechanismAssetId(assetUse.ref.id)).toBe(true);
+            }
+          }
+        }
+      }
+    }
   });
 
   it("keeps schema enums aligned with shared type constants", () => {
@@ -85,11 +127,11 @@ describe("project document schema", () => {
           title: field("不再存状态"),
           chapter: field("派生状态"),
           story: field("页面状态由校验器计算。"),
-          assetIds: [],
           mechanism: {
             id: "mechanism-derived-status",
             templateId: "flip",
-            slots: {
+            skin: { id: "default" },
+content: {
               frontContent: { type: "text", field: field("正面") },
               backContent: { type: "text", field: field("背面") },
             },
@@ -116,11 +158,11 @@ describe("project document schema", () => {
       title: field("不再存旧字段"),
       chapter: field("正式数据层"),
       story: field("页面文字和机关文字已经分层。"),
-      assetIds: [],
       mechanism: {
         id: "mechanism-no-legacy-fields",
         templateId: "flip",
-        slots: {
+        skin: { id: "default" },
+content: {
           frontContent: { type: "text", field: field("正面") },
           backContent: { type: "text", field: field("背面") },
         },
@@ -186,7 +228,6 @@ describe("project document schema", () => {
           title: field("第六页"),
           chapter: field("手写测试"),
           story: field("保留标准文本语义"),
-          assetIds: [],
           doodles: [
             {
               id: "doodle-1",
@@ -270,7 +311,8 @@ describe("project document schema", () => {
           mechanism: {
             id: "mechanism-1",
             templateId: "flip",
-            slots: {},
+            skin: { id: "default" },
+content: {},
           },
           createdAt: now,
           updatedAt: now,
@@ -298,7 +340,6 @@ describe("project document schema", () => {
           title: field("布局页"),
           chapter: field("章节"),
           story: field("故事"),
-          assetIds: [],
           layout: {
             textNodes: [
               {
@@ -324,7 +365,8 @@ describe("project document schema", () => {
           mechanism: {
             id: "mechanism-1",
             templateId: "flip",
-            slots: {},
+            skin: { id: "default" },
+content: {},
           },
           createdAt: now,
           updatedAt: now,
@@ -352,7 +394,6 @@ describe("project document schema", () => {
           title: field("布局页"),
           chapter: field("章节"),
           story: field("故事"),
-          assetIds: [],
           layout: {
             textNodes: [
               {
@@ -372,7 +413,8 @@ describe("project document schema", () => {
           mechanism: {
             id: "mechanism-1",
             templateId: "flip",
-            slots: {},
+            skin: { id: "default" },
+content: {},
           },
           createdAt: now,
           updatedAt: now,
@@ -400,11 +442,11 @@ describe("project document schema", () => {
           title: field("我的幸运签"),
           chapter: field("好运"),
           story: field("抽出一支给朋友的好运签"),
-          assetIds: [],
           mechanism: {
             id: "mechanism-fortune-draw",
             templateId: "fortune-draw",
-            slots: {
+            skin: { id: "default" },
+content: {
               drawHint: {
                 type: "text",
                 field: field("抽一支看看"),
@@ -460,14 +502,14 @@ describe("project document schema", () => {
           title: field("把今天洗出来"),
           chapter: field("毕业快照"),
           story: field("按下快门洗出毕业前的一张照片"),
-          assetIds: ["asset-polaroid-photo"],
           mechanism: {
             id: "mechanism-polaroid",
             templateId: "polaroid",
-            slots: {
+            skin: { id: "default" },
+content: {
               photoAsset: {
                 type: "asset",
-                assetId: "asset-polaroid-photo",
+                asset: { ref: { source: "project", assetId: "asset-polaroid-photo" } },
               },
               photoCaption: {
                 type: "text",
@@ -532,11 +574,11 @@ describe("project document schema", () => {
           title: field("打开窗你会看到"),
           chapter: field("最后一次开窗"),
           story: field("打开窗以后，看见我们一起亮过。"),
-          assetIds: ["asset-window-photo"],
           mechanism: {
             id: "mechanism-open-window",
             templateId: "open-window",
-            slots: {
+            skin: { id: "default" },
+content: {
               insideNote: {
                 type: "text",
                 field: field("你会看到，我们还是亮着的。"),
@@ -555,7 +597,7 @@ describe("project document schema", () => {
               },
               windowImage: {
                 type: "asset",
-                assetId: "asset-window-photo",
+                asset: { ref: { source: "project", assetId: "asset-window-photo" } },
               },
               windowTitle: {
                 type: "text",
@@ -619,11 +661,11 @@ describe("project document schema", () => {
           title: field("把碎片收好"),
           chapter: field("夏天口袋"),
           story: field("把照片、截图和票根收进口袋里"),
-          assetIds: ["asset-pocket-photo", "asset-pocket-ticket"],
           mechanism: {
             id: "mechanism-pocket",
             templateId: "pocket",
-            slots: {
+            skin: { id: "default" },
+content: {
               cardNote: {
                 type: "text",
                 field: field("每一张都是当时没有说完的事。"),
@@ -634,7 +676,7 @@ describe("project document schema", () => {
               },
               pocketItems: {
                 type: "assetGroup",
-                assetIds: ["asset-pocket-photo", "asset-pocket-ticket"],
+                assets: ["asset-pocket-photo", "asset-pocket-ticket"].map((assetId) => ({ ref: { source: "project" as const, assetId } })),
               },
               pocketLabel: {
                 type: "text",
@@ -698,14 +740,14 @@ describe("project document schema", () => {
           title: field("把这一天展开"),
           chapter: field("一段路"),
           story: field("用五折风琴页展开连续记忆"),
-          assetIds: ["asset-accordion-photo", "asset-accordion-ticket"],
           mechanism: {
             id: "mechanism-accordion",
             templateId: "accordion",
-            slots: {
+            skin: { id: "default" },
+content: {
               accordionItems: {
                 type: "assetGroup",
-                assetIds: ["asset-accordion-photo", "asset-accordion-ticket"],
+                assets: ["asset-accordion-photo", "asset-accordion-ticket"].map((assetId) => ({ ref: { source: "project" as const, assetId } })),
               },
               closingNote: {
                 type: "text",
@@ -772,11 +814,11 @@ describe("project document schema", () => {
           title: field("定格烟花"),
           chapter: field("阶段总结"),
           story: field("把已经完成的机关定格成一场烟花"),
-          assetIds: ["asset-firework-polaroid", "asset-firework-pocket"],
           mechanism: {
             id: "mechanism-stop-motion-fireworks",
             templateId: "stop-motion-fireworks",
-            slots: {
+            skin: { id: "default" },
+content: {
               finalSealText: {
                 type: "text",
                 field: field("阶段完成"),
@@ -795,7 +837,7 @@ describe("project document schema", () => {
               },
               summaryItems: {
                 type: "assetGroup",
-                assetIds: ["asset-firework-polaroid", "asset-firework-pocket"],
+                assets: ["asset-firework-polaroid", "asset-firework-pocket"].map((assetId) => ({ ref: { source: "project" as const, assetId } })),
               },
             },
           },
@@ -825,14 +867,14 @@ describe("project document schema", () => {
           title: field("会唱歌的钢琴"),
           chapter: field("纯音乐"),
           story: field("点开钢琴机关播放一首两只老虎。"),
-          assetIds: [],
           mechanism: {
             id: "mechanism-piano",
             templateId: "piano",
-            settings: {
+            skin: { id: "default" },
+settings: {
               songId: "birthday",
             },
-            slots: {
+            content: {
               playHint: {
                 type: "text",
                 field: field("播放两只老虎"),
@@ -885,14 +927,14 @@ describe("project document schema", () => {
             title: field("留白短句"),
             chapter: field("情绪页"),
             story: field("这里是一张静态手帐页，后续再填短句。"),
-            assetIds: [],
             mechanism: {
               id: "mechanism-emotion-static",
               templateId: "emotion-static",
-              settings: {
+              skin: { id: "default" },
+settings: {
                 emotionStaticVariant,
               },
-              slots: {
+              content: {
                 body: {
                   type: "text",
                   field: field(""),

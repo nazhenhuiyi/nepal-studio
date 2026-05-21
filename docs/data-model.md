@@ -155,7 +155,6 @@ type Page = {
   title: Field<string>
   chapter: Field<string>
   story: Field<string>
-  assetIds: string[]
   mechanism: MechanismInstance
   visualNote?: Field<string>
   creatorNote?: Field<string>
@@ -169,8 +168,9 @@ type PageStatus = 'draft' | 'missing-assets' | 'needs-confirmation' | 'preview-r
 规则：
 
 - `story` 如果来自 AI，进入预览前需要用户确认。
-- 机关实际显示的文字必须写入 `mechanism.slots`；页面层不再保存 `caption`、`hiddenNote` 或 `status`。
-- `assetIds` 是页面证据池；具体机关位置使用 slot asset / assetGroup 绑定。
+- 机关实际显示的用户内容必须写入 `mechanism.content`；页面层不保存 `caption`、`hiddenNote`、`status` 或 `assetIds`。
+- 皮肤和装饰替换写入 `mechanism.skin.overrides`，不得覆盖内容槽位。
+- 页面引用素材通过 `mechanism.content`、`mechanism.skin.overrides` 和 `Field.sourceIds` 派生。
 - 页面状态由 `ProjectValidation` 根据槽位完整度、素材绑定和用户确认状态派生。
 
 ## MechanismInstance
@@ -181,7 +181,12 @@ type PageStatus = 'draft' | 'missing-assets' | 'needs-confirmation' | 'preview-r
 type MechanismInstance = {
   id: string
   templateId: MechanismTemplateId
-  slots: Record<string, SlotValue>
+  settings?: MechanismSettings
+  content: Record<string, SlotValue>
+  skin: {
+    id: string
+    overrides?: Record<string, AssetSlotValue>
+  }
 }
 
 type MechanismTemplateId =
@@ -201,15 +206,25 @@ type MechanismTemplateId =
 
 type SlotValue =
   | { type: 'text'; field: Field<string> }
-  | { type: 'asset'; assetId: string }
-  | { type: 'assetGroup'; assetIds: string[] }
+  | { type: 'asset'; asset: AssetUse }
+  | { type: 'assetGroup'; assets: AssetUse[] }
+
+type AssetUse = {
+  ref:
+    | { source: 'project'; assetId: string }
+    | { source: 'builtin'; id: BuiltinMechanismAssetId }
+  crop?: { x: number; y: number; width: number; height: number }
+  focus?: { x: number; y: number }
+}
 ```
 
 规则：
 
 - 文本槽位如果描述私人事实，`field.origin === 'ai'` 时必须 `confirmedByUser: true`。
-- 图片、聊天截图、票据等私人素材槽位优先绑定 `origin: 'user'` 的素材。
-- 装饰性槽位可以绑定 `origin: 'ai'` 的素材。
+- 图片、聊天截图、票据等私人素材只写入 content 槽位。
+- 皮肤和装饰槽位只写入 `mechanism.skin.overrides`。
+- 全局素材库条目不能直接持久绑定，必须先加入 `Project.assets`，再以 `source: 'project'` 引用。
+- 内置皮肤资源使用 `source: 'builtin'`，不污染 `Project.assets`。
 
 ## 不进入 JSON 的内容
 

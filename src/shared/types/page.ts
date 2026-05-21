@@ -17,7 +17,6 @@ export type Page = {
   title: Field<string>;
   chapter: Field<string>;
   story: Field<string>;
-  assetIds: string[];
   doodles?: PageDoodle[];
   layout?: PageLayout;
   mechanism: MechanismInstance;

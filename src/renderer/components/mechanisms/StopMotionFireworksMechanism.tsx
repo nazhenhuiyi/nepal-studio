@@ -10,10 +10,6 @@ import { motion } from "motion/react";
 import {
   hasMechanismSlotDoodle,
 } from "@/components/doodles/doodle-utils";
-import filmTimelineImage from "@/assets/mechanisms/stop-motion-fireworks/film-timeline.png";
-import finalSealImage from "@/assets/mechanisms/stop-motion-fireworks/final-seal.png";
-import fuseStripImage from "@/assets/mechanisms/stop-motion-fireworks/fuse-strip.png";
-import paperPageImage from "@/assets/mechanisms/stop-motion-fireworks/paper-page.png";
 import sparkScrap01Image from "@/assets/mechanisms/stop-motion-fireworks/spark-scrap-01.png";
 import sparkScrap02Image from "@/assets/mechanisms/stop-motion-fireworks/spark-scrap-02.png";
 import sparkScrap03Image from "@/assets/mechanisms/stop-motion-fireworks/spark-scrap-03.png";
@@ -27,7 +23,7 @@ import sparkScrap10Image from "@/assets/mechanisms/stop-motion-fireworks/spark-s
 import sparkScrap11Image from "@/assets/mechanisms/stop-motion-fireworks/spark-scrap-11.png";
 import sparkScrap12Image from "@/assets/mechanisms/stop-motion-fireworks/spark-scrap-12.png";
 import { cn } from "@/lib/utils";
-import type { Asset, PageTextBinding } from "@shared/types";
+import type { Asset, PageTextBinding, SlotValue } from "@shared/types";
 import { MechanismCanvasFrame } from "./MechanismCanvasFrame";
 import type { MechanismRendererProps } from "./MechanismPreview";
 import { PageCanvasEditLayer } from "./PageCanvasEditLayer";
@@ -35,7 +31,9 @@ import { PageTextLayer, type PageTextLayerNode } from "./PageTextLayer";
 import {
   assetImageSource,
   fieldText,
+  resolvedMechanismSlots,
   slotAssetGroup,
+  slotAssetSource,
   slotText,
 } from "./mechanism-data";
 import {
@@ -131,7 +129,7 @@ export function StopMotionFireworksMechanism({
   const timelineTrackRef = useRef<HTMLDivElement>(null);
   const isCanvasEditing = canvasMode === "edit";
   const canEditCanvas = isCanvasEditing && onCommitPageChange && onDraftPageChange;
-  const slots = page.mechanism.slots;
+  const slots = resolvedMechanismSlots(page.mechanism);
   const fireworkItems = useMemo(
     () => createFireworkItems(assets, slots),
     [assets, slots]
@@ -151,6 +149,10 @@ export function StopMotionFireworksMechanism({
     launchHintText: slotText(slots, "launchHint"),
     sealText: slotText(slots, "finalSealText"),
   });
+  const backgroundSource = slotAssetSource(assets, slots, "backgroundAsset");
+  const fuseStripSource = slotAssetSource(assets, slots, "fuseStrip");
+  const finalSealSource = slotAssetSource(assets, slots, "finalSeal");
+  const filmTimelineSource = slotAssetSource(assets, slots, "filmTimeline");
 
   useEffect(() => {
     if (playbackState !== "playing") {
@@ -289,7 +291,7 @@ export function StopMotionFireworksMechanism({
         className="absolute inset-0 z-0 size-full object-cover"
         data-fireworks-layer="background"
         draggable={false}
-        src={paperPageImage}
+        src={backgroundSource}
       />
       <div
         aria-hidden="true"
@@ -304,7 +306,7 @@ export function StopMotionFireworksMechanism({
         className="absolute z-20 h-auto opacity-95 drop-shadow-[0_14px_18px_rgba(0,0,0,0.3)]"
         data-fireworks-layer="fuse"
         draggable={false}
-        src={fuseStripImage}
+        src={fuseStripSource}
         style={{ bottom: 132, left: 64, width: 592 }}
       />
       <IgnitionFuseLayer
@@ -361,7 +363,7 @@ export function StopMotionFireworksMechanism({
           aria-hidden="true"
           className="absolute inset-0 size-full object-contain drop-shadow-[0_14px_20px_rgba(0,0,0,0.26)]"
           draggable={false}
-          src={finalSealImage}
+          src={finalSealSource}
         />
       </motion.div>
 
@@ -378,7 +380,7 @@ export function StopMotionFireworksMechanism({
             aria-hidden="true"
             className="absolute inset-x-0 bottom-0 mx-auto h-[76px] w-[628px] object-fill opacity-90 drop-shadow-[0_12px_20px_rgba(0,0,0,0.34)]"
             draggable={false}
-            src={filmTimelineImage}
+            src={filmTimelineSource}
           />
           <div
             aria-hidden="true"
@@ -924,7 +926,7 @@ function PaperStars() {
 
 function createFireworkItems(
   assets: Asset[],
-  slots: MechanismRendererProps["page"]["mechanism"]["slots"]
+  slots: Record<string, SlotValue>
 ): FireworkItem[] {
   const summaryAssets = slotAssetGroup(assets, slots, "summaryItems").slice(
     0,

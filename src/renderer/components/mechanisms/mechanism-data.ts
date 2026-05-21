@@ -1,4 +1,6 @@
-import type { Asset, Field, SlotValue } from "@shared/types";
+import { resolveMechanismSlots } from "@shared/mechanisms/asset-slots";
+import { builtinMechanismAssetSource } from "./builtin-mechanism-assets";
+import type { Asset, AssetUse, Field, MechanismInstance, SlotValue } from "@shared/types";
 
 const localFileProtocol = "nepal-local";
 
@@ -23,7 +25,21 @@ export function slotAsset(
     return undefined;
   }
 
-  return findAsset(assets, slot.assetId);
+  return findAssetForUse(assets, slot.asset);
+}
+
+export function slotAssetSource(
+  assets: Asset[],
+  slots: Record<string, SlotValue>,
+  slotId: string
+) {
+  const slot = slots[slotId];
+
+  if (slot?.type !== "asset") {
+    return "";
+  }
+
+  return assetUseImageSource(assets, slot.asset);
 }
 
 export function slotAssetGroup(
@@ -37,9 +53,13 @@ export function slotAssetGroup(
     return [];
   }
 
-  return slot.assetIds
-    .map((assetId) => findAsset(assets, assetId))
+  return slot.assets
+    .map((assetUse) => findAssetForUse(assets, assetUse))
     .filter((asset): asset is Asset => Boolean(asset));
+}
+
+export function resolvedMechanismSlots(mechanism: MechanismInstance) {
+  return resolveMechanismSlots(mechanism);
 }
 
 export function fieldText(field?: Field<string>) {
@@ -48,6 +68,22 @@ export function fieldText(field?: Field<string>) {
 
 export function findAsset(assets: Asset[], assetId: string) {
   return assets.find((asset) => asset.id === assetId);
+}
+
+export function findAssetForUse(assets: Asset[], assetUse: AssetUse) {
+  if (assetUse.ref.source !== "project") {
+    return undefined;
+  }
+
+  return findAsset(assets, assetUse.ref.assetId);
+}
+
+export function assetUseImageSource(assets: Asset[], assetUse: AssetUse) {
+  if (assetUse.ref.source === "builtin") {
+    return builtinMechanismAssetSource(assetUse.ref.id);
+  }
+
+  return assetImageSource(findAsset(assets, assetUse.ref.assetId));
 }
 
 export function assetDescription(asset?: Asset) {

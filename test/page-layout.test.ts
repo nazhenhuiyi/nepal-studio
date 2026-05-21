@@ -111,7 +111,8 @@ describe("page canvas layout helpers", () => {
       mechanism: {
         id: "mechanism-light-reveal",
         templateId: "light-reveal" as const,
-        slots: {
+        skin: { id: "default" },
+content: {
           revealText: {
             type: "text" as const,
             field: {
@@ -138,7 +139,8 @@ describe("page canvas layout helpers", () => {
       mechanism: {
         id: "mechanism-pull-tab",
         templateId: "pull-tab" as const,
-        slots: {},
+        skin: { id: "default" },
+content: {},
       },
     };
 
@@ -156,7 +158,8 @@ describe("page canvas layout helpers", () => {
       mechanism: {
         id: "mechanism-fortune-draw",
         templateId: "fortune-draw" as const,
-        slots: {},
+        skin: { id: "default" },
+content: {},
       },
     };
 
@@ -180,7 +183,8 @@ describe("page canvas layout helpers", () => {
       mechanism: {
         id: "mechanism-polaroid",
         templateId: "polaroid" as const,
-        slots: {},
+        skin: { id: "default" },
+content: {},
       },
     };
 
@@ -216,7 +220,8 @@ describe("page canvas layout helpers", () => {
       mechanism: {
         id: "mechanism-pocket",
         templateId: "pocket" as const,
-        slots: {},
+        skin: { id: "default" },
+content: {},
       },
     };
 
@@ -246,7 +251,8 @@ describe("page canvas layout helpers", () => {
       mechanism: {
         id: "mechanism-accordion",
         templateId: "accordion" as const,
-        slots: {},
+        skin: { id: "default" },
+content: {},
       },
     };
 
@@ -282,7 +288,8 @@ describe("page canvas layout helpers", () => {
       mechanism: {
         id: "mechanism-stop-motion-fireworks",
         templateId: "stop-motion-fireworks" as const,
-        slots: {},
+        skin: { id: "default" },
+content: {},
       },
     };
 
@@ -318,7 +325,8 @@ describe("page canvas layout helpers", () => {
       mechanism: {
         id: "mechanism-open-window",
         templateId: "open-window" as const,
-        slots: {},
+        skin: { id: "default" },
+content: {},
       },
     };
 
@@ -360,7 +368,8 @@ describe("page canvas layout helpers", () => {
       mechanism: {
         id: "mechanism-piano",
         templateId: "piano" as const,
-        slots: {},
+        skin: { id: "default" },
+content: {},
       },
     };
 
@@ -503,8 +512,9 @@ describe("page canvas layout helpers", () => {
         mechanism: {
           id: "mechanism-emotion-static",
           templateId: "emotion-static" as const,
-          settings: { emotionStaticVariant },
-          slots: {},
+          skin: { id: "default" },
+settings: { emotionStaticVariant },
+          content: {},
         },
       };
 
@@ -551,8 +561,9 @@ describe("page canvas layout helpers", () => {
       mechanism: {
         id: "mechanism-emotion-static",
         templateId: "emotion-static",
-        settings: { emotionStaticVariant: "apple-frame" },
-        slots: {},
+        skin: { id: "default" },
+settings: { emotionStaticVariant: "apple-frame" },
+        content: {},
       },
       layout: {
         textNodes: [
@@ -632,7 +643,6 @@ function createPage(): Page {
     title: { value: "标题", origin: "user", confirmedByUser: true },
     chapter: { value: "章节", origin: "user", confirmedByUser: true },
     story: { value: "故事", origin: "user", confirmedByUser: true },
-    assetIds: [],
     doodles: [
       {
         id: "doodle-1",
@@ -654,7 +664,8 @@ function createPage(): Page {
     mechanism: {
       id: "mechanism-1",
       templateId: "flip",
-      slots: {},
+      skin: { id: "default" },
+content: {},
     },
     createdAt: now,
     updatedAt: now,

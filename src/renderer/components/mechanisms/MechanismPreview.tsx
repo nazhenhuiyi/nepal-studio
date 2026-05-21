@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
+import { collectPageAssetRefs } from "@shared/mechanisms/asset-slots";
 import { getMechanismTemplate } from "@shared/mechanisms/templates";
 import type { Asset, Page, PageTextBinding } from "@shared/types";
 import { PageCanvasEditLayer } from "./PageCanvasEditLayer";
@@ -128,8 +129,9 @@ function GenericMechanismPreview({
   );
   const title = fieldText(page.title);
   const bodySlot = firstTextSlot(page);
-  const boundAssets = page.assetIds
-    .map((assetId) => findAsset(assets, assetId))
+  const boundAssets = collectPageAssetRefs(page)
+    .filter((ref) => ref.source === "project")
+    .map((ref) => findAsset(assets, ref.assetId))
     .filter((asset): asset is Asset => Boolean(asset));
 
   const hasTitleDoodle = hasPageFieldDoodle(page, "title");
@@ -256,7 +258,7 @@ function createGenericTextNodes(
 }
 
 function firstTextSlot(page: Page) {
-  const entry = Object.entries(page.mechanism.slots).find(
+  const entry = Object.entries(page.mechanism.content).find(
     ([, slot]) => slot.type === "text" && slot.field.value.trim().length > 0
   );
 

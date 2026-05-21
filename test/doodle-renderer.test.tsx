@@ -413,7 +413,7 @@ describe("doodle renderer smoke", () => {
           mechanism: {
             ...createPianoPage().mechanism,
             settings: { songId: "birthday" },
-            slots: {},
+            content: {},
           },
         }}
       />
@@ -478,7 +478,6 @@ function createPageWithDoodle(): Page {
     title: { value: "第六页", origin: "user", confirmedByUser: true },
     chapter: { value: "手写测试", origin: "user", confirmedByUser: true },
     story: { value: "保留标准文本语义", origin: "user", confirmedByUser: true },
-    assetIds: [],
     doodles: [
       {
         id: "doodle-1",
@@ -525,7 +524,8 @@ function createPageWithDoodle(): Page {
     mechanism: {
       id: "mechanism-1",
       templateId: "flip",
-      slots: {},
+      skin: { id: "default" },
+content: {},
     },
     createdAt: now,
     updatedAt: now,
@@ -583,7 +583,8 @@ function createLightRevealPageWithDoodle(): Page {
     mechanism: {
       id: "mechanism-light-reveal",
       templateId: "light-reveal",
-      slots: {
+      skin: { id: "default" },
+content: {
         darkLayerText: {
           type: "text",
           field: {
@@ -661,7 +662,8 @@ function createPullTabPageWithCardText(): Page {
     mechanism: {
       id: "mechanism-pull-tab",
       templateId: "pull-tab",
-      slots: {
+      skin: { id: "default" },
+content: {
         pullCardText: {
           type: "text",
           field: {
@@ -682,7 +684,8 @@ function createFortuneDrawPage(): Page {
     mechanism: {
       id: "mechanism-fortune-draw",
       templateId: "fortune-draw",
-      slots: {
+      skin: { id: "default" },
+content: {
         drawHint: {
           type: "text",
           field: {
@@ -711,10 +714,11 @@ function createPolaroidPage(): Page {
     mechanism: {
       id: "mechanism-polaroid",
       templateId: "polaroid",
-      slots: {
+      skin: { id: "default" },
+content: {
         photoAsset: {
           type: "asset",
-          assetId: "asset-polaroid-photo",
+          asset: { ref: { source: "project", assetId: "asset-polaroid-photo" } },
         },
         photoCaption: {
           type: "text",
@@ -756,12 +760,12 @@ function createPolaroidPage(): Page {
 function createOpenWindowPage(): Page {
   return {
     ...createPageWithDoodle(),
-    assetIds: ["asset-open-window-photo"],
     doodles: [],
     mechanism: {
       id: "mechanism-open-window",
       templateId: "open-window",
-      slots: {
+      skin: { id: "default" },
+content: {
         insideNote: {
           type: "text",
           field: {
@@ -796,7 +800,7 @@ function createOpenWindowPage(): Page {
         },
         windowImage: {
           type: "asset",
-          assetId: "asset-open-window-photo",
+          asset: { ref: { source: "project", assetId: "asset-open-window-photo" } },
         },
         windowTitle: {
           type: "text",
@@ -850,12 +854,12 @@ function createPocketPage(
 ): Page {
   return {
     ...createPageWithDoodle(),
-    assetIds: pocketAssetIds,
     doodles: [],
     mechanism: {
       id: "mechanism-pocket",
       templateId: "pocket",
-      slots: {
+      skin: { id: "default" },
+content: {
         cardNote: {
           type: "text",
           field: {
@@ -874,7 +878,7 @@ function createPocketPage(
         },
         pocketItems: {
           type: "assetGroup",
-          assetIds: pocketAssetIds,
+          assets: pocketAssetIds.map((assetId) => ({ ref: { source: "project" as const, assetId } })),
         },
         pocketLabel: {
           type: "text",
@@ -892,15 +896,15 @@ function createPocketPage(
 function createAccordionPage(): Page {
   return {
     ...createPageWithDoodle(),
-    assetIds: ["asset-accordion-photo", "asset-accordion-ticket"],
     doodles: [],
     mechanism: {
       id: "mechanism-accordion",
       templateId: "accordion",
-      slots: {
+      skin: { id: "default" },
+content: {
         accordionItems: {
           type: "assetGroup",
-          assetIds: ["asset-accordion-photo", "asset-accordion-ticket"],
+          assets: ["asset-accordion-photo", "asset-accordion-ticket"].map((assetId) => ({ ref: { source: "project" as const, assetId } })),
         },
         closingNote: {
           type: "text",
@@ -934,12 +938,12 @@ function createAccordionPage(): Page {
 function createFireworksPage(summaryAssetIds: string[] = []): Page {
   return {
     ...createPageWithDoodle(),
-    assetIds: summaryAssetIds,
     doodles: [],
     mechanism: {
       id: "mechanism-stop-motion-fireworks",
       templateId: "stop-motion-fireworks",
-      slots: {
+      skin: { id: "default" },
+content: {
         finalSealText: {
           type: "text",
           field: {
@@ -976,7 +980,9 @@ function createFireworksPage(summaryAssetIds: string[] = []): Page {
           ? {
               summaryItems: {
                 type: "assetGroup" as const,
-                assetIds: summaryAssetIds,
+                assets: summaryAssetIds.map((assetId) => ({
+                  ref: { source: "project" as const, assetId },
+                })),
               },
             }
           : {}),
@@ -988,13 +994,13 @@ function createFireworksPage(summaryAssetIds: string[] = []): Page {
 function createPianoPage(): Page {
   return {
     ...createPageWithDoodle(),
-    assetIds: [],
     doodles: [],
     mechanism: {
       id: "mechanism-piano",
       settings: { songId: "two-tigers" },
       templateId: "piano",
-      slots: {
+      skin: { id: "default" },
+content: {
         captionText: {
           type: "text",
           field: {
@@ -1027,15 +1033,15 @@ function createPianoPage(): Page {
 function createEmotionStaticPage(withText: boolean): Page {
   return {
     ...createPageWithDoodle(),
-    assetIds: [],
     doodles: [],
     mechanism: {
       id: "mechanism-emotion-static",
       templateId: "emotion-static",
-      settings: {
+      skin: { id: "default" },
+settings: {
         emotionStaticVariant: "bandaged-heart",
       },
-      slots: {
+      content: {
         body: {
           type: "text",
           field: {

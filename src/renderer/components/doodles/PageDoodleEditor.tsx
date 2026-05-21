@@ -1014,10 +1014,10 @@ function NumberControl({
 function getMechanismTextSlots(page: Page) {
   const template = getMechanismTemplate(page.mechanism.templateId);
   const templateTextSlots =
-    template?.requiredSlots
+    template?.contentSlots
       .filter((slot) => slot.type === "text")
       .map((slot) => ({ id: slot.id, label: slot.label })) ?? [];
-  const slotTextIds = Object.entries(page.mechanism.slots)
+  const slotTextIds = Object.entries(page.mechanism.content)
     .filter(([, value]) => value.type === "text")
     .map(([id]) => ({
       id,

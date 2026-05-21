@@ -6,7 +6,7 @@ import type { MechanismRendererProps } from "./MechanismPreview";
 import { PageCanvasEditLayer } from "./PageCanvasEditLayer";
 import { PageTextLayer, type PageTextLayerNode } from "./PageTextLayer";
 import { emotionStaticImageSources } from "./emotion-static-assets";
-import { slotText } from "./mechanism-data";
+import { resolvedMechanismSlots, slotText } from "./mechanism-data";
 import {
   defaultPageTextPlacement,
   resolvePageTextPlacement,
@@ -85,6 +85,8 @@ export function EmotionStaticMechanism({
 function createEmotionStaticTextNodes(
   page: MechanismRendererProps["page"]
 ): PageTextLayerNode[] {
+  const slots = resolvedMechanismSlots(page.mechanism);
+
   return emotionStaticSlots.map((slot) => {
     const binding: PageTextBinding = {
       type: "mechanismSlot",
@@ -101,7 +103,7 @@ function createEmotionStaticTextNodes(
         defaultPageTextPlacement(page, binding)
       ),
       style: resolvePageTextStyle(page, binding),
-      text: slotText(page.mechanism.slots, slot.id),
+      text: slotText(slots, slot.id),
       variant: slot.variant,
     };
   });

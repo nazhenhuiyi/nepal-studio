@@ -110,14 +110,14 @@ function createInvalidLegacyProjectDocument() {
         title: field("标题"),
         chapter: field("章节"),
         story: field("故事"),
-        assetIds: [],
         caption: field("旧短句"),
         hiddenNote: field("旧隐藏文字"),
         status: "preview-ready",
         mechanism: {
           id: "mechanism-1",
           templateId: "flip",
-          slots: {
+          skin: { id: "default" },
+content: {
             frontContent: { type: "text", field: field("正面") },
             backContent: { type: "text", field: field("背面") },
           },

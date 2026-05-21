@@ -54,36 +54,70 @@ MechanismRenderer   创作端预览组件
 type MechanismTemplate = {
   id: string
   name: string
+  aiDescription: string
+  aiEditingGuide: MechanismAiEditingGuide
   bestFor: string[]
-  requiredSlots: MechanismSlot[]
+  contentSlots: MechanismContentSlot[]
+  skinSlots: MechanismVisualSlot[]
+  decorationSlots: MechanismVisualSlot[]
+  skins: MechanismSkinDefinition[]
   interactionMode: InteractionMode
   animationPattern: AnimationPattern
   sourcePolicy: SourcePolicy[]
   difficulty: 1 | 2 | 3
 }
 
-type MechanismSlot = {
+type AssetRef =
+  | { source: 'project'; assetId: string }
+  | { source: 'builtin'; id: BuiltinMechanismAssetId }
+
+type AssetUse = {
+  ref: AssetRef
+  crop?: { x: number; y: number; width: number; height: number }
+  focus?: { x: number; y: number }
+}
+
+type MechanismContentSlot = {
   id: string
   label: string
+  purpose: string
+  aiRules: string[]
   type: 'text' | 'asset' | 'assetGroup'
+  role: 'content'
   required: boolean
-  originRequirement: 'user' | 'ai' | 'any'
+  provenanceRequirement: 'user' | 'ai' | 'any'
+}
+
+type MechanismVisualSlot = {
+  id: string
+  label: string
+  purpose: string
+  aiRules: string[]
+  type: 'asset'
+  role: 'skin' | 'decoration'
+  required: boolean
+  provenanceRequirement: 'user' | 'ai' | 'any'
 }
 
 type MechanismInstance = {
   id: string
   templateId: string
-  slots: Record<string, SlotValue>
+  settings?: MechanismSettings
+  content: Record<string, SlotValue>
+  skin: {
+    id: string
+    overrides?: Record<string, AssetSlotValue>
+  }
 }
 
 type SlotValue =
   | { type: 'text'; field: Field<string> }
-  | { type: 'asset'; assetId: string }
-  | { type: 'assetGroup'; assetIds: string[] }
+  | { type: 'asset'; asset: AssetUse }
+  | { type: 'assetGroup'; assets: AssetUse[] }
 
 type SourcePolicy = {
   slotId: string
-  originRequirement: 'user' | 'ai' | 'any'
+  provenanceRequirement: 'user' | 'ai' | 'any'
   requiresUserConfirmation: boolean
 }
 ```

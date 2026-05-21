@@ -3,7 +3,10 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { pianoSongs } from "../src/renderer/components/mechanisms/piano-songs";
 import { emotionStaticVariants } from "../src/shared/mechanisms/emotion-static";
-import { mechanismTemplates } from "../src/shared/mechanisms/templates";
+import {
+  getMechanismTemplateSlots,
+  mechanismTemplates,
+} from "../src/shared/mechanisms/templates";
 import {
   formatMechanismIdListForPrompt,
   formatSupportedMechanismsForPrompt,
@@ -75,9 +78,13 @@ describe("codex chat turn prompt", () => {
     expect(promptSection).toContain("避免场景：不要用于长文或多段信息");
     expect(promptSection).toContain("页面角色：把一组零散证据收纳成一个可抽取的小口袋");
     expect(promptSection).toContain(
-      "revealText(光照显露文字, text, origin=any)"
+      "revealText(光照显露文字, text, required=true, provenance=any"
     );
-    expect(promptSection).toContain("letterBody(信件正文, text, origin=user)");
+    expect(promptSection).toContain(
+      "letterBody(信件正文, text, required=true, provenance=user"
+    );
+    expect(promptSection).toContain("内容槽位 mechanism.content");
+    expect(promptSection).toContain("皮肤槽位 mechanism.skin.overrides");
     expect(promptSection).toContain("mechanism.settings.emotionStaticVariant");
     for (const variant of emotionStaticVariants) {
       expect(promptSection).toContain(`${variant.id}：${variant.label}`);
@@ -99,7 +106,7 @@ describe("codex chat turn prompt", () => {
     for (const template of mechanismTemplates) {
       expect(catalog).toContain(`## ${template.id} - ${template.name}`);
 
-      for (const slot of template.requiredSlots) {
+      for (const slot of getMechanismTemplateSlots(template)) {
         expect(catalog).toContain(`\`${slot.id}(`);
       }
     }

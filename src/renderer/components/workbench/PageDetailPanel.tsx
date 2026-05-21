@@ -38,9 +38,9 @@ import { PageTextEditor } from "@/components/workbench/PageTextEditor";
 import { EmptyLine } from "@/components/workbench/workbench-primitives";
 import {
   fieldText,
-  findAsset,
   pageStatusLabels,
 } from "@/components/workbench/workbench-metrics";
+import { collectPageAssetRefs } from "@shared/mechanisms/asset-slots";
 import { getMechanismTemplate } from "@shared/mechanisms/templates";
 import type {
   NepalProjectDocument,
@@ -65,7 +65,9 @@ export function PageDetailPanel({
   const assets = projectDocument?.assets ?? [];
   const template = page ? getMechanismTemplate(page.mechanism.templateId) : undefined;
   const missingSlotsForPage = pageValidation?.missingSlots.length ?? 0;
-  const pageAssets = page ? page.assetIds.map((assetId) => findAsset(assets, assetId)) : [];
+  const pageAssetCount = page
+    ? collectPageAssetRefs(page).filter((ref) => ref.source === "project").length
+    : 0;
   const [viewMode, setViewMode] = useState<PageDetailViewMode>("preview");
   const [activeEditor, setActiveEditor] = useState<PageEditorSection | null>(null);
   const [requestedDoodleId, setRequestedDoodleId] = useState("");
@@ -194,7 +196,7 @@ export function PageDetailPanel({
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="shrink-0 text-xs text-muted-foreground">
-              {template?.name ?? page.mechanism.templateId} · {pageAssets.length} 素材
+              {template?.name ?? page.mechanism.templateId} · {pageAssetCount} 素材
             </span>
             {missingSlotsForPage > 0 ? (
               <span className="shrink-0 text-xs text-destructive">

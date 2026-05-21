@@ -11,9 +11,8 @@ import {
   hasMechanismSlotDoodle,
   hasPageFieldDoodle,
 } from "@/components/doodles/doodle-utils";
-import paperPageImage from "@/assets/mechanisms/accordion/paper-page.png";
 import { cn } from "@/lib/utils";
-import type { Asset, PageTextBinding } from "@shared/types";
+import type { Asset, PageTextBinding, SlotValue } from "@shared/types";
 import { MechanismCanvasFrame } from "./MechanismCanvasFrame";
 import type { MechanismRendererProps } from "./MechanismPreview";
 import { PageCanvasEditLayer } from "./PageCanvasEditLayer";
@@ -22,9 +21,9 @@ import {
   assetDescription,
   assetImageSource,
   fieldText,
-  findAsset,
-  slotAsset,
+  resolvedMechanismSlots,
   slotAssetGroup,
+  slotAssetSource,
   slotText,
 } from "./mechanism-data";
 import {
@@ -110,9 +109,9 @@ export function AccordionMechanism({
   const didDragRef = useRef(false);
   const isCanvasEditing = canvasMode === "edit";
   const canEditCanvas = isCanvasEditing && onCommitPageChange && onDraftPageChange;
-  const slots = page.mechanism.slots;
+  const slots = resolvedMechanismSlots(page.mechanism);
   const boundedProgress = isCanvasEditing ? openProgress : clamp(progress, 0, 1);
-  const folds = createAccordionFolds(page, assets);
+  const folds = createAccordionFolds(slots, assets);
 
   const foldCaptionText = slotText(slots, "foldCaptions");
   const foldCaptions = splitFoldCaptions(foldCaptionText);
@@ -154,8 +153,7 @@ export function AccordionMechanism({
     titleText,
   });
 
-  const backgroundSource =
-    assetImageSource(slotAsset(assets, slots, "backgroundAsset")) || paperPageImage;
+  const backgroundSource = slotAssetSource(assets, slots, "backgroundAsset");
   const titleOpacity = interpolate(0.9, 1, boundedProgress);
   const pullTravel = interpolate(0, accordionTravel, boundedProgress);
   const closingNoteStyle = styleForPageText(
@@ -434,7 +432,9 @@ export function AccordionMechanism({
           )}
           data-accordion-layer="pull-tab-paper"
           style={{
-            backgroundImage: `linear-gradient(rgba(255, 248, 231, 0.78), rgba(255, 248, 231, 0.78)), url(${paperPageImage})`,
+            backgroundImage: backgroundSource
+              ? `linear-gradient(rgba(255, 248, 231, 0.78), rgba(255, 248, 231, 0.78)), url(${backgroundSource})`
+              : undefined,
             backgroundPosition: "center 62%",
             backgroundSize: "220px 294px",
           }}
@@ -686,16 +686,9 @@ function createTextNode(
   };
 }
 
-function createAccordionFolds(
-  page: MechanismRendererProps["page"],
-  assets: Asset[]
-) {
-  const groupedAssets = slotAssetGroup(assets, page.mechanism.slots, "accordionItems");
-  const pageAssets = page.assetIds
-    .map((assetId) => findAsset(assets, assetId))
-    .filter((asset): asset is Asset => Boolean(asset));
-  const sourceAssets = groupedAssets.length > 0 ? groupedAssets : pageAssets;
-  const assetFolds = sourceAssets.slice(0, foldCount).map(assetToAccordionFold);
+function createAccordionFolds(slots: Record<string, SlotValue>, assets: Asset[]) {
+  const groupedAssets = slotAssetGroup(assets, slots, "accordionItems");
+  const assetFolds = groupedAssets.slice(0, foldCount).map(assetToAccordionFold);
 
   return [...assetFolds, ...emptyFolds].slice(0, foldCount);
 }

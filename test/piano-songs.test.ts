@@ -23,7 +23,7 @@ describe("piano song helpers", () => {
 
     expect(nextPage.updatedAt).toBe("2026-05-17T00:00:01.000Z");
     expect(nextPage.mechanism.settings).toEqual({ songId: "birthday" });
-    expect(nextPage.mechanism.slots.songTitle).toMatchObject({
+    expect(nextPage.mechanism.content.songTitle).toMatchObject({
       type: "text",
       field: {
         confirmedByUser: false,
@@ -31,7 +31,7 @@ describe("piano song helpers", () => {
         value: "生日快乐",
       },
     });
-    expect(nextPage.mechanism.slots.playHint).toMatchObject({
+    expect(nextPage.mechanism.content.playHint).toMatchObject({
       type: "text",
       field: {
         confirmedByUser: false,
@@ -56,10 +56,10 @@ describe("piano song helpers", () => {
     );
 
     expect(nextPage.mechanism.settings).toEqual({ songId: "bumblebee" });
-    expect(nextPage.mechanism.slots.songTitle).toMatchObject({
+    expect(nextPage.mechanism.content.songTitle).toMatchObject({
       field: { value: "野蜂飞舞" },
     });
-    expect(nextPage.mechanism.slots.playHint).toMatchObject({
+    expect(nextPage.mechanism.content.playHint).toMatchObject({
       field: { value: "播放野蜂飞舞" },
     });
   });
@@ -85,10 +85,10 @@ describe("piano song helpers", () => {
     );
 
     expect(nextPage.mechanism.settings).toEqual({ songId: "canon-in-d" });
-    expect(nextPage.mechanism.slots.songTitle).toMatchObject({
+    expect(nextPage.mechanism.content.songTitle).toMatchObject({
       field: { value: "卡农" },
     });
-    expect(nextPage.mechanism.slots.playHint).toMatchObject({
+    expect(nextPage.mechanism.content.playHint).toMatchObject({
       field: { value: "播放卡农" },
     });
   });
@@ -132,7 +132,7 @@ describe("piano song helpers", () => {
         ...page,
         mechanism: {
           ...page.mechanism,
-          slots: {
+          content: {
             playHint: {
               type: "text",
               field: {
@@ -156,10 +156,10 @@ describe("piano song helpers", () => {
     );
 
     expect(nextPage.mechanism.settings).toEqual({ songId: "twinkle" });
-    expect(nextPage.mechanism.slots.songTitle).toMatchObject({
+    expect(nextPage.mechanism.content.songTitle).toMatchObject({
       field: { value: "最后一首" },
     });
-    expect(nextPage.mechanism.slots.playHint).toMatchObject({
+    expect(nextPage.mechanism.content.playHint).toMatchObject({
       field: { value: "按下最后一首" },
     });
   });
@@ -169,7 +169,6 @@ function createPianoPage(): Page {
   const now = "2026-05-17T00:00:00.000Z";
 
   return {
-    assetIds: [],
     chapter: {
       confirmedByUser: false,
       origin: "ai",
@@ -180,7 +179,8 @@ function createPianoPage(): Page {
     mechanism: {
       id: "mechanism-piano",
       templateId: "piano",
-      slots: {
+      skin: { id: "default" },
+content: {
         captionText: {
           type: "text",
           field: {

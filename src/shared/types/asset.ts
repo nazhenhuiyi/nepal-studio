@@ -12,7 +12,7 @@ export const ASSET_TYPES = [
 ] as const;
 export type AssetType = (typeof ASSET_TYPES)[number];
 
-export const ASSET_USES = [
+export const ASSET_SUGGESTED_USES = [
   "cover",
   "flip",
   "envelope",
@@ -29,7 +29,8 @@ export const ASSET_USES = [
   "ending",
   "decoration",
 ] as const;
-export type AssetUse = (typeof ASSET_USES)[number];
+export const ASSET_USES = ASSET_SUGGESTED_USES;
+export type AssetSuggestedUse = (typeof ASSET_SUGGESTED_USES)[number];
 
 export type AssetFile = {
   path: string;
@@ -50,7 +51,7 @@ export type Asset = {
   dateHint?: Field<string>;
   people: Field<string[]>;
   tags: Field<string[]>;
-  suggestedUses: Field<AssetUse[]>;
+  suggestedUses: Field<AssetSuggestedUse[]>;
   createdAt: string;
   updatedAt: string;
 };

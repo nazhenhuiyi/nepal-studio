@@ -1,0 +1,335 @@
+import { describe, expect, it } from "vitest";
+import {
+  addAssetToMechanismAssetGroup,
+  collectMechanismContentSlots,
+  collectMechanismVisualSlots,
+  collectPageAssetRefs,
+  createProjectAssetSlotValue,
+  mergeProjectAsset,
+  moveMechanismAssetGroupItem,
+  removeAssetFromMechanismAssetGroup,
+  resetMechanismSkinOverrides,
+  updateMechanismAssetSlotIds,
+  updateMechanismSkinOverride,
+} from "../src/shared/mechanisms/asset-slots";
+import { getMechanismTemplate } from "../src/shared/mechanisms/templates";
+import type {
+  Asset,
+  AssetUse,
+  Field,
+  MechanismAssetSlot,
+  MechanismVisualSlot,
+  NepalProjectDocument,
+  Page,
+  SlotValue,
+} from "../src/shared/types";
+
+const now = "2026-05-21T00:00:00.000Z";
+
+describe("page mechanism asset helpers", () => {
+  it("collects content slots and visual slots from the template definition", () => {
+    const sourcePage = page({
+      content: {},
+      templateId: "pocket",
+    });
+
+    expect(
+      collectMechanismContentSlots(sourcePage).find(
+        (slot) => slot.id === "pocketItems"
+      )
+    ).toMatchObject({
+      label: "口袋素材",
+      role: "content",
+      type: "assetGroup",
+    });
+    expect(
+      collectMechanismVisualSlots(sourcePage).find(
+        (slot) => slot.id === "pocketFront"
+      )
+    ).toMatchObject({
+      label: "口袋前片",
+      role: "skin",
+      type: "asset",
+    });
+    expect(
+      collectMechanismVisualSlots(sourcePage).find(
+        (slot) => slot.id === "cardFrame"
+      )
+    ).toMatchObject({
+      label: "卡片框",
+      role: "decoration",
+      type: "asset",
+    });
+  });
+
+  it("replaces a single content asset without touching skin selection", () => {
+    const sourcePage = page({
+      content: {
+        photoAsset: assetSlotValue("asset-old"),
+        photoCaption: textSlot("这一刻先别褪色"),
+      },
+      templateId: "polaroid",
+    });
+    const nextPage = updateMechanismAssetSlotIds({
+      assetIds: ["asset-new"],
+      page: sourcePage,
+      slot: contentAssetSlot("polaroid", "photoAsset"),
+      updatedAt: now,
+    });
+
+    expect(nextPage.mechanism.content.photoAsset).toEqual(
+      assetSlotValue("asset-new")
+    );
+    expect(nextPage.mechanism.skin).toEqual({ id: "default" });
+    expect(nextPage.updatedAt).toBe(now);
+  });
+
+  it("adds, moves, and removes assets in a content asset group", () => {
+    const groupSlot = contentAssetSlot("pocket", "pocketItems");
+    const assetA = projectAssetUse("asset-a", { focus: { x: 0.25, y: 0.4 } });
+    const assetB = projectAssetUse("asset-b", {
+      crop: { height: 0.5, width: 0.5, x: 0.1, y: 0.2 },
+    });
+    const sourcePage = page({
+      content: {
+        pocketItems: {
+          assets: [assetA, assetB],
+          type: "assetGroup",
+        },
+      },
+      templateId: "pocket",
+    });
+
+    const addedPage = addAssetToMechanismAssetGroup({
+      assetId: "asset-c",
+      page: sourcePage,
+      slot: groupSlot,
+    });
+    const movedPage = moveMechanismAssetGroupItem({
+      assetId: "asset-c",
+      direction: -1,
+      page: addedPage,
+      slot: groupSlot,
+    });
+    const removedPage = removeAssetFromMechanismAssetGroup({
+      assetId: "asset-a",
+      page: movedPage,
+      slot: groupSlot,
+    });
+
+    expect(addedPage.mechanism.content.pocketItems).toEqual(
+      assetGroupSlotValue([assetA, assetB, projectAssetUse("asset-c")])
+    );
+    expect(movedPage.mechanism.content.pocketItems).toEqual(
+      assetGroupSlotValue([assetA, projectAssetUse("asset-c"), assetB])
+    );
+    expect(removedPage.mechanism.content.pocketItems).toEqual(
+      assetGroupSlotValue([projectAssetUse("asset-c"), assetB])
+    );
+  });
+
+  it("sets and clears skin overrides without touching content", () => {
+    const sourcePage = page({
+      content: {
+        pocketItems: assetGroupSlotValue(["asset-memory"]),
+      },
+      templateId: "pocket",
+    });
+    const customPage = updateMechanismSkinOverride({
+      page: sourcePage,
+      slot: visualSlot("pocket", "pocketFront"),
+      value: createProjectAssetSlotValue("asset-new-skin"),
+    });
+    const defaultPage = resetMechanismSkinOverrides(customPage);
+
+    expect(customPage.mechanism.skin).toEqual({
+      id: "default",
+      overrides: {
+        pocketFront: assetSlotValue("asset-new-skin"),
+      },
+    });
+    expect(defaultPage.mechanism.skin).toEqual({ id: "default" });
+    expect(defaultPage.mechanism.content.pocketItems).toEqual(
+      assetGroupSlotValue(["asset-memory"])
+    );
+  });
+
+  it("derives page asset refs from content, skin overrides, and field sources", () => {
+    const sourcePage = page({
+      content: {
+        pocketItems: assetGroupSlotValue(["asset-memory", "asset-ticket"]),
+        pocketLabel: {
+          type: "text",
+          field: { ...field("口袋"), sourceIds: ["asset-label-source"] },
+        },
+      },
+      skin: {
+        id: "default",
+        overrides: {
+          pocketFront: assetSlotValue("asset-pocket-front"),
+        },
+      },
+      templateId: "pocket",
+    });
+
+    expect(collectPageAssetRefs(sourcePage)).toEqual([
+      { source: "project", assetId: "asset-memory" },
+      { source: "project", assetId: "asset-ticket" },
+      { source: "project", assetId: "asset-pocket-front" },
+      { source: "project", assetId: "asset-label-source" },
+    ]);
+  });
+
+  it("merges an asset returned from the global library into the project", () => {
+    const document = projectDocument({
+      assets: [asset("asset-existing", "旧标题")],
+    });
+    const nextDocument = mergeProjectAsset(
+      document,
+      asset("asset-existing", "新标题"),
+      now
+    );
+    const appendedDocument = mergeProjectAsset(
+      nextDocument,
+      asset("asset-new", "新增素材"),
+      now
+    );
+
+    expect(nextDocument.assets).toHaveLength(1);
+    expect(nextDocument.assets[0].title.value).toBe("新标题");
+    expect(appendedDocument.assets.map((item) => item.id)).toEqual([
+      "asset-existing",
+      "asset-new",
+    ]);
+    expect(appendedDocument.updatedAt).toBe(now);
+  });
+});
+
+function projectDocument({
+  assets = [],
+  pages = [],
+}: {
+  assets?: Asset[];
+  pages?: Page[];
+}): NepalProjectDocument {
+  return {
+    schemaVersion: 1,
+    assets,
+    pages,
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+function page({
+  content,
+  skin = { id: "default" },
+  templateId,
+}: {
+  content: Record<string, SlotValue>;
+  skin?: Page["mechanism"]["skin"];
+  templateId: Page["mechanism"]["templateId"];
+}): Page {
+  return {
+    id: "page-1",
+    order: 0,
+    title: field("标题"),
+    chapter: field("章节"),
+    story: field("故事"),
+    mechanism: {
+      content,
+      id: "mechanism-1",
+      skin,
+      templateId,
+    },
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+function asset(id: string, title: string): Asset {
+  return {
+    id,
+    type: "photo",
+    origin: "user",
+    title: field(title),
+    people: field([]),
+    tags: field([]),
+    suggestedUses: field(["decoration"]),
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+function contentAssetSlot(
+  templateId: Page["mechanism"]["templateId"],
+  slotId: string
+): MechanismAssetSlot {
+  const slot = getMechanismTemplate(templateId)?.contentSlots.find(
+    (candidate) => candidate.id === slotId
+  );
+
+  if (!slot || (slot.type !== "asset" && slot.type !== "assetGroup")) {
+    throw new Error(`Missing content asset slot ${templateId}.${slotId}`);
+  }
+
+  return slot;
+}
+
+function visualSlot(
+  templateId: Page["mechanism"]["templateId"],
+  slotId: string
+): MechanismVisualSlot {
+  const template = getMechanismTemplate(templateId);
+  const slot = [
+    ...(template?.skinSlots ?? []),
+    ...(template?.decorationSlots ?? []),
+  ].find((candidate) => candidate.id === slotId);
+
+  if (!slot) {
+    throw new Error(`Missing visual slot ${templateId}.${slotId}`);
+  }
+
+  return slot;
+}
+
+function assetSlotValue(assetId: string) {
+  return createProjectAssetSlotValue(assetId);
+}
+
+function assetGroupSlotValue(assetUses: Array<string | AssetUse>): SlotValue {
+  return {
+    assets: assetUses.map((assetUse) =>
+      typeof assetUse === "string" ? projectAssetUse(assetUse) : assetUse
+    ),
+    type: "assetGroup",
+  };
+}
+
+function projectAssetUse(
+  assetId: string,
+  overrides: Omit<AssetUse, "ref"> = {}
+): AssetUse {
+  return {
+    ...overrides,
+    ref: {
+      assetId,
+      source: "project",
+    },
+  };
+}
+
+function textSlot(value: string): SlotValue {
+  return {
+    field: field(value),
+    type: "text",
+  };
+}
+
+function field<T>(value: T): Field<T> {
+  return {
+    value,
+    origin: "user",
+    confirmedByUser: true,
+  };
+}
