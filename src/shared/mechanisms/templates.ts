@@ -577,6 +577,38 @@ export const mechanismTemplates: MechanismTemplate[] = [
     difficulty: 2,
   },
   {
+    id: "film-projector",
+    name: "老式放映机",
+    aiDescription: "点击播放后用老式放映机把照片和短句投到幕布上，适合氛围强的回忆片段。",
+    bestFor: ["照片", "短句", "电影感", "氛围揭示"],
+    directorGuidance: {
+      pageRole: "把一张照片和几句隐秘短句做成一段旧电影，强调空间被点亮后的仪式感。",
+      interactionPromise: "点击播放键后胶片盘转动、光束打到幕布上，照片和字幕像旧胶片一样出现。",
+      selectionHeuristic: "适合一张有情绪重量的照片，配 2-5 句短句、旁白、未说出口的话或地点记忆。",
+      avoidWhen: "不要承载长文或大量照片序列；如果需要多素材回看，应选口袋、风琴或定格烟花。",
+    },
+    aiEditingGuide: guide("用户想要电影感、照片投影、氛围播放或旧胶片短句时使用。", [
+      "换幕布照片：修改 content.projectedPhoto。",
+      "改投影短句：修改 content.filmLines，使用换行分隔多帧字幕。",
+      "改播放提示：修改 content.playHint。",
+    ]),
+    contentSlots: [
+      contentAsset("projectedPhoto", "幕布照片", "播放后投影在幕布上的真实照片或素材。", {
+        required: true,
+      }),
+      text("filmLines", "胶片短句", "播放时逐帧出现的短句，使用换行分隔。", {
+        required: true,
+      }),
+      text("playHint", "播放提示", "提示用户点击播放键。"),
+    ],
+    skinSlots: [],
+    decorationSlots: [],
+    skins: [defaultSkin()],
+    interactionMode: "click",
+    animationPattern: "static",
+    difficulty: 3,
+  },
+  {
     id: "piano",
     name: "钢琴机关页",
     aiDescription: "把一首共同旋律做成可点击琴键和飘出音符的互动页。",

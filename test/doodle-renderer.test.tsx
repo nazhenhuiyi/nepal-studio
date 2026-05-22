@@ -469,6 +469,41 @@ describe("doodle renderer smoke", () => {
     expect(html.match(/data-fireworks-layer="summary-card"/g)?.length).toBe(8);
   });
 
+  it("renders film projector layers without a projected photo", () => {
+    const html = renderToString(
+      <MechanismPreview
+        assets={[]}
+        canvasMode="edit"
+        page={createFilmProjectorPage()}
+      />
+    );
+
+    expect(html).toContain('data-film-layer="projector"');
+    expect(html).toContain('data-film-layer="screen"');
+    expect(html).toContain('data-film-layer="light-beam"');
+    expect(html).toContain('data-film-layer="empty-screen"');
+    expect(html).toContain('data-film-layer="play-button"');
+    expect(html).toContain('data-text-layer="film-projector"');
+    expect(html).toContain('data-text-binding="mechanismSlot:filmLines"');
+    expect(html).toContain('data-text-binding="mechanismSlot:playHint"');
+    expect(html).toContain("那天风很轻。");
+    expect(html).toContain("按下播放键");
+  });
+
+  it("renders film projector with a projected photo", () => {
+    const html = renderToString(
+      <MechanismPreview
+        assets={createFilmProjectorAssets()}
+        canvasMode="edit"
+        page={createFilmProjectorPage("asset-film-photo")}
+      />
+    );
+
+    expect(html).toContain('data-film-layer="projection-photo"');
+    expect(html).toContain("幕布上的照片");
+    expect(html).not.toContain('data-film-layer="empty-screen"');
+  });
+
   it("renders piano mechanism keys, controls, particles, and editable text", () => {
     const html = renderToString(
       <MechanismPreview assets={[]} canvasMode="edit" page={createPianoPage()} />
@@ -1269,6 +1304,46 @@ content: {
   };
 }
 
+function createFilmProjectorPage(projectedPhotoId?: string): Page {
+  return {
+    ...createPageWithDoodle(),
+    doodles: [],
+    mechanism: {
+      id: "mechanism-film-projector",
+      templateId: "film-projector",
+      skin: { id: "default" },
+content: {
+        filmLines: {
+          type: "text",
+          field: {
+            value: "那天风很轻。\n光落在你肩上。",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        playHint: {
+          type: "text",
+          field: {
+            value: "按下播放键",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        ...(projectedPhotoId
+          ? {
+              projectedPhoto: {
+                type: "asset" as const,
+                asset: {
+                  ref: { source: "project" as const, assetId: projectedPhotoId },
+                },
+              },
+            }
+          : {}),
+      },
+    },
+  };
+}
+
 function createPianoPage(): Page {
   return {
     ...createPageWithDoodle(),
@@ -1430,6 +1505,41 @@ function createFireworksAssets(count: number): Asset[] {
       updatedAt: now,
     };
   });
+}
+
+function createFilmProjectorAssets(): Asset[] {
+  const now = "2026-05-17T00:00:00.000Z";
+
+  return [
+    {
+      id: "asset-film-photo",
+      type: "photo",
+      origin: "user",
+      title: {
+        value: "幕布上的照片",
+        origin: "user",
+        confirmedByUser: true,
+      },
+      description: {
+        value: "旧电影里出现的那一帧",
+        origin: "user",
+        confirmedByUser: true,
+      },
+      file: {
+        path: "/tmp/film-photo.jpg",
+        mimeType: "image/jpeg",
+      },
+      people: { value: [], origin: "user", confirmedByUser: true },
+      tags: { value: ["电影感"], origin: "user", confirmedByUser: true },
+      suggestedUses: {
+        value: ["film-projector"],
+        origin: "user",
+        confirmedByUser: true,
+      },
+      createdAt: now,
+      updatedAt: now,
+    },
+  ];
 }
 
 function createAccordionAssets(): Asset[] {

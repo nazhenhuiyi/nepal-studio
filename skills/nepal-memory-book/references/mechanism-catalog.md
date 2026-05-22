@@ -261,6 +261,20 @@ refs are only for default skins or explicit visual overrides.
 - Skin slots: none. `backgroundAsset` here is story content, not skin.
 - Decoration slots: none.
 
+## film-projector - 老式放映机
+
+- Page role: project one photo and a few short lines like an old film scene.
+- Best for: photo plus hidden phrases, atmosphere, cinematic memory, quiet confession.
+- Choose when: one emotionally strong photo should be revealed with 2-5 subtitle-like short lines.
+- Avoid when: there is a long letter or a sequence of many photos; use `envelope`, `accordion`, or `stop-motion-fireworks`.
+- Interaction: click. Difficulty: 3.
+- Content slots:
+  - `projectedPhoto(幕布照片, asset, required, any)`
+  - `filmLines(胶片短句, text, required, any)`; use line breaks to separate projected subtitle frames.
+  - `playHint(播放提示, text, optional, any)`
+- Skin slots: none. The projector, beam, screen, dust, and film grain are drawn by the renderer.
+- Decoration slots: none.
+
 ## piano - 钢琴机关页
 
 - Page role: turn a shared melody or music clue into a playable moment.

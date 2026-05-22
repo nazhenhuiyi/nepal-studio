@@ -13,6 +13,7 @@ import {
   EMOTION_STATIC_VARIANT_IDS,
   MECHANISM_TEMPLATE_IDS,
   ORIGINS,
+  PAGE_DECORATION_KINDS,
   PAGE_DOODLE_CANVAS_PRESETS,
   PAGE_TEXT_ALIGNMENTS,
   PAGE_TEXT_FONT_FAMILIES,
@@ -99,6 +100,9 @@ describe("project document schema", () => {
     );
     expect(schema.$defs.pageDoodleCanvas.properties.preset.enum).toEqual(
       PAGE_DOODLE_CANVAS_PRESETS
+    );
+    expect(schema.$defs.pageDecoration.properties.kind.enum).toEqual(
+      PAGE_DECORATION_KINDS
     );
     expect(schema.$defs.sketchEvent.oneOf).toContainEqual(
       expect.objectContaining({
@@ -272,6 +276,27 @@ content: {
             },
           ],
           layout: {
+            decorations: [
+              {
+                id: "decoration-1",
+                kind: "sticker",
+                variantId: "gold-star",
+                placement: {
+                  x: 512,
+                  y: 82,
+                  width: 64,
+                  height: 64,
+                  rotation: 8,
+                  zIndex: 8,
+                },
+                title: "小星星",
+                text: "520",
+                tint: "#f7c85f",
+                maskId: "circle",
+                createdAt: now,
+                updatedAt: now,
+              },
+            ],
             paperPresetId: "aged",
             textNodes: [
               {

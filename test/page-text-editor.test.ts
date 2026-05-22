@@ -32,6 +32,27 @@ describe("page text editor data helpers", () => {
     });
   });
 
+  it("collects film projector text slots", () => {
+    const items = collectPageTextEditorItems(createFilmProjectorPage());
+
+    expect(
+      items.find((item) => item.key === "mechanismSlot:filmLines")
+    ).toMatchObject({
+      group: "机关文字",
+      label: "胶片短句",
+      required: true,
+      value: "那天风很轻。\n光落在你肩上。",
+    });
+    expect(
+      items.find((item) => item.key === "mechanismSlot:playHint")
+    ).toMatchObject({
+      group: "机关文字",
+      label: "播放提示",
+      required: false,
+      value: "按下播放键",
+    });
+  });
+
   it("collects the pull-tab card text slot", () => {
     const items = collectPageTextEditorItems(createPullTabPage());
 
@@ -493,6 +514,43 @@ content: {
           type: "text",
           field: {
             value: "显露文字",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+      },
+    },
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+function createFilmProjectorPage(): Page {
+  const now = "2026-05-17T00:00:00.000Z";
+
+  return {
+    id: "page-film-projector",
+    order: 0,
+    title: { value: "旧电影", origin: "ai", confirmedByUser: false },
+    chapter: { value: "放映室", origin: "ai", confirmedByUser: false },
+    story: { value: "点击播放键，把照片投到幕布上。", origin: "ai", confirmedByUser: false },
+    mechanism: {
+      id: "mechanism-film-projector",
+      templateId: "film-projector",
+      skin: { id: "default" },
+content: {
+        filmLines: {
+          type: "text",
+          field: {
+            value: "那天风很轻。\n光落在你肩上。",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        playHint: {
+          type: "text",
+          field: {
+            value: "按下播放键",
             origin: "ai",
             confirmedByUser: false,
           },

@@ -13,6 +13,27 @@ export type PageLayoutPlacement = {
   zIndex: number;
 };
 
+export const PAGE_DECORATION_KINDS = [
+  "postmark",
+  "postage-stamp",
+  "sticker",
+  "tape",
+] as const;
+export type PageDecorationKind = (typeof PAGE_DECORATION_KINDS)[number];
+
+export type PageDecoration = {
+  id: string;
+  kind: PageDecorationKind;
+  variantId: string;
+  placement: PageLayoutPlacement;
+  title?: string;
+  text?: string;
+  tint?: string;
+  maskId?: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
 export const PAGE_TEXT_FONT_FAMILIES = [
   "default",
   "xiaolai",
@@ -51,6 +72,7 @@ export type PageTextLayoutNode = {
 };
 
 export type PageLayout = {
+  decorations?: PageDecoration[];
   paperPresetId?: CanvasPaperPresetId;
   textNodes?: PageTextLayoutNode[];
 };

@@ -132,6 +132,7 @@
               "love-letter-mailbox",
               "open-window",
               "light-reveal",
+              "film-projector",
               "piano",
               "emotion-static",
               "stop-motion-fireworks",
@@ -366,6 +367,12 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "decorations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/pageDecoration"
+          }
+        },
         "paperPresetId": {
           "$ref": "#/$defs/paperPresetId"
         },
@@ -374,6 +381,52 @@
           "items": {
             "$ref": "#/$defs/pageTextLayoutNode"
           }
+        }
+      }
+    },
+    "pageDecoration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "variantId",
+        "placement",
+        "createdAt",
+        "updatedAt"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": ["postmark", "postage-stamp", "sticker", "tape"]
+        },
+        "variantId": {
+          "type": "string"
+        },
+        "placement": {
+          "$ref": "#/$defs/pageLayoutPlacement"
+        },
+        "title": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "tint": {
+          "type": "string"
+        },
+        "maskId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
         }
       }
     },
@@ -780,6 +833,7 @@
             "love-letter-mailbox",
             "open-window",
             "light-reveal",
+            "film-projector",
             "piano",
             "emotion-static",
             "stop-motion-fireworks"

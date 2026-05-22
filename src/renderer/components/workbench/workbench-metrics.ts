@@ -44,6 +44,7 @@ export const assetUseLabels: Record<AssetSuggestedUse, string> = {
   "love-letter-mailbox": "信箱情书",
   "open-window": "开窗页",
   "light-reveal": "光照揭示",
+  "film-projector": "老式放映机",
   piano: "钢琴页",
   "emotion-static": "情绪静态",
   "stop-motion-fireworks": "逐帧烟花",

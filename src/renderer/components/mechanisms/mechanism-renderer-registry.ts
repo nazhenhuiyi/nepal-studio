@@ -2,6 +2,7 @@ import type { ComponentType } from "react";
 import type { MechanismTemplateId } from "@shared/types";
 import { AccordionMechanism } from "./AccordionMechanism";
 import { EmotionStaticMechanism } from "./EmotionStaticMechanism";
+import { FilmProjectorMechanism } from "./FilmProjectorMechanism";
 import { FortuneDrawMechanism } from "./FortuneDrawMechanism";
 import { LightRevealMechanism } from "./LightRevealMechanism";
 import { LoveLetterMailboxMechanism } from "./LoveLetterMailboxMechanism";
@@ -27,6 +28,7 @@ export const mechanismPreviewCapabilityByTemplateId = {
   "emotion-static": { renderer: "specialized", label: "专属画布预览" },
   envelope: { renderer: "generic", label: "通用画布预览" },
   flip: { renderer: "generic", label: "通用画布预览" },
+  "film-projector": { renderer: "specialized", label: "专属画布预览" },
   "fortune-draw": { renderer: "specialized", label: "专属画布预览" },
   "light-reveal": { renderer: "specialized", label: "专属画布预览" },
   "love-letter-mailbox": { renderer: "specialized", label: "专属画布预览" },
@@ -49,6 +51,7 @@ const specializedMechanismRenderers: Partial<
 > = {
   accordion: AccordionMechanism,
   "emotion-static": EmotionStaticMechanism,
+  "film-projector": FilmProjectorMechanism,
   "fortune-draw": FortuneDrawMechanism,
   "light-reveal": LightRevealMechanism,
   "love-letter-mailbox": LoveLetterMailboxMechanism,

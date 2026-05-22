@@ -35,6 +35,7 @@ export const MECHANISM_TEMPLATE_IDS = [
   "love-letter-mailbox",
   "open-window",
   "light-reveal",
+  "film-projector",
   "piano",
   "emotion-static",
   "stop-motion-fireworks",

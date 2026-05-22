@@ -1,6 +1,7 @@
 import type {
   EmotionStaticVariantId,
   Page,
+  PageDecoration,
   PageLayoutPlacement,
   PageTextBinding,
   PageTextLayoutNode,
@@ -14,7 +15,8 @@ import {
 
 export type CanvasNodeRef =
   | { type: "text"; binding: PageTextBinding }
-  | { type: "doodle"; doodleId: string };
+  | { type: "doodle"; doodleId: string }
+  | { type: "decoration"; decorationId: string };
 
 const genericTextPlacements = {
   body: {
@@ -393,6 +395,25 @@ const stopMotionFireworksTextPlacements = {
     x: 156,
     y: 668,
     zIndex: 74,
+  },
+} satisfies Record<string, PageLayoutPlacement>;
+
+const filmProjectorTextPlacements = {
+  hint: {
+    height: 40,
+    rotation: -2,
+    width: 198,
+    x: 68,
+    y: 818,
+    zIndex: 90,
+  },
+  line: {
+    height: 112,
+    rotation: -0.4,
+    width: 390,
+    x: 258,
+    y: 526,
+    zIndex: 92,
   },
 } satisfies Record<string, PageLayoutPlacement>;
 
@@ -832,6 +853,15 @@ export function applyCanvasNodePlacement(
     return upsertPageTextPlacement(page, node.binding, placement, updatedAt);
   }
 
+  if (node.type === "decoration") {
+    return updatePageDecorationPlacement(
+      page,
+      node.decorationId,
+      placement,
+      updatedAt
+    );
+  }
+
   return updatePageDoodlePlacement(page, node.doodleId, placement, updatedAt);
 }
 
@@ -960,6 +990,14 @@ export function defaultPageTextPlacement(
     }
   }
 
+  if (page.mechanism.templateId === "film-projector") {
+    const filmProjectorPlacement = defaultFilmProjectorTextPlacement(binding);
+
+    if (filmProjectorPlacement) {
+      return clonePlacement(filmProjectorPlacement);
+    }
+  }
+
   if (page.mechanism.templateId === "open-window") {
     const openWindowPlacement = defaultOpenWindowTextPlacement(page, binding);
 
@@ -1062,6 +1100,84 @@ export function updatePageDoodlePlacement(
             }
           : doodle
       ),
+    },
+    updatedAt
+  );
+}
+
+export function updatePageDecorationPlacement(
+  page: Page,
+  decorationId: string,
+  placement: PageLayoutPlacement,
+  updatedAt?: string
+): Page {
+  const decorations = page.layout?.decorations ?? [];
+  const nextDecorations = decorations.map((decoration) =>
+    decoration.id === decorationId
+      ? {
+          ...decoration,
+          placement,
+          updatedAt: updatedAt ?? decoration.updatedAt,
+        }
+      : decoration
+  );
+
+  return withOptionalUpdatedAt(
+    {
+      ...page,
+      layout: {
+        ...page.layout,
+        decorations: nextDecorations,
+      },
+    },
+    updatedAt
+  );
+}
+
+export function upsertPageDecoration(
+  page: Page,
+  decoration: PageDecoration,
+  updatedAt?: string
+): Page {
+  const decorations = page.layout?.decorations ?? [];
+  const didReplace = decorations.some(
+    (candidate) => candidate.id === decoration.id
+  );
+  const nextDecorations = didReplace
+    ? decorations.map((candidate) =>
+        candidate.id === decoration.id ? decoration : candidate
+      )
+    : [...decorations, decoration];
+
+  return withOptionalUpdatedAt(
+    {
+      ...page,
+      layout: {
+        ...page.layout,
+        decorations: nextDecorations,
+      },
+    },
+    updatedAt
+  );
+}
+
+export function deletePageDecoration(
+  page: Page,
+  decorationId: string,
+  updatedAt?: string
+): Page {
+  const nextDecorations = (page.layout?.decorations ?? []).filter(
+    (decoration) => decoration.id !== decorationId
+  );
+  const nextLayout = {
+    ...page.layout,
+    decorations: nextDecorations,
+  };
+
+  return withOptionalUpdatedAt(
+    {
+      ...page,
+      layout: compactPageLayout(nextLayout),
     },
     updatedAt
   );
@@ -1193,6 +1309,22 @@ export function textBindingKey(binding: PageTextBinding) {
 
 export function textNodeId(binding: PageTextBinding) {
   return `text-${textBindingKey(binding).replace(":", "-")}`;
+}
+
+function compactPageLayout(layout: Page["layout"]): Page["layout"] {
+  if (
+    !layout?.paperPresetId &&
+    !layout?.textNodes?.length &&
+    !layout?.decorations?.length
+  ) {
+    return undefined;
+  }
+
+  return {
+    ...layout,
+    decorations: layout.decorations?.length ? layout.decorations : undefined,
+    textNodes: layout.textNodes?.length ? layout.textNodes : undefined,
+  };
 }
 
 function withOptionalUpdatedAt(page: Page, updatedAt?: string) {
@@ -1468,6 +1600,22 @@ function defaultStopMotionFireworksTextPlacement(binding: PageTextBinding) {
 
   if (binding.slotId === "finalSealText") {
     return stopMotionFireworksTextPlacements.finalSeal;
+  }
+
+  return null;
+}
+
+function defaultFilmProjectorTextPlacement(binding: PageTextBinding) {
+  if (binding.type !== "mechanismSlot") {
+    return null;
+  }
+
+  if (binding.slotId === "filmLines") {
+    return filmProjectorTextPlacements.line;
+  }
+
+  if (binding.slotId === "playHint") {
+    return filmProjectorTextPlacements.hint;
   }
 
   return null;

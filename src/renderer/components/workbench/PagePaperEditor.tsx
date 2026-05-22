@@ -37,6 +37,7 @@ export function PagePaperEditor({
 
     const hasLayout =
       Boolean(nextLayout.paperPresetId) ||
+      Boolean(nextLayout.decorations && nextLayout.decorations.length > 0) ||
       Boolean(nextLayout.textNodes && nextLayout.textNodes.length > 0);
     const nextPage: Page = {
       ...page,

@@ -473,6 +473,31 @@ content: {},
     ).toMatchObject({ height: 48, width: 128, x: 296, y: 497, zIndex: 84 });
   });
 
+  it("uses film projector defaults for projected line and hint", () => {
+    const page = {
+      ...createPage(),
+      mechanism: {
+        id: "mechanism-film-projector",
+        templateId: "film-projector" as const,
+        skin: { id: "default" },
+content: {},
+      },
+    };
+
+    expect(
+      resolveCurrentPageTextPlacement(page, {
+        type: "mechanismSlot",
+        slotId: "filmLines",
+      })
+    ).toMatchObject({ height: 112, width: 390, x: 258, y: 526, zIndex: 92 });
+    expect(
+      resolveCurrentPageTextPlacement(page, {
+        type: "mechanismSlot",
+        slotId: "playHint",
+      })
+    ).toMatchObject({ height: 40, width: 198, x: 68, y: 818, zIndex: 90 });
+  });
+
   it("uses open window defaults for title, doors, inside note, and hint", () => {
     const page = {
       ...createPage(),

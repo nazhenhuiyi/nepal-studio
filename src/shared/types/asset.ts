@@ -27,6 +27,7 @@ export const ASSET_SUGGESTED_USES = [
   "love-letter-mailbox",
   "open-window",
   "light-reveal",
+  "film-projector",
   "piano",
   "emotion-static",
   "stop-motion-fireworks",

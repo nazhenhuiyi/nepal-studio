@@ -484,6 +484,10 @@ function canvasNodeKey(node: CanvasNodeRef) {
     return `text:${textBindingKey(node.binding)}`;
   }
 
+  if (node.type === "decoration") {
+    return `decoration:${node.decorationId}`;
+  }
+
   return `doodle:${node.doodleId}`;
 }
 
@@ -497,6 +501,14 @@ function placementForNode(
       page.layout?.textNodes?.find(
         (candidate) =>
           textBindingKey(candidate.binding) === textBindingKey(node.binding)
+      )?.placement ?? fallback
+    );
+  }
+
+  if (node.type === "decoration") {
+    return (
+      page.layout?.decorations?.find(
+        (decoration) => decoration.id === node.decorationId
       )?.placement ?? fallback
     );
   }

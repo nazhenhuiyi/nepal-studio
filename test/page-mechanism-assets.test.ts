@@ -160,6 +160,33 @@ describe("page mechanism asset helpers", () => {
       role: "skin",
       type: "asset",
     });
+
+    const filmProjectorPage = page({
+      content: {},
+      templateId: "film-projector",
+    });
+
+    expect(
+      collectMechanismContentSlots(filmProjectorPage).find(
+        (slot) => slot.id === "projectedPhoto"
+      )
+    ).toMatchObject({
+      label: "幕布照片",
+      required: true,
+      role: "content",
+      type: "asset",
+    });
+    expect(
+      collectMechanismContentSlots(filmProjectorPage).find(
+        (slot) => slot.id === "filmLines"
+      )
+    ).toMatchObject({
+      label: "胶片短句",
+      required: true,
+      role: "content",
+      type: "text",
+    });
+    expect(collectMechanismVisualSlots(filmProjectorPage)).toEqual([]);
   });
 
   it("replaces a single content asset without touching skin selection", () => {

@@ -24,6 +24,8 @@ export type PageTextLayerVariant =
   | "fireworks-intro"
   | "fireworks-note"
   | "fireworks-seal"
+  | "film-projector-hint"
+  | "film-projector-line"
   | "gachapon-capsule-note"
   | "gachapon-hint"
   | "gachapon-label"
@@ -106,6 +108,10 @@ const variantClassNames: Record<PageTextLayerVariant, string> = {
     "rounded-[6px] border border-[#fff3c9]/24 bg-[#101723]/62 px-3 py-2 text-center text-[0.9rem] font-semibold leading-[1.46] text-[#e9ddbf] shadow-[0_8px_16px_rgba(0,0,0,0.24)]",
   "fireworks-seal":
     "grid place-items-center text-center text-[1.2rem] font-bold leading-tight text-[#4f261e] drop-shadow-[0_1px_0_rgba(255,249,221,0.78)]",
+  "film-projector-hint":
+    "rounded-full border border-[#e2be78]/35 bg-[#120e0b]/78 px-3 py-1 text-center text-[0.8rem] font-bold leading-5 text-[#ffe8ac] shadow-[0_8px_16px_rgba(0,0,0,0.3)]",
+  "film-projector-line":
+    "grid place-items-center px-6 py-3 text-center text-[1.24rem] font-bold leading-[1.42] text-[#f8ecd2] drop-shadow-[0_2px_5px_rgba(0,0,0,0.62)]",
   "gachapon-capsule-note":
     "grid place-items-center px-5 py-3 text-center text-[1.05rem] font-bold leading-[1.38] text-[#4a2a1f] drop-shadow-[0_1px_0_rgba(255,250,224,0.78)]",
   "gachapon-hint":
