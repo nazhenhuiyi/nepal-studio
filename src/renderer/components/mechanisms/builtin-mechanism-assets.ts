@@ -34,10 +34,18 @@ import scratchCardCoatingTextureImage from "@/assets/mechanisms/scratch-card/coa
 import scratchCardPaperPageImage from "@/assets/mechanisms/scratch-card/paper-page.png";
 import luckyWheelPaperPageImage from "@/assets/mechanisms/lucky-wheel/paper-page.png";
 import luckyWheelWheelTextureImage from "@/assets/mechanisms/lucky-wheel/wheel-texture.png";
+import calendarTearBindingStripImage from "@/assets/mechanisms/calendar-tear/binding-strip.png";
+import calendarTearCalendarPaperImage from "@/assets/mechanisms/calendar-tear/calendar-paper.png";
+import calendarTearPaperPageImage from "@/assets/mechanisms/calendar-tear/paper-page.png";
 import filmTimelineImage from "@/assets/mechanisms/stop-motion-fireworks/film-timeline.png";
 import finalSealImage from "@/assets/mechanisms/stop-motion-fireworks/final-seal.png";
 import fuseStripImage from "@/assets/mechanisms/stop-motion-fireworks/fuse-strip.png";
 import fireworksPaperPageImage from "@/assets/mechanisms/stop-motion-fireworks/paper-page.png";
+import wishBottleBackImage from "@/assets/mechanisms/wish-bottle/bottle-back.png";
+import wishBottleCorkImage from "@/assets/mechanisms/wish-bottle/cork.png";
+import wishBottleFrontImage from "@/assets/mechanisms/wish-bottle/bottle-front.png";
+import wishBottlePaperPageImage from "@/assets/mechanisms/wish-bottle/paper-page.png";
+import wishBottleScrollPaperImage from "@/assets/mechanisms/wish-bottle/scroll-paper.png";
 import type { BuiltinMechanismAssetId } from "@shared/mechanisms/builtin-assets";
 
 export const builtinMechanismAssetSources: Record<
@@ -84,6 +92,14 @@ export const builtinMechanismAssetSources: Record<
   "scratch-card-paper-page": scratchCardPaperPageImage,
   "lucky-wheel-paper-page": luckyWheelPaperPageImage,
   "lucky-wheel-wheel-texture": luckyWheelWheelTextureImage,
+  "calendar-tear-binding-strip": calendarTearBindingStripImage,
+  "calendar-tear-calendar-paper": calendarTearCalendarPaperImage,
+  "calendar-tear-paper-page": calendarTearPaperPageImage,
+  "wish-bottle-back": wishBottleBackImage,
+  "wish-bottle-cork": wishBottleCorkImage,
+  "wish-bottle-front": wishBottleFrontImage,
+  "wish-bottle-paper-page": wishBottlePaperPageImage,
+  "wish-bottle-scroll-paper": wishBottleScrollPaperImage,
 };
 
 export function builtinMechanismAssetSource(id: BuiltinMechanismAssetId) {

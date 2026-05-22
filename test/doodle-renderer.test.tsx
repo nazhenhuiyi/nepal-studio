@@ -202,6 +202,30 @@ describe("doodle renderer smoke", () => {
     expect(html).toContain("中奖：今晚一起散步。");
   });
 
+  it("renders calendar tear reveal below the movable calendar page", () => {
+    const html = renderToString(
+      <MechanismPreview assets={[]} page={createCalendarTearPage()} />
+    );
+    const revealLayerStart = html.indexOf(
+      'data-calendar-tear-layer="reveal-card"'
+    );
+    const revealTextLayerStart = html.indexOf(
+      'data-text-layer="calendar-tear-reveal"'
+    );
+    const tearPageStart = html.indexOf('data-calendar-tear-layer="tear-page"');
+    const dateTextStart = html.indexOf(
+      'data-text-binding="mechanismSlot:dateLabel"'
+    );
+
+    expect(revealLayerStart).toBeGreaterThan(-1);
+    expect(revealTextLayerStart).toBeGreaterThan(revealLayerStart);
+    expect(tearPageStart).toBeGreaterThan(revealTextLayerStart);
+    expect(dateTextStart).toBeGreaterThan(tearPageStart);
+    expect(html).toContain('data-text-layer="calendar-tear"');
+    expect(html).toContain("5.20");
+    expect(html).toContain("这一天被认真保存。");
+  });
+
   it("renders love letter mailbox text in the letter layer", () => {
     const html = renderToString(
       <MechanismPreview assets={[]} page={createLoveLetterMailboxPage()} />
@@ -224,6 +248,27 @@ describe("doodle renderer smoke", () => {
     expect(html).toContain('data-mailbox-layer="envelope-flap"');
     expect(html).toContain('data-mailbox-layer="letter-paper"');
     expect(html).toContain("谢谢你和我一起把小事收成纪念。");
+  });
+
+  it("renders wish bottle scroll between bottle layers and text on the scroll", () => {
+    const html = renderToString(
+      <MechanismPreview assets={[]} page={createWishBottlePage()} />
+    );
+    const scrollLayerStart = html.indexOf('data-wish-bottle-layer="scroll"');
+    const scrollTextLayerStart = html.indexOf(
+      'data-text-layer="wish-bottle-scroll"'
+    );
+    const wishTextStart = html.indexOf(
+      'data-text-binding="mechanismSlot:wishText"'
+    );
+    const stageLayerStart = html.indexOf('data-text-layer="wish-bottle"');
+
+    expect(scrollLayerStart).toBeGreaterThan(-1);
+    expect(scrollTextLayerStart).toBeGreaterThan(scrollLayerStart);
+    expect(wishTextStart).toBeGreaterThan(scrollTextLayerStart);
+    expect(stageLayerStart).toBeGreaterThan(wishTextStart);
+    expect(html).toContain("愿望会轻轻亮起来。");
+    expect(html).toContain("WISH");
   });
 
   it("renders polaroid front and back text layers", () => {
@@ -966,6 +1011,44 @@ function createLuckyWheelPage(): Page {
   };
 }
 
+function createCalendarTearPage(): Page {
+  return {
+    ...createPageWithDoodle(),
+    doodles: [],
+    mechanism: {
+      id: "mechanism-calendar-tear",
+      templateId: "calendar-tear",
+      skin: { id: "default" },
+      content: {
+        dateLabel: {
+          type: "text",
+          field: {
+            value: "5.20",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        revealText: {
+          type: "text",
+          field: {
+            value: "这一天被认真保存。",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        tearHint: {
+          type: "text",
+          field: {
+            value: "撕下这一天",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+      },
+    },
+  };
+}
+
 function createLoveLetterMailboxPage(): Page {
   return {
     ...createPageWithDoodle(),
@@ -1011,6 +1094,52 @@ function createLoveLetterMailboxPage(): Page {
           type: "text",
           field: {
             value: "from 我",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+      },
+    },
+  };
+}
+
+function createWishBottlePage(): Page {
+  return {
+    ...createPageWithDoodle(),
+    doodles: [],
+    mechanism: {
+      id: "mechanism-wish-bottle",
+      templateId: "wish-bottle",
+      skin: { id: "default" },
+      content: {
+        bottleLabel: {
+          type: "text",
+          field: {
+            value: "WISH",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        openHint: {
+          type: "text",
+          field: {
+            value: "打开瓶塞",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        signature: {
+          type: "text",
+          field: {
+            value: "from me",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        wishText: {
+          type: "text",
+          field: {
+            value: "愿望会轻轻亮起来。",
             origin: "ai",
             confirmedByUser: false,
           },

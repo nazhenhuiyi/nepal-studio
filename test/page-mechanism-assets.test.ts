@@ -136,6 +136,31 @@ describe("page mechanism asset helpers", () => {
       type: "asset",
     });
 
+    const calendarTearPage = page({
+      content: {},
+      templateId: "calendar-tear",
+    });
+
+    expect(
+      collectMechanismContentSlots(calendarTearPage).find(
+        (slot) => slot.id === "revealText"
+      )
+    ).toMatchObject({
+      label: "隐藏留言",
+      required: true,
+      role: "content",
+      type: "text",
+    });
+    expect(
+      collectMechanismVisualSlots(calendarTearPage).find(
+        (slot) => slot.id === "calendarPaper"
+      )
+    ).toMatchObject({
+      label: "日历纸面",
+      role: "skin",
+      type: "asset",
+    });
+
     const mailboxPage = page({
       content: {},
       templateId: "love-letter-mailbox",
@@ -157,6 +182,31 @@ describe("page mechanism asset helpers", () => {
       )
     ).toMatchObject({
       label: "信箱主体",
+      role: "skin",
+      type: "asset",
+    });
+
+    const wishBottlePage = page({
+      content: {},
+      templateId: "wish-bottle",
+    });
+
+    expect(
+      collectMechanismContentSlots(wishBottlePage).find(
+        (slot) => slot.id === "wishText"
+      )
+    ).toMatchObject({
+      label: "愿望文字",
+      required: true,
+      role: "content",
+      type: "text",
+    });
+    expect(
+      collectMechanismVisualSlots(wishBottlePage).find(
+        (slot) => slot.id === "bottleFront"
+      )
+    ).toMatchObject({
+      label: "玻璃瓶前层",
       role: "skin",
       type: "asset",
     });

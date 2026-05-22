@@ -33,7 +33,7 @@ type DragState = {
 
 const closedProgress = 0;
 const openProgress = 1;
-const animationDurationMs = 5800;
+const animationDurationMs = 4200;
 const dragTriggerDistance = 6;
 
 export function LoveLetterMailboxMechanism({
@@ -75,17 +75,28 @@ export function LoveLetterMailboxMechanism({
   const letterPaperSource = slotAssetSource(assets, slots, "letterPaper");
 
   const boundedProgress = isCanvasEditing ? openProgress : clamp(progress, 0, 1);
-  const flagProgress = easeOut(clamp(boundedProgress / 0.13, 0, 1));
-  const doorProgress = easeInOut(clamp((boundedProgress - 0.09) / 0.17, 0, 1));
+  const flagProgress = easeOut(clamp(boundedProgress / 0.12, 0, 1));
+  const doorProgress = easeInOut(clamp((boundedProgress - 0.08) / 0.16, 0, 1));
   const envelopeProgress = easeInOut(
-    clamp((boundedProgress - 0.23) / 0.3, 0, 1)
+    clamp((boundedProgress - 0.18) / 0.3, 0, 1)
   );
-  const flapProgress = easeInOut(clamp((boundedProgress - 0.56) / 0.16, 0, 1));
-  const letterProgress = easeInOut(clamp((boundedProgress - 0.67) / 0.26, 0, 1));
-  const textProgress = easeOut(clamp((boundedProgress - 0.82) / 0.18, 0, 1));
+  const flapProgress = easeInOut(clamp((boundedProgress - 0.46) / 0.16, 0, 1));
+  const foldedLetterProgress = easeInOut(
+    clamp((boundedProgress - 0.5) / 0.28, 0, 1)
+  );
+  const letterUnfoldProgress = easeInOut(
+    clamp((boundedProgress - 0.64) / 0.32, 0, 1)
+  );
+  const envelopeSettleProgress = easeOut(
+    clamp((boundedProgress - 0.6) / 0.28, 0, 1)
+  );
+  const letterSettleProgress = easeOut(clamp((boundedProgress - 0.78) / 0.2, 0, 1));
+  const textProgress = easeOut(clamp((boundedProgress - 0.78) / 0.2, 0, 1));
   const bounceProgress = Math.sin(clamp(boundedProgress / 0.13, 0, 1) * Math.PI);
   const mailboxLift = -4 * bounceProgress;
   const envelopeArc = Math.sin(envelopeProgress * Math.PI);
+  const foldedLetterArc = Math.sin(foldedLetterProgress * Math.PI);
+  const letterUnfoldArc = Math.sin(letterUnfoldProgress * Math.PI);
 
   useEffect(() => {
     return () => {
@@ -239,11 +250,21 @@ export function LoveLetterMailboxMechanism({
       <motion.div
         aria-hidden="true"
         animate={{
-          opacity: smoothStep(0.18, 0.28, boundedProgress),
-          rotate: interpolate(9, -2.5, envelopeProgress),
-          scale: interpolate(0.38, 0.93, envelopeProgress),
-          x: interpolate(178, 0, envelopeProgress) - envelopeArc * 42,
-          y: interpolate(0, 264, envelopeProgress) - envelopeArc * 58,
+          opacity:
+            smoothStep(0.12, 0.22, boundedProgress) *
+            interpolate(1, 0.56, envelopeSettleProgress),
+          rotate: interpolate(8, -2.5, envelopeProgress) - envelopeArc * 2.2,
+          scale:
+            interpolate(0.42, 0.94, envelopeProgress) *
+            interpolate(1, 0.86, envelopeSettleProgress),
+          x:
+            interpolate(176, 0, envelopeProgress) -
+            envelopeArc * 38 +
+            interpolate(0, 42, envelopeSettleProgress),
+          y:
+            interpolate(-72, 226, envelopeProgress) -
+            envelopeArc * 72 +
+            interpolate(0, 34, envelopeSettleProgress),
         }}
         className="absolute left-[204px] top-[318px] z-[48] h-[252px] w-[318px]"
         data-mailbox-layer="envelope"
@@ -286,11 +307,43 @@ export function LoveLetterMailboxMechanism({
       <motion.div
         aria-hidden="true"
         animate={{
-          opacity: smoothStep(0.62, 0.74, boundedProgress),
-          scaleY: interpolate(0.14, 1, letterProgress),
-          y: interpolate(186, 0, letterProgress),
+          opacity:
+            smoothStep(0.48, 0.58, boundedProgress) *
+            (1 - smoothStep(0.68, 0.8, boundedProgress)),
+          rotate: interpolate(4, -8, foldedLetterProgress) - foldedLetterArc * 3.5,
+          scale: interpolate(0.48, 0.92, foldedLetterProgress),
+          x: interpolate(48, -36, foldedLetterProgress),
+          y: interpolate(164, -76, foldedLetterProgress) - foldedLetterArc * 42,
         }}
-        className="absolute left-[136px] top-[382px] z-[68] h-[330px] w-[448px] rotate-[-0.8deg] overflow-hidden rounded-[10px] border border-[#d4aa72]/70 bg-[#fff3c8] shadow-[0_16px_24px_rgba(72,43,29,0.14),inset_0_0_0_5px_rgba(255,255,255,0.34)]"
+        className="absolute left-[230px] top-[410px] z-[58] h-[154px] w-[260px] overflow-hidden rounded-[8px] border border-[#d6ad73]/70 bg-[#fff0bd] shadow-[0_12px_18px_rgba(73,45,27,0.14),inset_0_0_0_4px_rgba(255,255,255,0.32)]"
+        data-mailbox-layer="folded-letter"
+        initial={false}
+        style={{ transformOrigin: "50% 100%" }}
+        transition={{ type: "spring", stiffness: 150, damping: 19 }}
+      >
+        <img
+          alt=""
+          aria-hidden="true"
+          className="absolute inset-0 size-full object-cover opacity-25 mix-blend-multiply"
+          draggable={false}
+          src={letterPaperSource}
+        />
+        <div className="absolute inset-x-6 top-[48px] h-px bg-[#c9a16f]/24" />
+        <div className="absolute inset-x-6 top-[92px] h-px bg-[#c9a16f]/18" />
+        <div className="absolute inset-x-0 top-0 h-1/2 border-b border-[#d2a66a]/34 bg-[#f8d99b]/34 [clip-path:polygon(0_0,100%_0,50%_100%)]" />
+      </motion.div>
+
+      <motion.div
+        aria-hidden="true"
+        animate={{
+          opacity: smoothStep(0.62, 0.74, boundedProgress),
+          rotate: interpolate(-5.5, 0, letterSettleProgress),
+          scaleX: interpolate(0.5, 1, letterUnfoldProgress),
+          scaleY: interpolate(0.34, 1, letterUnfoldProgress),
+          x: interpolate(34, 0, letterSettleProgress),
+          y: interpolate(122, 0, letterUnfoldProgress) - letterUnfoldArc * 34,
+        }}
+        className="absolute left-[136px] top-[342px] z-[68] h-[330px] w-[448px] rotate-[-0.8deg] overflow-hidden rounded-[10px] border border-[#d4aa72]/70 bg-[#fff3c8] shadow-[0_16px_24px_rgba(72,43,29,0.14),inset_0_0_0_5px_rgba(255,255,255,0.34)]"
         data-mailbox-layer="letter-paper"
         initial={false}
         style={{ transformOrigin: "center bottom" }}
@@ -306,6 +359,23 @@ export function LoveLetterMailboxMechanism({
         <div className="absolute inset-x-8 top-[84px] h-px bg-[#c9a16f]/28" />
         <div className="absolute inset-x-8 top-[158px] h-px bg-[#c9a16f]/20" />
         <div className="absolute inset-x-8 top-[236px] h-px bg-[#c9a16f]/18" />
+        <motion.div
+          aria-hidden="true"
+          animate={{
+            opacity: interpolate(0.5, 0, letterUnfoldProgress),
+            scaleY: interpolate(1, 0.22, letterUnfoldProgress),
+          }}
+          className="absolute inset-x-0 top-0 h-1/2 origin-bottom border-b border-[#d1a15e]/35 bg-[linear-gradient(180deg,rgba(252,218,151,0.48),rgba(255,243,200,0.08))]"
+          initial={false}
+          transition={{ type: "spring", stiffness: 150, damping: 22 }}
+        />
+        <motion.div
+          aria-hidden="true"
+          animate={{ opacity: interpolate(0.3, 0, letterSettleProgress) }}
+          className="absolute inset-y-7 left-1/2 w-px bg-[#bd935d]/30"
+          initial={false}
+          transition={{ type: "spring", stiffness: 150, damping: 22 }}
+        />
       </motion.div>
 
       <motion.div

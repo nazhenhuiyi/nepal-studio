@@ -200,6 +200,24 @@ refs are only for default skins or explicit visual overrides.
   - `wheelTexture(转盘纸面, asset, optional, any)`
 - Decoration slots: none.
 
+## calendar-tear - 日历撕页
+
+- Page role: make one specific day feel saved and uncovered.
+- Best for: anniversaries, dates, short hidden notes, one optional photo reveal.
+- Choose when: a single date such as 5.20, a birthday, graduation day, or first-meeting day carries the emotional point.
+- Avoid when: there is no meaningful date, the text is long, or the page needs many assets.
+- Interaction: drag. Difficulty: 2.
+- Content slots:
+  - `dateLabel(日历日期, text, required, any)`
+  - `revealText(隐藏留言, text, required, any)`
+  - `revealPhoto(隐藏照片, asset, optional, any)`
+  - `tearHint(撕页提示, text, optional, any)`
+- Skin slots:
+  - `backgroundAsset(纸页背景, asset, optional, any)`
+  - `calendarPaper(日历纸面, asset, optional, any)`
+  - `bindingStrip(顶部装订条, asset, optional, any)`
+- Decoration slots: none.
+
 ## love-letter-mailbox - 信箱情书
 
 - Page role: hide a short love letter in a vintage mailbox.
@@ -222,6 +240,27 @@ refs are only for default skins or explicit visual overrides.
   - `envelopeFlap(信封封口, asset, optional, any)`
   - `envelopeFront(信封前片, asset, optional, any)`
   - `letterPaper(展开信纸, asset, optional, any)`
+- Decoration slots: none.
+
+## wish-bottle - 许愿瓶
+
+- Page role: release a soft wish from a glass bottle.
+- Best for: wishes, blessings, dreamy reveals, one optional photo tucked into the scroll.
+- Choose when: one short wish, promise, blessing, or secret should feel like it floats out and opens.
+- Avoid when: the page needs a formal long letter, a timeline, or many photos.
+- Interaction: drag. Difficulty: 2.
+- Content slots:
+  - `wishText(愿望文字, text, required, any)`
+  - `wishPhoto(愿望照片, asset, optional, any)`
+  - `bottleLabel(瓶身标签, text, optional, any)`
+  - `openHint(开瓶提示, text, optional, any)`
+  - `signature(纸卷落款, text, optional, any)`
+- Skin slots:
+  - `backgroundAsset(纸页背景, asset, optional, any)`
+  - `bottleBack(玻璃瓶后层, asset, optional, any)`
+  - `bottleFront(玻璃瓶前层, asset, optional, any)`
+  - `cork(瓶塞, asset, optional, any)`
+  - `scrollPaper(纸卷纹理, asset, optional, any)`
 - Decoration slots: none.
 
 ## open-window - 开窗页

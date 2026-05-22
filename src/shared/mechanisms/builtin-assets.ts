@@ -31,6 +31,9 @@ export const BUILTIN_MECHANISM_ASSET_IDS = [
   "scratch-card-coating-texture",
   "lucky-wheel-paper-page",
   "lucky-wheel-wheel-texture",
+  "calendar-tear-paper-page",
+  "calendar-tear-calendar-paper",
+  "calendar-tear-binding-strip",
   "love-letter-mailbox-paper-page",
   "love-letter-mailbox-body",
   "love-letter-mailbox-door",
@@ -39,6 +42,11 @@ export const BUILTIN_MECHANISM_ASSET_IDS = [
   "love-letter-mailbox-envelope-front",
   "love-letter-mailbox-envelope-flap",
   "love-letter-mailbox-letter-paper",
+  "wish-bottle-paper-page",
+  "wish-bottle-back",
+  "wish-bottle-front",
+  "wish-bottle-cork",
+  "wish-bottle-scroll-paper",
 ] as const;
 
 export type BuiltinMechanismAssetId =

@@ -258,6 +258,33 @@ const luckyWheelTextPlacements = {
   },
 } satisfies Record<string, PageLayoutPlacement>;
 
+const calendarTearTextPlacements = {
+  date: {
+    height: 110,
+    rotation: -0.8,
+    width: 328,
+    x: 196,
+    y: 298,
+    zIndex: 74,
+  },
+  hint: {
+    height: 38,
+    rotation: -1,
+    width: 286,
+    x: 217,
+    y: 786,
+    zIndex: 82,
+  },
+  reveal: {
+    height: 156,
+    rotation: -0.8,
+    width: 388,
+    x: 166,
+    y: 374,
+    zIndex: 70,
+  },
+} satisfies Record<string, PageLayoutPlacement>;
+
 const loveLetterMailboxTextPlacements = {
   hint: {
     height: 38,
@@ -298,6 +325,41 @@ const loveLetterMailboxTextPlacements = {
     x: 392,
     y: 654,
     zIndex: 86,
+  },
+} satisfies Record<string, PageLayoutPlacement>;
+
+const wishBottleTextPlacements = {
+  hint: {
+    height: 34,
+    rotation: -0.6,
+    width: 252,
+    x: 234,
+    y: 846,
+    zIndex: 82,
+  },
+  label: {
+    height: 40,
+    rotation: -0.8,
+    width: 172,
+    x: 274,
+    y: 642,
+    zIndex: 78,
+  },
+  signature: {
+    height: 34,
+    rotation: -1.1,
+    width: 152,
+    x: 396,
+    y: 402,
+    zIndex: 84,
+  },
+  wishText: {
+    height: 126,
+    rotation: -1.1,
+    width: 366,
+    x: 178,
+    y: 250,
+    zIndex: 84,
   },
 } satisfies Record<string, PageLayoutPlacement>;
 
@@ -957,12 +1019,28 @@ export function defaultPageTextPlacement(
     }
   }
 
+  if (page.mechanism.templateId === "calendar-tear") {
+    const calendarTearPlacement = defaultCalendarTearTextPlacement(binding);
+
+    if (calendarTearPlacement) {
+      return clonePlacement(calendarTearPlacement);
+    }
+  }
+
   if (page.mechanism.templateId === "love-letter-mailbox") {
     const loveLetterMailboxPlacement =
       defaultLoveLetterMailboxTextPlacement(binding);
 
     if (loveLetterMailboxPlacement) {
       return clonePlacement(loveLetterMailboxPlacement);
+    }
+  }
+
+  if (page.mechanism.templateId === "wish-bottle") {
+    const wishBottlePlacement = defaultWishBottleTextPlacement(binding);
+
+    if (wishBottlePlacement) {
+      return clonePlacement(wishBottlePlacement);
     }
   }
 
@@ -1509,6 +1587,26 @@ function defaultLuckyWheelTextPlacement(binding: PageTextBinding) {
   return null;
 }
 
+function defaultCalendarTearTextPlacement(binding: PageTextBinding) {
+  if (binding.type !== "mechanismSlot") {
+    return null;
+  }
+
+  if (binding.slotId === "dateLabel") {
+    return calendarTearTextPlacements.date;
+  }
+
+  if (binding.slotId === "revealText") {
+    return calendarTearTextPlacements.reveal;
+  }
+
+  if (binding.slotId === "tearHint") {
+    return calendarTearTextPlacements.hint;
+  }
+
+  return null;
+}
+
 function defaultLoveLetterMailboxTextPlacement(binding: PageTextBinding) {
   if (binding.type !== "mechanismSlot") {
     return null;
@@ -1532,6 +1630,30 @@ function defaultLoveLetterMailboxTextPlacement(binding: PageTextBinding) {
 
   if (binding.slotId === "signature") {
     return loveLetterMailboxTextPlacements.signature;
+  }
+
+  return null;
+}
+
+function defaultWishBottleTextPlacement(binding: PageTextBinding) {
+  if (binding.type !== "mechanismSlot") {
+    return null;
+  }
+
+  if (binding.slotId === "wishText") {
+    return wishBottleTextPlacements.wishText;
+  }
+
+  if (binding.slotId === "bottleLabel") {
+    return wishBottleTextPlacements.label;
+  }
+
+  if (binding.slotId === "openHint") {
+    return wishBottleTextPlacements.hint;
+  }
+
+  if (binding.slotId === "signature") {
+    return wishBottleTextPlacements.signature;
   }
 
   return null;

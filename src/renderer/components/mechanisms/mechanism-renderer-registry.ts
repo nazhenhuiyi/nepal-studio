@@ -1,6 +1,7 @@
 import type { ComponentType } from "react";
 import type { MechanismTemplateId } from "@shared/types";
 import { AccordionMechanism } from "./AccordionMechanism";
+import { CalendarTearMechanism } from "./CalendarTearMechanism";
 import { EmotionStaticMechanism } from "./EmotionStaticMechanism";
 import { FilmProjectorMechanism } from "./FilmProjectorMechanism";
 import { FortuneDrawMechanism } from "./FortuneDrawMechanism";
@@ -15,6 +16,7 @@ import { RetroGachaponMechanism } from "./RetroGachaponMechanism";
 import { ScratchCardMechanism } from "./ScratchCardMechanism";
 import { LuckyWheelMechanism } from "./LuckyWheelMechanism";
 import { StopMotionFireworksMechanism } from "./StopMotionFireworksMechanism";
+import { WishBottleMechanism } from "./WishBottleMechanism";
 import type { MechanismRendererProps } from "./MechanismPreview";
 
 type MechanismPreviewCapability = {
@@ -39,7 +41,9 @@ export const mechanismPreviewCapabilityByTemplateId = {
   "retro-gachapon": { renderer: "specialized", label: "专属画布预览" },
   "scratch-card": { renderer: "specialized", label: "专属画布预览" },
   "lucky-wheel": { renderer: "specialized", label: "专属画布预览" },
+  "calendar-tear": { renderer: "specialized", label: "专属画布预览" },
   "pull-tab": { renderer: "specialized", label: "专属画布预览" },
+  "wish-bottle": { renderer: "specialized", label: "专属画布预览" },
   "stop-motion-fireworks": {
     renderer: "specialized",
     label: "专属画布预览",
@@ -62,7 +66,9 @@ const specializedMechanismRenderers: Partial<
   "retro-gachapon": RetroGachaponMechanism,
   "scratch-card": ScratchCardMechanism,
   "lucky-wheel": LuckyWheelMechanism,
+  "calendar-tear": CalendarTearMechanism,
   "pull-tab": PullTabMechanism,
+  "wish-bottle": WishBottleMechanism,
   "stop-motion-fireworks": StopMotionFireworksMechanism,
 };
 
