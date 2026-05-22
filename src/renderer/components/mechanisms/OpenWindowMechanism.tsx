@@ -1,9 +1,10 @@
-import { useState, type KeyboardEvent } from "react";
+import { useState, type KeyboardEvent, type ReactNode } from "react";
 import { motion } from "motion/react";
 import {
   hasMechanismSlotDoodle,
   hasPageFieldDoodle,
 } from "@/components/doodles/doodle-utils";
+import { PageDecorationLayer } from "@/components/decorations/PageDecorationLayer";
 import { cn } from "@/lib/utils";
 import type { PageTextBinding } from "@shared/types";
 import {
@@ -77,8 +78,10 @@ export function OpenWindowMechanism({
   canvasMode = "preview",
   canvasOuterClassName,
   onCommitPageChange,
+  onDeleteDecoration,
   onDeleteDoodle,
   onDraftPageChange,
+  onEditDecoration,
   onEditDoodle,
   onEditText,
   onSelectCanvasNode,
@@ -178,6 +181,7 @@ export function OpenWindowMechanism({
 
   return (
     <MechanismCanvasFrame
+      page={page}
       aria-label={`${fieldText(page.title) || "开窗页"}，点击打开窗户查看里面的画面`}
       className={cn(
         "select-none bg-[#f2e4c8] outline-none",
@@ -237,6 +241,10 @@ export function OpenWindowMechanism({
             />
           ) : null}
           <div className="absolute inset-0 rounded-[3px] bg-[radial-gradient(circle_at_42%_26%,rgba(255,255,255,0.25),transparent_36%),linear-gradient(180deg,rgba(45,118,150,0.02),rgba(49,110,76,0.1))]" />
+          <PageDecorationLayer
+            anchor={{ type: "mechanismPart", partId: "open-window-inside" }}
+            page={page}
+          />
         </motion.div>
         <img
           alt=""
@@ -254,7 +262,12 @@ export function OpenWindowMechanism({
           progress={progress}
           side="left"
           textNodes={leftDoorTextNodes}
-        />
+        >
+          <PageDecorationLayer
+            anchor={{ type: "mechanismPart", partId: "open-window-left-door" }}
+            page={page}
+          />
+        </WindowDoor>
         <WindowDoor
           door={rightDoor}
           imageSource={windowRightDoorSource}
@@ -262,7 +275,12 @@ export function OpenWindowMechanism({
           progress={progress}
           side="right"
           textNodes={rightDoorTextNodes}
-        />
+        >
+          <PageDecorationLayer
+            anchor={{ type: "mechanismPart", partId: "open-window-right-door" }}
+            page={page}
+          />
+        </WindowDoor>
       </div>
 
       <PageTextLayer layerName="open-window" nodes={stageTextNodes} />
@@ -277,20 +295,28 @@ export function OpenWindowMechanism({
         initial={false}
         transition={{ duration: 0.18, ease: "easeOut" }}
       >
-        <img
-          alt=""
+        <div
           aria-hidden="true"
           className="absolute drop-shadow-[0_8px_12px_rgba(74,48,27,0.14)]"
           data-open-window-layer="note-strip"
-          draggable={false}
-          src={noteStripSource}
           style={{
             height: noteStrip.height,
             left: noteStrip.left,
             top: noteStrip.top,
             width: noteStrip.width,
           }}
-        />
+        >
+          <img
+            alt=""
+            className="absolute inset-0 size-full object-fill"
+            draggable={false}
+            src={noteStripSource}
+          />
+          <PageDecorationLayer
+            anchor={{ type: "mechanismPart", partId: "open-window-note-strip" }}
+            page={page}
+          />
+        </div>
         <PageTextLayer layerName="open-window-reveal" nodes={revealTextNodes} />
       </motion.div>
 
@@ -300,8 +326,10 @@ export function OpenWindowMechanism({
           page={page}
           textNodes={allTextNodes}
           onCommitPageChange={onCommitPageChange}
+          onDeleteDecoration={onDeleteDecoration}
           onDeleteDoodle={onDeleteDoodle}
           onDraftPageChange={onDraftPageChange}
+          onEditDecoration={onEditDecoration}
           onEditDoodle={onEditDoodle}
           onEditText={onEditText}
           onSelectNode={onSelectCanvasNode}
@@ -312,6 +340,7 @@ export function OpenWindowMechanism({
 }
 
 function WindowDoor({
+  children,
   door,
   imageSource,
   layerName,
@@ -319,6 +348,7 @@ function WindowDoor({
   side,
   textNodes,
 }: {
+  children?: ReactNode;
   door: DoorGeometry;
   imageSource: string;
   layerName: "left-door" | "right-door";
@@ -355,6 +385,7 @@ function WindowDoor({
         draggable={false}
         src={imageSource}
       />
+      {children}
       <DoorTextLayer door={door} layerName={`open-window-${layerName}`} nodes={textNodes} />
     </motion.div>
   );

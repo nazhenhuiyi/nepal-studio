@@ -7,11 +7,19 @@ import {
   type PointerEvent,
   type ReactNode,
 } from "react";
-import { PenLine, RotateCw } from "lucide-react";
+import { PenLine, RotateCw, Trash2 } from "lucide-react";
+import {
+  decorationAnchorLabel,
+  isSameDecorationAnchor,
+  pageDecorationAnchor,
+  resolveDecorationAnchor,
+} from "@/components/decorations/decoration-anchors";
+import { getDecorationAsset } from "@/components/decorations/decoration-assets";
 import { pageDoodleLabel } from "@/components/doodles/doodle-utils";
 import { cn } from "@/lib/utils";
 import type {
   Page,
+  PageDecoration,
   PageDoodle,
   PageLayoutPlacement,
   PageTextBinding,
@@ -32,10 +40,12 @@ import {
 
 type PageCanvasEditLayerProps = {
   doodles?: PageDoodle[];
+  onDeleteDecoration?: (decorationId: string) => void;
   onCommitPageChange: (page: Page) => void;
   onDeleteDoodle?: (doodleId: string) => void;
   onDraftPageChange: (page: Page) => void;
   onEditDoodle?: (doodleId: string) => void;
+  onEditDecoration?: (decorationId: string) => void;
   onEditText?: (binding: PageTextBinding) => void;
   onSelectNode?: (node: CanvasNodeRef | null) => void;
   page: Page;
@@ -67,8 +77,10 @@ type TransformState = {
 export function PageCanvasEditLayer({
   doodles = [],
   onCommitPageChange,
+  onDeleteDecoration,
   onDeleteDoodle,
   onDraftPageChange,
+  onEditDecoration,
   onEditDoodle,
   onEditText,
   onSelectNode,
@@ -85,6 +97,16 @@ export function PageCanvasEditLayer({
         (node) => !node.hidden && (showEmptyTextHandles || node.text.trim())
       ),
     [showEmptyTextHandles, textNodes]
+  );
+  const pageDecorations = useMemo(
+    () =>
+      (page.layout?.decorations ?? []).filter((decoration) =>
+        isSameDecorationAnchor(
+          resolveDecorationAnchor(page, decoration),
+          pageDecorationAnchor
+        )
+      ),
+    [page]
   );
 
   useEffect(() => {
@@ -109,12 +131,17 @@ export function PageCanvasEditLayer({
     const hasSelectedDoodle = doodles.some(
       (doodle) => canvasNodeKey({ type: "doodle", doodleId: doodle.id }) === selectedKey
     );
+    const hasSelectedDecoration = pageDecorations.some(
+      (decoration) =>
+        canvasNodeKey({ type: "decoration", decorationId: decoration.id }) ===
+        selectedKey
+    );
 
-    if (!hasSelectedTextNode && !hasSelectedDoodle) {
+    if (!hasSelectedTextNode && !hasSelectedDoodle && !hasSelectedDecoration) {
       setSelectedKey("");
       onSelectNode?.(null);
     }
-  }, [doodles, editableTextNodes, onSelectNode, selectedKey]);
+  }, [doodles, editableTextNodes, onSelectNode, pageDecorations, selectedKey]);
 
   function beginTransform(
     event: PointerEvent<HTMLElement>,
@@ -264,7 +291,7 @@ export function PageCanvasEditLayer({
   return (
     <div
       ref={layerRef}
-      className="absolute inset-0 z-[500] cursor-default"
+      className="pointer-events-none absolute inset-0 z-[500] cursor-default"
       data-canvas-mode="edit"
       onPointerCancel={endTransform}
       onPointerMove={continueTransform}
@@ -346,8 +373,60 @@ export function PageCanvasEditLayer({
           </EditHandle>
         );
       })}
+
+      {pageDecorations.map((decoration) => {
+        const node: CanvasNodeRef = {
+          type: "decoration",
+          decorationId: decoration.id,
+        };
+        const isSelected = selectedKey === canvasNodeKey(node);
+        const label = pageDecorationLabel(page, decoration);
+
+        return (
+          <EditHandle
+            key={decoration.id}
+            isSelected={isSelected}
+            label={label}
+            placement={decoration.placement}
+            typeLabel="装饰"
+            onDoubleClick={() => onEditDecoration?.(decoration.id)}
+            onMovePointerDown={(event) =>
+              beginTransform(event, node, decoration.placement, "move")
+            }
+            onRotatePointerDown={(event) =>
+              beginTransform(event, node, decoration.placement, "rotate")
+            }
+            onScalePointerDown={(event) =>
+              beginTransform(event, node, decoration.placement, "scale")
+            }
+          >
+            {isSelected && onEditDecoration ? (
+              <EditNodeToolbar
+                label={label}
+                typeLabel="装饰"
+                onDelete={
+                  onDeleteDecoration
+                    ? () => {
+                        selectNode(null);
+                        onDeleteDecoration(decoration.id);
+                      }
+                    : undefined
+                }
+                onEdit={() => onEditDecoration(decoration.id)}
+              />
+            ) : null}
+          </EditHandle>
+        );
+      })}
     </div>
   );
+}
+
+function pageDecorationLabel(page: Page, decoration: PageDecoration) {
+  const asset = getDecorationAsset(decoration.kind, decoration.variantId);
+  const anchorLabel = decorationAnchorLabel(page, decoration.anchor);
+
+  return `${decoration.title || asset?.title || decoration.kind} · ${anchorLabel}`;
 }
 
 function EditNodeToolbar({
@@ -363,32 +442,33 @@ function EditNodeToolbar({
 }) {
   return (
     <div
-      className="absolute right-1 top-1 inline-flex items-center gap-1 rounded-[5px] border border-primary/30 bg-card/95 p-1 shadow-sm"
+      className="absolute right-1 top-1 inline-flex items-center gap-0.5 rounded-[5px] border border-primary/30 bg-card/95 p-0.5 shadow-sm"
       onPointerDown={(event) => event.stopPropagation()}
     >
       <button
         aria-label={`编辑${typeLabel}：${label}`}
-        className="inline-flex h-6 items-center gap-1 rounded-[4px] px-1.5 text-[0.6875rem] font-medium text-foreground hover:bg-muted"
+        className="grid size-6 place-items-center rounded-[4px] text-foreground hover:bg-muted"
+        title="编辑"
         type="button"
         onClick={(event) => {
           event.stopPropagation();
           onEdit();
         }}
       >
-        <PenLine className="size-3" aria-hidden="true" />
-        编辑
+        <PenLine className="size-3.5" aria-hidden="true" />
       </button>
       {onDelete ? (
         <button
           aria-label={`删除${typeLabel}：${label}`}
-          className="inline-flex h-6 items-center gap-1 rounded-[4px] px-1.5 text-[0.6875rem] font-medium text-destructive hover:bg-destructive/10"
+          className="grid size-6 place-items-center rounded-[4px] text-destructive hover:bg-destructive/10"
+          title="删除"
           type="button"
           onClick={(event) => {
             event.stopPropagation();
             onDelete();
           }}
         >
-          删除
+          <Trash2 className="size-3.5" aria-hidden="true" />
         </button>
       ) : null}
     </div>
@@ -435,7 +515,7 @@ function EditHandle({
   return (
     <div
       className={cn(
-        "absolute touch-none rounded-[5px] border border-dashed border-primary/45 bg-primary/[0.03] outline-none transition-colors",
+        "pointer-events-auto absolute touch-none rounded-[5px] border border-dashed border-primary/45 bg-primary/[0.03] outline-none transition-colors",
         "hover:border-primary hover:bg-primary/[0.07]",
         isSelected ? "border-solid border-primary bg-primary/[0.1] shadow-[0_0_0_2px_rgba(20,121,111,0.18)]" : ""
       )}

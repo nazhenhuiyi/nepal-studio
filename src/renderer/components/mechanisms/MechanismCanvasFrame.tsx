@@ -9,14 +9,16 @@ import {
   type ReactNode,
 } from "react";
 import { cn } from "@/lib/utils";
+import { PageDecorationLayer } from "@/components/decorations/PageDecorationLayer";
 import { PageDoodleLayer } from "@/components/doodles/PageDoodleLayer";
-import type { PageDoodle } from "@shared/types";
+import type { Page, PageDoodle } from "@shared/types";
 import type { CanvasPaperPreset } from "./canvas-paper";
 
 type MechanismCanvasFrameProps = HTMLAttributes<HTMLDivElement> & {
   children: ReactNode;
   doodles?: PageDoodle[];
   outerClassName?: string;
+  page?: Page;
   paperPreset?: CanvasPaperPreset;
 };
 
@@ -29,7 +31,16 @@ export const MechanismCanvasFrame = forwardRef<
   HTMLDivElement,
   MechanismCanvasFrameProps
 >(function MechanismCanvasFrame(
-  { children, className, doodles, outerClassName, paperPreset, style, ...frameProps },
+  {
+    children,
+    className,
+    doodles,
+    outerClassName,
+    page,
+    paperPreset,
+    style,
+    ...frameProps
+  },
   ref
 ) {
   const viewportRef = useRef<HTMLElement>(null);
@@ -96,6 +107,7 @@ export const MechanismCanvasFrame = forwardRef<
           style={stageStyle}
         >
           {children}
+          {page ? <PageDecorationLayer page={page} /> : null}
           <PageDoodleLayer doodles={doodles} />
         </div>
       </div>

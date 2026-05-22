@@ -6,6 +6,7 @@ import {
 } from "react";
 import { motion } from "motion/react";
 import { hasMechanismSlotDoodle } from "@/components/doodles/doodle-utils";
+import { PageDecorationLayer } from "@/components/decorations/PageDecorationLayer";
 import { cn } from "@/lib/utils";
 import { MechanismCanvasFrame } from "./MechanismCanvasFrame";
 import type { MechanismRendererProps } from "./MechanismPreview";
@@ -71,8 +72,10 @@ export function PullTabMechanism({
   canvasMode = "preview",
   canvasOuterClassName,
   onCommitPageChange,
+  onDeleteDecoration,
   onDeleteDoodle,
   onDraftPageChange,
+  onEditDecoration,
   onEditDoodle,
   onEditText,
   onSelectCanvasNode,
@@ -220,6 +223,7 @@ export function PullTabMechanism({
 
   return (
     <MechanismCanvasFrame
+      page={page}
       aria-label={`${fieldText(page.title) || "礼盒抽拉页"}，拉动蓝色蝴蝶结查看礼盒里的卡片`}
       className={cn(
         "select-none bg-[#efe1c6] outline-none",
@@ -252,22 +256,27 @@ export function PullTabMechanism({
           style={{ top: -cardRevealTop }}
           transition={{ type: "spring", stiffness: 330, damping: 33 }}
         >
-          {cardSource ? (
-            <img
-              alt=""
-              aria-hidden="true"
-              className="absolute h-auto w-[154px] drop-shadow-[0_12px_15px_rgba(56,39,18,0.18)]"
-              draggable={false}
-              src={cardSource}
-              style={{ left: cardLeft, top: cardOpenTop }}
+          <div
+            aria-hidden="true"
+            className="absolute h-[214px] w-[154px] drop-shadow-[0_12px_15px_rgba(56,39,18,0.18)]"
+            data-pull-tab-layer="card-anchor"
+            style={{ left: cardLeft, top: cardOpenTop }}
+          >
+            {cardSource ? (
+              <img
+                alt=""
+                className="absolute inset-0 size-full object-fill"
+                draggable={false}
+                src={cardSource}
+              />
+            ) : (
+              <div className="absolute inset-0 rounded-[8px] border border-[#d8b887] bg-[#fff5df] shadow-[inset_0_0_0_6px_rgba(255,255,255,0.35)]" />
+            )}
+            <PageDecorationLayer
+              anchor={{ type: "mechanismPart", partId: "pull-tab-card" }}
+              page={page}
             />
-          ) : (
-            <div
-              aria-hidden="true"
-              className="absolute h-[214px] w-[154px] rounded-[8px] border border-[#d8b887] bg-[#fff5df] shadow-[0_12px_15px_rgba(56,39,18,0.18),inset_0_0_0_6px_rgba(255,255,255,0.35)]"
-              style={{ left: cardLeft, top: cardOpenTop }}
-            />
-          )}
+          </div>
           <PageTextLayer
             className="z-[45]"
             layerName="pull-tab-card"
@@ -286,13 +295,22 @@ export function PullTabMechanism({
         style={{ transformOrigin: "center bottom" }}
         transition={{ type: "spring", stiffness: 330, damping: 33 }}
       />
-      <img
-        alt=""
+      <div
         aria-hidden="true"
-        className="absolute left-[128px] top-[408px] z-40 h-auto w-[464px] drop-shadow-[0_18px_20px_rgba(38,51,80,0.2)]"
-        draggable={false}
-        src={giftSource}
-      />
+        className="absolute left-[128px] top-[408px] z-40 h-[280px] w-[464px] drop-shadow-[0_18px_20px_rgba(38,51,80,0.2)]"
+        data-pull-tab-layer="pocket-anchor"
+      >
+        <img
+          alt=""
+          className="absolute inset-0 size-full object-fill"
+          draggable={false}
+          src={giftSource}
+        />
+        <PageDecorationLayer
+          anchor={{ type: "mechanismPart", partId: "pull-tab-pocket" }}
+          page={page}
+        />
+      </div>
       <motion.button
         aria-label="拉动蝴蝶结"
         animate={{ rotate: bowRotation, top: bowTop }}
@@ -337,8 +355,10 @@ export function PullTabMechanism({
           page={page}
           textNodes={allTextNodes}
           onCommitPageChange={onCommitPageChange}
+          onDeleteDecoration={onDeleteDecoration}
           onDeleteDoodle={onDeleteDoodle}
           onDraftPageChange={onDraftPageChange}
+          onEditDecoration={onEditDecoration}
           onEditDoodle={onEditDoodle}
           onEditText={onEditText}
           onSelectNode={onSelectCanvasNode}

@@ -51,8 +51,10 @@ export function CalendarTearMechanism({
   canvasMode = "preview",
   canvasOuterClassName,
   onCommitPageChange,
+  onDeleteDecoration,
   onDeleteDoodle,
   onDraftPageChange,
+  onEditDecoration,
   onEditDoodle,
   onEditText,
   onSelectCanvasNode,
@@ -242,6 +244,7 @@ export function CalendarTearMechanism({
 
   return (
     <MechanismCanvasFrame
+      page={page}
       aria-label={`${fieldText(page.title) || "日历撕页"}，点击或拖动撕下日期查看隐藏内容`}
       className={cn(
         "select-none bg-[#efe1c5] outline-none",
@@ -385,8 +388,10 @@ export function CalendarTearMechanism({
           page={page}
           textNodes={textNodeContext.allTextNodes}
           onCommitPageChange={onCommitPageChange}
+          onDeleteDecoration={onDeleteDecoration}
           onDeleteDoodle={onDeleteDoodle}
           onDraftPageChange={onDraftPageChange}
+          onEditDecoration={onEditDecoration}
           onEditDoodle={onEditDoodle}
           onEditText={onEditText}
           onSelectNode={onSelectCanvasNode}

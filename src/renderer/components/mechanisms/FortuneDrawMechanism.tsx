@@ -3,9 +3,11 @@ import {
   useState,
   type KeyboardEvent,
   type PointerEvent,
+  type ReactNode,
 } from "react";
 import { motion } from "motion/react";
 import { hasMechanismSlotDoodle } from "@/components/doodles/doodle-utils";
+import { PageDecorationLayer } from "@/components/decorations/PageDecorationLayer";
 import { cn } from "@/lib/utils";
 import type { PageTextBinding } from "@shared/types";
 import { MechanismCanvasFrame } from "./MechanismCanvasFrame";
@@ -62,8 +64,10 @@ export function FortuneDrawMechanism({
   canvasMode = "preview",
   canvasOuterClassName,
   onCommitPageChange,
+  onDeleteDecoration,
   onDeleteDoodle,
   onDraftPageChange,
+  onEditDecoration,
   onEditDoodle,
   onEditText,
   onSelectCanvasNode,
@@ -198,6 +202,7 @@ export function FortuneDrawMechanism({
 
   return (
     <MechanismCanvasFrame
+      page={page}
       aria-label={`${fieldText(page.title) || "抽签页"}，向上拖动抽出幸运签`}
       className={cn(
         "select-none bg-[#f5eddc] outline-none",
@@ -239,7 +244,12 @@ export function FortuneDrawMechanism({
           initial={false}
           transition={{ type: "spring", stiffness: 330, damping: 33 }}
         >
-          <FortuneMovingStick />
+          <FortuneMovingStick>
+            <PageDecorationLayer
+              anchor={{ type: "mechanismPart", partId: "fortune-stick" }}
+              page={page}
+            />
+          </FortuneMovingStick>
           <PageTextLayer
             className="z-[45]"
             layerName="fortune-draw-stick"
@@ -248,7 +258,12 @@ export function FortuneDrawMechanism({
         </motion.div>
       </div>
 
-      <FortuneBoxFront boxLift={boxLift} progress={boundedProgress} />
+      <FortuneBoxFront boxLift={boxLift} progress={boundedProgress}>
+        <PageDecorationLayer
+          anchor={{ type: "mechanismPart", partId: "fortune-box-front" }}
+          page={page}
+        />
+      </FortuneBoxFront>
       <FortuneBoxLid boxLift={boxLift} progress={boundedProgress} />
 
       <PageTextLayer layerName="fortune-draw" nodes={stageTextNodes} />
@@ -259,8 +274,10 @@ export function FortuneDrawMechanism({
           page={page}
           textNodes={allTextNodes}
           onCommitPageChange={onCommitPageChange}
+          onDeleteDecoration={onDeleteDecoration}
           onDeleteDoodle={onDeleteDoodle}
           onDraftPageChange={onDraftPageChange}
+          onEditDecoration={onEditDecoration}
           onEditDoodle={onEditDoodle}
           onEditText={onEditText}
           onSelectNode={onSelectCanvasNode}
@@ -402,7 +419,7 @@ function FortuneWaitingSticks({
   );
 }
 
-function FortuneMovingStick() {
+function FortuneMovingStick({ children }: { children?: ReactNode }) {
   return (
     <div
       aria-hidden="true"
@@ -420,15 +437,18 @@ function FortuneMovingStick() {
       <div className="absolute right-[14px] top-[102px] h-[312px] w-[2px] rounded-full bg-[#7d4727]/14" />
       <div className="absolute inset-x-[8px] bottom-[32px] h-[28px] rounded-[3px] bg-[#b94e41]/18" />
       <div className="absolute inset-x-[12px] bottom-[88px] h-px bg-[#7c4827]/16" />
+      {children}
     </div>
   );
 }
 
 function FortuneBoxFront({
   boxLift,
+  children,
   progress,
 }: {
   boxLift: number;
+  children?: ReactNode;
   progress: number;
 }) {
   return (
@@ -513,6 +533,7 @@ function FortuneBoxFront({
           strokeWidth="4"
         />
       </svg>
+      {children}
     </motion.div>
   );
 }

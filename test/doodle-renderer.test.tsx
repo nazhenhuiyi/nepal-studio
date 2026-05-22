@@ -1,7 +1,13 @@
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { MechanismPreview } from "../src/renderer/components/mechanisms/MechanismPreview";
-import type { Asset, Page } from "../src/shared/types";
+import type {
+  Asset,
+  Page,
+  PageDecoration,
+  PageDecorationAnchor,
+  PageDecorationKind,
+} from "../src/shared/types";
 
 describe("doodle renderer smoke", () => {
   it("renders a page doodle overlay without breaking mechanism preview", () => {
@@ -83,6 +89,132 @@ describe("doodle renderer smoke", () => {
     expect(doodleStart).toBeGreaterThan(-1);
     expect(html.slice(titleStart, titleStart + 320)).toContain("z-index:124");
     expect(html.slice(doodleStart, doodleStart + 260)).toContain("z-index:101");
+  });
+
+  it("renders page-level decorations in the global decoration layer", () => {
+    const html = renderToString(
+      <MechanismPreview
+        assets={[]}
+        page={withDecorations(createPageWithDoodle(), [
+          createDecoration("page-sticker", "sticker", "sticker-01"),
+        ])}
+      />
+    );
+
+    expect(html).toContain('data-decoration-layer="page"');
+    expect(html).toContain('data-page-decoration="page-sticker"');
+    expect(html).toContain('data-page-decoration-kind="sticker"');
+  });
+
+  it("renders tape decorations with the selected torn-edge mask", () => {
+    const html = renderToString(
+      <MechanismPreview
+        assets={[]}
+        page={withDecorations(createPageWithDoodle(), [
+          createDecoration("page-tape", "tape", "tape-pattern-01", undefined, {
+            maskId: "tape-mask-03",
+          }),
+        ])}
+      />
+    );
+
+    expect(html).toContain('data-page-decoration="page-tape"');
+    expect(html).toContain('data-page-decoration-kind="tape"');
+    expect(html).toContain("mask-image");
+  });
+
+  it("renders mechanism-part decorations inside the six v1 moving anchors", () => {
+    const cases = [
+      {
+        anchor: { type: "mechanismPart", partId: "pocket-card" } as const,
+        assets: createPocketAssets(),
+        layer: "mechanismPart:pocket-card::",
+        page: createPocketPage(),
+      },
+      {
+        anchor: {
+          type: "mechanismPart",
+          partId: "polaroid-paper",
+          side: "front",
+        } as const,
+        assets: [],
+        layer: "mechanismPart:polaroid-paper::front",
+        page: createPolaroidPage(),
+      },
+      {
+        anchor: { type: "mechanismPart", partId: "pull-tab-card" } as const,
+        assets: [],
+        layer: "mechanismPart:pull-tab-card::",
+        page: createPullTabPageWithCardText(),
+      },
+      {
+        anchor: { type: "mechanismPart", partId: "fortune-stick" } as const,
+        assets: [],
+        layer: "mechanismPart:fortune-stick::",
+        page: createFortuneDrawPage(),
+      },
+      {
+        anchor: {
+          type: "mechanismPart",
+          partId: "open-window-left-door",
+        } as const,
+        assets: createOpenWindowAssets(),
+        layer: "mechanismPart:open-window-left-door::",
+        page: createOpenWindowPage(),
+      },
+      {
+        anchor: { type: "mechanismPart", partId: "accordion-fold-2" } as const,
+        assets: createAccordionAssets(),
+        layer: "mechanismPart:accordion-fold-2::",
+        page: createAccordionPage(),
+      },
+    ];
+
+    for (const item of cases) {
+      const html = renderToString(
+        <MechanismPreview
+          assets={item.assets}
+          canvasMode="edit"
+          page={withDecorations(item.page, [
+            createDecoration(`${item.layer}-decoration`, "sticker", "sticker-02", item.anchor),
+          ])}
+        />
+      );
+
+      expect(html).toContain(`data-decoration-layer="${item.layer}"`);
+      expect(html).toContain(`data-page-decoration="${item.layer}-decoration"`);
+    }
+  });
+
+  it("highlights the selected decoration anchor inside its local layer", () => {
+    const html = renderToString(
+      <MechanismPreview
+        assets={createPocketAssets()}
+        canvasMode="edit"
+        highlightDecorationAnchor={{ type: "mechanismPart", partId: "pocket-card" }}
+        page={createPocketPage()}
+      />
+    );
+
+    expect(html).toContain('data-decoration-layer="mechanismPart:pocket-card::"');
+    expect(html).toContain('data-decoration-anchor-highlight="true"');
+  });
+
+  it("renders local edit handles for mechanism-part decorations in edit mode", () => {
+    const anchor = { type: "mechanismPart", partId: "pocket-card" } as const;
+    const html = renderToString(
+      <MechanismPreview
+        assets={createPocketAssets()}
+        canvasMode="edit"
+        page={withDecorations(createPocketPage(), [
+          createDecoration("local-card-sticker", "sticker", "sticker-02", anchor),
+        ])}
+        onPageChange={() => undefined}
+      />
+    );
+
+    expect(html).toContain('data-decoration-local-edit-layer="true"');
+    expect(html).toContain('data-decoration-local-edit-handle="true"');
   });
 
   it("renders light reveal text layout inside the reveal text layer", () => {
@@ -727,6 +859,45 @@ content: {},
     },
     createdAt: now,
     updatedAt: now,
+  };
+}
+
+function withDecorations(page: Page, decorations: PageDecoration[]): Page {
+  return {
+    ...page,
+    layout: {
+      ...page.layout,
+      decorations,
+    },
+  };
+}
+
+function createDecoration(
+  id: string,
+  kind: PageDecorationKind,
+  variantId: string,
+  anchor: PageDecorationAnchor = { type: "page" },
+  overrides: Partial<PageDecoration> = {}
+): PageDecoration {
+  const now = "2026-05-17T00:00:00.000Z";
+
+  return {
+    anchor,
+    createdAt: now,
+    id,
+    kind,
+    placement: {
+      height: kind === "tape" ? 42 : 88,
+      rotation: -4,
+      width: kind === "tape" ? 220 : 88,
+      x: 24,
+      y: 32,
+      zIndex: 7,
+    },
+    title: id,
+    updatedAt: now,
+    variantId,
+    ...overrides,
   };
 }
 

@@ -41,8 +41,10 @@ export function LoveLetterMailboxMechanism({
   canvasMode = "preview",
   canvasOuterClassName,
   onCommitPageChange,
+  onDeleteDecoration,
   onDeleteDoodle,
   onDraftPageChange,
+  onEditDecoration,
   onEditDoodle,
   onEditText,
   onSelectCanvasNode,
@@ -210,6 +212,7 @@ export function LoveLetterMailboxMechanism({
 
   return (
     <MechanismCanvasFrame
+      page={page}
       aria-label={`${fieldText(page.title) || "信箱情书"}，点开信箱取出情书`}
       className={cn(
         "select-none bg-[#f1dfbf] outline-none",
@@ -405,8 +408,10 @@ export function LoveLetterMailboxMechanism({
           page={page}
           textNodes={textNodeContext.allTextNodes}
           onCommitPageChange={onCommitPageChange}
+          onDeleteDecoration={onDeleteDecoration}
           onDeleteDoodle={onDeleteDoodle}
           onDraftPageChange={onDraftPageChange}
+          onEditDecoration={onEditDecoration}
           onEditDoodle={onEditDoodle}
           onEditText={onEditText}
           onSelectNode={onSelectCanvasNode}

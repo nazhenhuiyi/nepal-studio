@@ -19,6 +19,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { PageDoodleEditor } from "@/components/doodles/PageDoodleEditor";
+import type { ActiveTapeTool } from "@/components/decorations/decoration-edit";
 import {
   MechanismPreview,
   type PageCanvasMode,
@@ -27,11 +28,13 @@ import {
   getCanvasPaperPreset,
   resolveCanvasPaperPreset,
 } from "@/components/mechanisms/canvas-paper";
+import { deletePageDecoration } from "@/components/mechanisms/page-layout";
 import type { CanvasNodeRef } from "@/components/mechanisms/page-layout";
 import {
   PageEditDock,
   type PageEditorSection,
 } from "@/components/workbench/PageEditDock";
+import { PageDecorationEditor } from "@/components/workbench/PageDecorationEditor";
 import { PageMechanismSettings } from "@/components/workbench/PageMechanismSettings";
 import { PagePaperEditor } from "@/components/workbench/PagePaperEditor";
 import { PageTextEditor } from "@/components/workbench/PageTextEditor";
@@ -45,6 +48,7 @@ import { getMechanismTemplate } from "@shared/mechanisms/templates";
 import type {
   NepalProjectDocument,
   Page,
+  PageDecorationAnchor,
   PageTextBinding,
   PageValidation,
 } from "@shared/types";
@@ -70,11 +74,16 @@ export function PageDetailPanel({
     : 0;
   const [viewMode, setViewMode] = useState<PageDetailViewMode>("preview");
   const [activeEditor, setActiveEditor] = useState<PageEditorSection | null>(null);
+  const [requestedDecorationId, setRequestedDecorationId] = useState("");
   const [requestedDoodleId, setRequestedDoodleId] = useState("");
   const [requestedTextBinding, setRequestedTextBinding] =
     useState<PageTextBinding | null>(null);
+  const [highlightDecorationAnchor, setHighlightDecorationAnchor] =
+    useState<PageDecorationAnchor | null>(null);
   const [selectedCanvasNode, setSelectedCanvasNode] =
     useState<CanvasNodeRef | null>(null);
+  const [activeTapeTool, setActiveTapeTool] =
+    useState<ActiveTapeTool | null>(null);
   const paperPreset = resolveCanvasPaperPreset(page, projectDocument);
   const projectPaperPreset = getCanvasPaperPreset(projectDocument?.theme?.paperPresetId);
   const activeEditorTitle = getPageEditorTitle(activeEditor, page);
@@ -86,9 +95,12 @@ export function PageDetailPanel({
 
   useEffect(() => {
     setActiveEditor(null);
+    setRequestedDecorationId("");
     setRequestedDoodleId("");
+    setHighlightDecorationAnchor(null);
     setRequestedTextBinding(null);
     setSelectedCanvasNode(null);
+    setActiveTapeTool(null);
     setViewMode("preview");
   }, [page?.id]);
 
@@ -121,28 +133,40 @@ export function PageDetailPanel({
   function openDoodleEditor(doodleId?: string) {
     setViewMode("edit");
     setActiveEditor("doodle");
+    setHighlightDecorationAnchor(null);
     setRequestedDoodleId(doodleId ?? "");
+  }
+
+  function openDecorationEditor(decorationId?: string) {
+    setViewMode("edit");
+    setActiveEditor("decoration");
+    setRequestedDecorationId(decorationId ?? "");
   }
 
   function openTextEditor(binding?: PageTextBinding) {
     setViewMode("edit");
     setActiveEditor("text");
+    setHighlightDecorationAnchor(null);
     setRequestedTextBinding(binding ?? null);
   }
 
   function openPaperEditor() {
     setViewMode("edit");
     setActiveEditor("paper");
+    setHighlightDecorationAnchor(null);
   }
 
   function openMechanismEditor() {
     setViewMode("edit");
     setActiveEditor("mechanism");
+    setHighlightDecorationAnchor(null);
   }
 
   function handleEditorOpenChange(open: boolean) {
     if (!open) {
       setActiveEditor(null);
+      setHighlightDecorationAnchor(null);
+      setActiveTapeTool(null);
     }
   }
 
@@ -156,6 +180,14 @@ export function PageDetailPanel({
       doodles: (page.doodles ?? []).filter((doodle) => doodle.id !== doodleId),
       updatedAt: new Date().toISOString(),
     });
+  }
+
+  function deleteDecoration(decorationId: string) {
+    if (!page) {
+      return;
+    }
+
+    writePage(deletePageDecoration(page, decorationId, new Date().toISOString()));
   }
 
   const canEditCanvas = Boolean(projectDocument && onProjectDocumentChange);
@@ -187,6 +219,7 @@ export function PageDetailPanel({
                 paperPreset={paperPreset}
                 selectedCanvasNode={selectedCanvasNode}
                 showMechanismSettings={hasMechanismSettings}
+                onOpenDecoration={openDecorationEditor}
                 onOpenDoodle={openDoodleEditor}
                 onOpenMechanism={openMechanismEditor}
                 onOpenPaper={openPaperEditor}
@@ -234,18 +267,28 @@ export function PageDetailPanel({
 
       <div className="relative mt-4">
         <MechanismPreview
+          activeTapeTool={activeEditor === "decoration" ? activeTapeTool : null}
           assets={assets}
           canvasMode={canvasMode}
           canvasOuterClassName={
             hasSideEditorOpen ? "justify-start transition-all" : undefined
           }
+          highlightDecorationAnchor={
+            activeEditor === "decoration" ? highlightDecorationAnchor : null
+          }
           page={page}
           paperPreset={paperPreset}
           onDeleteDoodle={deleteDoodle}
+          onDeleteDecoration={deleteDecoration}
+          onEditDecoration={openDecorationEditor}
           onEditDoodle={openDoodleEditor}
           onEditText={openTextEditor}
           onPageChange={canEditCanvas ? writePage : undefined}
           onSelectCanvasNode={handleSelectCanvasNode}
+          onTapeToolCommit={(decorationId) => {
+            setRequestedDecorationId(decorationId);
+            setSelectedCanvasNode({ type: "decoration", decorationId });
+          }}
         />
       </div>
 
@@ -286,6 +329,18 @@ export function PageDetailPanel({
                 projectDocument={projectDocument}
               />
             ) : null}
+            {activeEditor === "decoration" ? (
+              <PageDecorationEditor
+                activeTapeTool={activeTapeTool}
+                preferredDecorationId={requestedDecorationId}
+                onHighlightAnchor={setHighlightDecorationAnchor}
+                onProjectDocumentChange={onProjectDocumentChange}
+                onStartTapeTool={setActiveTapeTool}
+                onStopTapeTool={() => setActiveTapeTool(null)}
+                page={page}
+                projectDocument={projectDocument}
+              />
+            ) : null}
             {activeEditor === "paper" ? (
               <PagePaperEditor
                 page={page}
@@ -318,6 +373,10 @@ function getPageEditorTitle(
 
   if (activeEditor === "doodle") {
     return "页面手写涂鸦";
+  }
+
+  if (activeEditor === "decoration") {
+    return "页面装饰";
   }
 
   if (activeEditor === "paper") {

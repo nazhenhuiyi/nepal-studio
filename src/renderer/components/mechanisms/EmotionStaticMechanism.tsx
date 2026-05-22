@@ -35,8 +35,10 @@ export function EmotionStaticMechanism({
   canvasMode = "preview",
   canvasOuterClassName,
   onCommitPageChange,
+  onDeleteDecoration,
   onDeleteDoodle,
   onDraftPageChange,
+  onEditDecoration,
   onEditDoodle,
   onEditText,
   onSelectCanvasNode,
@@ -50,6 +52,7 @@ export function EmotionStaticMechanism({
 
   return (
     <MechanismCanvasFrame
+      page={page}
       className="bg-[#d9ad72]"
       doodles={page.doodles}
       outerClassName={canvasOuterClassName}
@@ -71,8 +74,10 @@ export function EmotionStaticMechanism({
           showEmptyTextHandles
           textNodes={textNodes}
           onCommitPageChange={onCommitPageChange}
+          onDeleteDecoration={onDeleteDecoration}
           onDeleteDoodle={onDeleteDoodle}
           onDraftPageChange={onDraftPageChange}
+          onEditDecoration={onEditDecoration}
           onEditDoodle={onEditDoodle}
           onEditText={onEditText}
           onSelectNode={onSelectCanvasNode}

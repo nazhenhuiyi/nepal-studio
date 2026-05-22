@@ -141,8 +141,10 @@ export function PianoMechanism({
   canvasMode = "preview",
   canvasOuterClassName,
   onCommitPageChange,
+  onDeleteDecoration,
   onDeleteDoodle,
   onDraftPageChange,
+  onEditDecoration,
   onEditDoodle,
   onEditText,
   onSelectCanvasNode,
@@ -387,6 +389,7 @@ export function PianoMechanism({
 
   return (
     <MechanismCanvasFrame
+      page={page}
       aria-label={createPianoCanvasLabel({
         interactionText: scorePlayHintText,
         titleText: pageTitleText,
@@ -515,8 +518,10 @@ export function PianoMechanism({
           page={page}
           textNodes={textNodes}
           onCommitPageChange={onCommitPageChange}
+          onDeleteDecoration={onDeleteDecoration}
           onDeleteDoodle={onDeleteDoodle}
           onDraftPageChange={onDraftPageChange}
+          onEditDecoration={onEditDecoration}
           onEditDoodle={onEditDoodle}
           onEditText={onEditText}
           onSelectNode={onSelectCanvasNode}

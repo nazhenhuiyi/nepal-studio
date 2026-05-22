@@ -53,8 +53,10 @@ export function WishBottleMechanism({
   canvasMode = "preview",
   canvasOuterClassName,
   onCommitPageChange,
+  onDeleteDecoration,
   onDeleteDoodle,
   onDraftPageChange,
+  onEditDecoration,
   onEditDoodle,
   onEditText,
   onSelectCanvasNode,
@@ -243,6 +245,7 @@ export function WishBottleMechanism({
 
   return (
     <MechanismCanvasFrame
+      page={page}
       aria-label={`${fieldText(page.title) || "许愿瓶"}，点击瓶身或向上拖动瓶塞展开愿望纸卷`}
       className={cn(
         "select-none bg-[#e9e4d2] outline-none",
@@ -454,8 +457,10 @@ export function WishBottleMechanism({
           page={page}
           textNodes={textNodeContext.allTextNodes}
           onCommitPageChange={onCommitPageChange}
+          onDeleteDecoration={onDeleteDecoration}
           onDeleteDoodle={onDeleteDoodle}
           onDraftPageChange={onDraftPageChange}
+          onEditDecoration={onEditDecoration}
           onEditDoodle={onEditDoodle}
           onEditText={onEditText}
           onSelectNode={onSelectCanvasNode}

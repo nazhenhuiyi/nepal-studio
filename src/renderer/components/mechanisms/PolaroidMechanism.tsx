@@ -7,6 +7,7 @@ import {
 } from "react";
 import { motion } from "motion/react";
 import { hasMechanismSlotDoodle } from "@/components/doodles/doodle-utils";
+import { PageDecorationLayer } from "@/components/decorations/PageDecorationLayer";
 import { cn } from "@/lib/utils";
 import type { PageTextBinding } from "@shared/types";
 import { MechanismCanvasFrame } from "./MechanismCanvasFrame";
@@ -61,8 +62,10 @@ export function PolaroidMechanism({
   canvasMode = "preview",
   canvasOuterClassName,
   onCommitPageChange,
+  onDeleteDecoration,
   onDeleteDoodle,
   onDraftPageChange,
+  onEditDecoration,
   onEditDoodle,
   onEditText,
   onSelectCanvasNode,
@@ -170,6 +173,7 @@ export function PolaroidMechanism({
 
   return (
     <MechanismCanvasFrame
+      page={page}
       aria-label={`${fieldText(page.title) || "拍立得页"}，按下快门洗出照片，点击相纸查看背面留言`}
       className={cn(
         "select-none bg-[#eef4f6] outline-none",
@@ -364,6 +368,14 @@ export function PolaroidMechanism({
             <CanvasOffsetLayer>
               <PageTextLayer layerName="polaroid-front" nodes={frontTextNodes} />
             </CanvasOffsetLayer>
+            <PageDecorationLayer
+              anchor={{
+                type: "mechanismPart",
+                partId: "polaroid-paper",
+                side: "front",
+              }}
+              page={page}
+            />
           </div>
 
           <div
@@ -383,6 +395,14 @@ export function PolaroidMechanism({
             <CanvasOffsetLayer>
               <PageTextLayer layerName="polaroid-back" nodes={backTextNodes} />
             </CanvasOffsetLayer>
+            <PageDecorationLayer
+              anchor={{
+                type: "mechanismPart",
+                partId: "polaroid-paper",
+                side: "back",
+              }}
+              page={page}
+            />
           </div>
         </div>
       </motion.button>
@@ -411,8 +431,10 @@ export function PolaroidMechanism({
           page={page}
           textNodes={allTextNodes}
           onCommitPageChange={onCommitPageChange}
+          onDeleteDecoration={onDeleteDecoration}
           onDeleteDoodle={onDeleteDoodle}
           onDraftPageChange={onDraftPageChange}
+          onEditDecoration={onEditDecoration}
           onEditDoodle={onEditDoodle}
           onEditText={onEditText}
           onSelectNode={onSelectCanvasNode}

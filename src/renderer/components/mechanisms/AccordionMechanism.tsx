@@ -5,12 +5,14 @@ import {
   type KeyboardEvent,
   type MouseEvent,
   type PointerEvent,
+  type ReactNode,
 } from "react";
 import { motion } from "motion/react";
 import {
   hasMechanismSlotDoodle,
   hasPageFieldDoodle,
 } from "@/components/doodles/doodle-utils";
+import { PageDecorationLayer } from "@/components/decorations/PageDecorationLayer";
 import { cn } from "@/lib/utils";
 import type { Asset, PageTextBinding, SlotValue } from "@shared/types";
 import { MechanismCanvasFrame } from "./MechanismCanvasFrame";
@@ -96,8 +98,10 @@ export function AccordionMechanism({
   canvasMode = "preview",
   canvasOuterClassName,
   onCommitPageChange,
+  onDeleteDecoration,
   onDeleteDoodle,
   onDraftPageChange,
+  onEditDecoration,
   onEditDoodle,
   onEditText,
   onSelectCanvasNode,
@@ -293,6 +297,7 @@ export function AccordionMechanism({
 
   return (
     <MechanismCanvasFrame
+      page={page}
       doodles={page.doodles}
       aria-label={`${fieldText(page.title) || "风琴展开页"}，横向拉开纸带查看五段连续记忆`}
       className={cn(
@@ -352,7 +357,15 @@ export function AccordionMechanism({
               isClosingNoteCaption={isClosingFold}
               key={fold.id}
               progress={boundedProgress}
-            />
+            >
+              <PageDecorationLayer
+                anchor={{
+                  type: "mechanismPart",
+                  partId: `accordion-fold-${index}`,
+                }}
+                page={page}
+              />
+            </AccordionFoldPanel>
           );
         })}
       </div>
@@ -451,6 +464,10 @@ export function AccordionMechanism({
             </span>
           )}
         </span>
+        <PageDecorationLayer
+          anchor={{ type: "mechanismPart", partId: "accordion-pull-tab" }}
+          page={page}
+        />
       </motion.button>
 
       <motion.div
@@ -468,8 +485,10 @@ export function AccordionMechanism({
           page={page}
           textNodes={allTextNodes}
           onCommitPageChange={onCommitPageChange}
+          onDeleteDecoration={onDeleteDecoration}
           onDeleteDoodle={onDeleteDoodle}
           onDraftPageChange={onDraftPageChange}
+          onEditDecoration={onEditDecoration}
           onEditDoodle={onEditDoodle}
           onEditText={onEditText}
           onSelectNode={onSelectCanvasNode}
@@ -483,6 +502,7 @@ function AccordionFoldPanel({
   caption,
   captionHidden,
   captionStyle,
+  children,
   fold,
   index,
   isClosingNoteCaption,
@@ -491,6 +511,7 @@ function AccordionFoldPanel({
   caption: string;
   captionHidden: boolean;
   captionStyle: CSSProperties;
+  children?: ReactNode;
   fold: AccordionFold;
   index: number;
   isClosingNoteCaption: boolean;
@@ -555,6 +576,8 @@ function AccordionFoldPanel({
           <div className="mx-auto mt-2 h-px w-12 bg-[#d0ad73]/70" />
         </div>
       ) : null}
+
+      {children}
 
       <motion.p
         animate={{ opacity: captionOpacity }}

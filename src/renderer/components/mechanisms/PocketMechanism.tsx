@@ -2,11 +2,13 @@ import {
   useState,
   type CSSProperties,
   type KeyboardEvent,
+  type ReactNode,
 } from "react";
 import { motion } from "motion/react";
 import {
   hasMechanismSlotDoodle,
 } from "@/components/doodles/doodle-utils";
+import { PageDecorationLayer } from "@/components/decorations/PageDecorationLayer";
 import { cn } from "@/lib/utils";
 import type { Asset, PageTextBinding, SlotValue } from "@shared/types";
 import { MechanismCanvasFrame } from "./MechanismCanvasFrame";
@@ -113,8 +115,10 @@ export function PocketMechanism({
   canvasMode = "preview",
   canvasOuterClassName,
   onCommitPageChange,
+  onDeleteDecoration,
   onDeleteDoodle,
   onDraftPageChange,
+  onEditDecoration,
   onEditDoodle,
   onEditText,
   onSelectCanvasNode,
@@ -275,6 +279,7 @@ export function PocketMechanism({
 
   return (
     <MechanismCanvasFrame
+      page={page}
       aria-label={`${fieldText(page.title) || "口袋页"}，点击从纸口袋里抽出记忆卡片`}
       className={cn(
         "select-none bg-[#f3ead8] outline-none",
@@ -358,7 +363,12 @@ export function PocketMechanism({
             cardFrameSource={cardFrameSource}
             index={normalizedActiveIndex}
             showDetails={cardDetailsVisible}
-          />
+          >
+            <PageDecorationLayer
+              anchor={{ type: "mechanismPart", partId: "pocket-card" }}
+              page={page}
+            />
+          </PocketMemoryCard>
           {cardDetailsVisible ? (
             <PageTextLayer
               className="z-[45]"
@@ -382,21 +392,29 @@ export function PocketMechanism({
         transition={{ type: "spring", stiffness: 360, damping: 30 }}
       />
 
-      <motion.img
-        alt=""
-        aria-hidden="true"
+      <motion.div
         animate={{
           scaleY: pocketIsMoving ? 1.012 : 1,
           y: pocketIsMoving ? 3 : 0,
         }}
-        className="pointer-events-none absolute z-50 origin-top select-none object-fill drop-shadow-[0_22px_22px_rgba(77,47,22,0.14)]"
+        aria-hidden="true"
+        className="pointer-events-none absolute z-50 origin-top select-none drop-shadow-[0_22px_22px_rgba(77,47,22,0.14)]"
         data-pocket-layer="pocket-front"
-        draggable={false}
         initial={false}
-        src={pocketFrontSource}
         style={pocketFrontPlacement}
         transition={{ type: "spring", stiffness: 360, damping: 30 }}
-      />
+      >
+        <img
+          alt=""
+          className="absolute inset-0 size-full object-fill"
+          draggable={false}
+          src={pocketFrontSource}
+        />
+        <PageDecorationLayer
+          anchor={{ type: "mechanismPart", partId: "pocket-front" }}
+          page={page}
+        />
+      </motion.div>
 
       <PageTextLayer layerName="pocket" nodes={stageTextNodes} />
 
@@ -406,8 +424,10 @@ export function PocketMechanism({
           page={page}
           textNodes={allTextNodes}
           onCommitPageChange={onCommitPageChange}
+          onDeleteDecoration={onDeleteDecoration}
           onDeleteDoodle={onDeleteDoodle}
           onDraftPageChange={onDraftPageChange}
+          onEditDecoration={onEditDecoration}
           onEditDoodle={onEditDoodle}
           onEditText={onEditText}
           onSelectNode={onSelectCanvasNode}
@@ -528,6 +548,7 @@ function cardFromAsset(asset: Asset, index: number): PocketCard {
 function PocketMemoryCard({
   card,
   cardFrameSource,
+  children,
   compact = false,
   index,
   showDetails = false,
@@ -535,6 +556,7 @@ function PocketMemoryCard({
 }: {
   card: PocketCard;
   cardFrameSource?: string;
+  children?: ReactNode;
   compact?: boolean;
   index: number;
   showDetails?: boolean;
@@ -639,6 +661,7 @@ function PocketMemoryCard({
           style={{ backgroundColor: card.accent }}
         />
       ) : null}
+      {children}
     </div>
   );
 }

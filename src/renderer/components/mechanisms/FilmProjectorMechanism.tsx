@@ -57,8 +57,10 @@ export function FilmProjectorMechanism({
   canvasMode = "preview",
   canvasOuterClassName,
   onCommitPageChange,
+  onDeleteDecoration,
   onDeleteDoodle,
   onDraftPageChange,
+  onEditDecoration,
   onEditDoodle,
   onEditText,
   onSelectCanvasNode,
@@ -135,6 +137,7 @@ export function FilmProjectorMechanism({
 
   return (
     <MechanismCanvasFrame
+      page={page}
       aria-label={stageLabel}
       className={cn(
         "select-none overflow-hidden bg-[#130f0d] outline-none",
@@ -181,8 +184,10 @@ export function FilmProjectorMechanism({
           showEmptyTextHandles
           textNodes={textNodes}
           onCommitPageChange={onCommitPageChange}
+          onDeleteDecoration={onDeleteDecoration}
           onDeleteDoodle={onDeleteDoodle}
           onDraftPageChange={onDraftPageChange}
+          onEditDecoration={onEditDecoration}
           onEditDoodle={onEditDoodle}
           onEditText={onEditText}
           onSelectNode={onSelectCanvasNode}

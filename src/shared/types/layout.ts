@@ -13,6 +13,15 @@ export type PageLayoutPlacement = {
   zIndex: number;
 };
 
+export type PageDecorationAnchor =
+  | { type: "page" }
+  | {
+      type: "mechanismPart";
+      partId: string;
+      itemId?: string;
+      side?: "front" | "back";
+    };
+
 export const PAGE_DECORATION_KINDS = [
   "postmark",
   "postage-stamp",
@@ -22,6 +31,7 @@ export const PAGE_DECORATION_KINDS = [
 export type PageDecorationKind = (typeof PAGE_DECORATION_KINDS)[number];
 
 export type PageDecoration = {
+  anchor?: PageDecorationAnchor;
   id: string;
   kind: PageDecorationKind;
   variantId: string;

@@ -2,12 +2,14 @@ import { describe, expect, it } from "vitest";
 import {
   applyCanvasNodePlacement,
   clampPlacementToCanvas,
+  deletePageDecoration,
   normalizePlacementRotation,
   resolveCurrentPageTextPlacement,
   scalePlacementFromCorner,
   updateEmotionStaticVariantForPage,
+  upsertPageDecoration,
 } from "../src/renderer/components/mechanisms/page-layout";
-import type { Page, PageLayoutPlacement } from "../src/shared/types";
+import type { Page, PageDecoration, PageLayoutPlacement } from "../src/shared/types";
 
 describe("page canvas layout helpers", () => {
   it("commits text node placement into page layout", () => {
@@ -55,6 +57,62 @@ describe("page canvas layout helpers", () => {
     expect(nextPage.layout).toBeUndefined();
     expect(nextPage.doodles?.[0]?.placement).toEqual(placement);
     expect(nextPage.doodles?.[0]?.updatedAt).toBe("2026-05-17T00:00:01.000Z");
+  });
+
+  it("adds, moves, and deletes page decorations without losing anchors", () => {
+    const decoration: PageDecoration = {
+      anchor: { type: "mechanismPart", partId: "pocket-card" },
+      createdAt: "2026-05-17T00:00:00.000Z",
+      id: "decoration-1",
+      kind: "sticker",
+      placement: {
+        height: 88,
+        rotation: -4,
+        width: 88,
+        x: 132,
+        y: 92,
+        zIndex: 12,
+      },
+      title: "贴纸",
+      updatedAt: "2026-05-17T00:00:00.000Z",
+      variantId: "sticker-01",
+    };
+    const addedPage = upsertPageDecoration(
+      createPage(),
+      decoration,
+      "2026-05-17T00:00:01.000Z"
+    );
+    const movedPlacement: PageLayoutPlacement = {
+      height: 96,
+      rotation: 8,
+      width: 120,
+      x: 72,
+      y: 112,
+      zIndex: 16,
+    };
+    const movedPage = applyCanvasNodePlacement(
+      addedPage,
+      { type: "decoration", decorationId: "decoration-1" },
+      movedPlacement,
+      "2026-05-17T00:00:02.000Z"
+    );
+    const movedDecoration = movedPage.layout?.decorations?.[0];
+
+    expect(addedPage.layout?.decorations).toHaveLength(1);
+    expect(addedPage.layout?.decorations?.[0]?.anchor).toEqual({
+      type: "mechanismPart",
+      partId: "pocket-card",
+    });
+    expect(movedDecoration?.placement).toEqual(movedPlacement);
+    expect(movedDecoration?.anchor).toEqual(decoration.anchor);
+    expect(movedDecoration?.updatedAt).toBe("2026-05-17T00:00:02.000Z");
+    expect(
+      deletePageDecoration(
+        movedPage,
+        "decoration-1",
+        "2026-05-17T00:00:03.000Z"
+      ).layout?.decorations
+    ).toBeUndefined();
   });
 
   it("keeps dragged nodes inside the page canvas", () => {

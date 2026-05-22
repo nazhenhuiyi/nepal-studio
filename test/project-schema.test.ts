@@ -296,6 +296,27 @@ content: {
                 createdAt: now,
                 updatedAt: now,
               },
+              {
+                id: "decoration-2",
+                kind: "tape",
+                variantId: "tape-pattern-01",
+                maskId: "tape-mask-01",
+                anchor: {
+                  type: "mechanismPart",
+                  partId: "pocket-card",
+                },
+                placement: {
+                  x: 24,
+                  y: 36,
+                  width: 220,
+                  height: 42,
+                  rotation: -3,
+                  zIndex: 9,
+                },
+                title: "纸胶带",
+                createdAt: now,
+                updatedAt: now,
+              },
             ],
             paperPresetId: "aged",
             textNodes: [
