@@ -245,6 +245,86 @@ content: {},
     ).toMatchObject({ height: 86, width: 250, x: 235, y: 690, zIndex: 61 });
   });
 
+  it("uses scratch card defaults for title, hidden text, date, prize, and hint", () => {
+    const page = {
+      ...createPage(),
+      mechanism: {
+        id: "mechanism-scratch-card",
+        templateId: "scratch-card" as const,
+        skin: { id: "default" },
+        content: {},
+      },
+    };
+
+    expect(
+      resolveCurrentPageTextPlacement(page, {
+        type: "mechanismSlot",
+        slotId: "scratchTitle",
+      })
+    ).toMatchObject({ height: 66, width: 444, x: 138, y: 274, zIndex: 74 });
+    expect(
+      resolveCurrentPageTextPlacement(page, {
+        type: "mechanismSlot",
+        slotId: "hiddenText",
+      })
+    ).toMatchObject({ height: 96, width: 404, x: 158, y: 425, zIndex: 52 });
+    expect(
+      resolveCurrentPageTextPlacement(page, {
+        type: "mechanismSlot",
+        slotId: "dateLabel",
+      })
+    ).toMatchObject({ height: 34, width: 150, x: 180, y: 535, zIndex: 52 });
+    expect(
+      resolveCurrentPageTextPlacement(page, {
+        type: "mechanismSlot",
+        slotId: "prizeText",
+      })
+    ).toMatchObject({ height: 36, width: 188, x: 354, y: 535, zIndex: 52 });
+    expect(
+      resolveCurrentPageTextPlacement(page, {
+        type: "mechanismSlot",
+        slotId: "scratchHint",
+      })
+    ).toMatchObject({ height: 38, width: 250, x: 235, y: 706, zIndex: 78 });
+  });
+
+  it("uses lucky wheel defaults for title, options, result, and hint", () => {
+    const page = {
+      ...createPage(),
+      mechanism: {
+        id: "mechanism-lucky-wheel",
+        templateId: "lucky-wheel" as const,
+        skin: { id: "default" },
+        content: {},
+      },
+    };
+
+    expect(
+      resolveCurrentPageTextPlacement(page, {
+        type: "mechanismSlot",
+        slotId: "wheelTitle",
+      })
+    ).toMatchObject({ height: 66, width: 500, x: 110, y: 118, zIndex: 74 });
+    expect(
+      resolveCurrentPageTextPlacement(page, {
+        type: "mechanismSlot",
+        slotId: "wheelOptions",
+      })
+    ).toMatchObject({ height: 280, width: 376, x: 172, y: 336, zIndex: 50 });
+    expect(
+      resolveCurrentPageTextPlacement(page, {
+        type: "mechanismSlot",
+        slotId: "resultText",
+      })
+    ).toMatchObject({ height: 76, width: 332, x: 194, y: 532, zIndex: 70 });
+    expect(
+      resolveCurrentPageTextPlacement(page, {
+        type: "mechanismSlot",
+        slotId: "spinHint",
+      })
+    ).toMatchObject({ height: 38, width: 256, x: 232, y: 780, zIndex: 78 });
+  });
+
   it("uses love letter mailbox defaults for label, hint, and letter text", () => {
     const page = {
       ...createPage(),

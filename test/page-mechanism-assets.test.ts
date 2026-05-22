@@ -86,6 +86,56 @@ describe("page mechanism asset helpers", () => {
       type: "asset",
     });
 
+    const scratchCardPage = page({
+      content: {},
+      templateId: "scratch-card",
+    });
+
+    expect(
+      collectMechanismContentSlots(scratchCardPage).find(
+        (slot) => slot.id === "hiddenText"
+      )
+    ).toMatchObject({
+      label: "隐藏短句",
+      required: true,
+      role: "content",
+      type: "text",
+    });
+    expect(
+      collectMechanismVisualSlots(scratchCardPage).find(
+        (slot) => slot.id === "coatingTexture"
+      )
+    ).toMatchObject({
+      label: "刮开涂层",
+      role: "skin",
+      type: "asset",
+    });
+
+    const luckyWheelPage = page({
+      content: {},
+      templateId: "lucky-wheel",
+    });
+
+    expect(
+      collectMechanismContentSlots(luckyWheelPage).find(
+        (slot) => slot.id === "wheelOptions"
+      )
+    ).toMatchObject({
+      label: "转盘选项",
+      required: true,
+      role: "content",
+      type: "text",
+    });
+    expect(
+      collectMechanismVisualSlots(luckyWheelPage).find(
+        (slot) => slot.id === "wheelTexture"
+      )
+    ).toMatchObject({
+      label: "转盘纸面",
+      role: "skin",
+      type: "asset",
+    });
+
     const mailboxPage = page({
       content: {},
       templateId: "love-letter-mailbox",

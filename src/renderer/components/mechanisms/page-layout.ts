@@ -178,6 +178,84 @@ const retroGachaponTextPlacements = {
   },
 } satisfies Record<string, PageLayoutPlacement>;
 
+const scratchCardTextPlacements = {
+  date: {
+    height: 34,
+    rotation: -1.2,
+    width: 150,
+    x: 180,
+    y: 535,
+    zIndex: 52,
+  },
+  hiddenText: {
+    height: 96,
+    rotation: -0.8,
+    width: 404,
+    x: 158,
+    y: 425,
+    zIndex: 52,
+  },
+  hint: {
+    height: 38,
+    rotation: -1,
+    width: 250,
+    x: 235,
+    y: 706,
+    zIndex: 78,
+  },
+  prize: {
+    height: 36,
+    rotation: 1.2,
+    width: 188,
+    x: 354,
+    y: 535,
+    zIndex: 52,
+  },
+  title: {
+    height: 66,
+    rotation: -0.8,
+    width: 444,
+    x: 138,
+    y: 274,
+    zIndex: 74,
+  },
+} satisfies Record<string, PageLayoutPlacement>;
+
+const luckyWheelTextPlacements = {
+  hint: {
+    height: 38,
+    rotation: -1,
+    width: 256,
+    x: 232,
+    y: 780,
+    zIndex: 78,
+  },
+  options: {
+    height: 280,
+    rotation: 0,
+    width: 376,
+    x: 172,
+    y: 336,
+    zIndex: 50,
+  },
+  result: {
+    height: 76,
+    rotation: -0.8,
+    width: 332,
+    x: 194,
+    y: 532,
+    zIndex: 70,
+  },
+  title: {
+    height: 66,
+    rotation: -0.8,
+    width: 500,
+    x: 110,
+    y: 118,
+    zIndex: 74,
+  },
+} satisfies Record<string, PageLayoutPlacement>;
+
 const loveLetterMailboxTextPlacements = {
   hint: {
     height: 38,
@@ -833,6 +911,22 @@ export function defaultPageTextPlacement(
     }
   }
 
+  if (page.mechanism.templateId === "scratch-card") {
+    const scratchCardPlacement = defaultScratchCardTextPlacement(binding);
+
+    if (scratchCardPlacement) {
+      return clonePlacement(scratchCardPlacement);
+    }
+  }
+
+  if (page.mechanism.templateId === "lucky-wheel") {
+    const luckyWheelPlacement = defaultLuckyWheelTextPlacement(binding);
+
+    if (luckyWheelPlacement) {
+      return clonePlacement(luckyWheelPlacement);
+    }
+  }
+
   if (page.mechanism.templateId === "love-letter-mailbox") {
     const loveLetterMailboxPlacement =
       defaultLoveLetterMailboxTextPlacement(binding);
@@ -1226,6 +1320,58 @@ function defaultRetroGachaponTextPlacement(binding: PageTextBinding) {
 
   if (binding.slotId === "capsuleText") {
     return retroGachaponTextPlacements.capsuleText;
+  }
+
+  return null;
+}
+
+function defaultScratchCardTextPlacement(binding: PageTextBinding) {
+  if (binding.type !== "mechanismSlot") {
+    return null;
+  }
+
+  if (binding.slotId === "scratchTitle") {
+    return scratchCardTextPlacements.title;
+  }
+
+  if (binding.slotId === "scratchHint") {
+    return scratchCardTextPlacements.hint;
+  }
+
+  if (binding.slotId === "hiddenText") {
+    return scratchCardTextPlacements.hiddenText;
+  }
+
+  if (binding.slotId === "dateLabel") {
+    return scratchCardTextPlacements.date;
+  }
+
+  if (binding.slotId === "prizeText") {
+    return scratchCardTextPlacements.prize;
+  }
+
+  return null;
+}
+
+function defaultLuckyWheelTextPlacement(binding: PageTextBinding) {
+  if (binding.type !== "mechanismSlot") {
+    return null;
+  }
+
+  if (binding.slotId === "wheelTitle") {
+    return luckyWheelTextPlacements.title;
+  }
+
+  if (binding.slotId === "spinHint") {
+    return luckyWheelTextPlacements.hint;
+  }
+
+  if (binding.slotId === "wheelOptions") {
+    return luckyWheelTextPlacements.options;
+  }
+
+  if (binding.slotId === "resultText") {
+    return luckyWheelTextPlacements.result;
   }
 
   return null;

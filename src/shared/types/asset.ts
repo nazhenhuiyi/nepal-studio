@@ -22,6 +22,8 @@ export const ASSET_SUGGESTED_USES = [
   "fortune-draw",
   "polaroid",
   "retro-gachapon",
+  "scratch-card",
+  "lucky-wheel",
   "love-letter-mailbox",
   "open-window",
   "light-reveal",

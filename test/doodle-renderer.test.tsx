@@ -163,6 +163,45 @@ describe("doodle renderer smoke", () => {
     expect(html).toContain("你今天也被认真喜欢着。");
   });
 
+  it("renders scratch card reveal text below the scratch coating layer", () => {
+    const html = renderToString(
+      <MechanismPreview assets={[]} page={createScratchCardPage()} />
+    );
+    const stageLayerStart = html.indexOf('data-text-layer="scratch-card"');
+    const revealLayerStart = html.indexOf('data-text-layer="scratch-card-reveal"');
+    const hiddenTextStart = html.indexOf(
+      'data-text-binding="mechanismSlot:hiddenText"'
+    );
+    const coatingStart = html.indexOf('data-scratch-layer="coating"');
+
+    expect(stageLayerStart).toBeGreaterThan(-1);
+    expect(revealLayerStart).toBeGreaterThan(-1);
+    expect(hiddenTextStart).toBeGreaterThan(revealLayerStart);
+    expect(coatingStart).toBeGreaterThan(hiddenTextStart);
+    expect(html).toContain("你拥有一整天的偏爱。");
+  });
+
+  it("renders lucky wheel options and result paper layer", () => {
+    const html = renderToString(
+      <MechanismPreview assets={[]} page={createLuckyWheelPage()} />
+    );
+    const stageLayerStart = html.indexOf('data-text-layer="lucky-wheel"');
+    const wheelStart = html.indexOf('data-lucky-wheel="wheel"');
+    const pointerStart = html.indexOf('data-lucky-wheel="pointer"');
+    const resultLayerStart = html.indexOf('data-text-layer="lucky-wheel-result"');
+    const resultTextStart = html.indexOf(
+      'data-text-binding="mechanismSlot:resultText"'
+    );
+
+    expect(stageLayerStart).toBeGreaterThan(-1);
+    expect(wheelStart).toBeGreaterThan(-1);
+    expect(pointerStart).toBeGreaterThan(wheelStart);
+    expect(resultLayerStart).toBeGreaterThan(pointerStart);
+    expect(resultTextStart).toBeGreaterThan(resultLayerStart);
+    expect(html).toContain("拥抱券");
+    expect(html).toContain("中奖：今晚一起散步。");
+  });
+
   it("renders love letter mailbox text in the letter layer", () => {
     const html = renderToString(
       <MechanismPreview assets={[]} page={createLoveLetterMailboxPage()} />
@@ -783,6 +822,106 @@ function createRetroGachaponPage(): Page {
           type: "text",
           field: {
             value: "拉下拉杆",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+      },
+    },
+  };
+}
+
+function createScratchCardPage(): Page {
+  return {
+    ...createPageWithDoodle(),
+    doodles: [],
+    mechanism: {
+      id: "mechanism-scratch-card",
+      templateId: "scratch-card",
+      skin: { id: "default" },
+      content: {
+        dateLabel: {
+          type: "text",
+          field: {
+            value: "2026.05.20",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        hiddenText: {
+          type: "text",
+          field: {
+            value: "你拥有一整天的偏爱。",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        prizeText: {
+          type: "text",
+          field: {
+            value: "奖励：一个拥抱",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        scratchHint: {
+          type: "text",
+          field: {
+            value: "刮开这里",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        scratchTitle: {
+          type: "text",
+          field: {
+            value: "今日兑奖",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+      },
+    },
+  };
+}
+
+function createLuckyWheelPage(): Page {
+  return {
+    ...createPageWithDoodle(),
+    doodles: [],
+    mechanism: {
+      id: "mechanism-lucky-wheel",
+      templateId: "lucky-wheel",
+      skin: { id: "default" },
+      content: {
+        resultText: {
+          type: "text",
+          field: {
+            value: "中奖：今晚一起散步。",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        spinHint: {
+          type: "text",
+          field: {
+            value: "转一下",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        wheelOptions: {
+          type: "text",
+          field: {
+            value: "拥抱券\n奶茶券\n散步券\n电影夜",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        wheelTitle: {
+          type: "text",
+          field: {
+            value: "今日幸运盘",
             origin: "ai",
             confirmedByUser: false,
           },

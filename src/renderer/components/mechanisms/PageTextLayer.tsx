@@ -28,6 +28,15 @@ export type PageTextLayerVariant =
   | "gachapon-hint"
   | "gachapon-label"
   | "gift-hint"
+  | "scratch-date"
+  | "scratch-hidden-text"
+  | "scratch-hint"
+  | "scratch-prize"
+  | "scratch-title"
+  | "wheel-hint"
+  | "wheel-options"
+  | "wheel-result"
+  | "wheel-title"
   | "mailbox-hint"
   | "mailbox-label"
   | "mailbox-letter-body"
@@ -106,6 +115,24 @@ const variantClassNames: Record<PageTextLayerVariant, string> = {
   "gift-hint":
     "text-center text-[2.25rem] font-bold leading-tight text-[#0b4e9f] drop-shadow-[0_1px_0_rgba(255,255,255,0.72)]",
   hint: "rounded-[5px] bg-[#17120d]/80 px-3 py-2 text-xs leading-5 text-white/[0.84] shadow-sm",
+  "scratch-date":
+    "rounded-full border border-[#c99255]/32 bg-[#fff9e8]/76 px-3 py-1 text-center text-[0.86rem] font-bold leading-5 text-[#8e5530] shadow-sm",
+  "scratch-hidden-text":
+    "grid place-items-center px-4 text-center text-[1.48rem] font-bold leading-[1.28] text-[#5b2f2b] drop-shadow-[0_1px_0_rgba(255,249,224,0.78)]",
+  "scratch-hint":
+    "rounded-full border border-[#b74d43]/25 bg-[#fff7dc]/72 px-3 py-1 text-center text-[0.82rem] font-bold leading-5 text-[#9d3b32] shadow-[0_5px_10px_rgba(87,60,24,0.08)]",
+  "scratch-prize":
+    "rounded-[5px] border border-[#8fb0a4]/36 bg-[#f5fff2]/72 px-3 py-1 text-center text-[0.95rem] font-bold leading-5 text-[#2f6c61] shadow-sm",
+  "scratch-title":
+    "grid place-items-center text-center text-[1.72rem] font-bold leading-tight text-[#7f3f34] drop-shadow-[0_1px_0_rgba(255,249,224,0.76)]",
+  "wheel-hint":
+    "rounded-full border border-[#2f7481]/22 bg-[#fff7dc]/72 px-3 py-1 text-center text-[0.82rem] font-bold leading-5 text-[#2e7180] shadow-[0_5px_10px_rgba(87,60,24,0.08)]",
+  "wheel-options":
+    "rounded-[6px] border border-[#c99255]/30 bg-[#fff9e8]/70 px-3 py-2 text-center text-[0.86rem] font-bold leading-[1.35] text-[#5a3a2a] shadow-sm",
+  "wheel-result":
+    "grid place-items-center px-8 py-4 text-center text-[1.22rem] font-bold leading-[1.38] text-[#5b2f2b] drop-shadow-[0_1px_0_rgba(255,249,224,0.78)]",
+  "wheel-title":
+    "grid place-items-center text-center text-[1.76rem] font-bold leading-tight text-[#7f3f34] drop-shadow-[0_1px_0_rgba(255,249,224,0.76)]",
   "light-reveal":
     "text-left text-[1.32rem] font-bold leading-[1.24] text-[#15120d] drop-shadow-[0_1px_0_rgba(255,249,183,0.65)]",
   "light-surface":

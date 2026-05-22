@@ -585,6 +585,108 @@ content: {
     expect(validate(project), JSON.stringify(validate.errors)).toBe(true);
   });
 
+  it("accepts a scratch card mechanism page", () => {
+    const ajv = new Ajv2020({ allErrors: true });
+    addFormats(ajv);
+    const validate = ajv.compile(schema);
+    const now = "2026-05-17T00:00:00.000Z";
+    const project = {
+      schemaVersion: 1,
+      assets: [],
+      pages: [
+        {
+          id: "page-scratch-card",
+          order: 4,
+          title: field("刮开今天的奖励"),
+          chapter: field("幸运刮刮卡"),
+          story: field("拖动刮开银色涂层，看看藏着什么。"),
+          mechanism: {
+            id: "mechanism-scratch-card",
+            templateId: "scratch-card",
+            skin: { id: "default" },
+            content: {
+              scratchTitle: {
+                type: "text",
+                field: field("今日兑奖"),
+              },
+              scratchHint: {
+                type: "text",
+                field: field("刮开这里"),
+              },
+              hiddenText: {
+                type: "text",
+                field: field("你拥有一整天的偏爱。"),
+              },
+              dateLabel: {
+                type: "text",
+                field: field("2026.05.20"),
+              },
+              prizeText: {
+                type: "text",
+                field: field("奖励：一个拥抱"),
+              },
+            },
+          },
+          createdAt: now,
+          updatedAt: now,
+        },
+      ],
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    expect(validate(project), JSON.stringify(validate.errors)).toBe(true);
+  });
+
+  it("accepts a lucky wheel mechanism page", () => {
+    const ajv = new Ajv2020({ allErrors: true });
+    addFormats(ajv);
+    const validate = ajv.compile(schema);
+    const now = "2026-05-17T00:00:00.000Z";
+    const project = {
+      schemaVersion: 1,
+      assets: [],
+      pages: [
+        {
+          id: "page-lucky-wheel",
+          order: 5,
+          title: field("转到今天的幸运"),
+          chapter: field("幸运转盘"),
+          story: field("点击或拖动转盘，等指针停下。"),
+          mechanism: {
+            id: "mechanism-lucky-wheel",
+            templateId: "lucky-wheel",
+            skin: { id: "default" },
+            content: {
+              wheelTitle: {
+                type: "text",
+                field: field("今日幸运盘"),
+              },
+              spinHint: {
+                type: "text",
+                field: field("转一下"),
+              },
+              wheelOptions: {
+                type: "text",
+                field: field("拥抱券\n奶茶券\n散步券\n电影夜"),
+              },
+              resultText: {
+                type: "text",
+                field: field("中奖：今晚一起散步。"),
+              },
+            },
+          },
+          createdAt: now,
+          updatedAt: now,
+        },
+      ],
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    expect(validate(project), JSON.stringify(validate.errors)).toBe(true);
+  });
+
   it("accepts a love letter mailbox mechanism page", () => {
     const ajv = new Ajv2020({ allErrors: true });
     addFormats(ajv);

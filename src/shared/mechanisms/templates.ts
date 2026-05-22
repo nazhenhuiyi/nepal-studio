@@ -366,6 +366,89 @@ export const mechanismTemplates: MechanismTemplate[] = [
     difficulty: 2,
   },
   {
+    id: "scratch-card",
+    name: "刮刮卡",
+    aiDescription: "把一句短句、日期或奖品文案藏在银色涂层下，拖动刮开后逐步揭晓。",
+    bestFor: ["隐藏短句", "日期", "奖品", "即时揭晓"],
+    directorGuidance: {
+      pageRole: "把一句很想让对方亲手发现的话做成刮刮卡，强调亲自揭开的触感和小奖品感。",
+      interactionPromise: "用户拖动刮开涂层，随着刮痕增加，下面的短句、日期和奖品文案自然露出。",
+      selectionHeuristic: "适合短句、日期、暗号、今日奖励、愿望券或一张页面内的明确揭晓。",
+      avoidWhen: "不要用于长文、照片组或连续叙事；如果内容需要随机停靠或多结果，应选幸运转盘。",
+    },
+    aiEditingGuide: guide("用户想要刮开奖励、隐藏短句、日期或愿望券时使用。", [
+      "改隐藏短句：修改 content.hiddenText。",
+      "改奖品文案：修改 content.prizeText。",
+      "改日期：修改 content.dateLabel。",
+      "换涂层质感：修改 skin.id 或 skin.overrides.coatingTexture。",
+    ]),
+    contentSlots: [
+      text("scratchTitle", "刮卡标题", "刮刮卡上方的主题标题。"),
+      text("scratchHint", "刮开提示", "提示用户拖动刮开涂层。"),
+      text("hiddenText", "隐藏短句", "涂层下最主要揭晓的一句短句。", {
+        required: true,
+      }),
+      text("dateLabel", "日期标签", "涂层下或票面上的日期、地点或编号。"),
+      text("prizeText", "奖品文案", "像中奖结果一样展示的短奖品文案。"),
+    ],
+    skinSlots: [
+      skin("backgroundAsset", "纸页背景", "刮刮卡页背景纸。"),
+      skin("coatingTexture", "刮开涂层", "覆盖在隐藏内容上方的银色刮刮卡涂层纹理。"),
+    ],
+    decorationSlots: [],
+    skins: [
+      defaultSkin({
+        backgroundAsset: builtin("scratch-card-paper-page"),
+        coatingTexture: builtin("scratch-card-coating-texture"),
+      }),
+    ],
+    interactionMode: "drag",
+    animationPattern: "static",
+    difficulty: 2,
+  },
+  {
+    id: "lucky-wheel",
+    name: "幸运转盘",
+    aiDescription: "让几个短选项围成转盘，点击或拖动后加速、减速、停针并弹出结果纸条。",
+    bestFor: ["随机感", "多短句", "奖励", "选择"],
+    directorGuidance: {
+      pageRole: "把几个轻巧结果做成一次有重量的抽奖，停针后给出一句最终纸条。",
+      interactionPromise: "点击或拖动转盘后先蓄力加速，再自然减速停在指针下，最后弹出结果纸条。",
+      selectionHeuristic: "适合 3-8 个短选项、今日奖励、约定暗号、纪念日小任务或需要随机感的一句结果。",
+      avoidWhen: "不要承载长文或真实素材；只有一个隐藏内容且需要手动揭开时，应选刮刮卡。",
+    },
+    aiEditingGuide: guide("用户想要转盘抽奖、多选项随机感或最终结果纸条时使用。", [
+      "改转盘选项：修改 content.wheelOptions，用换行分隔。",
+      "改中奖纸条：修改 content.resultText。",
+      "改标题或提示：修改 content.wheelTitle / content.spinHint。",
+      "换转盘纸面：修改 skin.id 或 skin.overrides.wheelTexture。",
+    ]),
+    contentSlots: [
+      text("wheelTitle", "转盘标题", "转盘页上方的主题标题。"),
+      text("spinHint", "转动提示", "提示用户点击或拖动转盘。"),
+      text("wheelOptions", "转盘选项", "围绕转盘展示的短选项，用换行分隔。", {
+        required: true,
+      }),
+      text("resultText", "中奖纸条", "转盘停止后弹出的最终短句或奖励文案。", {
+        required: true,
+      }),
+    ],
+    skinSlots: [
+      skin("backgroundAsset", "纸页背景", "幸运转盘页背景纸。"),
+      skin("wheelTexture", "转盘纸面", "转盘扇区上的复古纸面纹理。"),
+    ],
+    decorationSlots: [],
+    skins: [
+      defaultSkin({
+        backgroundAsset: builtin("lucky-wheel-paper-page"),
+        wheelTexture: builtin("lucky-wheel-wheel-texture"),
+      }),
+    ],
+    interactionMode: "drag",
+    animationPattern: "static",
+    difficulty: 2,
+  },
+  {
     id: "love-letter-mailbox",
     name: "信箱情书",
     aiDescription: "把一封短情书藏进复古信箱，点击后取出信封并展开信纸。",

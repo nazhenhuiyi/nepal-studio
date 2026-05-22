@@ -132,6 +132,56 @@ describe("page text editor data helpers", () => {
     });
   });
 
+  it("collects scratch card text slots", () => {
+    const items = collectPageTextEditorItems(createScratchCardPage());
+
+    expect(
+      items.find((item) => item.key === "mechanismSlot:hiddenText")
+    ).toMatchObject({
+      group: "机关文字",
+      label: "隐藏短句",
+      required: true,
+      value: "你拥有一整天的偏爱。",
+    });
+    expect(
+      items.find((item) => item.key === "mechanismSlot:dateLabel")
+    ).toMatchObject({
+      group: "机关文字",
+      label: "日期标签",
+      required: false,
+      value: "2026.05.20",
+    });
+    expect(
+      items.find((item) => item.key === "mechanismSlot:prizeText")
+    ).toMatchObject({
+      group: "机关文字",
+      label: "奖品文案",
+      required: false,
+      value: "奖励：一个拥抱",
+    });
+  });
+
+  it("collects lucky wheel text slots", () => {
+    const items = collectPageTextEditorItems(createLuckyWheelPage());
+
+    expect(
+      items.find((item) => item.key === "mechanismSlot:wheelOptions")
+    ).toMatchObject({
+      group: "机关文字",
+      label: "转盘选项",
+      required: true,
+      value: "拥抱券\n奶茶券\n散步券\n电影夜",
+    });
+    expect(
+      items.find((item) => item.key === "mechanismSlot:resultText")
+    ).toMatchObject({
+      group: "机关文字",
+      label: "中奖纸条",
+      required: true,
+      value: "中奖：今晚一起散步。",
+    });
+  });
+
   it("collects love letter mailbox text slots", () => {
     const items = collectPageTextEditorItems(createLoveLetterMailboxPage());
 
@@ -610,6 +660,128 @@ content: {
           type: "text",
           field: {
             value: "拉下拉杆",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+      },
+    },
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+function createScratchCardPage(): Page {
+  const now = "2026-05-17T00:00:00.000Z";
+
+  return {
+    id: "page-scratch-card",
+    order: 0,
+    title: { value: "刮开今天的奖励", origin: "ai", confirmedByUser: false },
+    chapter: { value: "幸运刮刮卡", origin: "ai", confirmedByUser: false },
+    story: {
+      value: "拖动刮开银色涂层，看看藏着什么。",
+      origin: "ai",
+      confirmedByUser: false,
+    },
+    mechanism: {
+      id: "mechanism-scratch-card",
+      templateId: "scratch-card",
+      skin: { id: "default" },
+      content: {
+        scratchTitle: {
+          type: "text",
+          field: {
+            value: "今日兑奖",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        scratchHint: {
+          type: "text",
+          field: {
+            value: "刮开这里",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        hiddenText: {
+          type: "text",
+          field: {
+            value: "你拥有一整天的偏爱。",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        dateLabel: {
+          type: "text",
+          field: {
+            value: "2026.05.20",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        prizeText: {
+          type: "text",
+          field: {
+            value: "奖励：一个拥抱",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+      },
+    },
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+function createLuckyWheelPage(): Page {
+  const now = "2026-05-17T00:00:00.000Z";
+
+  return {
+    id: "page-lucky-wheel",
+    order: 0,
+    title: { value: "转到今天的幸运", origin: "ai", confirmedByUser: false },
+    chapter: { value: "幸运转盘", origin: "ai", confirmedByUser: false },
+    story: {
+      value: "点击或拖动转盘，等指针停下。",
+      origin: "ai",
+      confirmedByUser: false,
+    },
+    mechanism: {
+      id: "mechanism-lucky-wheel",
+      templateId: "lucky-wheel",
+      skin: { id: "default" },
+      content: {
+        wheelTitle: {
+          type: "text",
+          field: {
+            value: "今日幸运盘",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        spinHint: {
+          type: "text",
+          field: {
+            value: "转一下",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        wheelOptions: {
+          type: "text",
+          field: {
+            value: "拥抱券\n奶茶券\n散步券\n电影夜",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        resultText: {
+          type: "text",
+          field: {
+            value: "中奖：今晚一起散步。",
             origin: "ai",
             confirmedByUser: false,
           },

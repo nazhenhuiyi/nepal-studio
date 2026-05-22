@@ -30,6 +30,10 @@ import retroGachaponLeverImage from "@/assets/mechanisms/retro-gachapon/lever.pn
 import retroGachaponMachineBodyImage from "@/assets/mechanisms/retro-gachapon/machine-body.png";
 import retroGachaponPaperPageImage from "@/assets/mechanisms/retro-gachapon/paper-page.png";
 import retroGachaponTrayImage from "@/assets/mechanisms/retro-gachapon/tray.png";
+import scratchCardCoatingTextureImage from "@/assets/mechanisms/scratch-card/coating-texture.png";
+import scratchCardPaperPageImage from "@/assets/mechanisms/scratch-card/paper-page.png";
+import luckyWheelPaperPageImage from "@/assets/mechanisms/lucky-wheel/paper-page.png";
+import luckyWheelWheelTextureImage from "@/assets/mechanisms/lucky-wheel/wheel-texture.png";
 import filmTimelineImage from "@/assets/mechanisms/stop-motion-fireworks/film-timeline.png";
 import finalSealImage from "@/assets/mechanisms/stop-motion-fireworks/final-seal.png";
 import fuseStripImage from "@/assets/mechanisms/stop-motion-fireworks/fuse-strip.png";
@@ -76,6 +80,10 @@ export const builtinMechanismAssetSources: Record<
   "retro-gachapon-machine-body": retroGachaponMachineBodyImage,
   "retro-gachapon-paper-page": retroGachaponPaperPageImage,
   "retro-gachapon-tray": retroGachaponTrayImage,
+  "scratch-card-coating-texture": scratchCardCoatingTextureImage,
+  "scratch-card-paper-page": scratchCardPaperPageImage,
+  "lucky-wheel-paper-page": luckyWheelPaperPageImage,
+  "lucky-wheel-wheel-texture": luckyWheelWheelTextureImage,
 };
 
 export function builtinMechanismAssetSource(id: BuiltinMechanismAssetId) {

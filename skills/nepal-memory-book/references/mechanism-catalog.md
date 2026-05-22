@@ -165,6 +165,41 @@ refs are only for default skins or explicit visual overrides.
   - `tray(出货托盘, asset, optional, any)`
 - Decoration slots: none.
 
+## scratch-card - 刮刮卡
+
+- Page role: hide one short message, date, or prize copy under a scratch-off coating.
+- Best for: hidden phrases, dates, prize copy, instant reveals.
+- Choose when: a short reward, date, private code, or wish coupon should be discovered by dragging.
+- Avoid when: the page needs long text, photos, multiple memory assets, or a random multi-option result.
+- Interaction: drag. Difficulty: 2.
+- Content slots:
+  - `scratchTitle(刮卡标题, text, optional, any)`
+  - `scratchHint(刮开提示, text, optional, any)`
+  - `hiddenText(隐藏短句, text, required, any)`
+  - `dateLabel(日期标签, text, optional, any)`
+  - `prizeText(奖品文案, text, optional, any)`
+- Skin slots:
+  - `backgroundAsset(纸页背景, asset, optional, any)`
+  - `coatingTexture(刮开涂层, asset, optional, any)`
+- Decoration slots: none.
+
+## lucky-wheel - 幸运转盘
+
+- Page role: turn several short options into a weighted spin, then reveal the final result as a paper slip.
+- Best for: random feeling, short options, rewards, choices.
+- Choose when: 3-8 short options, a daily reward, private code, or small anniversary task needs playful suspense.
+- Avoid when: the page needs long text, real memory assets, or a single manually uncovered message.
+- Interaction: drag. Difficulty: 2.
+- Content slots:
+  - `wheelTitle(转盘标题, text, optional, any)`
+  - `spinHint(转动提示, text, optional, any)`
+  - `wheelOptions(转盘选项, text, required, any)`
+  - `resultText(中奖纸条, text, required, any)`
+- Skin slots:
+  - `backgroundAsset(纸页背景, asset, optional, any)`
+  - `wheelTexture(转盘纸面, asset, optional, any)`
+- Decoration slots: none.
+
 ## love-letter-mailbox - 信箱情书
 
 - Page role: hide a short love letter in a vintage mailbox.

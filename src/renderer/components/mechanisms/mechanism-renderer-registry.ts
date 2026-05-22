@@ -11,6 +11,8 @@ import { PocketMechanism } from "./PocketMechanism";
 import { PolaroidMechanism } from "./PolaroidMechanism";
 import { PullTabMechanism } from "./PullTabMechanism";
 import { RetroGachaponMechanism } from "./RetroGachaponMechanism";
+import { ScratchCardMechanism } from "./ScratchCardMechanism";
+import { LuckyWheelMechanism } from "./LuckyWheelMechanism";
 import { StopMotionFireworksMechanism } from "./StopMotionFireworksMechanism";
 import type { MechanismRendererProps } from "./MechanismPreview";
 
@@ -33,6 +35,8 @@ export const mechanismPreviewCapabilityByTemplateId = {
   pocket: { renderer: "specialized", label: "专属画布预览" },
   polaroid: { renderer: "specialized", label: "专属画布预览" },
   "retro-gachapon": { renderer: "specialized", label: "专属画布预览" },
+  "scratch-card": { renderer: "specialized", label: "专属画布预览" },
+  "lucky-wheel": { renderer: "specialized", label: "专属画布预览" },
   "pull-tab": { renderer: "specialized", label: "专属画布预览" },
   "stop-motion-fireworks": {
     renderer: "specialized",
@@ -53,6 +57,8 @@ const specializedMechanismRenderers: Partial<
   pocket: PocketMechanism,
   polaroid: PolaroidMechanism,
   "retro-gachapon": RetroGachaponMechanism,
+  "scratch-card": ScratchCardMechanism,
+  "lucky-wheel": LuckyWheelMechanism,
   "pull-tab": PullTabMechanism,
   "stop-motion-fireworks": StopMotionFireworksMechanism,
 };
