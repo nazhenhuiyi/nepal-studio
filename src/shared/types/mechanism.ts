@@ -32,6 +32,7 @@ export const MECHANISM_TEMPLATE_IDS = [
   "retro-gachapon",
   "scratch-card",
   "lucky-wheel",
+  "like-button",
   "calendar-tear",
   "love-letter-mailbox",
   "wish-bottle",

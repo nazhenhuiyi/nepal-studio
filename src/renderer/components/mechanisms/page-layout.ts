@@ -258,6 +258,41 @@ const luckyWheelTextPlacements = {
   },
 } satisfies Record<string, PageLayoutPlacement>;
 
+const likeButtonTextPlacements = {
+  hint: {
+    height: 38,
+    rotation: -1,
+    width: 260,
+    x: 230,
+    y: 788,
+    zIndex: 78,
+  },
+  prompt: {
+    height: 44,
+    rotation: -1.2,
+    width: 304,
+    x: 116,
+    y: 292,
+    zIndex: 76,
+  },
+  response: {
+    height: 58,
+    rotation: -0.8,
+    width: 416,
+    x: 152,
+    y: 644,
+    zIndex: 82,
+  },
+  title: {
+    height: 58,
+    rotation: -0.8,
+    width: 500,
+    x: 110,
+    y: 124,
+    zIndex: 74,
+  },
+} satisfies Record<string, PageLayoutPlacement>;
+
 const calendarTearTextPlacements = {
   date: {
     height: 110,
@@ -1019,6 +1054,14 @@ export function defaultPageTextPlacement(
     }
   }
 
+  if (page.mechanism.templateId === "like-button") {
+    const likeButtonPlacement = defaultLikeButtonTextPlacement(binding);
+
+    if (likeButtonPlacement) {
+      return clonePlacement(likeButtonPlacement);
+    }
+  }
+
   if (page.mechanism.templateId === "calendar-tear") {
     const calendarTearPlacement = defaultCalendarTearTextPlacement(binding);
 
@@ -1582,6 +1625,30 @@ function defaultLuckyWheelTextPlacement(binding: PageTextBinding) {
 
   if (binding.slotId === "resultText") {
     return luckyWheelTextPlacements.result;
+  }
+
+  return null;
+}
+
+function defaultLikeButtonTextPlacement(binding: PageTextBinding) {
+  if (binding.type !== "mechanismSlot") {
+    return null;
+  }
+
+  if (binding.slotId === "likeTitle") {
+    return likeButtonTextPlacements.title;
+  }
+
+  if (binding.slotId === "likePrompt") {
+    return likeButtonTextPlacements.prompt;
+  }
+
+  if (binding.slotId === "likeResponse") {
+    return likeButtonTextPlacements.response;
+  }
+
+  if (binding.slotId === "likeHint") {
+    return likeButtonTextPlacements.hint;
   }
 
   return null;

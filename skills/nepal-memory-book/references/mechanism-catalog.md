@@ -200,6 +200,21 @@ refs are only for default skins or explicit visual overrides.
   - `wheelTexture(转盘纸面, asset, optional, any)`
 - Decoration slots: none.
 
+## like-button - 点赞机关页
+
+- Page role: make one small moment feel actively affirmed through a cute click-to-like interaction.
+- Best for: encouragement, cheering, light praise, playful reassurance.
+- Choose when: a compliment, support message, performance, exam, shared creation, or tiny everyday win should receive a visible thumbs-up.
+- Avoid when: the page needs long text, multiple memory assets, continuous narrative, or a random result.
+- Interaction: click. Difficulty: 1.
+- Content slots:
+  - `likeTitle(点赞标题, text, optional, any)`
+  - `likePrompt(点赞前短句, text, optional, any)`
+  - `likeResponse(点赞回应, text, required, any)`
+  - `likeHint(点赞提示, text, optional, any)`
+- Skin slots: none.
+- Decoration slots: none.
+
 ## calendar-tear - 日历撕页
 
 - Page role: make one specific day feel saved and uncovered.

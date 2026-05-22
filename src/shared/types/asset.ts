@@ -24,6 +24,7 @@ export const ASSET_SUGGESTED_USES = [
   "retro-gachapon",
   "scratch-card",
   "lucky-wheel",
+  "like-button",
   "calendar-tear",
   "love-letter-mailbox",
   "wish-bottle",

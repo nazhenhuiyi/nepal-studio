@@ -6,6 +6,7 @@ import { EmotionStaticMechanism } from "./EmotionStaticMechanism";
 import { FilmProjectorMechanism } from "./FilmProjectorMechanism";
 import { FortuneDrawMechanism } from "./FortuneDrawMechanism";
 import { LightRevealMechanism } from "./LightRevealMechanism";
+import { LikeButtonMechanism } from "./LikeButtonMechanism";
 import { LoveLetterMailboxMechanism } from "./LoveLetterMailboxMechanism";
 import { OpenWindowMechanism } from "./OpenWindowMechanism";
 import { PianoMechanism } from "./PianoMechanism";
@@ -41,6 +42,7 @@ export const mechanismPreviewCapabilityByTemplateId = {
   "retro-gachapon": { renderer: "specialized", label: "专属画布预览" },
   "scratch-card": { renderer: "specialized", label: "专属画布预览" },
   "lucky-wheel": { renderer: "specialized", label: "专属画布预览" },
+  "like-button": { renderer: "specialized", label: "专属画布预览" },
   "calendar-tear": { renderer: "specialized", label: "专属画布预览" },
   "pull-tab": { renderer: "specialized", label: "专属画布预览" },
   "wish-bottle": { renderer: "specialized", label: "专属画布预览" },
@@ -66,6 +68,7 @@ const specializedMechanismRenderers: Partial<
   "retro-gachapon": RetroGachaponMechanism,
   "scratch-card": ScratchCardMechanism,
   "lucky-wheel": LuckyWheelMechanism,
+  "like-button": LikeButtonMechanism,
   "calendar-tear": CalendarTearMechanism,
   "pull-tab": PullTabMechanism,
   "wish-bottle": WishBottleMechanism,

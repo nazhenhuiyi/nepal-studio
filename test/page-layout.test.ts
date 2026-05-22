@@ -325,6 +325,43 @@ content: {},
     ).toMatchObject({ height: 38, width: 256, x: 232, y: 780, zIndex: 78 });
   });
 
+  it("uses like button defaults for title, prompt, response, and hint", () => {
+    const page = {
+      ...createPage(),
+      mechanism: {
+        id: "mechanism-like-button",
+        templateId: "like-button" as const,
+        skin: { id: "default" },
+        content: {},
+      },
+    };
+
+    expect(
+      resolveCurrentPageTextPlacement(page, {
+        type: "mechanismSlot",
+        slotId: "likeTitle",
+      })
+    ).toMatchObject({ height: 58, width: 500, x: 110, y: 124, zIndex: 74 });
+    expect(
+      resolveCurrentPageTextPlacement(page, {
+        type: "mechanismSlot",
+        slotId: "likePrompt",
+      })
+    ).toMatchObject({ height: 44, width: 304, x: 116, y: 292, zIndex: 76 });
+    expect(
+      resolveCurrentPageTextPlacement(page, {
+        type: "mechanismSlot",
+        slotId: "likeResponse",
+      })
+    ).toMatchObject({ height: 58, width: 416, x: 152, y: 644, zIndex: 82 });
+    expect(
+      resolveCurrentPageTextPlacement(page, {
+        type: "mechanismSlot",
+        slotId: "likeHint",
+      })
+    ).toMatchObject({ height: 38, width: 260, x: 230, y: 788, zIndex: 78 });
+  });
+
   it("uses love letter mailbox defaults for label, hint, and letter text", () => {
     const page = {
       ...createPage(),

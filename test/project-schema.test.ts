@@ -712,6 +712,55 @@ content: {
     expect(validate(project), JSON.stringify(validate.errors)).toBe(true);
   });
 
+  it("accepts a like button mechanism page", () => {
+    const ajv = new Ajv2020({ allErrors: true });
+    addFormats(ajv);
+    const validate = ajv.compile(schema);
+    const now = "2026-05-17T00:00:00.000Z";
+    const project = {
+      schemaVersion: 1,
+      assets: [],
+      pages: [
+        {
+          id: "page-like-button",
+          order: 6,
+          title: field("给今天点赞"),
+          chapter: field("小小应援"),
+          story: field("点击页面，小角色会伸手送出一个赞。"),
+          mechanism: {
+            id: "mechanism-like-button",
+            templateId: "like-button",
+            skin: { id: "default" },
+            content: {
+              likeTitle: {
+                type: "text",
+                field: field("给今天点赞"),
+              },
+              likePrompt: {
+                type: "text",
+                field: field("这一刻值得一个赞"),
+              },
+              likeResponse: {
+                type: "text",
+                field: field("已点赞：你真的很棒。"),
+              },
+              likeHint: {
+                type: "text",
+                field: field("点一下送出这个赞"),
+              },
+            },
+          },
+          createdAt: now,
+          updatedAt: now,
+        },
+      ],
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    expect(validate(project), JSON.stringify(validate.errors)).toBe(true);
+  });
+
   it("accepts a love letter mailbox mechanism page", () => {
     const ajv = new Ajv2020({ allErrors: true });
     addFormats(ajv);

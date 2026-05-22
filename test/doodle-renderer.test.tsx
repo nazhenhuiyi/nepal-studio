@@ -202,6 +202,33 @@ describe("doodle renderer smoke", () => {
     expect(html).toContain("中奖：今晚一起散步。");
   });
 
+  it("renders like button character, arm, and response layer", () => {
+    const html = renderToString(
+      <MechanismPreview assets={[]} page={createLikeButtonPage()} />
+    );
+    const stageLayerStart = html.indexOf('data-text-layer="like-button"');
+    const armStart = html.indexOf('data-like-button="arm"');
+    const characterStart = html.indexOf('data-like-button="character"');
+    const responsePaperStart = html.indexOf('data-like-button="response-paper"');
+    const responseLayerStart = html.indexOf(
+      'data-text-layer="like-button-response"'
+    );
+    const responseTextStart = html.indexOf(
+      'data-text-binding="mechanismSlot:likeResponse"'
+    );
+    const responsePaperHtml = html.slice(responsePaperStart, responseLayerStart);
+
+    expect(stageLayerStart).toBeGreaterThan(-1);
+    expect(armStart).toBeGreaterThan(stageLayerStart);
+    expect(characterStart).toBeGreaterThan(armStart);
+    expect(responsePaperStart).toBeGreaterThan(characterStart);
+    expect(responseLayerStart).toBeGreaterThan(responsePaperStart);
+    expect(responseTextStart).toBeGreaterThan(responseLayerStart);
+    expect(responsePaperHtml).toContain('aria-hidden="true"');
+    expect(html).toContain("这一刻值得一个赞");
+    expect(html).toContain("已点赞：你真的很棒。");
+  });
+
   it("renders calendar tear reveal below the movable calendar page", () => {
     const html = renderToString(
       <MechanismPreview assets={[]} page={createCalendarTearPage()} />
@@ -1002,6 +1029,52 @@ function createLuckyWheelPage(): Page {
           type: "text",
           field: {
             value: "今日幸运盘",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+      },
+    },
+  };
+}
+
+function createLikeButtonPage(): Page {
+  return {
+    ...createPageWithDoodle(),
+    doodles: [],
+    mechanism: {
+      id: "mechanism-like-button",
+      templateId: "like-button",
+      skin: { id: "default" },
+      content: {
+        likeHint: {
+          type: "text",
+          field: {
+            value: "点一下送出这个赞",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        likePrompt: {
+          type: "text",
+          field: {
+            value: "这一刻值得一个赞",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        likeResponse: {
+          type: "text",
+          field: {
+            value: "已点赞：你真的很棒。",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        likeTitle: {
+          type: "text",
+          field: {
+            value: "给今天点赞",
             origin: "ai",
             confirmedByUser: false,
           },

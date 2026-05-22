@@ -41,6 +41,7 @@ export const assetUseLabels: Record<AssetSuggestedUse, string> = {
   "retro-gachapon": "复古扭蛋机",
   "scratch-card": "刮刮卡",
   "lucky-wheel": "幸运转盘",
+  "like-button": "点赞机关页",
   "calendar-tear": "日历撕页",
   "love-letter-mailbox": "信箱情书",
   "wish-bottle": "许愿瓶",

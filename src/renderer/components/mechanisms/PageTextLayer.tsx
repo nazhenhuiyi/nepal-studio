@@ -42,6 +42,10 @@ export type PageTextLayerVariant =
   | "wheel-options"
   | "wheel-result"
   | "wheel-title"
+  | "like-hint"
+  | "like-prompt"
+  | "like-response"
+  | "like-title"
   | "mailbox-hint"
   | "mailbox-label"
   | "mailbox-letter-body"
@@ -152,6 +156,14 @@ const variantClassNames: Record<PageTextLayerVariant, string> = {
     "grid place-items-center px-8 py-4 text-center text-[1.22rem] font-bold leading-[1.38] text-[#5b2f2b] drop-shadow-[0_1px_0_rgba(255,249,224,0.78)]",
   "wheel-title":
     "grid place-items-center text-center text-[1.76rem] font-bold leading-tight text-[#7f3f34] drop-shadow-[0_1px_0_rgba(255,249,224,0.76)]",
+  "like-hint":
+    "rounded-full border border-[#b84a42]/24 bg-[#fff7dc]/72 px-3 py-1 text-center text-[0.82rem] font-bold leading-5 text-[#96352f] shadow-[0_5px_10px_rgba(87,60,24,0.08)]",
+  "like-prompt":
+    "grid place-items-center rounded-[4px] border border-[#9d4b30]/22 bg-[#fff0b6]/58 px-3 py-1 text-center text-[0.92rem] font-bold leading-[1.3] text-[#6d3b24] shadow-sm backdrop-blur-[1px]",
+  "like-response":
+    "grid place-items-center px-7 py-3 text-center text-[1.22rem] font-bold leading-[1.32] text-[#5b2f2b] drop-shadow-[0_1px_0_rgba(255,249,224,0.78)]",
+  "like-title":
+    "grid place-items-center text-center text-[1.72rem] font-bold leading-tight text-[#7f382f] drop-shadow-[0_1px_0_rgba(255,249,224,0.76)]",
   "light-reveal":
     "text-left text-[1.32rem] font-bold leading-[1.24] text-[#15120d] drop-shadow-[0_1px_0_rgba(255,249,183,0.65)]",
   "light-surface":

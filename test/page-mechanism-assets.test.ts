@@ -136,6 +136,22 @@ describe("page mechanism asset helpers", () => {
       type: "asset",
     });
 
+    const likeButtonPage = page({
+      content: {},
+      templateId: "like-button",
+    });
+
+    expect(
+      collectMechanismContentSlots(likeButtonPage).find(
+        (slot) => slot.id === "likeResponse"
+      )
+    ).toMatchObject({
+      label: "点赞回应",
+      required: true,
+      role: "content",
+      type: "text",
+    });
+
     const calendarTearPage = page({
       content: {},
       templateId: "calendar-tear",

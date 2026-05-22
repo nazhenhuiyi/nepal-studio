@@ -449,6 +449,42 @@ export const mechanismTemplates: MechanismTemplate[] = [
     difficulty: 2,
   },
   {
+    id: "like-button",
+    name: "点赞机关页",
+    aiDescription:
+      "点击后让小角色伸出长手臂给页面点赞，适合轻快肯定、鼓励和被偏爱的瞬间。",
+    bestFor: ["鼓励", "应援", "轻快肯定", "可爱回应"],
+    directorGuidance: {
+      pageRole:
+        "把一个想被肯定的小瞬间做成亲手点赞：先看到等待被点亮的画面，点击后角色伸手送出赞和回应。",
+      interactionPromise:
+        "点击页面后长手臂伸出，点赞标记弹起，页面从等待变成被认真肯定的状态。",
+      selectionHeuristic:
+        "适合夸奖、应援、考试/演出/作品被认可、朋友间的轻松鼓励，或把一句短回应做成可爱的仪式。",
+      avoidWhen:
+        "不要承载长信、连续时间线或多张真实素材；如果重点是随机结果，应选幸运转盘。",
+    },
+    aiEditingGuide: guide("用户想要点赞、鼓励、应援或轻快肯定时使用。", [
+      "改点赞前短句：修改 content.likePrompt。",
+      "改点赞回应：修改 content.likeResponse。",
+      "改标题或提示：修改 content.likeTitle / content.likeHint。",
+    ]),
+    contentSlots: [
+      text("likeTitle", "点赞标题", "点赞页上方的主题标题。"),
+      text("likePrompt", "点赞前短句", "点击前画面上的一句短提示或被点赞的对象。"),
+      text("likeResponse", "点赞回应", "点赞后弹出的短回应或鼓励文案。", {
+        required: true,
+      }),
+      text("likeHint", "点赞提示", "提示用户点击完成点赞。"),
+    ],
+    skinSlots: [],
+    decorationSlots: [],
+    skins: [defaultSkin()],
+    interactionMode: "click",
+    animationPattern: "static",
+    difficulty: 1,
+  },
+  {
     id: "calendar-tear",
     name: "日历撕页",
     aiDescription: "把某一天做成可撕下的日历页，撕开后露出隐藏留言或照片。",
