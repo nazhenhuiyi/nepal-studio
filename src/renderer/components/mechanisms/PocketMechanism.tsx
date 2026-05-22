@@ -371,12 +371,12 @@ export function PocketMechanism({
 
       <motion.div
         animate={{
-          opacity: pocketIsMoving ? 0.72 : 0.54,
-          scaleX: pocketIsMoving ? 1.035 : 1,
-          y: pocketIsMoving ? 3 : 0,
+          opacity: pocketIsMoving ? 0.34 : 0.22,
+          scaleX: pocketIsMoving ? 1.018 : 1,
+          y: pocketIsMoving ? 2 : 0,
         }}
         aria-hidden="true"
-        className="pointer-events-none absolute left-[58px] top-[500px] z-[45] h-[168px] w-[604px] rounded-[50%] bg-[radial-gradient(ellipse_at_center,rgba(75,43,20,0.35)_0%,rgba(75,43,20,0.18)_42%,rgba(75,43,20,0)_72%)] blur-[2px]"
+        className="pointer-events-none absolute left-[90px] top-[570px] z-[45] h-[76px] w-[540px] rounded-[50%] bg-[radial-gradient(ellipse_at_center,rgba(86,55,26,0.24)_0%,rgba(109,76,39,0.1)_48%,rgba(109,76,39,0)_74%)] blur-[1px]"
         data-pocket-layer="inner-shadow"
         initial={false}
         transition={{ type: "spring", stiffness: 360, damping: 30 }}
@@ -783,8 +783,8 @@ function PocketInteriorDepth({ isActive }: { isActive: boolean }) {
       initial={false}
       transition={{ type: "spring", stiffness: 360, damping: 32 }}
     >
-      <div className="absolute left-[28px] top-[22px] h-[136px] w-[580px] rounded-[50%] bg-[radial-gradient(ellipse_at_center,rgba(94,55,24,0.36)_0%,rgba(116,76,35,0.18)_46%,rgba(116,76,35,0)_74%)]" />
-      <div className="absolute left-[86px] top-[72px] h-[82px] w-[464px] rounded-[50%] bg-[radial-gradient(ellipse_at_center,rgba(58,35,18,0.2)_0%,rgba(58,35,18,0.08)_44%,rgba(58,35,18,0)_76%)] blur-[3px]" />
+      <div className="absolute left-[76px] top-[84px] h-[74px] w-[484px] rounded-[50%] bg-[radial-gradient(ellipse_at_center,rgba(112,75,38,0.18)_0%,rgba(129,92,50,0.08)_48%,rgba(129,92,50,0)_76%)]" />
+      <div className="absolute left-[132px] top-[118px] h-[42px] w-[372px] rounded-[50%] bg-[radial-gradient(ellipse_at_center,rgba(78,50,26,0.1)_0%,rgba(78,50,26,0.04)_48%,rgba(78,50,26,0)_78%)] blur-[2px]" />
     </motion.div>
   );
 }

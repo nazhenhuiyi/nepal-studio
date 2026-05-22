@@ -38,6 +38,13 @@ const closedProgress = 0;
 const openProgress = 1;
 const animationDurationMs = 1200;
 const dragTriggerDistance = 6;
+const fallingScrapLayouts = [
+  { left: 170, rotate: -9, top: 650, x: -26, y: 96 },
+  { left: 244, rotate: 7, top: 666, x: -8, y: 132 },
+  { left: 344, rotate: -4, top: 658, x: 12, y: 112 },
+  { left: 438, rotate: 11, top: 670, x: 32, y: 142 },
+  { left: 516, rotate: -7, top: 648, x: 46, y: 104 },
+];
 
 export function CalendarTearMechanism({
   assets,
@@ -83,16 +90,16 @@ export function CalendarTearMechanism({
   const revealProgress = smoothStep(0.16, 0.58, boundedProgress);
   const pageArc = Math.sin(tearProgress * Math.PI);
   const pageX =
-    interpolate(0, 32, tearProgress) + interpolate(0, 72, fallProgress);
+    interpolate(0, 32, tearProgress) + interpolate(0, 174, fallProgress);
   const pageY =
     interpolate(0, 58, tearProgress) +
-    interpolate(0, 250, fallProgress) -
+    interpolate(0, 388, fallProgress) -
     pageArc * 22;
   const pageRotate =
     interpolate(0, -4, cornerProgress) +
-    interpolate(0, 18, fallProgress) +
+    interpolate(0, 28, fallProgress) +
     pageArc * 4;
-  const pageScale = interpolate(1, 0.92, fallProgress);
+  const pageScale = interpolate(1, 0.86, fallProgress);
 
   useEffect(() => {
     return () => {
@@ -259,6 +266,7 @@ export function CalendarTearMechanism({
         src={backgroundSource}
       />
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_18%,rgba(255,255,255,0.34),transparent_42%),linear-gradient(180deg,rgba(255,255,255,0.14),rgba(99,66,39,0.04))]" />
+      <CalendarWallRitualLayer progress={boundedProgress} />
 
       <motion.div
         animate={{
@@ -272,6 +280,7 @@ export function CalendarTearMechanism({
         transition={{ type: "spring", stiffness: 150, damping: 21 }}
       >
         <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(255,255,255,0.22),rgba(219,169,104,0.08)),repeating-linear-gradient(0deg,transparent_0_34px,rgba(154,111,70,0.12)_34px_35px)]" />
+        <CalendarRevealRitualDetails />
         {revealPhotoSource ? (
           <div className="absolute left-[74px] top-[50px] h-[170px] w-[356px] rotate-[1.1deg] overflow-hidden rounded-[6px] border-[8px] border-[#fffaf0] bg-[#f7e1bd] shadow-[0_10px_18px_rgba(81,52,29,0.16)]">
             <img
@@ -329,6 +338,7 @@ export function CalendarTearMechanism({
         />
         <div className="absolute left-[128px] top-[246px] h-[340px] w-[464px] rounded-[4px] border border-[#d6b683]/30 bg-[linear-gradient(180deg,rgba(255,255,255,0.18),rgba(246,225,179,0.06))]" />
         <TearGuideSvg progress={tearProgress} />
+        <CalendarFrontRitualMarks progress={boundedProgress} />
         <motion.div
           aria-hidden="true"
           animate={{
@@ -346,6 +356,7 @@ export function CalendarTearMechanism({
           nodes={textNodeContext.dateTextNodes}
         />
       </motion.div>
+      <CalendarFallingScraps progress={fallProgress} />
 
       <img
         alt=""
@@ -382,6 +393,143 @@ export function CalendarTearMechanism({
         />
       ) : null}
     </MechanismCanvasFrame>
+  );
+}
+
+function CalendarWallRitualLayer({ progress }: { progress: number }) {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 z-10"
+      data-calendar-tear-layer="ritual-wall"
+    >
+      <div className="absolute left-[96px] top-[142px] h-[590px] w-[528px] rounded-[14px] border border-[#b9d0d8]/20 bg-[#eff8fb]/18 shadow-[inset_0_0_0_8px_rgba(255,255,255,0.12)]" />
+      <div className="absolute left-[132px] top-[136px] h-[2px] w-[456px] rotate-[-0.5deg] bg-[#b84840]/38 shadow-[0_2px_3px_rgba(92,54,34,0.08)]" />
+      <span className="absolute left-[128px] top-[126px] size-[20px] rounded-full border border-[#9b6a38]/28 bg-[#e8c98e] shadow-[inset_0_2px_2px_rgba(255,255,255,0.42),0_4px_8px_rgba(80,50,28,0.12)]" />
+      <span className="absolute right-[128px] top-[126px] size-[20px] rounded-full border border-[#9b6a38]/28 bg-[#e8c98e] shadow-[inset_0_2px_2px_rgba(255,255,255,0.42),0_4px_8px_rgba(80,50,28,0.12)]" />
+      <div
+        className="absolute left-[156px] top-[704px] h-[22px] w-[112px] rotate-[3deg] rounded-[3px] bg-[#d9b160]/30 shadow-[0_4px_8px_rgba(91,59,27,0.08)]"
+        style={{ opacity: interpolate(0.45, 0.72, progress) }}
+      />
+      <div
+        className="absolute right-[150px] top-[692px] h-[42px] w-[96px] rotate-[-5deg] rounded-[7px] border border-[#b84840]/20 bg-[#fff6da]/42 shadow-[0_6px_12px_rgba(82,50,29,0.08)]"
+        style={{ opacity: interpolate(0.44, 0.76, progress) }}
+      >
+        <span className="absolute left-[16px] top-[20px] h-[3px] w-[62px] rounded-full bg-[#b84840]/28" />
+      </div>
+    </div>
+  );
+}
+
+function CalendarRevealRitualDetails() {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 z-[2]"
+      data-calendar-tear-layer="reveal-ritual-details"
+    >
+      <span className="absolute left-[40px] top-[34px] h-[72px] w-[24px] rotate-[-10deg] rounded-[4px] bg-[#d9b160]/42 shadow-[0_5px_10px_rgba(82,50,29,0.08)]" />
+      <span className="absolute right-[42px] top-[38px] h-[70px] w-[24px] rotate-[9deg] rounded-[4px] bg-[#d9b160]/36 shadow-[0_5px_10px_rgba(82,50,29,0.08)]" />
+      <div className="absolute right-[56px] top-[246px] size-[58px] rounded-full bg-[#b84a42]/82 shadow-[0_8px_14px_rgba(94,48,38,0.16),inset_0_2px_0_rgba(255,215,180,0.22)]">
+        <span className="absolute left-[14px] top-[27px] h-[3px] w-[30px] rotate-[-9deg] rounded-full bg-[#ffdca6]/45" />
+        <span className="absolute left-[17px] top-[18px] h-[22px] w-[22px] rounded-full border border-[#ffdca6]/28" />
+      </div>
+      <div className="absolute left-[54px] top-[226px] h-[96px] w-[72px] rotate-[-7deg]">
+        <span className="absolute left-[34px] top-[18px] h-[72px] w-[3px] origin-bottom rotate-[14deg] rounded-full bg-[#7f9a68]/44" />
+        <span className="absolute left-[26px] top-[8px] h-[28px] w-[16px] rotate-[-22deg] rounded-full bg-[#cf9a8c]/48" />
+        <span className="absolute left-[42px] top-[12px] h-[26px] w-[16px] rotate-[18deg] rounded-full bg-[#c78f82]/44" />
+        <span className="absolute left-[34px] top-[2px] h-[26px] w-[15px] rounded-full bg-[#d6a497]/44" />
+      </div>
+    </div>
+  );
+}
+
+function CalendarFrontRitualMarks({ progress }: { progress: number }) {
+  const opacity = 1 - smoothStep(0.62, 0.92, progress);
+
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 z-[46]"
+      data-calendar-tear-layer="front-ritual-marks"
+      style={{ opacity }}
+    >
+      <svg
+        className="absolute left-[162px] top-[244px] h-[230px] w-[396px]"
+        viewBox="0 0 396 230"
+      >
+        <path
+          d="M90 92 C112 28 276 20 312 82 C354 154 248 210 146 180 C58 154 50 112 90 92 Z"
+          fill="none"
+          opacity="0.58"
+          stroke="#b84840"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="5"
+        />
+        <path
+          d="M102 98 C130 48 262 38 300 90 C330 132 268 178 170 168 C94 160 76 124 102 98 Z"
+          fill="none"
+          opacity="0.2"
+          stroke="#7a3a2d"
+          strokeLinecap="round"
+          strokeWidth="3"
+        />
+        <path
+          d="M70 196 C92 202 110 198 128 184"
+          fill="none"
+          opacity="0.36"
+          stroke="#b84840"
+          strokeLinecap="round"
+          strokeWidth="4"
+        />
+        <path
+          d="M280 36 L292 48 L318 22"
+          fill="none"
+          opacity="0.44"
+          stroke="#b84840"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="5"
+        />
+      </svg>
+      <div className="absolute left-[170px] top-[222px] h-[68px] w-[24px] rotate-[-11deg] rounded-[4px] bg-[#d8b05f]/38 shadow-[0_5px_10px_rgba(82,50,29,0.08)]" />
+      <div className="absolute right-[150px] top-[226px] h-[28px] w-[82px] rotate-[8deg] rounded-[4px] bg-[#f3d99f]/34 shadow-[0_5px_10px_rgba(82,50,29,0.08)]" />
+      <div className="absolute left-[508px] top-[214px] h-[64px] w-[28px] rotate-[14deg] rounded-full border-[4px] border-[#aebec2]/56 border-l-transparent" />
+    </div>
+  );
+}
+
+function CalendarFallingScraps({ progress }: { progress: number }) {
+  const opacity = smoothStep(0.08, 0.86, progress);
+
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 z-[44]"
+      data-calendar-tear-layer="falling-scraps"
+    >
+      {fallingScrapLayouts.map((scrap, index) => (
+        <motion.span
+          key={index}
+          animate={{
+            opacity,
+            rotate: scrap.rotate + progress * (index % 2 === 0 ? -18 : 22),
+            x: scrap.x * progress,
+            y: scrap.y * progress,
+          }}
+          className="absolute h-[18px] w-[42px] bg-[#f3e3bd] shadow-[0_5px_8px_rgba(80,50,29,0.08)]"
+          initial={false}
+          style={{
+            clipPath:
+              "polygon(0 28%, 14% 8%, 31% 32%, 49% 12%, 65% 36%, 82% 14%, 100% 34%, 100% 100%, 0 100%)",
+            left: scrap.left,
+            top: scrap.top,
+          }}
+          transition={{ type: "spring", stiffness: 120, damping: 18 }}
+        />
+      ))}
+    </div>
   );
 }
 

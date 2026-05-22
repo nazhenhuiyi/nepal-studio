@@ -133,6 +133,8 @@ describe("doodle renderer smoke", () => {
     expect(fortuneTextStart).toBeGreaterThan(stickLayerStart);
     expect(boxFrontStart).toBeGreaterThan(fortuneTextStart);
     expect(boxLidStart).toBeGreaterThan(boxFrontStart);
+    expect(html).toContain('data-fortune-draw-layer="moving-stick"');
+    expect(html).toContain('data-fortune-draw-layer="waiting-sticks"');
     expect(html.slice(fortuneTextStart, fortuneTextStart + 420)).toContain(
       "writing-mode:vertical-rl"
     );
@@ -249,6 +251,9 @@ describe("doodle renderer smoke", () => {
     expect(tearPageStart).toBeGreaterThan(revealTextLayerStart);
     expect(dateTextStart).toBeGreaterThan(tearPageStart);
     expect(html).toContain('data-text-layer="calendar-tear"');
+    expect(html).toContain('data-calendar-tear-layer="ritual-wall"');
+    expect(html).toContain('data-calendar-tear-layer="front-ritual-marks"');
+    expect(html).toContain('data-calendar-tear-layer="falling-scraps"');
     expect(html).toContain("5.20");
     expect(html).toContain("这一天被认真保存。");
   });

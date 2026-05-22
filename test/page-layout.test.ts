@@ -168,13 +168,13 @@ content: {},
         type: "mechanismSlot",
         slotId: "fortuneText",
       })
-    ).toMatchObject({ height: 270, width: 56, x: 332, y: 176, zIndex: 34 });
+    ).toMatchObject({ height: 286, width: 58, x: 331, y: 48, zIndex: 34 });
     expect(
       resolveCurrentPageTextPlacement(page, {
         type: "mechanismSlot",
         slotId: "drawHint",
       })
-    ).toMatchObject({ height: 34, width: 260, x: 230, y: 838, zIndex: 49 });
+    ).toMatchObject({ height: 40, width: 286, x: 217, y: 820, zIndex: 49 });
   });
 
   it("uses polaroid defaults for caption, date, back note, and hint", () => {

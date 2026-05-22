@@ -108,9 +108,9 @@ const variantClassNames: Record<PageTextLayerVariant, string> = {
   "fortune-caption":
     "text-center text-[2rem] font-bold leading-tight text-[#114f9d] drop-shadow-[0_1px_0_rgba(255,255,255,0.7)]",
   "fortune-hint":
-    "text-center text-sm font-semibold leading-5 text-[#2a5e9f]",
+    "rounded-full border border-[#b84a42]/24 bg-[#fff7dc]/72 px-3 py-1 text-center text-[0.82rem] font-bold leading-5 text-[#9d3b32] shadow-[0_5px_10px_rgba(87,60,24,0.08)]",
   "fortune-stick-vertical":
-    "text-[1.22rem] font-bold leading-none text-[#2c2116] drop-shadow-[0_1px_0_rgba(255,244,205,0.62)]",
+    "px-1 pt-3 text-center text-[1.14rem] font-bold leading-none text-[#642d24] drop-shadow-[0_1px_0_rgba(255,244,205,0.72)]",
   "fireworks-hint":
     "rounded-full border border-[#f7d365]/35 bg-[#101723]/78 px-3 py-1 text-center text-[0.78rem] font-bold leading-5 text-[#ffe9a8] shadow-[0_6px_14px_rgba(0,0,0,0.28)]",
   "fireworks-intro":
