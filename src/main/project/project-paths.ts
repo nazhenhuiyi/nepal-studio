@@ -125,7 +125,6 @@ export async function ensureProjectScaffold(
       recursive: true,
     }),
     mkdir(path.join(projectDirectory, "notes"), { recursive: true }),
-    mkdir(path.join(projectDirectory, "runs", "messages"), { recursive: true }),
   ]);
 
   await ensureFile(

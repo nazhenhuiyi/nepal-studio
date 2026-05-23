@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -7,12 +7,10 @@ import {
   normalizeWorkspaceConversationContext,
 } from "../src/main/conversation/conversation-store";
 import { ensureProjectScaffold } from "../src/main/project/project-paths";
-import type { ChatMessage, ConversationSummary } from "../src/shared/types";
+import type { ConversationSummary } from "../src/shared/types";
 
 const now = "2026-05-17T00:00:00.000Z";
 const {
-  appendConversationMessages,
-  readConversationMessages,
   readConversationsFile,
   upsertConversation,
 } = createConversationStore({
@@ -31,6 +29,9 @@ describe("chat conversation store", () => {
     await expect(
       readFile(path.join(projectDirectory, "runs", "conversations.json"), "utf8")
     ).resolves.toContain('"conversations": []');
+    await expect(
+      stat(path.join(projectDirectory, "runs", "messages"))
+    ).rejects.toMatchObject({ code: "ENOENT" });
   });
 
   it("upserts conversations and keeps newest first", async () => {
@@ -51,29 +52,13 @@ describe("chat conversation store", () => {
     ]);
   });
 
-  it("appends and reads conversation messages", async () => {
-    const { projectDirectory } = await createProjectFixture();
-
-    await appendConversationMessages(projectDirectory, "conv-messages", [
-      message("user", "第一条"),
-    ]);
-    await appendConversationMessages(projectDirectory, "conv-messages", [
-      message("assistant", "第二条"),
-    ]);
-
-    await expect(
-      readConversationMessages(projectDirectory, "conv-messages")
-    ).resolves.toMatchObject([
-      { role: "user", content: "第一条" },
-      { role: "assistant", content: "第二条" },
-    ]);
-  });
-
   it("rejects malformed persisted conversations", async () => {
     const { projectDirectory } = await createProjectFixture();
+    const runsDirectory = path.join(projectDirectory, "runs");
 
+    await mkdir(runsDirectory, { recursive: true });
     await writeFile(
-      path.join(projectDirectory, "runs", "conversations.json"),
+      path.join(runsDirectory, "conversations.json"),
       `${JSON.stringify(
         {
           schemaVersion: 1,
@@ -124,15 +109,5 @@ function conversation(id: string, updatedAt: string): ConversationSummary {
     status: "active",
     runIds: [],
     context: { tab: "Memory", selectionPaths: [], chips: [] },
-  };
-}
-
-function message(role: ChatMessage["role"], content: string): ChatMessage {
-  return {
-    id: `${role}-${Date.now()}`,
-    role,
-    content,
-    createdAt: now,
-    conversationId: "conv-messages",
   };
 }

@@ -2,7 +2,6 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { isRecord } from "@shared/data/record";
 import type {
-  ChatMessage,
   ContextChipSummary,
   ConversationContext,
   ConversationSummary,
@@ -11,11 +10,6 @@ import type {
 
 export const CONVERSATIONS_SCHEMA_VERSION = 1;
 
-type MessagesFile = {
-  schemaVersion: 1;
-  messages: ChatMessage[];
-};
-
 type ConversationStoreOptions = {
   missingConversationMessage: string;
   normalizeContext: (value: unknown) => ConversationContext;
@@ -23,24 +17,11 @@ type ConversationStoreOptions = {
 
 export function createConversationStore(options: ConversationStoreOptions) {
   return {
-    appendConversationMessages(
-      rootDirectory: string,
-      conversationId: string,
-      nextMessages: ChatMessage[]
-    ) {
-      return appendConversationMessages(
-        rootDirectory,
-        conversationId,
-        nextMessages
-      );
-    },
     findConversation(rootDirectory: string, conversationId: unknown) {
       return findConversation(rootDirectory, conversationId, options);
     },
     getConversationsFilePath,
-    getMessagesDirectory,
     normalizeConversationId,
-    readConversationMessages,
     readConversationsFile(rootDirectory: string) {
       return readConversationsFile(rootDirectory, options);
     },
@@ -53,7 +34,6 @@ export function createConversationStore(options: ConversationStoreOptions) {
       return upsertConversation(rootDirectory, conversationsFile, conversation);
     },
     writeConversationsFile,
-    writeMessagesFile,
   };
 }
 
@@ -160,56 +140,6 @@ async function findConversation(
   return conversation;
 }
 
-async function appendConversationMessages(
-  rootDirectory: string,
-  conversationId: string,
-  nextMessages: ChatMessage[]
-) {
-  const currentMessages = await readConversationMessages(
-    rootDirectory,
-    conversationId
-  );
-
-  await writeMessagesFile(rootDirectory, conversationId, [
-    ...currentMessages,
-    ...nextMessages,
-  ]);
-}
-
-async function readConversationMessages(
-  rootDirectory: string,
-  conversationId: string
-) {
-  const content = await readFile(
-    getMessagesFilePath(rootDirectory, conversationId),
-    "utf8"
-  ).catch((error: unknown) => {
-    if (isNodeError(error) && error.code === "ENOENT") {
-      return "";
-    }
-
-    throw error;
-  });
-
-  if (!content.trim()) {
-    return [];
-  }
-
-  const parsed = JSON.parse(content) as MessagesFile;
-  return Array.isArray(parsed.messages) ? parsed.messages : [];
-}
-
-async function writeMessagesFile(
-  rootDirectory: string,
-  conversationId: string,
-  messages: ChatMessage[]
-) {
-  await writeJsonFile(getMessagesFilePath(rootDirectory, conversationId), {
-    schemaVersion: 1,
-    messages,
-  } satisfies MessagesFile);
-}
-
 export function sortConversations(conversations: ConversationSummary[]) {
   return [...conversations].sort(
     (left, right) => Date.parse(right.updatedAt) - Date.parse(left.updatedAt)
@@ -222,17 +152,6 @@ function getRunsDirectory(rootDirectory: string) {
 
 function getConversationsFilePath(rootDirectory: string) {
   return path.join(getRunsDirectory(rootDirectory), "conversations.json");
-}
-
-function getMessagesDirectory(rootDirectory: string) {
-  return path.join(getRunsDirectory(rootDirectory), "messages");
-}
-
-function getMessagesFilePath(rootDirectory: string, conversationId: string) {
-  return path.join(
-    getMessagesDirectory(rootDirectory),
-    `${normalizeConversationId(conversationId)}.json`
-  );
 }
 
 function parseConversationsFile(

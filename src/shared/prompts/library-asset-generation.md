@@ -25,6 +25,6 @@ assets 中每个素材需要：
 
 {{reference_images}}
 
-用户请求：
-
+<user_request>
 {{user_request}}
+</user_request>

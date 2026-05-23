@@ -13,7 +13,6 @@ import type {
   Asset,
   ChangedFileSummary,
   ChatImageAttachment,
-  ChatMessage,
   ConversationDetail,
   ConversationSummary,
   GeneratedLibraryAsset,
@@ -34,6 +33,7 @@ import {
   createConversationStore,
   fixedConversationContext,
 } from "../conversation/conversation-store";
+import { readCodexTranscriptMessages } from "../conversation/codex-transcript";
 import {
   createRunId,
   createTimestampedId,
@@ -68,12 +68,9 @@ const libraryConversationStore = createConversationStore({
   }),
 });
 const {
-  appendConversationMessages,
   findConversation,
   getConversationsFilePath: getLibraryConversationsFilePath,
-  getMessagesDirectory: getLibraryMessagesDirectory,
   normalizeConversationId,
-  readConversationMessages,
   readConversationsFile,
   sortConversations,
   upsertConversation,
@@ -154,7 +151,6 @@ export async function ensureLibraryScaffold(dataDirectory: string) {
   await Promise.all([
     mkdir(getGeneratedAssetsDirectory(libraryDirectory), { recursive: true }),
     mkdir(getReferenceImagesDirectory(libraryDirectory), { recursive: true }),
-    mkdir(getLibraryMessagesDirectory(libraryDirectory), { recursive: true }),
   ]);
 
   await ensureJsonFile(getLibraryFilePath(libraryDirectory), {
@@ -246,9 +242,9 @@ export async function loadLibraryConversation(
 
   return {
     conversation,
-    messages: await readConversationMessagesForDisplay(
+    messages: await readLibraryTranscriptMessagesForDisplay(
       libraryDirectory,
-      conversation.id
+      conversation
     ),
   };
 }
@@ -274,21 +270,6 @@ export async function runLibraryTurn(
     status: "active",
     context: { selectionPaths: ["library/library.json"], chips: [] },
   };
-  const userMessage: ChatMessage = {
-    id: `${runId}-user`,
-    role: "user",
-    content: normalizedPayload.userRequest,
-    createdAt: startedAt.toISOString(),
-    conversationId: baseConversation.id,
-    ...(normalizedPayload.attachments?.length
-      ? { attachments: normalizedPayload.attachments }
-      : {}),
-  };
-
-  await appendConversationMessages(libraryDirectory, baseConversation.id, [
-    userMessage,
-  ]);
-
   const planner = options.planner ?? runCodexLibraryPlanner;
   const imageGenerator = options.imageGenerator ?? generateImageWithOpenAI;
   const plannerResult = await planner({
@@ -344,31 +325,11 @@ export async function runLibraryTurn(
   const conversation = updateConversation(baseConversation, {
     updatedAt: new Date().toISOString(),
     status: createdAssets.length > 0 ? "completed" : "active",
-    codexThreadId: plannerResult.threadId ?? baseConversation.codexThreadId,
-    codexSessionPath:
-      plannerResult.sessionPath ?? baseConversation.codexSessionPath,
+    codexThreadId: plannerResult.threadId,
+    codexSessionPath: plannerResult.sessionPath,
     runId,
     lastUserRequest: normalizedPayload.userRequest,
   });
-  const assistantMessage: ChatMessage = {
-    id: `${runId}-assistant`,
-    role: "assistant",
-    content: reply,
-    createdAt: conversation.updatedAt,
-    conversationId: conversation.id,
-    runId,
-    changedFiles: createdAssets.map(
-      (asset): ChangedFileSummary => ({
-        path: normalizeRelativePath(asset.path) || asset.path,
-        kind: "add",
-        source: "filesystem_diff",
-      })
-    ),
-  };
-
-  await appendConversationMessages(libraryDirectory, conversation.id, [
-    assistantMessage,
-  ]);
   const conversations = await upsertConversation(
     libraryDirectory,
     conversationsFile,
@@ -379,9 +340,9 @@ export async function runLibraryTurn(
   return {
     conversation,
     conversations,
-    messages: await readConversationMessagesForDisplay(
+    messages: await readLibraryTranscriptMessagesForDisplay(
       libraryDirectory,
-      conversation.id
+      conversation
     ),
     runId,
     reply,
@@ -650,14 +611,28 @@ async function linkLibraryAssetToProject(
   return updatedAsset;
 }
 
-async function readConversationMessagesForDisplay(
+async function readLibraryTranscriptMessagesForDisplay(
   libraryDirectory: string,
-  conversationId: string
+  conversation: ConversationSummary
 ) {
-  const messages = await readConversationMessages(libraryDirectory, conversationId);
+  const [messages, libraryFile] = await Promise.all([
+    readCodexTranscriptMessages(libraryDirectory, conversation, {
+      attachmentPathPrefix: "assets/references/",
+      runIds: conversation.runIds,
+    }),
+    readLibraryFile(libraryDirectory),
+  ]);
 
   return messages.map((message) => ({
     ...message,
+    ...(message.role === "assistant" && message.runId
+      ? assistantLibraryReceipt(
+          message.content,
+          libraryFile.assets,
+          conversation.id,
+          message.runId
+        )
+      : {}),
     ...(message.attachments?.length
       ? {
           attachments: message.attachments.map((attachment) =>
@@ -666,6 +641,35 @@ async function readConversationMessagesForDisplay(
         }
       : {}),
   }));
+}
+
+function assistantLibraryReceipt(
+  content: string,
+  assets: GeneratedLibraryAsset[],
+  conversationId: string,
+  runId: string
+) {
+  const createdAssets = assets.filter(
+    (asset) =>
+      asset.sourceConversationId === conversationId && asset.sourceRunId === runId
+  );
+
+  if (createdAssets.length === 0) {
+    return {};
+  }
+
+  return {
+    content: buildLibraryReply(content, createdAssets.length),
+    changedFiles: createdAssets.map(libraryAssetChangedFile),
+  };
+}
+
+function libraryAssetChangedFile(asset: GeneratedLibraryAsset): ChangedFileSummary {
+  return {
+    path: normalizeRelativePath(asset.path) || asset.path,
+    kind: "add",
+    source: "filesystem_diff",
+  };
 }
 
 async function runCodexLibraryPlanner({
@@ -1188,8 +1192,8 @@ function updateConversation(
   patch: {
     updatedAt: string;
     status: ConversationSummary["status"];
-    codexThreadId?: string;
-    codexSessionPath?: string;
+    codexThreadId: string;
+    codexSessionPath: string;
     runId: string;
     lastUserRequest: string;
   }
@@ -1202,8 +1206,8 @@ function updateConversation(
     ...conversation,
     updatedAt: patch.updatedAt,
     status: patch.status,
-    ...(patch.codexThreadId ? { codexThreadId: patch.codexThreadId } : {}),
-    ...(patch.codexSessionPath ? { codexSessionPath: patch.codexSessionPath } : {}),
+    codexThreadId: patch.codexThreadId,
+    codexSessionPath: patch.codexSessionPath,
     runIds,
     lastUserRequest: patch.lastUserRequest,
     context: { selectionPaths: ["library/library.json"], chips: [] },

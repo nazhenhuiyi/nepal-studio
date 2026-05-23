@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -6,12 +6,10 @@ import {
   createConversationStore,
   fixedConversationContext,
 } from "../src/main/conversation/conversation-store";
-import type { ChatMessage, ConversationSummary } from "../src/shared/types";
+import type { ConversationSummary } from "../src/shared/types";
 
 const now = "2026-05-17T00:00:00.000Z";
 const {
-  appendConversationMessages,
-  readConversationMessages,
   readConversationsFile,
   upsertConversation,
 } = createConversationStore({
@@ -33,6 +31,9 @@ describe("library conversation store", () => {
     await expect(
       readFile(path.join(libraryDirectory, "runs", "conversations.json"), "utf8")
     ).resolves.toContain('"conversations": []');
+    await expect(
+      stat(path.join(libraryDirectory, "runs", "messages"))
+    ).rejects.toMatchObject({ code: "ENOENT" });
   });
 
   it("upserts conversations and keeps newest first", async () => {
@@ -54,24 +55,6 @@ describe("library conversation store", () => {
     expect(conversations.map((entry) => entry.id)).toEqual([
       "library-newer",
       "library-older",
-    ]);
-  });
-
-  it("appends and reads conversation messages", async () => {
-    const libraryDirectory = await createLibraryFixture();
-
-    await appendConversationMessages(libraryDirectory, "library-messages", [
-      message("user", "第一条"),
-    ]);
-    await appendConversationMessages(libraryDirectory, "library-messages", [
-      message("assistant", "第二条"),
-    ]);
-
-    await expect(
-      readConversationMessages(libraryDirectory, "library-messages")
-    ).resolves.toMatchObject([
-      { role: "user", content: "第一条" },
-      { role: "assistant", content: "第二条" },
     ]);
   });
 
@@ -123,15 +106,5 @@ function conversation(id: string, updatedAt: string): ConversationSummary {
     status: "active",
     runIds: [],
     context: { selectionPaths: ["library/library.json"], chips: [] },
-  };
-}
-
-function message(role: ChatMessage["role"], content: string): ChatMessage {
-  return {
-    id: `${role}-${Date.now()}`,
-    role,
-    content,
-    createdAt: now,
-    conversationId: "library-messages",
   };
 }

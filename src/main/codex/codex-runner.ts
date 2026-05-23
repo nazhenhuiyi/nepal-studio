@@ -14,11 +14,16 @@ export const CODEX_RUN_TIMEOUT_MS = 30 * 60_000;
 
 export type CodexJsonTurnResult<TValue> = {
   value: TValue;
-  threadId: string | null;
-  sessionPath?: string;
+  threadId: string;
+  sessionPath: string;
   usage: Usage | null;
   changedFiles: string[];
 };
+
+type CodexJsonTurnCollectedResult<TValue> = Omit<
+  CodexJsonTurnResult<TValue>,
+  "threadId" | "sessionPath"
+>;
 
 type RunCodexJsonTurnInput<TValue> = {
   collectChangedFiles?: boolean;
@@ -76,12 +81,17 @@ export async function runCodexJsonTurn<TValue>({
         parseResponse,
       }
     );
-    const sessionPath = await findCodexSessionJsonlPath(thread.id);
+    const threadId = requireCodexThreadId(thread.id);
+    const sessionPath = await findCodexSessionJsonlPath(threadId);
+
+    if (!sessionPath) {
+      throw new Error("找不到本轮 Codex JSONL 会话文件。");
+    }
 
     return {
       ...collected,
-      threadId: thread.id,
-      ...(sessionPath ? { sessionPath } : {}),
+      threadId,
+      sessionPath,
     };
   } catch (error) {
     if (abortController.signal.aborted) {
@@ -143,7 +153,7 @@ async function collectCodexJsonFromStream<TValue>(
     onProgress?: (event: RunProgressEvent) => void;
     parseResponse: (response: string) => TValue;
   }
-): Promise<Omit<CodexJsonTurnResult<TValue>, "threadId">> {
+): Promise<CodexJsonTurnCollectedResult<TValue>> {
   let finalResponse = "";
   let usage: Usage | null = null;
   let turnFailure: { message: string } | null = null;
@@ -188,6 +198,14 @@ async function collectCodexJsonFromStream<TValue>(
     usage,
     changedFiles: [...changedFiles],
   };
+}
+
+function requireCodexThreadId(threadId: string | null): string {
+  if (!threadId?.trim()) {
+    throw new Error("Codex 没有返回会话线程 ID。");
+  }
+
+  return threadId;
 }
 
 function getCodexOptions(): CodexOptions {

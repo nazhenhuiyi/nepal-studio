@@ -3,7 +3,6 @@ import path from "node:path";
 import { isRecord } from "@shared/data/record";
 import type {
   ChatImageAttachment,
-  ChatMessage,
   ContextChipSummary,
   ConversationContext,
   ConversationDetail,
@@ -24,9 +23,9 @@ import {
   createConversationStore,
   normalizeWorkspaceConversationContext,
 } from "../conversation/conversation-store";
+import { readCodexTranscriptMessages } from "../conversation/codex-transcript";
 import {
   createRunId,
-  normalizeRelativePath,
   normalizeRequiredText,
   summarizeTitle,
 } from "../common/normalization";
@@ -34,7 +33,6 @@ import {
   buildCodexInputWithImages,
   CODEX_RUN_TIMEOUT_MS,
   createDefaultCodexThreadOptions,
-  findCodexSessionJsonlPath,
   formatDuration,
   getCodexSessionsDirectory,
   runCodexJsonTurn,
@@ -55,10 +53,8 @@ const chatConversationStore = createConversationStore({
   normalizeContext: normalizeWorkspaceConversationContext,
 });
 const {
-  appendConversationMessages,
   findConversation,
   normalizeConversationId,
-  readConversationMessages,
   readConversationsFile,
   sortConversations,
   upsertConversation,
@@ -111,7 +107,7 @@ export async function loadConversation(
 
   return {
     conversation,
-    messages: await readConversationMessages(projectDirectory, conversation.id),
+    messages: await readProjectConversationMessages(projectDirectory, conversation),
   };
 }
 
@@ -122,9 +118,7 @@ export async function resolveConversationCodexSessionPath(
 ) {
   const projectDirectory = resolveProjectDirectory(dataDirectory, projectId);
   const conversation = await findConversation(projectDirectory, conversationId);
-  const codexSessionPath =
-    conversation.codexSessionPath ??
-    (await findCodexSessionJsonlPath(conversation.codexThreadId ?? null));
+  const codexSessionPath = conversation.codexSessionPath;
 
   if (!codexSessionPath) {
     throw new Error("当前对话还没有原始 Codex JSONL 文件。");
@@ -170,21 +164,6 @@ export async function runChatTurn(
     context: conversationContextFromRunPayload(normalizedPayload),
   };
   const runId = createRunId(startedAt);
-  const userMessage: ChatMessage = {
-    id: `${runId}-user`,
-    role: "user",
-    content: normalizedPayload.userRequest,
-    createdAt: startedAt.toISOString(),
-    conversationId: baseConversation.id,
-    ...(normalizedPayload.attachments?.length
-      ? { attachments: normalizedPayload.attachments }
-      : {}),
-  };
-
-  await appendConversationMessages(projectDirectory, baseConversation.id, [
-    userMessage,
-  ]);
-
   const includeCommonPrompt = !baseConversation.codexThreadId;
   const instruction = buildChatInstruction(normalizedPayload, projectDirectory, {
     includeCommonPrompt,
@@ -201,47 +180,46 @@ export async function runChatTurn(
     onProgress: options.onProgress,
   });
   const reply = codexResult.value.reply;
-  const changedFiles = codexResult.changedFiles.map((filePath) => ({
-    path: normalizeRelativePath(filePath) || filePath,
-    kind: "update" as const,
-    source: "codex_event" as const,
-  }));
   const conversation = updateConversation(baseConversation, {
     updatedAt: new Date().toISOString(),
     status: codexResult.value.action === "question" ? "active" : "completed",
-    codexThreadId: codexResult.threadId ?? baseConversation.codexThreadId,
-    codexSessionPath: codexResult.sessionPath ?? baseConversation.codexSessionPath,
+    codexThreadId: codexResult.threadId,
+    codexSessionPath: codexResult.sessionPath,
     runId,
     lastUserRequest: normalizedPayload.userRequest,
     context: conversationContextFromRunPayload(normalizedPayload),
   });
-  const assistantMessage: ChatMessage = {
-    id: `${runId}-assistant`,
-    role: "assistant",
-    content: reply,
-    createdAt: conversation.updatedAt,
-    conversationId: conversation.id,
-    runId,
-    changedFiles,
-  };
-
-  await appendConversationMessages(projectDirectory, conversation.id, [
-    assistantMessage,
-  ]);
   const conversations = await upsertConversation(
     projectDirectory,
     conversationsFile,
     conversation
   );
+  const messages = await readProjectConversationMessages(
+    projectDirectory,
+    conversation
+  );
+  const changedFiles =
+    messages.find((message) => message.runId === runId && message.role === "assistant")
+      ?.changedFiles ?? [];
 
   return {
     conversation,
     conversations,
-    messages: await readConversationMessages(projectDirectory, conversation.id),
+    messages,
     runId,
     reply,
     changedFiles,
   };
+}
+
+function readProjectConversationMessages(
+  projectDirectory: string,
+  conversation: ConversationSummary
+) {
+  return readCodexTranscriptMessages(projectDirectory, conversation, {
+    attachmentPathPrefix: "assets/chat-inputs/",
+    runIds: conversation.runIds,
+  });
 }
 
 function buildChatInstruction(
@@ -392,8 +370,8 @@ function updateConversation(
   patch: {
     updatedAt: string;
     status: ConversationSummary["status"];
-    codexThreadId?: string;
-    codexSessionPath?: string;
+    codexThreadId: string;
+    codexSessionPath: string;
     runId: string;
     lastUserRequest: string;
     context: ConversationContext;
@@ -407,8 +385,8 @@ function updateConversation(
     ...conversation,
     updatedAt: patch.updatedAt,
     status: patch.status,
-    ...(patch.codexThreadId ? { codexThreadId: patch.codexThreadId } : {}),
-    ...(patch.codexSessionPath ? { codexSessionPath: patch.codexSessionPath } : {}),
+    codexThreadId: patch.codexThreadId,
+    codexSessionPath: patch.codexSessionPath,
     runIds,
     lastUserRequest: patch.lastUserRequest,
     context: patch.context,
