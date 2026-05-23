@@ -1,33 +1,33 @@
 ---
 name: nepal-memory-book
-description: Use when working inside a Nepal Studio memory-book project to collect private memories, inventory assets, plan page order, choose mechanism pages, fill mechanism content bindings, skin overrides, and settings, update notes/arrangement.md or project.json, or check truthfulness and preview readiness.
+description: 在 Nepal Studio 记忆书项目中整理私人记忆、盘点素材、规划页序、选择机关页、填写机关内容绑定、调整外观覆盖与设置、更新 notes/arrangement.md 或 project.json，以及检查真实性边界和预览就绪状态时使用。
 ---
 
 # Nepal Memory Book
 
-Use this skill whenever the task is about turning user memories and assets into a Nepal Studio memory-book draft.
+当任务是把用户的记忆和素材整理成 Nepal Studio 记忆书草稿时，使用这个 skill。
 
-## First Moves
+## 起手动作
 
-1. Read the project state before writing: `project.json`, `notes/brief.md`, `notes/memories.md`, `notes/asset-index.md`, and `notes/arrangement.md` when present.
-2. If the user is still collecting memories, update notes first and ask focused follow-up questions.
-3. If the user asks for arrangement or page writing, read the mechanism catalog and project JSON contract before editing `project.json`.
-4. Never edit `runs/`; Nepal Studio owns run logs and chat history.
+1. 写入前先读取项目状态：如果存在，依次查看 `project.json`、`notes/brief.md`、`notes/memories.md`、`notes/asset-index.md` 和 `notes/arrangement.md`。
+2. 如果用户还在收集记忆，先更新 notes，并追问少量聚焦问题。
+3. 如果用户要求编排页面或撰写页面，编辑 `project.json` 前先阅读机关目录和 project JSON 契约。
+4. 永远不要编辑 `runs/`；运行日志和聊天历史由 Nepal Studio 管理。
 
-## References
+## 参考文档
 
-- For the end-to-end creative flow, read `references/arrangement-workflow.md`.
-- For mechanism IDs, content slots, skin/decoration slots, settings, and selection heuristics, read `references/mechanism-catalog.md`.
-- For valid `project.json` page/asset/field shapes, read `references/project-json-contract.md`.
-- For private-memory truth boundaries and confirmation rules, read `references/truth-boundaries.md`.
+- 端到端创作流程见 `references/arrangement-workflow.md`。
+- 机关 ID、内容槽、外观/装饰槽、设置项和选择启发见 `references/mechanism-catalog.md`。
+- 合法的 `project.json` 页面、素材和字段结构见 `references/project-json-contract.md`。
+- 私人记忆的真实性边界和确认规则见 `references/truth-boundaries.md`。
 
-## Operating Rules
+## 操作规则
 
-- Treat `notes/*.md` as creative context and `project.json` as renderable state.
-- Do not write unconfirmed private facts as truth. Store AI wording with `origin: "ai"` and `confirmedByUser: false`.
-- Bind pages to real asset IDs whenever a page claims to use a user-provided asset.
-- Every page needs one main `mechanism.templateId`; use only supported template IDs from the catalog.
-- Mechanism-visible user content belongs in `page.mechanism.content`, not legacy fields like `caption` or `hiddenNote`.
-- Skin and decoration edits belong in `page.mechanism.skin.overrides`; they must not replace or duplicate content slots.
-- Content asset refs must use `source: "project"`; builtin refs are reserved for default skins and skin/decor overrides.
-- If a required slot or asset is missing, record the gap instead of inventing content.
+- 把 `notes/*.md` 视为创作上下文，把 `project.json` 视为可渲染状态。
+- 不要把未经确认的私人事实写成确定事实。AI 生成的文字应使用 `origin: "ai"` 且 `confirmedByUser: false`。
+- 只要页面声称使用了用户提供的素材，就必须绑定真实存在的 asset ID。
+- 每一页都需要一个主要的 `mechanism.templateId`；只能使用目录中支持的模板 ID。
+- 机关可见的用户内容应写入 `page.mechanism.content`，不要写进 `caption` 或 `hiddenNote` 这类旧字段。
+- 外观和装饰修改应写入 `page.mechanism.skin.overrides`；不要替代或重复内容槽。
+- 内容素材引用必须使用 `source: "project"`；builtin 引用只保留给默认外观以及外观/装饰覆盖。
+- 如果缺少必填槽位或素材，记录缺口，不要编造内容。

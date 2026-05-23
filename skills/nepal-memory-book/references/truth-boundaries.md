@@ -1,54 +1,54 @@
-# Truth Boundaries
+# 真实性边界
 
-Nepal Studio memory books are private artifacts. Trust comes before polish.
+Nepal Studio 记忆书是私密作品。信任先于润色。
 
-## Source Categories
+## 来源类别
 
-- User fact: stated by the user, uploaded as text, or explicitly confirmed.
-- Asset fact: directly represented by an asset or metadata, such as an existing photo file or ticket image.
-- Visual inference: a plausible interpretation of an image. Use carefully and mark as unconfirmed unless the user confirms it.
-- AI suggestion: generated wording, structure, labels, or decorative interpretation.
-- Missing fact: something needed for a stronger page but not yet known.
+- 用户事实：由用户直接陈述、以文本上传，或被用户明确确认的内容。
+- 素材事实：由素材或元数据直接呈现的内容，例如现有照片文件、票根图片等。
+- 视觉推断：对图片的合理解释。应谨慎使用，除非用户确认，否则标记为未确认。
+- AI 建议：生成的措辞、结构、标签或装饰性解释。
+- 缺失事实：能让页面更完整、但目前尚未知道的信息。
 
-## Writing Rules
+## 写作规则
 
-- Do not invent dates, places, conversations, relationship milestones, motivations, or feelings.
-- Do not turn visual inference into private fact. Example: a photo may suggest "travel", but not the exact trip story unless confirmed.
-- Do not claim a song, quote, nickname, inside joke, promise, or memory is shared unless the user provided it.
-- If the user asks for creative help, make the result clearly optional or AI-origin until accepted.
+- 不要编造日期、地点、对话、关系里程碑、动机或感受。
+- 不要把视觉推断写成私人事实。例如：照片也许暗示“旅行”，但除非用户确认，不能写出具体旅程故事。
+- 不要声称某首歌、某句话、昵称、内部玩笑、承诺或记忆是双方共有的，除非用户提供过。
+- 如果用户请求创意协助，结果在被接受前必须清楚地保持为可选建议或 AI 来源。
 
-## Confirmation Rules
+## 确认规则
 
-Use `confirmedByUser: false` for:
+以下内容使用 `confirmedByUser: false`：
 
-- AI-written private wording.
-- Any claim based on visual inference.
-- Any emotional interpretation the user has not confirmed.
-- Any page story that combines facts into a new narrative.
+- AI 撰写的私人措辞。
+- 任何基于视觉推断的判断。
+- 任何未经用户确认的情绪解释。
+- 任何把已有事实组合成新叙事的页面故事。
 
-Use `confirmedByUser: true` only when:
+只有在以下情况使用 `confirmedByUser: true`：
 
-- The user supplied the wording or fact.
-- The user explicitly accepted an AI suggestion.
-- The field is a neutral decorative instruction that does not imply private history.
+- 用户提供了该措辞或事实。
+- 用户明确接受了某条 AI 建议。
+- 该字段是中性的装饰说明，并不暗示私人经历。
 
-## Mechanism-Specific Boundaries
+## 机关专项边界
 
-- `envelope.letterBody` requires user-origin or user-confirmed text.
-- `light-reveal.revealText` should be short and must not introduce unconfirmed private facts.
-- `piano.songId` may use a generic tune as a design choice, but do not describe it as "their song" unless confirmed.
-- `fortune-draw.fortuneText` can be a general wish, but factual predictions or private claims need confirmation.
-- `stop-motion-fireworks.summaryItems` should summarize existing pages or known assets, not introduce new facts.
+- `envelope.letterBody` 需要用户原文，或用户确认过的正文。
+- `light-reveal.revealText` 应保持简短，且不得引入未经确认的私人事实。
+- `piano.songId` 可以把通用旋律作为设计选择，但除非已确认，不要称它为“他们的歌”。
+- `fortune-draw.fortuneText` 可以写成一般祝愿，但事实性预测或私人断言需要确认。
+- `stop-motion-fireworks.summaryItems` 应总结已有页面或已知素材，不要引入新事实。
 
-## Good Gap Language
+## 推荐的缺口表达
 
-Prefer:
+优先使用：
 
 - "这页适合补一张演唱会日期或城市。"
 - "这句是 AI 建议，先放在未确认状态。"
 - "照片显示两张票根，但二条城在行程中的位置还需要用户确认。"
 
-Avoid:
+避免使用：
 
 - "那天你们一定很感动。"
 - "这是你们第一次一起旅行。"

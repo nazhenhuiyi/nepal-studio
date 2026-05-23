@@ -1,10 +1,10 @@
-# Project JSON Contract
+# Project JSON 契约
 
-`project.json` is renderable state. Keep creative reasoning in `notes/*.md`.
+`project.json` 是可渲染状态。创作推理应保留在 `notes/*.md` 中。
 
 ## Field
 
-Use this shape for text and structured user-facing values:
+文本和结构化的用户可见值使用以下结构：
 
 ```json
 {
@@ -15,21 +15,21 @@ Use this shape for text and structured user-facing values:
 }
 ```
 
-Rules:
+规则：
 
-- User-provided or explicitly confirmed content: `origin: "user"`, `confirmedByUser: true`.
-- AI wording not yet approved: `origin: "ai"`, `confirmedByUser: false`.
-- AI decorative labels that are not private facts may be `origin: "ai"` but still need confirmation if they imply personal history.
+- 用户提供或明确确认过的内容：`origin: "user"`，`confirmedByUser: true`。
+- 尚未获批的 AI 文案：`origin: "ai"`，`confirmedByUser: false`。
+- AI 生成的装饰性标签如果不属于私人事实，可以使用 `origin: "ai"`；但只要暗示个人经历，仍需要确认。
 
-## Slot Values
+## 槽位值
 
-Text slot:
+文本槽：
 
 ```json
 { "type": "text", "field": { "value": "text", "origin": "ai", "confirmedByUser": false } }
 ```
 
-Single asset slot:
+单素材槽：
 
 ```json
 {
@@ -40,7 +40,7 @@ Single asset slot:
 }
 ```
 
-Asset group slot:
+素材组槽：
 
 ```json
 {
@@ -54,38 +54,35 @@ Asset group slot:
 
 ## Page
 
-Every page should include:
+每一页都应包含：
 
-- `id`: stable string.
-- `order`: zero-based page order.
-- `title`, `chapter`, `story`: fields.
-- `mechanism.id`: stable mechanism instance ID.
-- `mechanism.templateId`: supported template ID.
-- `mechanism.settings`: only when the mechanism supports settings.
-- `mechanism.content`: text, asset, and assetGroup content slots keyed by slot ID.
-- `mechanism.skin`: `{ "id": "default", "overrides": { ... } }`; omit `overrides` when empty.
-- `visualNote` and `creatorNote`: optional fields.
-- `createdAt` and `updatedAt`: ISO timestamps.
+- `id`：稳定字符串。
+- `order`：从 0 开始的页序。
+- `title`、`chapter`、`story`：字段。
+- `mechanism.id`：稳定的机关实例 ID。
+- `mechanism.templateId`：受支持的模板 ID。
+- `mechanism.settings`：仅当该机关支持设置时填写。
+- `mechanism.content`：按 slot ID 写入的 text、asset 和 assetGroup 内容槽。
+- `mechanism.skin`：`{ "id": "default", "overrides": { ... } }`；`overrides` 为空时可省略。
+- `visualNote` 和 `creatorNote`：可选字段。
+- `createdAt` 和 `updatedAt`：ISO 时间戳。
 
-Do not write `status`; Nepal Studio derives page status from validation.
+不要写入 `status`；Nepal Studio 会从校验结果推导页面状态。
 
-## Asset Binding
+## 素材绑定
 
-- If a page uses a user asset, bind it through `mechanism.content` or
-  `mechanism.skin.overrides` as a project asset ref.
-- `mechanism.content` asset refs must use `source: "project"` because content
-  means user-visible story material.
-- Builtin refs are reserved for template skin defaults and optional
-  `mechanism.skin.overrides`, never for content slots.
-- Do not write `page.assetIds`, `mechanism.slots`, or `mechanism.skinId`.
-- Do not reference files directly from pages. Reference asset IDs from `project.json.assets`.
-- If the page needs an asset that does not exist, record the missing asset in `notes/arrangement.md` and ask the user.
+- 如果页面使用用户素材，通过 `mechanism.content` 或 `mechanism.skin.overrides` 绑定 project asset ref。
+- `mechanism.content` 中的素材引用必须使用 `source: "project"`，因为 content 表示用户可见的故事材料。
+- Builtin ref 只保留给模板默认外观和可选的 `mechanism.skin.overrides`，永远不要用于内容槽。
+- 不要写入 `page.assetIds`、`mechanism.slots` 或 `mechanism.skinId`。
+- 页面中不要直接引用文件路径。必须引用 `project.json.assets` 里的 asset ID。
+- 如果页面需要的素材不存在，把缺失素材记录到 `notes/arrangement.md`，并询问用户。
 
-## Preservation
+## 保留原则
 
-When editing:
+编辑时：
 
-- Preserve existing assets unless the user explicitly asks to remove or rewrite them.
-- Preserve unrelated pages and fields.
-- Do not touch `runs/`.
-- Keep JSON pretty-printed with two-space indentation and a trailing newline.
+- 除非用户明确要求删除或重写，否则保留现有素材。
+- 保留无关页面和字段。
+- 不要触碰 `runs/`。
+- JSON 保持两空格缩进、漂亮打印，并以换行结尾。

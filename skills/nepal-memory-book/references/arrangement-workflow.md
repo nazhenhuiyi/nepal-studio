@@ -1,59 +1,59 @@
-# Arrangement Workflow
+# 编排流程
 
-## Collect
+## 收集
 
-- Read `notes/brief.md` for recipient, relationship, occasion, tone, creator goal, and boundaries.
-- Read `notes/memories.md` for user-confirmed facts and unconfirmed leads.
-- Read `notes/asset-index.md` and `project.json.assets` for usable asset IDs, types, tags, dates, people, and suggested uses.
-- Separate user facts, visual inference, AI suggestions, and missing confirmations.
+- 阅读 `notes/brief.md`，确认收件人、关系、场合、语气、创作者目标和边界。
+- 阅读 `notes/memories.md`，提取用户确认过的事实和仍未确认的线索。
+- 阅读 `notes/asset-index.md` 与 `project.json.assets`，掌握可用 asset ID、类型、标签、日期、人物和建议用途。
+- 区分用户事实、视觉推断、AI 建议和待确认缺口。
 
-## Decide Readiness
+## 判断就绪度
 
-Do not arrange a finished book if the project lacks enough material. Prefer asking focused questions when any of these are missing:
+如果项目素材还不足，不要直接编排一本完成态的书。出现以下缺口时，优先追问聚焦问题：
 
-- Who the book is for and why it is being made.
-- At least a few user-confirmed memory fragments.
-- Usable assets or explicit permission to create text-only pages.
-- A clear tone and fact boundary.
+- 这本书送给谁，以及为什么要做。
+- 至少若干条用户确认过的记忆片段。
+- 可用素材，或明确允许制作纯文字页面。
+- 清晰的语气方向和事实边界。
 
-## Plan
+## 规划
 
-Before editing `project.json`, write or update `notes/arrangement.md` with:
+编辑 `project.json` 前，先写入或更新 `notes/arrangement.md`，内容包括：
 
-- The intended page order.
-- Each page's role in the emotional arc.
-- The chosen mechanism and why it fits.
-- Bound asset IDs and missing asset IDs.
-- Unconfirmed facts or AI wording that still needs user review.
+- 预期页序。
+- 每一页在情绪弧线中的作用。
+- 所选机关，以及为什么适合。
+- 已绑定的 asset ID 和缺失的 asset ID。
+- 仍需用户审阅的未确认事实或 AI 文案。
 
-Use varied page roles: opener, anchor photo, hidden reveal, collection, sequence, quiet pause, and ending. Avoid adjacent pages with the same reveal rhythm unless the repetition is intentional.
+页面角色要有变化：开场、主照片、隐藏揭示、集合、序列、安静停顿和结尾。除非有意营造重复感，否则避免相邻页面使用同一种揭示节奏。
 
-## Write
+## 写入
 
-Only write `project.json.pages` when the user asks you to create or update the draft, or has accepted the plan.
+只有当用户要求创建或更新草稿，或已经接受规划时，才写入 `project.json.pages`。
 
-When writing pages:
+写入页面时：
 
-- Preserve unrelated existing project fields and assets.
-- Use stable page IDs.
-- Keep `order` zero-based and contiguous.
-- Fill `title`, `chapter`, `story`, `mechanism`, `createdAt`, and `updatedAt`.
-- Do not write `status`; Nepal Studio derives it from validation.
-- Put required mechanism text and content assets in `mechanism.content`.
-- Put skin and decoration overrides only in `mechanism.skin.overrides`.
-- Keep content assets and visual assets separate: photos, tickets, chats, and user story evidence go in content slots; paper backgrounds, pockets, frames, boxes, ribbons, and seals go in skin/decoration slots.
-- Respect each template slot's accepted asset types and asset group bounds.
-- Use `sourceIds` in fields when wording is grounded in specific assets or notes.
+- 保留无关的现有项目字段和素材。
+- 使用稳定的 page ID。
+- `order` 从 0 开始，并保持连续。
+- 填写 `title`、`chapter`、`story`、`mechanism`、`createdAt` 和 `updatedAt`。
+- 不要写入 `status`；Nepal Studio 会从校验结果推导状态。
+- 必填机关文本和内容素材写入 `mechanism.content`。
+- 外观和装饰覆盖只写入 `mechanism.skin.overrides`。
+- 区分内容素材和视觉素材：照片、票据、聊天记录、用户故事证据放在内容槽；纸页背景、口袋、相框、盒子、丝带、封蜡等放在外观/装饰槽。
+- 遵守每个模板槽位接受的素材类型和素材组数量边界。
+- 如果措辞基于特定素材或 notes，在字段中使用 `sourceIds`。
 
-## Check
+## 检查
 
-After editing:
+编辑后：
 
-- Verify every `assetId` exists in `project.json.assets`.
-- Verify every `mechanism.templateId` is supported.
-- Verify required content slots are present and non-empty.
-- Verify asset group slots meet their `minItems` and `maxItems`.
-- Verify content slots do not use builtin asset refs.
-- Verify `provenanceRequirement: "user"` slots use user-origin or user-confirmed fields.
-- Leave unconfirmed AI private wording as `confirmedByUser: false`.
-- Summarize gaps and next user questions in `notes/arrangement.md`.
+- 确认每个 `assetId` 都存在于 `project.json.assets`。
+- 确认每个 `mechanism.templateId` 都受支持。
+- 确认必填内容槽存在且非空。
+- 确认 asset group 槽位满足 `minItems` 和 `maxItems`。
+- 确认内容槽没有使用 builtin asset ref。
+- 确认 `provenanceRequirement: "user"` 的槽位使用用户来源或用户确认过的字段。
+- 未确认的 AI 私人文案保持 `confirmedByUser: false`。
+- 在 `notes/arrangement.md` 中总结缺口和下一步要问用户的问题。
