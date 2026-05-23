@@ -217,6 +217,22 @@ describe("doodle renderer smoke", () => {
     expect(html).toContain('data-decoration-local-edit-handle="true"');
   });
 
+  it("does not render local edit handles without a page writer", () => {
+    const anchor = { type: "mechanismPart", partId: "pocket-card" } as const;
+    const html = renderToString(
+      <MechanismPreview
+        assets={createPocketAssets()}
+        canvasMode="edit"
+        page={withDecorations(createPocketPage(), [
+          createDecoration("local-card-sticker", "sticker", "sticker-02", anchor),
+        ])}
+      />
+    );
+
+    expect(html).not.toContain('data-decoration-local-edit-layer="true"');
+    expect(html).not.toContain('data-decoration-local-edit-handle="true"');
+  });
+
   it("renders light reveal text layout inside the reveal text layer", () => {
     const html = renderToString(
       <MechanismPreview assets={[]} page={createLightRevealPageWithTextLayout()} />

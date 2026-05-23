@@ -6,20 +6,17 @@ import {
 } from "@/components/mechanisms/canvas-paper";
 import type {
   CanvasPaperPresetId,
-  NepalProjectDocument,
   Page,
 } from "@shared/types";
 
 export function PagePaperEditor({
-  onProjectDocumentChange,
+  onPageChange,
   page,
-  projectDocument,
   projectPaperPreset,
   resolvedPaperPreset,
 }: {
-  onProjectDocumentChange?: (document: NepalProjectDocument) => void;
+  onPageChange?: (page: Page) => void;
   page: Page;
-  projectDocument: NepalProjectDocument;
   projectPaperPreset: CanvasPaperPreset;
   resolvedPaperPreset: CanvasPaperPreset;
 }) {
@@ -45,13 +42,7 @@ export function PagePaperEditor({
       updatedAt: now,
     };
 
-    onProjectDocumentChange?.({
-      ...projectDocument,
-      pages: projectDocument.pages.map((candidate) =>
-        candidate.id === page.id ? nextPage : candidate
-      ),
-      updatedAt: now,
-    });
+    onPageChange?.(nextPage);
   }
 
   return (

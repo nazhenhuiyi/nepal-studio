@@ -14,8 +14,8 @@ import {
 } from "@/components/doodles/doodle-utils";
 import { cn } from "@/lib/utils";
 import { MechanismCanvasFrame } from "./MechanismCanvasFrame";
-import type { MechanismRendererProps } from "./MechanismPreview";
-import { PageCanvasEditLayer } from "./PageCanvasEditLayer";
+import type { MechanismRendererProps } from "./mechanism-renderer-types";
+import { MechanismCanvasEditLayer } from "./MechanismCanvasEditLayer";
 import {
   PageTextLayer,
   type PageTextLayerNode,
@@ -58,16 +58,9 @@ const spotlightMask =
 
 export function LightRevealMechanism({
   assets,
-  canvasMode = "preview",
   canvasOuterClassName,
-  onCommitPageChange,
-  onDeleteDecoration,
-  onDeleteDoodle,
-  onDraftPageChange,
-  onEditDecoration,
-  onEditDoodle,
-  onEditText,
-  onSelectCanvasNode,
+  canvasMode,
+  editController,
   page,
   paperPreset,
 }: MechanismRendererProps) {
@@ -105,7 +98,6 @@ export function LightRevealMechanism({
   });
   const textNodes = [...stageTextNodes, ...revealTextNodes];
   const isCanvasEditing = canvasMode === "edit";
-  const canEditCanvas = isCanvasEditing && onCommitPageChange && onDraftPageChange;
   const backgroundTitle = fieldText(backgroundAsset?.title);
   const spotlightStyle: SpotlightStyle = {
     "--reveal-x": `${spotlight.x}%`,
@@ -307,21 +299,12 @@ export function LightRevealMechanism({
           方向键也可以移动
         </p>
       </div>
-      {canEditCanvas ? (
-        <PageCanvasEditLayer
-          doodles={page.doodles}
-          page={page}
-          textNodes={textNodes}
-          onCommitPageChange={onCommitPageChange}
-          onDeleteDecoration={onDeleteDecoration}
-          onDeleteDoodle={onDeleteDoodle}
-          onDraftPageChange={onDraftPageChange}
-          onEditDecoration={onEditDecoration}
-          onEditDoodle={onEditDoodle}
-          onEditText={onEditText}
-          onSelectNode={onSelectCanvasNode}
-        />
-      ) : null}
+      <MechanismCanvasEditLayer
+        doodles={page.doodles}
+        editController={editController}
+        page={page}
+        textNodes={textNodes}
+      />
     </MechanismCanvasFrame>
   );
 }

@@ -1,0 +1,36 @@
+import type { ActiveTapeTool } from "@/components/decorations/decoration-edit";
+import type {
+  Asset,
+  Page,
+  PageTextBinding,
+} from "@shared/types";
+import type { CanvasPaperPreset } from "./canvas-paper";
+import type { CanvasNodeRef } from "./page-layout";
+
+export type PageCanvasMode = "preview" | "edit";
+
+export type MechanismRenderProps = {
+  assets: Asset[];
+  canvasMode: PageCanvasMode;
+  canvasOuterClassName?: string;
+  page: Page;
+  paperPreset?: CanvasPaperPreset;
+};
+
+export type MechanismEditController = {
+  activeTapeTool?: ActiveTapeTool | null;
+  canEditCanvas: boolean;
+  onCommitPageChange?: (page: Page) => void;
+  onDeleteDecoration?: (decorationId: string) => void;
+  onDeleteDoodle?: (doodleId: string) => void;
+  onDraftPageChange?: (page: Page) => void;
+  onEditDecoration?: (decorationId: string) => void;
+  onEditDoodle?: (doodleId: string) => void;
+  onEditText?: (binding: PageTextBinding) => void;
+  onSelectCanvasNode?: (node: CanvasNodeRef | null) => void;
+  onTapeToolCommit?: (decorationId: string) => void;
+};
+
+export type MechanismRendererProps = MechanismRenderProps & {
+  editController?: MechanismEditController;
+};

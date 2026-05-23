@@ -8,8 +8,8 @@ import { hasMechanismSlotDoodle } from "@/components/doodles/doodle-utils";
 import { cn } from "@/lib/utils";
 import type { PageTextBinding } from "@shared/types";
 import { MechanismCanvasFrame } from "./MechanismCanvasFrame";
-import type { MechanismRendererProps } from "./MechanismPreview";
-import { PageCanvasEditLayer } from "./PageCanvasEditLayer";
+import type { MechanismRendererProps } from "./mechanism-renderer-types";
+import { MechanismCanvasEditLayer } from "./MechanismCanvasEditLayer";
 import { PageTextLayer, type PageTextLayerNode } from "./PageTextLayer";
 import { fieldText, resolvedMechanismSlots, slotText } from "./mechanism-data";
 import {
@@ -26,22 +26,14 @@ const textLimits = {
 };
 
 export function LikeButtonMechanism({
-  canvasMode = "preview",
   canvasOuterClassName,
-  onCommitPageChange,
-  onDeleteDecoration,
-  onDeleteDoodle,
-  onDraftPageChange,
-  onEditDecoration,
-  onEditDoodle,
-  onEditText,
-  onSelectCanvasNode,
+  canvasMode,
+  editController,
   page,
   paperPreset,
 }: MechanismRendererProps) {
   const [isLiked, setIsLiked] = useState(false);
   const isCanvasEditing = canvasMode === "edit";
-  const canEditCanvas = isCanvasEditing && onCommitPageChange && onDraftPageChange;
   const likedVisible = isCanvasEditing || isLiked;
   const impactActive = !isCanvasEditing && isLiked;
   const slots = resolvedMechanismSlots(page.mechanism);
@@ -459,21 +451,12 @@ export function LikeButtonMechanism({
         </text>
       </motion.svg>
 
-      {canEditCanvas ? (
-        <PageCanvasEditLayer
-          doodles={page.doodles}
-          page={page}
-          textNodes={allTextNodes}
-          onCommitPageChange={onCommitPageChange}
-          onDeleteDecoration={onDeleteDecoration}
-          onDeleteDoodle={onDeleteDoodle}
-          onDraftPageChange={onDraftPageChange}
-          onEditDecoration={onEditDecoration}
-          onEditDoodle={onEditDoodle}
-          onEditText={onEditText}
-          onSelectNode={onSelectCanvasNode}
-        />
-      ) : null}
+      <MechanismCanvasEditLayer
+        doodles={page.doodles}
+        editController={editController}
+        page={page}
+        textNodes={allTextNodes}
+      />
     </MechanismCanvasFrame>
   );
 }

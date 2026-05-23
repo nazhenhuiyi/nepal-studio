@@ -16,8 +16,8 @@ import { PageDecorationLayer } from "@/components/decorations/PageDecorationLaye
 import { cn } from "@/lib/utils";
 import type { Asset, PageTextBinding, SlotValue } from "@shared/types";
 import { MechanismCanvasFrame } from "./MechanismCanvasFrame";
-import type { MechanismRendererProps } from "./MechanismPreview";
-import { PageCanvasEditLayer } from "./PageCanvasEditLayer";
+import type { MechanismRendererProps } from "./mechanism-renderer-types";
+import { MechanismCanvasEditLayer } from "./MechanismCanvasEditLayer";
 import { PageTextLayer, type PageTextLayerNode } from "./PageTextLayer";
 import {
   assetDescription,
@@ -95,16 +95,9 @@ const assetTypeLabels: Partial<Record<Asset["type"], string>> = {
 
 export function AccordionMechanism({
   assets,
-  canvasMode = "preview",
   canvasOuterClassName,
-  onCommitPageChange,
-  onDeleteDecoration,
-  onDeleteDoodle,
-  onDraftPageChange,
-  onEditDecoration,
-  onEditDoodle,
-  onEditText,
-  onSelectCanvasNode,
+  canvasMode,
+  editController,
   page,
   paperPreset,
 }: MechanismRendererProps) {
@@ -112,7 +105,6 @@ export function AccordionMechanism({
   const dragStateRef = useRef<DragState | null>(null);
   const didDragRef = useRef(false);
   const isCanvasEditing = canvasMode === "edit";
-  const canEditCanvas = isCanvasEditing && onCommitPageChange && onDraftPageChange;
   const slots = resolvedMechanismSlots(page.mechanism);
   const boundedProgress = isCanvasEditing ? openProgress : clamp(progress, 0, 1);
   const folds = createAccordionFolds(slots, assets);
@@ -479,21 +471,12 @@ export function AccordionMechanism({
         <PageTextLayer layerName="accordion-title" nodes={titleNodes} />
       </motion.div>
 
-      {canEditCanvas ? (
-        <PageCanvasEditLayer
-          doodles={page.doodles}
-          page={page}
-          textNodes={allTextNodes}
-          onCommitPageChange={onCommitPageChange}
-          onDeleteDecoration={onDeleteDecoration}
-          onDeleteDoodle={onDeleteDoodle}
-          onDraftPageChange={onDraftPageChange}
-          onEditDecoration={onEditDecoration}
-          onEditDoodle={onEditDoodle}
-          onEditText={onEditText}
-          onSelectNode={onSelectCanvasNode}
-        />
-      ) : null}
+      <MechanismCanvasEditLayer
+        doodles={page.doodles}
+        editController={editController}
+        page={page}
+        textNodes={allTextNodes}
+      />
     </MechanismCanvasFrame>
   );
 }

@@ -9,8 +9,8 @@ import { hasMechanismSlotDoodle } from "@/components/doodles/doodle-utils";
 import { PageDecorationLayer } from "@/components/decorations/PageDecorationLayer";
 import { cn } from "@/lib/utils";
 import { MechanismCanvasFrame } from "./MechanismCanvasFrame";
-import type { MechanismRendererProps } from "./MechanismPreview";
-import { PageCanvasEditLayer } from "./PageCanvasEditLayer";
+import type { MechanismRendererProps } from "./mechanism-renderer-types";
+import { MechanismCanvasEditLayer } from "./MechanismCanvasEditLayer";
 import { PageTextLayer, type PageTextLayerNode } from "./PageTextLayer";
 import {
   assetImageSource,
@@ -69,16 +69,9 @@ const pullCardTextBreakPunctuation = new Set([
 
 export function PullTabMechanism({
   assets,
-  canvasMode = "preview",
   canvasOuterClassName,
-  onCommitPageChange,
-  onDeleteDecoration,
-  onDeleteDoodle,
-  onDraftPageChange,
-  onEditDecoration,
-  onEditDoodle,
-  onEditText,
-  onSelectCanvasNode,
+  canvasMode,
+  editController,
   page,
   paperPreset,
 }: MechanismRendererProps) {
@@ -86,7 +79,6 @@ export function PullTabMechanism({
   const dragStateRef = useRef<DragState | null>(null);
   const didDragRef = useRef(false);
   const isCanvasEditing = canvasMode === "edit";
-  const canEditCanvas = isCanvasEditing && onCommitPageChange && onDraftPageChange;
 
   const slots = resolvedMechanismSlots(page.mechanism);
   const hintText = slotText(slots, "pullHint");
@@ -349,21 +341,12 @@ export function PullTabMechanism({
 
       <PageTextLayer layerName="pull-tab" nodes={hintTextNodes} />
 
-      {canEditCanvas ? (
-        <PageCanvasEditLayer
-          doodles={page.doodles}
-          page={page}
-          textNodes={allTextNodes}
-          onCommitPageChange={onCommitPageChange}
-          onDeleteDecoration={onDeleteDecoration}
-          onDeleteDoodle={onDeleteDoodle}
-          onDraftPageChange={onDraftPageChange}
-          onEditDecoration={onEditDecoration}
-          onEditDoodle={onEditDoodle}
-          onEditText={onEditText}
-          onSelectNode={onSelectCanvasNode}
-        />
-      ) : null}
+      <MechanismCanvasEditLayer
+        doodles={page.doodles}
+        editController={editController}
+        page={page}
+        textNodes={allTextNodes}
+      />
     </MechanismCanvasFrame>
   );
 }

@@ -7,6 +7,7 @@ import {
   MessageSquareQuote,
   Sparkles,
 } from "lucide-react";
+import { useWorkbenchNavigation } from "@/app/WorkbenchContext";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -18,32 +19,22 @@ import {
 } from "@shared/validation/project-document";
 import { workspaceTabMetadata, workspaceTabs } from "./workspaceTabs";
 import type {
-  NepalProjectDocument,
   Page,
   PageStatus,
   WorkspaceTab,
 } from "@shared/types";
 import type { PageValidation } from "@shared/types";
 
-type LeftSidebarProps = {
-  activeTab: WorkspaceTab;
-  isRunning: boolean;
-  projectDocument: NepalProjectDocument | null;
-  selectedPageId?: string;
-  onSelectPage: (pageId: string | undefined) => void;
-  onSelectTab: (tab: WorkspaceTab) => void;
-  onStartDraft: () => void;
-};
-
-export function LeftSidebar({
-  activeTab,
-  isRunning,
-  onSelectPage,
-  onSelectTab,
-  onStartDraft,
-  projectDocument,
-  selectedPageId,
-}: LeftSidebarProps) {
+export function LeftSidebar() {
+  const {
+    activeTab,
+    isRunning,
+    onSelectPage,
+    onSelectTab,
+    onStartDraft,
+    projectDocument,
+    selectedPageId,
+  } = useWorkbenchNavigation();
   const activeTabMeta = workspaceTabMetadata[activeTab];
   const isActionPending =
     activeTabMeta.value === "Assets" || activeTabMeta.value === "Arrangement";

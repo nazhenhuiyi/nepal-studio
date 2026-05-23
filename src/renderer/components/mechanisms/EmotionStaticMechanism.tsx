@@ -2,8 +2,8 @@ import { hasMechanismSlotDoodle } from "@/components/doodles/doodle-utils";
 import { resolveEmotionStaticVariantId } from "@shared/mechanisms/emotion-static";
 import type { PageTextBinding } from "@shared/types";
 import { MechanismCanvasFrame } from "./MechanismCanvasFrame";
-import type { MechanismRendererProps } from "./MechanismPreview";
-import { PageCanvasEditLayer } from "./PageCanvasEditLayer";
+import type { MechanismRendererProps } from "./mechanism-renderer-types";
+import { MechanismCanvasEditLayer } from "./MechanismCanvasEditLayer";
 import { PageTextLayer, type PageTextLayerNode } from "./PageTextLayer";
 import { emotionStaticImageSources } from "./emotion-static-assets";
 import { resolvedMechanismSlots, slotText } from "./mechanism-data";
@@ -32,23 +32,13 @@ const emotionStaticSlots = [
 ] as const;
 
 export function EmotionStaticMechanism({
-  canvasMode = "preview",
   canvasOuterClassName,
-  onCommitPageChange,
-  onDeleteDecoration,
-  onDeleteDoodle,
-  onDraftPageChange,
-  onEditDecoration,
-  onEditDoodle,
-  onEditText,
-  onSelectCanvasNode,
+  editController,
   page,
   paperPreset,
 }: MechanismRendererProps) {
   const variantId = resolveEmotionStaticVariantId(page.mechanism.settings);
   const textNodes = createEmotionStaticTextNodes(page);
-  const canEditCanvas =
-    canvasMode === "edit" && onCommitPageChange && onDraftPageChange;
 
   return (
     <MechanismCanvasFrame
@@ -67,22 +57,13 @@ export function EmotionStaticMechanism({
         src={emotionStaticImageSources[variantId]}
       />
       <PageTextLayer layerName="emotion-static" nodes={textNodes} />
-      {canEditCanvas ? (
-        <PageCanvasEditLayer
-          doodles={page.doodles}
-          page={page}
-          showEmptyTextHandles
-          textNodes={textNodes}
-          onCommitPageChange={onCommitPageChange}
-          onDeleteDecoration={onDeleteDecoration}
-          onDeleteDoodle={onDeleteDoodle}
-          onDraftPageChange={onDraftPageChange}
-          onEditDecoration={onEditDecoration}
-          onEditDoodle={onEditDoodle}
-          onEditText={onEditText}
-          onSelectNode={onSelectCanvasNode}
-        />
-      ) : null}
+      <MechanismCanvasEditLayer
+        doodles={page.doodles}
+        editController={editController}
+        page={page}
+        showEmptyTextHandles
+        textNodes={textNodes}
+      />
     </MechanismCanvasFrame>
   );
 }

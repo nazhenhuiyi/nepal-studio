@@ -1,4 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   AppHeader,
   type WorkbenchSurface,
@@ -17,9 +22,12 @@ import type {
 } from "@shared/types/chat";
 import type {
   NepalProjectDocument,
+  Page,
   ProjectHandle,
   ProjectWorkspaceState,
 } from "@shared/types";
+import type { WorkbenchContextValue } from "./WorkbenchContext";
+import { WorkbenchProvider } from "./WorkbenchProvider";
 import {
   CHAT_IMAGE_ATTACHMENT_LIMIT,
   CHAT_IMAGE_ATTACHMENT_MAX_BYTES,
@@ -41,6 +49,7 @@ export function WorkbenchShell() {
   const [attachments, setAttachments] = useState<ChatImageAttachment[]>([]);
   const [projectDocument, setProjectDocument] =
     useState<NepalProjectDocument | null>(null);
+  const projectDocumentRef = useRef<NepalProjectDocument | null>(null);
   const [workspaceError, setWorkspaceError] = useState<string | null>(null);
   const [isBootstrapping, setIsBootstrapping] = useState(false);
   const [isProjectLoading, setIsProjectLoading] = useState(true);
@@ -48,6 +57,18 @@ export function WorkbenchShell() {
   const [isSavingAttachments, setIsSavingAttachments] = useState(false);
   const projectId = projectContext?.projectId ?? null;
   const selectedPageId = projectContext?.pageId;
+
+  useEffect(() => {
+    projectDocumentRef.current = projectDocument;
+  }, [projectDocument]);
+
+  const setCurrentProjectDocument = useCallback(
+    (document: NepalProjectDocument | null) => {
+      projectDocumentRef.current = document;
+      setProjectDocument(document);
+    },
+    []
+  );
 
   useEffect(() => {
     if (!projectId) {
@@ -104,7 +125,7 @@ export function WorkbenchShell() {
       );
 
       setProjectContext(context);
-      setProjectDocument(document);
+      setCurrentProjectDocument(document);
       setActiveTab(context.currentTab);
       setDraft("");
       setAttachments([]);
@@ -125,7 +146,7 @@ export function WorkbenchShell() {
         beginDraftConversation();
       }
     },
-    [beginDraftConversation, openConversation]
+    [beginDraftConversation, openConversation, setCurrentProjectDocument]
   );
 
   useEffect(() => {
@@ -148,7 +169,7 @@ export function WorkbenchShell() {
       } catch (error) {
         if (isMounted) {
           setProjectContext(null);
-          setProjectDocument(null);
+          setCurrentProjectDocument(null);
           setConversations([]);
           setMessages([]);
           setActiveConversationId(null);
@@ -167,7 +188,7 @@ export function WorkbenchShell() {
     return () => {
       isMounted = false;
     };
-  }, [activateProject]);
+  }, [activateProject, setCurrentProjectDocument]);
 
   async function runProjectSelection(
     action: () => Promise<ProjectHandle | null>,
@@ -189,7 +210,7 @@ export function WorkbenchShell() {
       }
     } catch (error) {
       setProjectContext(null);
-      setProjectDocument(null);
+      setCurrentProjectDocument(null);
       setConversations([]);
       setMessages([]);
       setActiveConversationId(null);
@@ -391,7 +412,7 @@ export function WorkbenchShell() {
             }
           : context
       );
-      setProjectDocument(await window.nepal.readProject(context.projectId));
+      setCurrentProjectDocument(await window.nepal.readProject(context.projectId));
     } catch (error) {
       setMessages((currentMessages) => [
         ...currentMessages,
@@ -429,7 +450,7 @@ export function WorkbenchShell() {
       return;
     }
 
-    setProjectDocument(await window.nepal.readProject(projectContext.projectId));
+    setCurrentProjectDocument(await window.nepal.readProject(projectContext.projectId));
   }
 
   async function handleProjectDocumentChange(document: NepalProjectDocument) {
@@ -437,14 +458,32 @@ export function WorkbenchShell() {
       return;
     }
 
-    setProjectDocument(document);
+    setCurrentProjectDocument(document);
 
     try {
       await window.nepal.writeProject(projectContext.projectId, document);
     } catch (error) {
       addAssistantMessage(formatError(error, "保存项目设置失败。"));
-      setProjectDocument(await window.nepal.readProject(projectContext.projectId));
+      const restoredDocument = await window.nepal.readProject(projectContext.projectId);
+
+      setCurrentProjectDocument(restoredDocument);
     }
+  }
+
+  function handlePageChange(nextPage: Page) {
+    const currentDocument = projectDocumentRef.current;
+
+    if (!currentDocument) {
+      return;
+    }
+
+    void handleProjectDocumentChange({
+      ...currentDocument,
+      pages: currentDocument.pages.map((candidate) =>
+        candidate.id === nextPage.id ? nextPage : candidate
+      ),
+      updatedAt: new Date().toISOString(),
+    });
   }
 
   function addAssistantMessage(content: string) {
@@ -459,6 +498,43 @@ export function WorkbenchShell() {
       },
     ]);
   }
+
+  const workbenchValue: WorkbenchContextValue = {
+    activeConversationId,
+    activeTab,
+    attachments,
+    conversations,
+    draft,
+    isBootstrapping,
+    isProjectLoading,
+    isRunning,
+    isSavingAttachments,
+    messages,
+    progressEvents,
+    projectContext,
+    projectDocument,
+    workspaceError,
+    onAddAttachments: (files) => void handleAddAttachments(files),
+    onCreateProject: () => void handleCreateProject(),
+    onDraftChange: setDraft,
+    onNewConversation: handleNewConversation,
+    onOpenCodexJsonl: () => void handleOpenCodexJsonl(),
+    onOpenProject: () => void handleOpenProject(),
+    onRemoveAttachment: (attachmentId) =>
+      setAttachments((currentAttachments) =>
+        currentAttachments.filter(
+          (attachment) => attachment.id !== attachmentId
+        )
+      ),
+    onSelectConversation: (conversationId) =>
+      void handleSelectConversation(conversationId),
+    onSelectPage: handleSelectPreviewPage,
+    onSelectTab: handleSelectTab,
+    onSend: () => void handleSend(),
+    writePage: handlePageChange,
+    writeProjectDocument: (document) =>
+      void handleProjectDocumentChange(document),
+  };
 
   return (
     <main className="grid h-screen min-w-[var(--app-min-width)] grid-rows-[52px_1fr] overflow-hidden bg-background text-foreground">
@@ -480,44 +556,9 @@ export function WorkbenchShell() {
           onProjectAssetAdded={handleProjectAssetAdded}
         />
       ) : (
-        <BookWorkspacePage
-          activeConversationId={activeConversationId}
-          activeTab={activeTab}
-          attachments={attachments}
-          conversations={conversations}
-          draft={draft}
-          isBootstrapping={isBootstrapping}
-          isProjectLoading={isProjectLoading}
-          isRunning={isRunning}
-          isSavingAttachments={isSavingAttachments}
-          messages={messages}
-          progressEvents={progressEvents}
-          projectContext={projectContext}
-          projectDocument={projectDocument}
-          workspaceError={workspaceError}
-          onAddAttachments={(files) => void handleAddAttachments(files)}
-          onCreateProject={() => void handleCreateProject()}
-          onDraftChange={setDraft}
-          onNewConversation={handleNewConversation}
-          onOpenCodexJsonl={() => void handleOpenCodexJsonl()}
-          onOpenProject={() => void handleOpenProject()}
-          onProjectDocumentChange={(document) =>
-            void handleProjectDocumentChange(document)
-          }
-          onRemoveAttachment={(attachmentId) =>
-            setAttachments((currentAttachments) =>
-              currentAttachments.filter(
-                (attachment) => attachment.id !== attachmentId
-              )
-            )
-          }
-          onSelectConversation={(conversationId) =>
-            void handleSelectConversation(conversationId)
-          }
-          onSelectPage={handleSelectPreviewPage}
-          onSelectTab={handleSelectTab}
-          onSend={() => void handleSend()}
-        />
+        <WorkbenchProvider value={workbenchValue}>
+          <BookWorkspacePage />
+        </WorkbenchProvider>
       )}
     </main>
   );

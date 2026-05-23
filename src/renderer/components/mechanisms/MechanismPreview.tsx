@@ -2,7 +2,10 @@ import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { DecorationAnchorHighlightProvider } from "@/components/decorations/DecorationAnchorHighlightProvider";
 import { DecorationEditProvider } from "@/components/decorations/DecorationEditProvider";
-import type { ActiveTapeTool } from "@/components/decorations/decoration-edit";
+import type {
+  ActiveTapeTool,
+  DecorationEditContextValue,
+} from "@/components/decorations/decoration-edit";
 import { collectPageAssetRefs } from "@shared/mechanisms/asset-slots";
 import { getMechanismTemplate } from "@shared/mechanisms/templates";
 import type {
@@ -11,7 +14,7 @@ import type {
   PageDecorationAnchor,
   PageTextBinding,
 } from "@shared/types";
-import { PageCanvasEditLayer } from "./PageCanvasEditLayer";
+import { MechanismCanvasEditLayer } from "./MechanismCanvasEditLayer";
 import {
   PageTextLayer,
   type PageTextLayerNode,
@@ -33,26 +36,13 @@ import {
   getMechanismPreviewCapability,
   getMechanismRenderer,
 } from "./mechanism-renderer-registry";
+import type {
+  MechanismEditController,
+  MechanismRendererProps,
+  PageCanvasMode,
+} from "./mechanism-renderer-types";
 
-export type PageCanvasMode = "preview" | "edit";
-
-export type MechanismRendererProps = {
-  activeTapeTool?: ActiveTapeTool | null;
-  assets: Asset[];
-  canvasMode?: PageCanvasMode;
-  canvasOuterClassName?: string;
-  onCommitPageChange?: (page: Page) => void;
-  onDeleteDecoration?: (decorationId: string) => void;
-  onDeleteDoodle?: (doodleId: string) => void;
-  onDraftPageChange?: (page: Page) => void;
-  onEditDecoration?: (decorationId: string) => void;
-  onEditDoodle?: (doodleId: string) => void;
-  onEditText?: (binding: PageTextBinding) => void;
-  onSelectCanvasNode?: (node: CanvasNodeRef | null) => void;
-  onTapeToolCommit?: (decorationId: string) => void;
-  page: Page;
-  paperPreset?: CanvasPaperPreset;
-};
+export type { MechanismRendererProps, PageCanvasMode } from "./mechanism-renderer-types";
 
 type MechanismPreviewProps = {
   activeTapeTool?: ActiveTapeTool | null;
@@ -92,6 +82,19 @@ export function MechanismPreview({
   const [draftPage, setDraftPage] = useState<Page | null>(null);
   const effectivePage = draftPage ?? page;
   const Renderer = getMechanismRenderer(page.mechanism.templateId);
+  const editController: MechanismEditController = {
+    activeTapeTool,
+    canEditCanvas: canvasMode === "edit" && Boolean(onPageChange),
+    onCommitPageChange: onPageChange,
+    onDeleteDecoration,
+    onDeleteDoodle,
+    onDraftPageChange: setDraftPage,
+    onEditDecoration,
+    onEditDoodle,
+    onEditText,
+    onSelectCanvasNode,
+    onTapeToolCommit,
+  };
 
   useEffect(() => {
     setDraftPage(null);
@@ -100,51 +103,23 @@ export function MechanismPreview({
   return (
     <DecorationAnchorHighlightProvider anchor={highlightDecorationAnchor}>
       <DecorationEditProvider
-        value={{
-          enabled: canvasMode === "edit" && Boolean(onPageChange),
-          activeTapeTool,
-          onCommitPageChange: onPageChange,
-          onDeleteDecoration,
-          onDraftPageChange: setDraftPage,
-          onEditDecoration,
-          onSelectNode: onSelectCanvasNode,
-          onTapeToolCommit,
-          page: effectivePage,
-        }}
+        value={decorationEditValueFromController(editController, effectivePage)}
       >
         {Renderer ? (
           <Renderer
             assets={assets}
-            activeTapeTool={activeTapeTool}
             canvasMode={canvasMode}
             canvasOuterClassName={canvasOuterClassName}
-            onCommitPageChange={onPageChange}
-            onDeleteDecoration={onDeleteDecoration}
-            onDeleteDoodle={onDeleteDoodle}
-            onDraftPageChange={setDraftPage}
-            onEditDecoration={onEditDecoration}
-            onEditDoodle={onEditDoodle}
-            onEditText={onEditText}
-            onSelectCanvasNode={onSelectCanvasNode}
-            onTapeToolCommit={onTapeToolCommit}
+            editController={editController}
             page={effectivePage}
             paperPreset={paperPreset}
           />
         ) : (
           <GenericMechanismPreview
             assets={assets}
-            activeTapeTool={activeTapeTool}
             canvasMode={canvasMode}
             canvasOuterClassName={canvasOuterClassName}
-            onCommitPageChange={onPageChange}
-            onDeleteDecoration={onDeleteDecoration}
-            onDeleteDoodle={onDeleteDoodle}
-            onDraftPageChange={setDraftPage}
-            onEditDecoration={onEditDecoration}
-            onEditDoodle={onEditDoodle}
-            onEditText={onEditText}
-            onSelectCanvasNode={onSelectCanvasNode}
-            onTapeToolCommit={onTapeToolCommit}
+            editController={editController}
             page={effectivePage}
             paperPreset={paperPreset}
           />
@@ -154,18 +129,27 @@ export function MechanismPreview({
   );
 }
 
+function decorationEditValueFromController(
+  editController: MechanismEditController,
+  page: Page
+): DecorationEditContextValue {
+  return {
+    activeTapeTool: editController.activeTapeTool,
+    enabled: editController.canEditCanvas,
+    onCommitPageChange: editController.onCommitPageChange,
+    onDeleteDecoration: editController.onDeleteDecoration,
+    onDraftPageChange: editController.onDraftPageChange,
+    onEditDecoration: editController.onEditDecoration,
+    onSelectNode: editController.onSelectCanvasNode,
+    onTapeToolCommit: editController.onTapeToolCommit,
+    page,
+  };
+}
+
 function GenericMechanismPreview({
   assets,
-  canvasMode = "preview",
   canvasOuterClassName,
-  onCommitPageChange,
-  onDeleteDecoration,
-  onDeleteDoodle,
-  onDraftPageChange,
-  onEditDecoration,
-  onEditDoodle,
-  onEditText,
-  onSelectCanvasNode,
+  editController,
   page,
   paperPreset,
 }: MechanismRendererProps) {
@@ -192,9 +176,6 @@ function GenericMechanismPreview({
     title,
     titleHidden: hasTitleDoodle,
   });
-  const canEditCanvas =
-    canvasMode === "edit" && onCommitPageChange && onDraftPageChange;
-
   return (
     <MechanismCanvasFrame
       page={page}
@@ -235,21 +216,12 @@ function GenericMechanismPreview({
         </div>
       </div>
       <PageTextLayer nodes={textNodes} />
-      {canEditCanvas ? (
-        <PageCanvasEditLayer
-          doodles={page.doodles}
-          page={page}
-          textNodes={textNodes}
-          onCommitPageChange={onCommitPageChange}
-          onDeleteDecoration={onDeleteDecoration}
-          onDeleteDoodle={onDeleteDoodle}
-          onDraftPageChange={onDraftPageChange}
-          onEditDecoration={onEditDecoration}
-          onEditDoodle={onEditDoodle}
-          onEditText={onEditText}
-          onSelectNode={onSelectCanvasNode}
-        />
-      ) : null}
+      <MechanismCanvasEditLayer
+        doodles={page.doodles}
+        editController={editController}
+        page={page}
+        textNodes={textNodes}
+      />
     </MechanismCanvasFrame>
   );
 }

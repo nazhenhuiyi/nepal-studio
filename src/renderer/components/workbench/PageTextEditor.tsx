@@ -11,7 +11,6 @@ import { Slider } from "@/components/ui/slider";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import type {
-  NepalProjectDocument,
   Page,
   PageTextBinding,
   PageTextFontFamily,
@@ -32,10 +31,9 @@ import {
 } from "./page-text-editor-data";
 
 type PageTextEditorProps = {
-  onProjectDocumentChange?: (document: NepalProjectDocument) => void;
+  onPageChange?: (page: Page) => void;
   page: Page;
   preferredBinding?: PageTextBinding | null;
-  projectDocument: NepalProjectDocument;
 };
 
 type PageTextDraft = {
@@ -81,10 +79,9 @@ const textAlignOptions: Array<{
 const defaultTextColor = "#2f261f";
 
 export function PageTextEditor({
-  onProjectDocumentChange,
+  onPageChange,
   page,
   preferredBinding,
-  projectDocument,
 }: PageTextEditorProps) {
   const items = useMemo(() => collectPageTextEditorItems(page), [page]);
   const fallbackBinding = useMemo(() => preferredPageTextBinding(page), [page]);
@@ -160,7 +157,7 @@ export function PageTextEditor({
   }
 
   function commitTextValue() {
-    if (!activeItem || !onProjectDocumentChange) {
+    if (!activeItem || !onPageChange) {
       return;
     }
 
@@ -178,13 +175,7 @@ export function PageTextEditor({
       now
     );
 
-    onProjectDocumentChange({
-      ...projectDocument,
-      pages: projectDocument.pages.map((candidate) =>
-        candidate.id === page.id ? nextPage : candidate
-      ),
-      updatedAt: now,
-    });
+    onPageChange(nextPage);
   }
 
   function resetActiveDraft() {
@@ -495,7 +486,7 @@ export function PageTextEditor({
                   清空
                 </Button>
                 <Button
-                  disabled={!hasUnsavedChanges || !onProjectDocumentChange}
+                  disabled={!hasUnsavedChanges || !onPageChange}
                   size="sm"
                   type="button"
                   onClick={commitTextValue}

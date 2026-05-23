@@ -39,7 +39,6 @@ import { pageDoodleLabel } from "./doodle-utils";
 import { getMechanismTemplate } from "@shared/mechanisms/templates";
 import { deriveSketchState, sketchReducer } from "@shared/sketch/reducer";
 import type {
-  NepalProjectDocument,
   Page,
   PageDoodle,
   PageDoodleBinding,
@@ -49,10 +48,9 @@ import type {
 } from "@shared/types";
 
 type PageDoodleEditorProps = {
-  onProjectDocumentChange?: (document: NepalProjectDocument) => void;
+  onPageChange?: (page: Page) => void;
   page: Page;
   preferredDoodleId?: string;
-  projectDocument: NepalProjectDocument;
 };
 
 const pencilColors = ["#2f261f", "#2459bc", "#14724f", "#df6246", "#e96b98", "#7a4f32"];
@@ -60,10 +58,9 @@ const largeCanvasZoomOptions = [1, 1.5, 2, 2.5];
 const pointStep = 2.2;
 
 export function PageDoodleEditor({
-  onProjectDocumentChange,
+  onPageChange,
   page,
   preferredDoodleId,
-  projectDocument,
 }: PageDoodleEditorProps) {
   const [activeDoodleId, setActiveDoodleId] = useState(
     () => page.doodles?.[0]?.id ?? ""
@@ -118,13 +115,7 @@ export function PageDoodleEditor({
   }, [activeDoodle]);
 
   function writePage(nextPage: Page) {
-    onProjectDocumentChange?.({
-      ...projectDocument,
-      pages: projectDocument.pages.map((candidate) =>
-        candidate.id === page.id ? nextPage : candidate
-      ),
-      updatedAt: new Date().toISOString(),
-    });
+    onPageChange?.(nextPage);
   }
 
   function setLocalDoodlesSnapshot(nextDoodles: PageDoodle[]) {

@@ -36,7 +36,6 @@ import {
   upsertPageDecoration,
 } from "@/components/mechanisms/page-layout";
 import type {
-  NepalProjectDocument,
   Page,
   PageDecoration,
   PageDecorationAnchor,
@@ -47,12 +46,11 @@ import type {
 type PageDecorationEditorProps = {
   activeTapeTool?: ActiveTapeTool | null;
   onHighlightAnchor?: (anchor: PageDecorationAnchor | null) => void;
-  onProjectDocumentChange?: (document: NepalProjectDocument) => void;
+  onPageChange?: (page: Page) => void;
   onStartTapeTool?: (tool: ActiveTapeTool) => void;
   onStopTapeTool?: () => void;
   page: Page;
   preferredDecorationId?: string;
-  projectDocument: NepalProjectDocument;
 };
 
 const decorationKindTabs = [
@@ -71,12 +69,11 @@ const emptyDecorations: PageDecoration[] = [];
 export function PageDecorationEditor({
   activeTapeTool = null,
   onHighlightAnchor,
-  onProjectDocumentChange,
+  onPageChange,
   onStartTapeTool,
   onStopTapeTool,
   page,
   preferredDecorationId,
-  projectDocument,
 }: PageDecorationEditorProps) {
   const decorations = page.layout?.decorations ?? emptyDecorations;
   const [selectedDecorationId, setSelectedDecorationId] = useState(
@@ -105,13 +102,7 @@ export function PageDecorationEditor({
   }, [decorations, selectedDecorationId]);
 
   function writePage(nextPage: Page) {
-    onProjectDocumentChange?.({
-      ...projectDocument,
-      pages: projectDocument.pages.map((candidate) =>
-        candidate.id === page.id ? nextPage : candidate
-      ),
-      updatedAt: new Date().toISOString(),
-    });
+    onPageChange?.(nextPage);
   }
 
   function addDecoration(asset: DecorationAsset | TapePatternAsset) {

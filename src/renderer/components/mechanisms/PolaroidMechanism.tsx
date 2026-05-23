@@ -11,8 +11,8 @@ import { PageDecorationLayer } from "@/components/decorations/PageDecorationLaye
 import { cn } from "@/lib/utils";
 import type { PageTextBinding } from "@shared/types";
 import { MechanismCanvasFrame } from "./MechanismCanvasFrame";
-import type { MechanismRendererProps } from "./MechanismPreview";
-import { PageCanvasEditLayer } from "./PageCanvasEditLayer";
+import type { MechanismRendererProps } from "./mechanism-renderer-types";
+import { MechanismCanvasEditLayer } from "./MechanismCanvasEditLayer";
 import { PageTextLayer, type PageTextLayerNode } from "./PageTextLayer";
 import {
   assetImageSource,
@@ -59,16 +59,9 @@ const dateLabelLimit = 12;
 
 export function PolaroidMechanism({
   assets,
-  canvasMode = "preview",
   canvasOuterClassName,
-  onCommitPageChange,
-  onDeleteDecoration,
-  onDeleteDoodle,
-  onDraftPageChange,
-  onEditDecoration,
-  onEditDoodle,
-  onEditText,
-  onSelectCanvasNode,
+  canvasMode,
+  editController,
   page,
   paperPreset,
 }: MechanismRendererProps) {
@@ -76,7 +69,6 @@ export function PolaroidMechanism({
   const [isFlipped, setIsFlipped] = useState(false);
   const [flashPulse, setFlashPulse] = useState(0);
   const isCanvasEditing = canvasMode === "edit";
-  const canEditCanvas = isCanvasEditing && onCommitPageChange && onDraftPageChange;
   const slots = resolvedMechanismSlots(page.mechanism);
   const isCardVisible = isCanvasEditing || isPrinted;
   const cameraSvgId = useId().replace(/:/g, "");
@@ -425,21 +417,12 @@ export function PolaroidMechanism({
 
       <PageTextLayer layerName="polaroid" nodes={hintTextNodes} />
 
-      {canEditCanvas ? (
-        <PageCanvasEditLayer
-          doodles={page.doodles}
-          page={page}
-          textNodes={allTextNodes}
-          onCommitPageChange={onCommitPageChange}
-          onDeleteDecoration={onDeleteDecoration}
-          onDeleteDoodle={onDeleteDoodle}
-          onDraftPageChange={onDraftPageChange}
-          onEditDecoration={onEditDecoration}
-          onEditDoodle={onEditDoodle}
-          onEditText={onEditText}
-          onSelectNode={onSelectCanvasNode}
-        />
-      ) : null}
+      <MechanismCanvasEditLayer
+        doodles={page.doodles}
+        editController={editController}
+        page={page}
+        textNodes={allTextNodes}
+      />
     </MechanismCanvasFrame>
   );
 }

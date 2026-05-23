@@ -12,8 +12,8 @@ import {
   MECHANISM_CANVAS_WIDTH,
   MechanismCanvasFrame,
 } from "./MechanismCanvasFrame";
-import type { MechanismRendererProps } from "./MechanismPreview";
-import { PageCanvasEditLayer } from "./PageCanvasEditLayer";
+import type { MechanismRendererProps } from "./mechanism-renderer-types";
+import { MechanismCanvasEditLayer } from "./MechanismCanvasEditLayer";
 import {
   PageTextLayer,
   type PageTextLayerNode,
@@ -75,22 +75,14 @@ const doorTextLimit = 12;
 
 export function OpenWindowMechanism({
   assets,
-  canvasMode = "preview",
   canvasOuterClassName,
-  onCommitPageChange,
-  onDeleteDecoration,
-  onDeleteDoodle,
-  onDraftPageChange,
-  onEditDecoration,
-  onEditDoodle,
-  onEditText,
-  onSelectCanvasNode,
+  canvasMode,
+  editController,
   page,
   paperPreset,
 }: MechanismRendererProps) {
   const [isOpen, setIsOpen] = useState(false);
   const isCanvasEditing = canvasMode === "edit";
-  const canEditCanvas = isCanvasEditing && onCommitPageChange && onDraftPageChange;
   const progress = isCanvasEditing || isOpen ? openProgress : closedProgress;
   const revealTextAriaHidden =
     !isCanvasEditing && progress === closedProgress ? true : undefined;
@@ -320,21 +312,12 @@ export function OpenWindowMechanism({
         <PageTextLayer layerName="open-window-reveal" nodes={revealTextNodes} />
       </motion.div>
 
-      {canEditCanvas ? (
-        <PageCanvasEditLayer
-          doodles={page.doodles}
-          page={page}
-          textNodes={allTextNodes}
-          onCommitPageChange={onCommitPageChange}
-          onDeleteDecoration={onDeleteDecoration}
-          onDeleteDoodle={onDeleteDoodle}
-          onDraftPageChange={onDraftPageChange}
-          onEditDecoration={onEditDecoration}
-          onEditDoodle={onEditDoodle}
-          onEditText={onEditText}
-          onSelectNode={onSelectCanvasNode}
-        />
-      ) : null}
+      <MechanismCanvasEditLayer
+        doodles={page.doodles}
+        editController={editController}
+        page={page}
+        textNodes={allTextNodes}
+      />
     </MechanismCanvasFrame>
   );
 }

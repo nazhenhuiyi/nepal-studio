@@ -1,0 +1,169 @@
+import {
+  createContext,
+  useContext,
+} from "react";
+import type {
+  ChatImageAttachment,
+  ChatMessage,
+  ConversationSummary,
+  CurrentProjectContext,
+  NepalProjectDocument,
+  Page,
+  RunProgressEvent,
+  WorkspaceTab,
+} from "@shared/types";
+
+export type WorkbenchContextValue = {
+  activeConversationId: string | null;
+  activeTab: WorkspaceTab;
+  attachments: ChatImageAttachment[];
+  conversations: ConversationSummary[];
+  draft: string;
+  isBootstrapping: boolean;
+  isProjectLoading: boolean;
+  isRunning: boolean;
+  isSavingAttachments: boolean;
+  messages: ChatMessage[];
+  progressEvents: RunProgressEvent[];
+  projectContext: CurrentProjectContext | null;
+  projectDocument: NepalProjectDocument | null;
+  workspaceError: string | null;
+  onAddAttachments: (files: File[]) => void;
+  onCreateProject: () => void;
+  onDraftChange: (draft: string) => void;
+  onNewConversation: () => void;
+  onOpenCodexJsonl: () => void;
+  onOpenProject: () => void;
+  onRemoveAttachment: (attachmentId: string) => void;
+  onSelectConversation: (conversationId: string) => void;
+  onSelectPage: (pageId: string | undefined) => void;
+  onSelectTab: (tab: WorkspaceTab) => void;
+  onSend: () => void;
+  writePage: (page: Page) => void;
+  writeProjectDocument: (document: NepalProjectDocument) => void;
+};
+
+export const WorkbenchContext = createContext<WorkbenchContextValue | null>(
+  null
+);
+
+export function useWorkbench() {
+  const context = useContext(WorkbenchContext);
+
+  if (!context) {
+    throw new Error("useWorkbench must be used within WorkbenchProvider.");
+  }
+
+  return context;
+}
+
+export function useWorkbenchProjectSelection() {
+  const {
+    isProjectLoading,
+    onCreateProject,
+    onOpenProject,
+    projectContext,
+    workspaceError,
+  } = useWorkbench();
+
+  return {
+    isProjectLoading,
+    onCreateProject,
+    onOpenProject,
+    projectContext,
+    workspaceError,
+  };
+}
+
+export function useWorkbenchNavigation() {
+  const {
+    activeTab,
+    isRunning,
+    onNewConversation,
+    onSelectPage,
+    onSelectTab,
+    projectContext,
+    projectDocument,
+  } = useWorkbench();
+
+  return {
+    activeTab,
+    isRunning,
+    onSelectPage,
+    onSelectTab,
+    onStartDraft: onNewConversation,
+    projectDocument,
+    selectedPageId: projectContext?.pageId,
+  };
+}
+
+export function useWorkbenchPreview() {
+  const {
+    activeTab,
+    onSelectPage,
+    projectContext,
+    projectDocument,
+  } = useWorkbench();
+
+  return {
+    activeTab,
+    onSelectPage,
+    projectContext,
+    projectDocument,
+    selectedPageId: projectContext?.pageId,
+  };
+}
+
+export function useWorkbenchChat() {
+  const {
+    activeConversationId,
+    attachments,
+    conversations,
+    draft,
+    isBootstrapping,
+    isRunning,
+    isSavingAttachments,
+    messages,
+    onAddAttachments,
+    onDraftChange,
+    onNewConversation,
+    onOpenCodexJsonl,
+    onRemoveAttachment,
+    onSelectConversation,
+    onSend,
+    progressEvents,
+    projectContext,
+  } = useWorkbench();
+
+  return {
+    activeConversationId,
+    attachments,
+    conversations,
+    draft,
+    isBootstrapping,
+    isRunning,
+    isSavingAttachments,
+    messages,
+    progressEvents,
+    projectContext,
+    onAddAttachments,
+    onDraftChange,
+    onNewConversation,
+    onOpenCodexJsonl,
+    onRemoveAttachment,
+    onSelectConversation,
+    onSend,
+  };
+}
+
+export function useWorkbenchDocumentWriter() {
+  const {
+    writePage,
+    writeProjectDocument,
+  } = useWorkbench();
+
+  return {
+    writePage,
+    writeProjectDocument,
+  };
+}

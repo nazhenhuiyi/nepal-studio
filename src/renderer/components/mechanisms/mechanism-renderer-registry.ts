@@ -18,7 +18,7 @@ import { ScratchCardMechanism } from "./ScratchCardMechanism";
 import { LuckyWheelMechanism } from "./LuckyWheelMechanism";
 import { StopMotionFireworksMechanism } from "./StopMotionFireworksMechanism";
 import { WishBottleMechanism } from "./WishBottleMechanism";
-import type { MechanismRendererProps } from "./MechanismPreview";
+import type { MechanismRendererProps } from "./mechanism-renderer-types";
 
 type MechanismPreviewCapability = {
   renderer: "specialized" | "generic";

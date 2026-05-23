@@ -25,8 +25,8 @@ import sparkScrap12Image from "@/assets/mechanisms/stop-motion-fireworks/spark-s
 import { cn } from "@/lib/utils";
 import type { Asset, PageTextBinding, SlotValue } from "@shared/types";
 import { MechanismCanvasFrame } from "./MechanismCanvasFrame";
-import type { MechanismRendererProps } from "./MechanismPreview";
-import { PageCanvasEditLayer } from "./PageCanvasEditLayer";
+import type { MechanismRendererProps } from "./mechanism-renderer-types";
+import { MechanismCanvasEditLayer } from "./MechanismCanvasEditLayer";
 import { PageTextLayer, type PageTextLayerNode } from "./PageTextLayer";
 import {
   assetImageSource,
@@ -113,16 +113,9 @@ const fusePath = "M78 800 C180 776 298 822 410 801 C494 786 574 792 642 780";
 
 export function StopMotionFireworksMechanism({
   assets,
-  canvasMode = "preview",
   canvasOuterClassName,
-  onCommitPageChange,
-  onDeleteDecoration,
-  onDeleteDoodle,
-  onDraftPageChange,
-  onEditDecoration,
-  onEditDoodle,
-  onEditText,
-  onSelectCanvasNode,
+  canvasMode,
+  editController,
   page,
   paperPreset,
 }: MechanismRendererProps) {
@@ -130,7 +123,6 @@ export function StopMotionFireworksMechanism({
   const [playbackState, setPlaybackState] = useState<PlaybackState>("idle");
   const timelineTrackRef = useRef<HTMLDivElement>(null);
   const isCanvasEditing = canvasMode === "edit";
-  const canEditCanvas = isCanvasEditing && onCommitPageChange && onDraftPageChange;
   const slots = resolvedMechanismSlots(page.mechanism);
   const fireworkItems = useMemo(
     () => createFireworkItems(assets, slots),
@@ -415,21 +407,12 @@ export function StopMotionFireworksMechanism({
         </div>
       </div>
 
-      {canEditCanvas ? (
-        <PageCanvasEditLayer
-          doodles={page.doodles}
-          page={page}
-          textNodes={textNodes}
-          onCommitPageChange={onCommitPageChange}
-          onDeleteDecoration={onDeleteDecoration}
-          onDeleteDoodle={onDeleteDoodle}
-          onDraftPageChange={onDraftPageChange}
-          onEditDecoration={onEditDecoration}
-          onEditDoodle={onEditDoodle}
-          onEditText={onEditText}
-          onSelectNode={onSelectCanvasNode}
-        />
-      ) : null}
+      <MechanismCanvasEditLayer
+        doodles={page.doodles}
+        editController={editController}
+        page={page}
+        textNodes={textNodes}
+      />
     </MechanismCanvasFrame>
   );
 }

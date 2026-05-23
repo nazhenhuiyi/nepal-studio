@@ -3,6 +3,7 @@ import {
   useEffect,
   useState,
 } from "react";
+import { useWorkbenchDocumentWriter } from "@/app/WorkbenchContext";
 import {
   Eye,
   Images,
@@ -20,10 +21,8 @@ import {
 } from "@/components/ui/sheet";
 import { PageDoodleEditor } from "@/components/doodles/PageDoodleEditor";
 import type { ActiveTapeTool } from "@/components/decorations/decoration-edit";
-import {
-  MechanismPreview,
-  type PageCanvasMode,
-} from "@/components/mechanisms/MechanismPreview";
+import { MechanismPreview } from "@/components/mechanisms/MechanismPreview";
+import type { PageCanvasMode } from "@/components/mechanisms/mechanism-renderer-types";
 import {
   getCanvasPaperPreset,
   resolveCanvasPaperPreset,
@@ -56,16 +55,15 @@ import type {
 type PageDetailViewMode = "edit" | "preview";
 
 export function PageDetailPanel({
-  onProjectDocumentChange,
   page,
   pageValidation,
   projectDocument,
 }: {
-  onProjectDocumentChange?: (document: NepalProjectDocument) => void;
   page: Page | null;
   pageValidation?: PageValidation;
   projectDocument: NepalProjectDocument | null;
 }) {
+  const { writePage } = useWorkbenchDocumentWriter();
   const assets = projectDocument?.assets ?? [];
   const template = page ? getMechanismTemplate(page.mechanism.templateId) : undefined;
   const missingSlotsForPage = pageValidation?.missingSlots.length ?? 0;
@@ -114,20 +112,6 @@ export function PageDetailPanel({
         <EmptyLine text="还没有可编排的页面。素材够用后，先生成页面草稿。" />
       </section>
     );
-  }
-
-  function writePage(nextPage: Page) {
-    if (!projectDocument || !onProjectDocumentChange) {
-      return;
-    }
-
-    onProjectDocumentChange({
-      ...projectDocument,
-      pages: projectDocument.pages.map((candidate) =>
-        candidate.id === nextPage.id ? nextPage : candidate
-      ),
-      updatedAt: new Date().toISOString(),
-    });
   }
 
   function openDoodleEditor(doodleId?: string) {
@@ -190,7 +174,7 @@ export function PageDetailPanel({
     writePage(deletePageDecoration(page, decorationId, new Date().toISOString()));
   }
 
-  const canEditCanvas = Boolean(projectDocument && onProjectDocumentChange);
+  const canEditCanvas = Boolean(writePage);
   const canvasMode: PageCanvasMode =
     viewMode === "preview" ? "preview" : "edit";
   const hasSideEditorOpen = Boolean(activeEditor);
@@ -316,17 +300,15 @@ export function PageDetailPanel({
             {activeEditor === "text" ? (
               <PageTextEditor
                 preferredBinding={requestedTextBinding}
-                onProjectDocumentChange={onProjectDocumentChange}
+                onPageChange={writePage}
                 page={page}
-                projectDocument={projectDocument}
               />
             ) : null}
             {activeEditor === "doodle" ? (
               <PageDoodleEditor
                 preferredDoodleId={requestedDoodleId}
-                onProjectDocumentChange={onProjectDocumentChange}
+                onPageChange={writePage}
                 page={page}
-                projectDocument={projectDocument}
               />
             ) : null}
             {activeEditor === "decoration" ? (
@@ -334,20 +316,18 @@ export function PageDetailPanel({
                 activeTapeTool={activeTapeTool}
                 preferredDecorationId={requestedDecorationId}
                 onHighlightAnchor={setHighlightDecorationAnchor}
-                onProjectDocumentChange={onProjectDocumentChange}
+                onPageChange={writePage}
                 onStartTapeTool={setActiveTapeTool}
                 onStopTapeTool={() => setActiveTapeTool(null)}
                 page={page}
-                projectDocument={projectDocument}
               />
             ) : null}
             {activeEditor === "paper" ? (
               <PagePaperEditor
                 page={page}
-                projectDocument={projectDocument}
                 projectPaperPreset={projectPaperPreset}
                 resolvedPaperPreset={paperPreset}
-                onProjectDocumentChange={onProjectDocumentChange}
+                onPageChange={writePage}
               />
             ) : null}
             {activeEditor === "mechanism" ? (

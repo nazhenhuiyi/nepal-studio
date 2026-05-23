@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from "react";
+import { useWorkbenchPreview } from "@/app/WorkbenchContext";
 import {
   Images,
   MessageSquareQuote,
@@ -43,27 +44,17 @@ import type {
   CurrentProjectContext,
   NepalProjectDocument,
   Page,
-  WorkspaceTab,
 } from "@shared/types";
 import type { PageValidation, ProjectValidation } from "@shared/types";
 
-type PreviewPanelProps = {
-  activeTab: WorkspaceTab;
-  projectContext: CurrentProjectContext | null;
-  projectDocument: NepalProjectDocument | null;
-  onSelectPage?: (pageId: string | undefined) => void;
-  onProjectDocumentChange?: (document: NepalProjectDocument) => void;
-  selectedPageId?: string;
-};
-
-export function PreviewPanel({
-  activeTab,
-  onProjectDocumentChange,
-  onSelectPage,
-  projectContext,
-  projectDocument,
-  selectedPageId,
-}: PreviewPanelProps) {
+export function PreviewPanel() {
+  const {
+    activeTab,
+    onSelectPage,
+    projectContext,
+    projectDocument,
+    selectedPageId,
+  } = useWorkbenchPreview();
   const assets = projectDocument?.assets ?? [];
   const pages = projectDocument?.pages ?? [];
   const readinessItems = getReadinessItems(projectDocument, projectContext);
@@ -107,7 +98,6 @@ export function PreviewPanel({
             {activeTab === "Arrangement" ? (
               <ArrangementWorkspace
                 onSelectPage={onSelectPage}
-                onProjectDocumentChange={onProjectDocumentChange}
                 pages={pages}
                 projectDocument={projectDocument}
                 readinessItems={readinessItems}
@@ -194,7 +184,6 @@ function AssetsWorkspace({
 }
 
 function ArrangementWorkspace({
-  onProjectDocumentChange,
   onSelectPage,
   pages,
   projectDocument,
@@ -202,7 +191,6 @@ function ArrangementWorkspace({
   selectedPageId,
   validation,
 }: {
-  onProjectDocumentChange?: (document: NepalProjectDocument) => void;
   onSelectPage?: (pageId: string | undefined) => void;
   pages: Page[];
   projectDocument: NepalProjectDocument | null;
@@ -258,7 +246,6 @@ function ArrangementWorkspace({
       ) : (
         <div className="min-h-[620px]">
           <PageDetailPanel
-            onProjectDocumentChange={onProjectDocumentChange}
             page={selectedPage}
             pageValidation={
               selectedPage ? validationByPageId.get(selectedPage.id) : undefined
