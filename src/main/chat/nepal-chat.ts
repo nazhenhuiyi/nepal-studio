@@ -2,14 +2,12 @@ import { access } from "node:fs/promises";
 import path from "node:path";
 import { isRecord } from "@shared/data/record";
 import type {
-  ChangedFileSummary,
   ChatImageAttachment,
   ChatMessage,
   ContextChipSummary,
   ConversationContext,
   ConversationDetail,
   ConversationSummary,
-  ConversationsFile,
   CurrentProjectContext,
   RunProgressEvent,
   RunTurnPayload,
@@ -187,21 +185,6 @@ export async function runChatTurn(
     userMessage,
   ]);
 
-  if (requiresConfirmation(normalizedPayload.userRequest)) {
-    const reply =
-      "这个请求可能会删除、覆盖或大幅改写项目内容。请确认你希望我执行，并说明要保留哪些内容；确认前我不会修改文件。";
-    return finishLocalAssistantTurn({
-      projectDirectory,
-      conversationsFile,
-      conversation: baseConversation,
-      payload: normalizedPayload,
-      runId,
-      reply,
-      changedFiles: [],
-      status: "active",
-    });
-  }
-
   const includeCommonPrompt = !baseConversation.codexThreadId;
   const instruction = buildChatInstruction(normalizedPayload, projectDirectory, {
     includeCommonPrompt,
@@ -259,61 +242,6 @@ export async function runChatTurn(
     reply,
     changedFiles,
   };
-}
-
-function finishLocalAssistantTurn({
-  projectDirectory,
-  conversationsFile,
-  conversation,
-  payload,
-  runId,
-  reply,
-  changedFiles,
-  status,
-}: {
-  projectDirectory: string;
-  conversationsFile: ConversationsFile;
-  conversation: ConversationSummary;
-  payload: RunTurnPayload;
-  runId: string;
-  reply: string;
-  changedFiles: ChangedFileSummary[];
-  status: ConversationSummary["status"];
-}): Promise<RunTurnResult> {
-  const updatedConversation = updateConversation(conversation, {
-    updatedAt: new Date().toISOString(),
-    status,
-    runId,
-    lastUserRequest: payload.userRequest,
-    context: conversationContextFromRunPayload(payload),
-  });
-  const assistantMessage: ChatMessage = {
-    id: `${runId}-assistant`,
-    role: "assistant",
-    content: reply,
-    createdAt: updatedConversation.updatedAt,
-    conversationId: updatedConversation.id,
-    runId,
-    changedFiles,
-  };
-
-  return appendConversationMessages(projectDirectory, updatedConversation.id, [
-    assistantMessage,
-  ])
-    .then(() =>
-      upsertConversation(projectDirectory, conversationsFile, updatedConversation)
-    )
-    .then(async (conversations) => ({
-      conversation: updatedConversation,
-      conversations,
-      messages: await readConversationMessages(
-        projectDirectory,
-        updatedConversation.id
-      ),
-      runId,
-      reply,
-      changedFiles,
-    }));
 }
 
 function buildChatInstruction(
@@ -577,17 +505,6 @@ function normalizeWorkspaceTab(value: unknown): CurrentProjectContext["currentTa
     value === "Arrangement"
     ? value
     : "Memory";
-}
-
-function requiresConfirmation(userRequest: string) {
-  const normalized = userRequest.trim();
-  const destructive =
-    /(删除|清空|覆盖|重置|抹掉|全部改写|全部替换|remove|delete|overwrite|reset)/i.test(
-      normalized
-    );
-  const confirmed = /(确认|可以执行|请执行|我确认|yes|confirm)/i.test(normalized);
-
-  return destructive && !confirmed;
 }
 
 function normalizeProjectId(value: unknown) {

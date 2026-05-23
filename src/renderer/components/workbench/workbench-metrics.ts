@@ -5,15 +5,25 @@ import type {
   BookTone,
   CurrentProjectContext,
   Field,
+  MechanismTemplateId,
   NepalProjectDocument,
-  Page,
   PageStatus,
   ProjectValidation,
 } from "@shared/types";
 
+export type ReadinessItemId =
+  | "recipient_relationship"
+  | "creator_motivation"
+  | "real_assets"
+  | "memory_evidence"
+  | "ending_direction"
+  | "visual_tone"
+  | "page_draft";
+
 export type ReadinessItem = {
-  label: string;
   detail: string;
+  id: ReadinessItemId;
+  label: string;
   prompt: string;
   ready: boolean;
 };
@@ -79,6 +89,15 @@ const memoryAssetTypes = new Set<AssetType>([
   "voice-note",
 ]);
 
+const endingSuggestedUses = new Set<AssetSuggestedUse>([
+  "ending",
+  "stop-motion-fireworks",
+]);
+
+const endingTemplateIds = new Set<MechanismTemplateId>([
+  "stop-motion-fireworks",
+]);
+
 export function getReadinessItems(
   projectDocument: NepalProjectDocument | null,
   projectContext: CurrentProjectContext | null
@@ -92,13 +111,13 @@ export function getReadinessItems(
   const creatorGoal = fieldText(project?.creatorGoal);
   const styleIntent = fieldText(project?.styleIntent);
   const memoryCount = getMemoryEvidenceAssets(assets).length;
-  const privateTextCount = countPrivateTextSignals(projectDocument);
-  const endingCount = countEndingSignals(projectDocument);
+  const endingCount = countEndingSources(projectDocument);
   const title =
     fieldText(project?.title) || projectContext?.projectTitle || "这本记忆书";
 
   return [
     {
+      id: "recipient_relationship",
       label: "对象和关系",
       detail:
         recipient && relationship
@@ -108,33 +127,28 @@ export function getReadinessItems(
       ready: Boolean(recipient && relationship),
     },
     {
+      id: "creator_motivation",
       label: "制作动机",
       detail: occasion || creatorGoal || "还缺现在为什么要做这本书。",
       prompt: "补一句：为什么是现在想做这本书？",
       ready: Boolean(occasion || creatorGoal),
     },
     {
+      id: "real_assets",
       label: "真实素材",
       detail: `${assets.length}/5 条素材，可包含照片、聊天、票据、地点或文字。`,
       prompt: "先给 3-5 个素材，哪怕不完整也可以。",
       ready: assets.length >= 5,
     },
     {
+      id: "memory_evidence",
       label: "记忆片段",
       detail: `${memoryCount}/3 条可引用的真实记忆线索。`,
       prompt: "补一段小事：当时发生了什么、谁在场、为什么你记得？",
       ready: memoryCount >= 3,
     },
     {
-      label: "可藏起来的话",
-      detail:
-        privateTextCount > 0
-          ? `${privateTextCount} 条适合翻开、信封或隐藏的文字。`
-          : "尼泊尔本最好有一句只在翻开后看到的话。",
-      prompt: "写一句你希望对方翻开后才看到的话。",
-      ready: privateTextCount > 0,
-    },
-    {
+      id: "ending_direction",
       label: "结尾方向",
       detail:
         endingCount > 0
@@ -144,6 +158,7 @@ export function getReadinessItems(
       ready: endingCount > 0,
     },
     {
+      id: "visual_tone",
       label: "视觉语气",
       detail:
         styleIntent || "还缺整体风格，比如校园、夏天、安静、热闹、仪式感。",
@@ -151,6 +166,7 @@ export function getReadinessItems(
       ready: Boolean(styleIntent),
     },
     {
+      id: "page_draft",
       label: "页面草稿",
       detail: pages.length > 0 ? `${pages.length} 页已经生成配方。` : "还没有把素材编成页面。",
       prompt: "前面的信息足够后，就可以让 Codex 生成 6-8 页编排。",
@@ -267,63 +283,21 @@ export function getAssetTypeCounts(assets: Asset[]) {
   return getCountsByKey(assets.map((asset) => asset.type));
 }
 
-function countPrivateTextSignals(projectDocument: NepalProjectDocument | null) {
+function countEndingSources(projectDocument: NepalProjectDocument | null) {
   if (!projectDocument) {
     return 0;
   }
 
-  const assetSignals = projectDocument.assets.filter((asset) => {
-    const tags = arrayFieldValues(asset.tags).join(" ");
-    const uses = arrayFieldValues(asset.suggestedUses);
-    const hasPrivateUse = uses.some((use) =>
-      ["flip", "envelope"].includes(use)
-    );
-    const hasPrivateTag = /隐藏|私密|悄悄|心里话|翻开|信封/u.test(tags);
-
-    return asset.type === "text" && (hasPrivateUse || hasPrivateTag);
-  }).length;
-  const pageSignals = projectDocument.pages.filter((page) =>
-    pageTextSlotValues(page).some((text) =>
-      /隐藏|私密|悄悄|心里话|翻开|信封/u.test(text)
+  const assetSources = projectDocument.assets.filter((asset) =>
+    arrayFieldValues(asset.suggestedUses).some((use) =>
+      endingSuggestedUses.has(use)
     )
   ).length;
+  const pageSources = projectDocument.pages.filter((page) =>
+    endingTemplateIds.has(page.mechanism.templateId)
+  ).length;
 
-  return assetSignals + pageSignals;
-}
-
-function countEndingSignals(projectDocument: NepalProjectDocument | null) {
-  if (!projectDocument) {
-    return 0;
-  }
-
-  const assetSignals = projectDocument.assets.filter((asset) => {
-    const tags = arrayFieldValues(asset.tags).join(" ");
-    const uses = arrayFieldValues(asset.suggestedUses);
-
-    return (
-      uses.includes("ending") ||
-      /结尾|祝福|未来|告别|最后|谢谢/u.test(tags)
-    );
-  }).length;
-  const pageSignals = projectDocument.pages.filter((page) => {
-    const text = [
-      fieldText(page.title),
-      fieldText(page.chapter),
-      fieldText(page.story),
-      ...pageTextSlotValues(page),
-    ].join(" ");
-
-    return /结尾|祝福|未来|最后/u.test(text);
-  }).length;
-
-  return assetSignals + pageSignals;
-}
-
-function pageTextSlotValues(page: Page) {
-  return Object.values(page.mechanism.content)
-    .filter((slot) => slot.type === "text")
-    .map((slot) => (slot.type === "text" ? slot.field.value.trim() : ""))
-    .filter(Boolean);
+  return assetSources + pageSources;
 }
 
 function getCountsByKey<T extends string>(values: T[]) {

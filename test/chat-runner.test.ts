@@ -109,13 +109,24 @@ describe("chat runner boundary", () => {
     });
   });
 
-  it("keeps destructive turns local before invoking Codex", async () => {
+  it("forwards destructive wording to the injected Codex runner", async () => {
     const { dataDirectory, projectId, projectDirectory } =
       await createProjectFixture();
     let runnerCalled = false;
     const fakeRunner: ChatCodexRunner = async () => {
       runnerCalled = true;
-      throw new Error("Codex should not run");
+
+      return {
+        value: {
+          action: "question",
+          reply: "我会先确认修改范围。",
+          summary: "确认修改范围",
+        },
+        threadId: "thread-destructive",
+        sessionPath: "/tmp/thread-destructive.jsonl",
+        usage: null,
+        changedFiles: [],
+      };
     };
 
     const result = await runChatTurn(
@@ -123,7 +134,7 @@ describe("chat runner boundary", () => {
       {
         projectId,
         conversationId: "conv-destructive",
-        userRequest: "删除全部内容",
+        userRequest: "不要删除内容，只帮我检查安排",
         context: {
           projectId,
           projectTitle: "Chat Runner Test",
@@ -137,10 +148,11 @@ describe("chat runner boundary", () => {
       { codexRunner: fakeRunner }
     );
 
-    expect(runnerCalled).toBe(false);
+    expect(runnerCalled).toBe(true);
     expect(result.conversation.status).toBe("active");
+    expect(result.conversation.codexThreadId).toBe("thread-destructive");
     expect(result.changedFiles).toEqual([]);
-    expect(result.reply).toContain("请确认");
+    expect(result.reply).toBe("我会先确认修改范围。");
   });
 });
 
