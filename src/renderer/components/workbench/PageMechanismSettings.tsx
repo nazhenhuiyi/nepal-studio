@@ -1,15 +1,18 @@
 import { Check } from "lucide-react";
+import { getAccordionSkinConfig } from "@/components/mechanisms/accordion-skins";
 import { updateEmotionStaticVariantForPage } from "@/components/mechanisms/page-layout";
 import {
   getPianoSong,
   pianoSongs,
   updatePianoSongForPage,
 } from "@/components/mechanisms/piano-songs";
+import { setMechanismSkin } from "@shared/mechanisms/asset-slots";
 import {
   emotionStaticVariants,
   getEmotionStaticVariant,
   resolveEmotionStaticVariantId,
 } from "@shared/mechanisms/emotion-static";
+import { getMechanismTemplate } from "@shared/mechanisms/templates";
 import type { Page } from "@shared/types";
 
 export function PageMechanismSettings({
@@ -88,11 +91,7 @@ export function PageMechanismSettings({
   }
 
   if (page.mechanism.templateId !== "piano") {
-    return (
-      <section className="grid h-full place-items-center bg-card p-8 text-center text-xs text-muted-foreground">
-        这一页没有额外机关设置。
-      </section>
-    );
+    return <GenericMechanismSkinSettings onPageChange={onPageChange} page={page} />;
   }
 
   const selectedSong = getPianoSong(page.mechanism.settings?.songId);
@@ -136,6 +135,88 @@ export function PageMechanismSettings({
                 </span>
                 <span className="line-clamp-2 text-xs leading-5 text-muted-foreground">
                   {song.mood}
+                </span>
+              </span>
+              {isSelected ? (
+                <Check className="size-4 text-primary" aria-hidden="true" />
+              ) : (
+                <span className="size-4" aria-hidden="true" />
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function GenericMechanismSkinSettings({
+  onPageChange,
+  page,
+}: {
+  onPageChange: (page: Page) => void;
+  page: Page;
+}) {
+  const template = getMechanismTemplate(page.mechanism.templateId);
+  const skins = template?.skins ?? [];
+
+  if (skins.length <= 1) {
+    return (
+      <section className="grid h-full place-items-center bg-card p-8 text-center text-xs text-muted-foreground">
+        这一页没有额外机关设置。
+      </section>
+    );
+  }
+
+  const selectedSkinId = page.mechanism.skin.id;
+
+  return (
+    <section className="flex h-full min-h-0 flex-col bg-card">
+      <header className="grid gap-1 border-b border-border px-5 py-4 pr-14">
+        <p className="m-0 text-xs font-medium text-muted-foreground">
+          {template?.name ?? "机关皮肤"}
+        </p>
+        <h4 className="m-0 text-base font-semibold tracking-normal">
+          选择皮肤
+        </h4>
+      </header>
+      <div className="grid gap-2 overflow-y-auto px-5 py-4">
+        {skins.map((skin) => {
+          const isSelected = skin.id === selectedSkinId;
+          const swatch =
+            page.mechanism.templateId === "accordion"
+              ? getAccordionSkinConfig(skin.id).swatch
+              : "#d8c49f";
+
+          return (
+            <button
+              key={skin.id}
+              aria-pressed={isSelected}
+              className={`grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-md border px-3 py-3 text-left transition-colors ${
+                isSelected
+                  ? "border-primary/35 bg-primary/5"
+                  : "border-border bg-background/75 hover:bg-muted/40"
+              }`}
+              type="button"
+              onClick={() => {
+                if (!isSelected) {
+                  onPageChange(
+                    setMechanismSkin(page, skin.id, new Date().toISOString())
+                  );
+                }
+              }}
+            >
+              <span
+                aria-hidden="true"
+                className="size-8 rounded border border-border shadow-sm"
+                style={{ backgroundColor: swatch }}
+              />
+              <span className="grid min-w-0 gap-0.5">
+                <span className="text-sm font-medium text-foreground">
+                  {skin.name}
+                </span>
+                <span className="line-clamp-2 text-xs leading-5 text-muted-foreground">
+                  {skin.id}
                 </span>
               </span>
               {isSelected ? (

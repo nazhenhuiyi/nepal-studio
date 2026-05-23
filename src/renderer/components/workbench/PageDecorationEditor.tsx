@@ -11,6 +11,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { clamp } from "@/lib/math";
 import { cn } from "@/lib/utils";
 import type { ActiveTapeTool } from "@/components/decorations/decoration-edit";
 import {
@@ -825,8 +826,4 @@ function nextDecorationZIndex(decorations: PageDecoration[]) {
       70
     ) + 1
   );
-}
-
-function clamp(value: number, min: number, max: number) {
-  return Math.min(Math.max(value, min), max);
 }

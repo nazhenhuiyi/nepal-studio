@@ -7,6 +7,7 @@ import {
 } from "react";
 import { motion } from "motion/react";
 import { hasMechanismSlotDoodle } from "@/components/doodles/doodle-utils";
+import { clamp, interpolate } from "@/lib/math";
 import { cn } from "@/lib/utils";
 import type { PageTextBinding } from "@shared/types";
 import { MechanismCanvasFrame } from "./MechanismCanvasFrame";
@@ -656,14 +657,6 @@ function distanceFromStart(
   event: PointerEvent<HTMLElement>
 ) {
   return Math.hypot(event.clientX - dragState.startX, event.clientY - dragState.startY);
-}
-
-function clamp(value: number, min: number, max: number) {
-  return Math.min(Math.max(value, min), max);
-}
-
-function interpolate(from: number, to: number, progress: number) {
-  return from + (to - from) * progress;
 }
 
 function easeIn(value: number) {

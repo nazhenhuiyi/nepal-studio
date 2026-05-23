@@ -6,6 +6,7 @@ import {
   type PointerEvent,
 } from "react";
 import { PenLine, RotateCw, Trash2 } from "lucide-react";
+import { clamp } from "@/lib/math";
 import { cn } from "@/lib/utils";
 import type { Page, PageDecoration, PageDecorationAnchor } from "@shared/types";
 import {
@@ -912,8 +913,4 @@ function hasPlacementChanged(
     previous.rotation !== next.rotation ||
     previous.zIndex !== next.zIndex
   );
-}
-
-function clamp(value: number, min: number, max: number) {
-  return Math.min(Math.max(value, min), max);
 }

@@ -217,6 +217,32 @@ describe("project document validation", () => {
       "skin.overrides.pocketFront.assetType",
     ]);
   });
+
+  it("accepts supported accordion skins and rejects unknown skins", () => {
+    const result = validateProjectDocument("project-1", {
+      ...baseDocument(),
+      pages: [
+        page({
+          content: {
+            accordionItems: assetGroupSlot(["asset-1", "asset-2"]),
+          },
+          skinId: "botanical",
+          templateId: "accordion",
+        }),
+        page({
+          content: {
+            accordionItems: assetGroupSlot(["asset-1", "asset-2"]),
+          },
+          skinId: "missing-skin",
+          templateId: "accordion",
+        }),
+      ],
+      assets: [asset("asset-1"), asset("asset-2")],
+    });
+
+    expect(result.pageResults[0].missingSlots).not.toContain("mechanism.skin.id");
+    expect(result.pageResults[1].missingSlots).toContain("mechanism.skin.id");
+  });
 });
 
 function baseDocument(): NepalProjectDocument {
@@ -231,10 +257,12 @@ function baseDocument(): NepalProjectDocument {
 
 function page({
   content,
+  skinId = "default",
   skinOverrides,
   templateId,
 }: {
   content: Record<string, SlotValue>;
+  skinId?: string;
   skinOverrides?: Record<string, Extract<SlotValue, { type: "asset" }>>;
   templateId: Page["mechanism"]["templateId"];
 }): Page {
@@ -248,7 +276,7 @@ function page({
       content,
       id: "mechanism-1",
       skin: {
-        id: "default",
+        id: skinId,
         ...(skinOverrides ? { overrides: skinOverrides } : {}),
       },
       templateId,

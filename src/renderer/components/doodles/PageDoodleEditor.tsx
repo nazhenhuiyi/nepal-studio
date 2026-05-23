@@ -25,6 +25,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { clamp } from "@/lib/math";
 import { cn } from "@/lib/utils";
 import { renderSketch, setupCanvasDpi } from "@/lib/sketch/drawing";
 import {
@@ -1152,8 +1153,4 @@ function createId(prefix: string) {
 
 function eventTime() {
   return Math.round(performance.now());
-}
-
-function clamp(value: number, min: number, max: number) {
-  return Math.min(max, Math.max(min, value));
 }

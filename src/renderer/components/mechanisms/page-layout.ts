@@ -7,7 +7,15 @@ import type {
   PageTextLayoutNode,
   PageTextStyle,
 } from "@shared/types";
-import { resolveEmotionStaticVariantId } from "@shared/mechanisms/emotion-static";
+import {
+  getEmotionStaticTextPlacement,
+  getEmotionStaticTextStyle,
+  isEmotionStaticTextSlotId,
+  resolveEmotionStaticVariantId,
+  type EmotionStaticTextSlotId,
+} from "@shared/mechanisms/emotion-static";
+import { clamp } from "@/lib/math";
+import { getAccordionTextPlacement } from "./accordion-skins";
 import {
   MECHANISM_CANVAS_HEIGHT,
   MECHANISM_CANVAS_WIDTH,
@@ -425,41 +433,6 @@ const pocketTextPlacements = {
   },
 } satisfies Record<string, PageLayoutPlacement>;
 
-const accordionTextPlacements = {
-  closingNote: {
-    height: 76,
-    rotation: 0,
-    width: 92,
-    x: 548,
-    y: 576,
-    zIndex: 66,
-  },
-  foldCaptions: {
-    height: 76,
-    rotation: 0,
-    width: 586,
-    x: 67,
-    y: 612,
-    zIndex: 66,
-  },
-  hint: {
-    height: 54,
-    rotation: 0,
-    width: 178,
-    x: 502,
-    y: 708,
-    zIndex: 78,
-  },
-  title: {
-    height: 68,
-    rotation: -0.5,
-    width: 540,
-    x: 90,
-    y: 192,
-    zIndex: 70,
-  },
-} satisfies Record<string, PageLayoutPlacement>;
-
 const stopMotionFireworksTextPlacements = {
   finalSeal: {
     height: 48,
@@ -592,354 +565,6 @@ const pianoTextPlacements = {
   },
 } satisfies Record<string, PageLayoutPlacement>;
 
-const emotionStaticTextSlotIds = ["body", "headline", "tinyNote"] as const;
-type EmotionStaticTextSlotId = (typeof emotionStaticTextSlotIds)[number];
-const emotionStaticTextSlotIdSet = new Set<string>(emotionStaticTextSlotIds);
-
-const emotionStaticTextPlacements = {
-  "apple-frame": {
-    body: {
-      height: 250,
-      rotation: -0.2,
-      width: 420,
-      x: 150,
-      y: 360,
-      zIndex: 54,
-    },
-    headline: {
-      height: 74,
-      rotation: -0.5,
-      width: 404,
-      x: 158,
-      y: 278,
-      zIndex: 55,
-    },
-    tinyNote: {
-      height: 58,
-      rotation: -1.4,
-      width: 260,
-      x: 230,
-      y: 626,
-      zIndex: 55,
-    },
-  },
-  "bandaged-heart": {
-    body: {
-      height: 336,
-      rotation: -0.2,
-      width: 318,
-      x: 306,
-      y: 292,
-      zIndex: 54,
-    },
-    headline: {
-      height: 74,
-      rotation: -0.6,
-      width: 286,
-      x: 326,
-      y: 202,
-      zIndex: 55,
-    },
-    tinyNote: {
-      height: 58,
-      rotation: -1.2,
-      width: 340,
-      x: 188,
-      y: 816,
-      zIndex: 55,
-    },
-  },
-  "hourglass-flower": {
-    body: {
-      height: 360,
-      rotation: 0.2,
-      width: 286,
-      x: 336,
-      y: 254,
-      zIndex: 54,
-    },
-    headline: {
-      height: 76,
-      rotation: 0.3,
-      width: 274,
-      x: 342,
-      y: 164,
-      zIndex: 55,
-    },
-    tinyNote: {
-      height: 58,
-      rotation: -1.1,
-      width: 334,
-      x: 194,
-      y: 806,
-      zIndex: 55,
-    },
-  },
-  "star-cat-cheer": {
-    body: {
-      height: 300,
-      rotation: -0.8,
-      width: 472,
-      x: 124,
-      y: 326,
-      zIndex: 54,
-    },
-    headline: {
-      height: 80,
-      rotation: -1.2,
-      width: 456,
-      x: 132,
-      y: 226,
-      zIndex: 55,
-    },
-    tinyNote: {
-      height: 62,
-      rotation: 1.2,
-      width: 320,
-      x: 202,
-      y: 720,
-      zIndex: 55,
-    },
-  },
-  "blue-night-wave": {
-    body: {
-      height: 260,
-      rotation: -1.4,
-      width: 424,
-      x: 148,
-      y: 366,
-      zIndex: 54,
-    },
-    headline: {
-      height: 78,
-      rotation: -2,
-      width: 416,
-      x: 152,
-      y: 282,
-      zIndex: 55,
-    },
-    tinyNote: {
-      height: 68,
-      rotation: -1,
-      width: 388,
-      x: 166,
-      y: 714,
-      zIndex: 55,
-    },
-  },
-  "butterfly-heart": {
-    body: {
-      height: 350,
-      rotation: 0.3,
-      width: 312,
-      x: 276,
-      y: 306,
-      zIndex: 54,
-    },
-    headline: {
-      height: 74,
-      rotation: 0.5,
-      width: 324,
-      x: 268,
-      y: 218,
-      zIndex: 55,
-    },
-    tinyNote: {
-      height: 60,
-      rotation: -0.8,
-      width: 400,
-      x: 160,
-      y: 746,
-      zIndex: 55,
-    },
-  },
-  "seaside-shell": {
-    body: {
-      height: 300,
-      rotation: -1.2,
-      width: 430,
-      x: 150,
-      y: 320,
-      zIndex: 54,
-    },
-    headline: {
-      height: 78,
-      rotation: -2.5,
-      width: 380,
-      x: 184,
-      y: 226,
-      zIndex: 55,
-    },
-    tinyNote: {
-      height: 62,
-      rotation: 1.4,
-      width: 300,
-      x: 218,
-      y: 704,
-      zIndex: 55,
-    },
-  },
-  "mountain-lake-dawn": {
-    body: {
-      height: 274,
-      rotation: -0.9,
-      width: 468,
-      x: 126,
-      y: 340,
-      zIndex: 54,
-    },
-    headline: {
-      height: 78,
-      rotation: -1.4,
-      width: 436,
-      x: 142,
-      y: 246,
-      zIndex: 55,
-    },
-    tinyNote: {
-      height: 62,
-      rotation: 1.1,
-      width: 332,
-      x: 196,
-      y: 704,
-      zIndex: 55,
-    },
-  },
-  "river-valley-trail": {
-    body: {
-      height: 326,
-      rotation: 0.7,
-      width: 334,
-      x: 250,
-      y: 298,
-      zIndex: 54,
-    },
-    headline: {
-      height: 74,
-      rotation: 1.2,
-      width: 340,
-      x: 252,
-      y: 206,
-      zIndex: 55,
-    },
-    tinyNote: {
-      height: 62,
-      rotation: -1.2,
-      width: 402,
-      x: 112,
-      y: 730,
-      zIndex: 55,
-    },
-  },
-  "seasonal-meal-grid": {
-    body: {
-      height: 306,
-      rotation: -0.4,
-      width: 456,
-      x: 132,
-      y: 326,
-      zIndex: 54,
-    },
-    headline: {
-      height: 76,
-      rotation: -0.8,
-      width: 436,
-      x: 142,
-      y: 228,
-      zIndex: 55,
-    },
-    tinyNote: {
-      height: 60,
-      rotation: 0.9,
-      width: 340,
-      x: 192,
-      y: 720,
-      zIndex: 55,
-    },
-  },
-  "kitchen-supper-window": {
-    body: {
-      height: 322,
-      rotation: -1.2,
-      width: 404,
-      x: 132,
-      y: 284,
-      zIndex: 54,
-    },
-    headline: {
-      height: 76,
-      rotation: -2,
-      width: 384,
-      x: 138,
-      y: 190,
-      zIndex: 55,
-    },
-    tinyNote: {
-      height: 62,
-      rotation: 1.8,
-      width: 320,
-      x: 250,
-      y: 684,
-      zIndex: 55,
-    },
-  },
-  "wind-flower-moon": {
-    body: {
-      height: 312,
-      rotation: -1.1,
-      width: 406,
-      x: 104,
-      y: 322,
-      zIndex: 54,
-    },
-    headline: {
-      height: 78,
-      rotation: -1.6,
-      width: 382,
-      x: 116,
-      y: 228,
-      zIndex: 55,
-    },
-    tinyNote: {
-      height: 62,
-      rotation: 1.3,
-      width: 340,
-      x: 184,
-      y: 732,
-      zIndex: 55,
-    },
-  },
-  "snow-moon-letter": {
-    body: {
-      height: 300,
-      rotation: 0.4,
-      width: 400,
-      x: 160,
-      y: 340,
-      zIndex: 54,
-    },
-    headline: {
-      height: 76,
-      rotation: 0.8,
-      width: 372,
-      x: 174,
-      y: 250,
-      zIndex: 55,
-    },
-    tinyNote: {
-      height: 62,
-      rotation: -1.5,
-      width: 330,
-      x: 204,
-      y: 706,
-      zIndex: 55,
-    },
-  },
-} satisfies Record<
-  EmotionStaticVariantId,
-  Record<EmotionStaticTextSlotId, PageLayoutPlacement>
->;
-
 export function applyCanvasNodePlacement(
   page: Page,
   node: CanvasNodeRef,
@@ -986,11 +611,12 @@ export function resolveCurrentPageTextPlacement(
 
 export function resolvePageTextStyle(
   page: Page,
-  binding: PageTextBinding
+  binding: PageTextBinding,
+  fallbackStyle: PageTextStyle = {}
 ): PageTextStyle {
   return (
     page.layout?.textNodes?.find((node) => isSameTextBinding(node.binding, binding))
-      ?.style ?? {}
+      ?.style ?? fallbackStyle
   );
 }
 
@@ -1096,7 +722,7 @@ export function defaultPageTextPlacement(
   }
 
   if (page.mechanism.templateId === "accordion") {
-    const accordionPlacement = defaultAccordionTextPlacement(binding);
+    const accordionPlacement = defaultAccordionTextPlacement(page, binding);
 
     if (accordionPlacement) {
       return clonePlacement(accordionPlacement);
@@ -1329,7 +955,6 @@ export function updateEmotionStaticVariantForPage(
     return withOptionalUpdatedAt(nextPage, updatedAt);
   }
 
-  const placements = emotionStaticTextPlacements[variantId];
   let didRetarget = false;
   const nextTextNodes = textNodes.map((node) => {
     const slotId = emotionStaticTextSlotId(node.binding);
@@ -1342,7 +967,7 @@ export function updateEmotionStaticVariantForPage(
 
     return {
       ...node,
-      placement: clonePlacement(placements[slotId]),
+      placement: getEmotionStaticTextPlacement(variantId, slotId),
     };
   });
 
@@ -1746,9 +1371,9 @@ function defaultPocketTextPlacement(binding: PageTextBinding) {
   return null;
 }
 
-function defaultAccordionTextPlacement(binding: PageTextBinding) {
+function defaultAccordionTextPlacement(page: Page, binding: PageTextBinding) {
   if (binding.type === "pageField" && binding.field === "title") {
-    return accordionTextPlacements.title;
+    return getAccordionTextPlacement(page.mechanism.skin.id, "title");
   }
 
   if (binding.type !== "mechanismSlot") {
@@ -1756,15 +1381,15 @@ function defaultAccordionTextPlacement(binding: PageTextBinding) {
   }
 
   if (binding.slotId === "foldCaptions") {
-    return accordionTextPlacements.foldCaptions;
+    return getAccordionTextPlacement(page.mechanism.skin.id, "foldCaptions");
   }
 
   if (binding.slotId === "closingNote") {
-    return accordionTextPlacements.closingNote;
+    return getAccordionTextPlacement(page.mechanism.skin.id, "closingNote");
   }
 
   if (binding.slotId === "pullHint") {
-    return accordionTextPlacements.hint;
+    return getAccordionTextPlacement(page.mechanism.skin.id, "hint");
   }
 
   return null;
@@ -1842,9 +1467,23 @@ function defaultEmotionStaticTextPlacement(page: Page, binding: PageTextBinding)
   }
 
   const variantId = resolveEmotionStaticVariantId(page.mechanism.settings);
-  const placements = emotionStaticTextPlacements[variantId];
 
-  return placements[slotId];
+  return getEmotionStaticTextPlacement(variantId, slotId);
+}
+
+export function defaultEmotionStaticTextStyle(
+  page: Page,
+  binding: PageTextBinding
+): PageTextStyle {
+  const slotId = emotionStaticTextSlotId(binding);
+
+  if (!slotId) {
+    return {};
+  }
+
+  const variantId = resolveEmotionStaticVariantId(page.mechanism.settings);
+
+  return getEmotionStaticTextStyle(variantId, slotId);
 }
 
 function clonePlacement(placement: PageLayoutPlacement): PageLayoutPlacement {
@@ -1856,14 +1495,10 @@ function emotionStaticTextSlotId(
 ): EmotionStaticTextSlotId | null {
   if (
     binding.type !== "mechanismSlot" ||
-    !emotionStaticTextSlotIdSet.has(binding.slotId)
+    !isEmotionStaticTextSlotId(binding.slotId)
   ) {
     return null;
   }
 
-  return binding.slotId as EmotionStaticTextSlotId;
-}
-
-function clamp(value: number, min: number, max: number) {
-  return Math.min(Math.max(value, min), max);
+  return binding.slotId;
 }

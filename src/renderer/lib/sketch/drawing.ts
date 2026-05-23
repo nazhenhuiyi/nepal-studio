@@ -1,4 +1,5 @@
 import type { SketchState, Stroke } from "@shared/types";
+import { clamp, interpolate } from "../math";
 
 const SLOW_BRUSH_SPEED = 0.08;
 const FAST_BRUSH_SPEED = 1.12;
@@ -118,7 +119,7 @@ export function getVelocityAdjustedBrushSize(size: number, speed: number) {
     1
   );
   const easedSpeedRatio = 1 - (1 - speedRatio) ** 2;
-  const sizeMultiplier = lerp(
+  const sizeMultiplier = interpolate(
     SLOW_BRUSH_SIZE_MULTIPLIER,
     FAST_BRUSH_SIZE_MULTIPLIER,
     easedSpeedRatio
@@ -335,12 +336,4 @@ function distanceBetween(
   secondPoint: Pick<SizedSketchPoint, "x" | "y">
 ) {
   return Math.hypot(secondPoint.x - firstPoint.x, secondPoint.y - firstPoint.y);
-}
-
-function lerp(start: number, end: number, progress: number) {
-  return start + (end - start) * progress;
-}
-
-function clamp(value: number, min: number, max: number) {
-  return Math.min(Math.max(value, min), max);
 }

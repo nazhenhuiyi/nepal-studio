@@ -7,6 +7,7 @@ import {
 } from "react";
 import { motion } from "motion/react";
 import { hasMechanismSlotDoodle } from "@/components/doodles/doodle-utils";
+import { clamp } from "@/lib/math";
 import { cn } from "@/lib/utils";
 import type { PageTextBinding } from "@shared/types";
 import { MechanismCanvasFrame } from "./MechanismCanvasFrame";
@@ -626,8 +627,4 @@ function ticketPath(x: number, y: number, width: number, height: number) {
 
 function formatShortText(text: string, limit: number) {
   return Array.from(text.replace(/\s+/g, " ").trim()).slice(0, limit).join("");
-}
-
-function clamp(value: number, min: number, max: number) {
-  return Math.min(Math.max(value, min), max);
 }

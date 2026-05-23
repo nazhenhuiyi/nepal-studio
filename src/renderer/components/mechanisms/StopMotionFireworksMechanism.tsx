@@ -22,6 +22,7 @@ import sparkScrap09Image from "@/assets/mechanisms/stop-motion-fireworks/spark-s
 import sparkScrap10Image from "@/assets/mechanisms/stop-motion-fireworks/spark-scrap-10.png";
 import sparkScrap11Image from "@/assets/mechanisms/stop-motion-fireworks/spark-scrap-11.png";
 import sparkScrap12Image from "@/assets/mechanisms/stop-motion-fireworks/spark-scrap-12.png";
+import { clamp, interpolate } from "@/lib/math";
 import { cn } from "@/lib/utils";
 import type { Asset, PageTextBinding, SlotValue } from "@shared/types";
 import { MechanismCanvasFrame } from "./MechanismCanvasFrame";
@@ -1084,14 +1085,6 @@ function clampFrame(frame: number) {
   return Math.round(clamp(frame, 0, lastFrame));
 }
 
-function interpolate(from: number, to: number, progress: number) {
-  return from + (to - from) * progress;
-}
-
 function easeOut(progress: number) {
   return 1 - Math.pow(1 - clamp(progress, 0, 1), 3);
-}
-
-function clamp(value: number, min: number, max: number) {
-  return Math.min(Math.max(value, min), max);
 }

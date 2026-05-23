@@ -8,6 +8,7 @@ import {
 import { motion } from "motion/react";
 import { hasMechanismSlotDoodle } from "@/components/doodles/doodle-utils";
 import { PageDecorationLayer } from "@/components/decorations/PageDecorationLayer";
+import { clamp, interpolate } from "@/lib/math";
 import { cn } from "@/lib/utils";
 import type { PageTextBinding } from "@shared/types";
 import { MechanismCanvasFrame } from "./MechanismCanvasFrame";
@@ -673,12 +674,4 @@ function formatFortuneText(text: string) {
   return Array.from(text.replace(/\s+/g, "").trim())
     .slice(0, fortuneTextLimit)
     .join("");
-}
-
-function clamp(value: number, min: number, max: number) {
-  return Math.min(Math.max(value, min), max);
-}
-
-function interpolate(from: number, to: number, progress: number) {
-  return from + (to - from) * progress;
 }

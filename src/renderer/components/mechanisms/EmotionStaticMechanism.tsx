@@ -1,5 +1,8 @@
 import { hasMechanismSlotDoodle } from "@/components/doodles/doodle-utils";
-import { resolveEmotionStaticVariantId } from "@shared/mechanisms/emotion-static";
+import {
+  emotionStaticTextSlots,
+  resolveEmotionStaticVariantId,
+} from "@shared/mechanisms/emotion-static";
 import type { PageTextBinding } from "@shared/types";
 import { MechanismCanvasFrame } from "./MechanismCanvasFrame";
 import type { MechanismRendererProps } from "./mechanism-renderer-types";
@@ -8,28 +11,11 @@ import { PageTextLayer, type PageTextLayerNode } from "./PageTextLayer";
 import { emotionStaticImageSources } from "./emotion-static-assets";
 import { resolvedMechanismSlots, slotText } from "./mechanism-data";
 import {
+  defaultEmotionStaticTextStyle,
   defaultPageTextPlacement,
   resolvePageTextPlacement,
   resolvePageTextStyle,
 } from "./page-layout";
-
-const emotionStaticSlots = [
-  {
-    id: "headline",
-    label: "醒目短句",
-    variant: "emotion-static-headline",
-  },
-  {
-    id: "body",
-    label: "情绪正文",
-    variant: "emotion-static-body",
-  },
-  {
-    id: "tinyNote",
-    label: "角落小字",
-    variant: "emotion-static-note",
-  },
-] as const;
 
 export function EmotionStaticMechanism({
   canvasOuterClassName,
@@ -73,7 +59,7 @@ function createEmotionStaticTextNodes(
 ): PageTextLayerNode[] {
   const slots = resolvedMechanismSlots(page.mechanism);
 
-  return emotionStaticSlots.map((slot) => {
+  return emotionStaticTextSlots.map((slot) => {
     const binding: PageTextBinding = {
       type: "mechanismSlot",
       slotId: slot.id,
@@ -88,9 +74,13 @@ function createEmotionStaticTextNodes(
         binding,
         defaultPageTextPlacement(page, binding)
       ),
-      style: resolvePageTextStyle(page, binding),
+      style: resolvePageTextStyle(
+        page,
+        binding,
+        defaultEmotionStaticTextStyle(page, binding)
+      ),
       text: slotText(slots, slot.id),
-      variant: slot.variant,
+      variant: slot.textLayerVariant,
     };
   });
 }

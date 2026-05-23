@@ -7,6 +7,7 @@ import {
 import { motion } from "motion/react";
 import { hasMechanismSlotDoodle } from "@/components/doodles/doodle-utils";
 import { PageDecorationLayer } from "@/components/decorations/PageDecorationLayer";
+import { clamp, interpolate } from "@/lib/math";
 import { cn } from "@/lib/utils";
 import { MechanismCanvasFrame } from "./MechanismCanvasFrame";
 import type { MechanismRendererProps } from "./mechanism-renderer-types";
@@ -526,12 +527,4 @@ function columnBreakScore(
 
 function sliceGraphemes(value: string, limit: number) {
   return Array.from(value).slice(0, Math.max(0, limit)).join("");
-}
-
-function clamp(value: number, min: number, max: number) {
-  return Math.min(Math.max(value, min), max);
-}
-
-function interpolate(from: number, to: number, progress: number) {
-  return from + (to - from) * progress;
 }

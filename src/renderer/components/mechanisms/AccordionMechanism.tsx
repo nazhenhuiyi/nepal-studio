@@ -13,8 +13,13 @@ import {
   hasPageFieldDoodle,
 } from "@/components/doodles/doodle-utils";
 import { PageDecorationLayer } from "@/components/decorations/PageDecorationLayer";
+import { clamp, interpolate } from "@/lib/math";
 import { cn } from "@/lib/utils";
 import type { Asset, PageTextBinding, SlotValue } from "@shared/types";
+import {
+  getAccordionSkinConfig,
+  type AccordionSkinConfig,
+} from "./accordion-skins";
 import { MechanismCanvasFrame } from "./MechanismCanvasFrame";
 import type { MechanismRendererProps } from "./mechanism-renderer-types";
 import { MechanismCanvasEditLayer } from "./MechanismCanvasEditLayer";
@@ -53,35 +58,6 @@ type AccordionFold = {
   typeLabel: string;
 };
 
-const foldCount = 5;
-const closedProgress = 0;
-const openProgress = 1;
-const stageLeft = 60;
-const stageTop = 316;
-const foldHeight = 360;
-const foldWidth = 116;
-const closedStep = 18;
-const openStep = 119;
-const closedAccordionRightEdge = stageLeft + (foldCount - 1) * closedStep + foldWidth;
-const openAccordionRightEdge = stageLeft + (foldCount - 1) * openStep + foldWidth;
-const accordionTravel = openAccordionRightEdge - closedAccordionRightEdge;
-const foldBottom = stageTop + foldHeight;
-const pullTabAnchorOffset = 170;
-const pullTabClosedLeft = closedAccordionRightEdge - pullTabAnchorOffset;
-const pullTabTop = foldBottom - 18;
-const closedRotations = [-4.5, -2.2, 0.8, 2.4, 4.2];
-const openRotations = [-1.2, 0.6, -0.4, 0.9, -0.8];
-const foldOffsets = [6, -5, 3, -4, 5];
-const foldAccents = ["#d65f56", "#2e79a7", "#d2a646", "#719957", "#8c6ab0"];
-const emptyFolds: AccordionFold[] = Array.from({ length: foldCount }, (_, index) => ({
-  accent: foldAccents[index % foldAccents.length],
-  detail: "",
-  id: `empty-fold-${index + 1}`,
-  imageSource: "",
-  title: "",
-  typeLabel: "",
-}));
-
 const assetTypeLabels: Partial<Record<Asset["type"], string>> = {
   chat: "CHAT",
   decoration: "ITEM",
@@ -101,16 +77,32 @@ export function AccordionMechanism({
   page,
   paperPreset,
 }: MechanismRendererProps) {
+  const skinConfig = getAccordionSkinConfig(page.mechanism.skin.id);
+  const closedProgress = skinConfig.motion.closedProgress;
+  const openProgress = skinConfig.motion.openProgress;
+  const closedAccordionRightEdge =
+    skinConfig.stage.left +
+    (skinConfig.fold.count - 1) * skinConfig.motion.closedStep +
+    skinConfig.fold.width;
+  const openAccordionRightEdge =
+    skinConfig.stage.left +
+    (skinConfig.fold.count - 1) * skinConfig.motion.openStep +
+    skinConfig.fold.width;
+  const accordionTravel = openAccordionRightEdge - closedAccordionRightEdge;
+  const foldBottom = skinConfig.stage.top + skinConfig.fold.height;
+  const pullTabClosedLeft =
+    closedAccordionRightEdge - skinConfig.pullTab.anchorOffset;
+  const pullTabTop = foldBottom + skinConfig.pullTab.topOffsetFromFoldBottom;
   const [progress, setProgress] = useState(closedProgress);
   const dragStateRef = useRef<DragState | null>(null);
   const didDragRef = useRef(false);
   const isCanvasEditing = canvasMode === "edit";
   const slots = resolvedMechanismSlots(page.mechanism);
   const boundedProgress = isCanvasEditing ? openProgress : clamp(progress, 0, 1);
-  const folds = createAccordionFolds(slots, assets);
+  const folds = createAccordionFolds(slots, assets, skinConfig);
 
   const foldCaptionText = slotText(slots, "foldCaptions");
-  const foldCaptions = splitFoldCaptions(foldCaptionText);
+  const foldCaptions = splitFoldCaptions(foldCaptionText, skinConfig.fold.count);
   const foldCaptionBinding: PageTextBinding = {
     type: "mechanismSlot",
     slotId: "foldCaptions",
@@ -293,12 +285,13 @@ export function AccordionMechanism({
       doodles={page.doodles}
       aria-label={`${fieldText(page.title) || "风琴展开页"}，横向拉开纸带查看五段连续记忆`}
       className={cn(
-        "select-none bg-[#f2e7d1] outline-none",
+        "select-none outline-none",
         isCanvasEditing ? "cursor-default" : "cursor-grab active:cursor-grabbing"
       )}
       outerClassName={canvasOuterClassName}
       paperPreset={paperPreset}
       role={isCanvasEditing ? "img" : "application"}
+      style={{ backgroundColor: skinConfig.canvasBackground }}
       tabIndex={isCanvasEditing ? -1 : 0}
       onClick={isCanvasEditing ? undefined : handleStageClick}
       onKeyDown={isCanvasEditing ? undefined : handleKeyDown}
@@ -318,22 +311,24 @@ export function AccordionMechanism({
         draggable={false}
         src={backgroundSource}
       />
-      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(255,255,255,0.16),rgba(116,78,35,0.05))]" />
-      <div className="absolute inset-x-10 top-[276px] z-10 h-[430px] rounded-[8px] bg-[#efe1c4]/36 blur-2xl" />
+      <div className={skinConfig.classNames.backgroundOverlay} />
+      <div className={skinConfig.classNames.backgroundGlow} />
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-[12]"
         data-accordion-layer="background-decor"
       >
-        <div className="absolute left-[70px] top-[704px] h-px w-[574px] bg-[linear-gradient(90deg,rgba(126,93,55,0),rgba(126,93,55,0.18)_16%,rgba(126,93,55,0.14)_82%,rgba(126,93,55,0))]" />
+        <div className={skinConfig.classNames.backgroundDecorLine} />
         <div className="absolute left-[98px] top-[724px] h-px w-[218px] -rotate-[1deg] bg-[#8b6841]/10" />
-        <div className="absolute right-[72px] top-[252px] h-[76px] w-[118px] rotate-[7deg] rounded-[6px] border border-[#8b6841]/10" />
+        <div className={skinConfig.classNames.backgroundDecorFrame} />
       </div>
 
       <div className="absolute inset-0 z-30" data-accordion-layer="folds">
         {folds.map((fold, index) => {
           const isClosingFold =
-            index === foldCount - 1 && Boolean(closingNoteText) && !closingNoteHidden;
+            index === skinConfig.fold.count - 1 &&
+            Boolean(closingNoteText) &&
+            !closingNoteHidden;
 
           return (
             <AccordionFoldPanel
@@ -349,6 +344,7 @@ export function AccordionMechanism({
               isClosingNoteCaption={isClosingFold}
               key={fold.id}
               progress={boundedProgress}
+              skinConfig={skinConfig}
             >
               <PageDecorationLayer
                 anchor={{
@@ -369,11 +365,17 @@ export function AccordionMechanism({
           rotate: interpolate(-1.5, 0.8, boundedProgress),
           x: pullTravel,
         }}
-        className="absolute z-[88] h-[116px] w-[188px] border-0 bg-transparent p-0 outline-none focus-visible:ring-2 focus-visible:ring-[#b64b45]/45"
+        className="absolute z-[88] border-0 bg-transparent p-0 outline-none focus-visible:ring-2 focus-visible:ring-[#b64b45]/45"
         data-accordion-layer="pull-tab"
         disabled={isCanvasEditing}
         initial={false}
-        style={{ left: pullTabClosedLeft, top: pullTabTop, touchAction: "none" }}
+        style={{
+          height: skinConfig.pullTab.height,
+          left: pullTabClosedLeft,
+          top: pullTabTop,
+          touchAction: "none",
+          width: skinConfig.pullTab.width,
+        }}
         type="button"
         transition={{ type: "spring", stiffness: 310, damping: 30 }}
         onMouseDown={(event) => {
@@ -417,22 +419,24 @@ export function AccordionMechanism({
       >
         <span
           aria-hidden="true"
-          className="absolute left-[146px] top-0 z-10 h-[38px] w-[5px] rounded-full bg-[#d82428]/82 shadow-[0_1px_2px_rgba(91,24,16,0.18)]"
+          className="absolute left-[146px] top-0 z-10 h-[38px] w-[5px] rounded-full shadow-[0_1px_2px_rgba(91,24,16,0.18)]"
           data-accordion-layer="pull-tab-cord"
+          style={{ backgroundColor: skinConfig.pullTab.ringColor }}
         />
         <span
           aria-hidden="true"
-          className="absolute left-[135px] top-[24px] z-20 h-[28px] w-[24px] rounded-full border-[4px] border-[#d82428] bg-transparent shadow-[0_1px_1px_rgba(91,24,16,0.16)]"
+          className="absolute left-[135px] top-[24px] z-20 h-[28px] w-[24px] rounded-full border-[4px] bg-transparent shadow-[0_1px_1px_rgba(91,24,16,0.16)]"
           data-accordion-layer="pull-tab-ring"
+          style={{ borderColor: skinConfig.pullTab.ringColor }}
         />
         <span
           aria-hidden="true"
-          className="absolute left-[145px] top-[45px] z-30 h-[18px] w-[6px] rounded-full bg-[#d82428] shadow-[0_1px_1px_rgba(91,24,16,0.2)]"
+          className="absolute left-[145px] top-[45px] z-30 h-[18px] w-[6px] rounded-full shadow-[0_1px_1px_rgba(91,24,16,0.2)]"
+          style={{ backgroundColor: skinConfig.pullTab.ringColor }}
         />
         <span
           className={cn(
-            "absolute left-0 top-[50px] z-20 flex h-[54px] w-[178px] items-center justify-center rounded-full border border-[#d8c49f]/70 bg-[#fff8e7]/90 px-5 shadow-[0_14px_15px_rgba(92,52,29,0.16)]",
-            "before:absolute before:right-[27px] before:top-[8px] before:h-[5px] before:w-[5px] before:rounded-full before:bg-[#d8c49f]/70 before:content-['']",
+            skinConfig.classNames.pullTabPaper,
             isCanvasEditing ? "" : "cursor-grab active:cursor-grabbing"
           )}
           data-accordion-layer="pull-tab-paper"
@@ -450,6 +454,7 @@ export function AccordionMechanism({
               data-accordion-layer="pull-tab-label"
               style={{
                 fontFamily: defaultPageTextFontFamily,
+                color: skinConfig.pullTab.labelColor,
               }}
             >
               {hintText}
@@ -490,6 +495,7 @@ function AccordionFoldPanel({
   index,
   isClosingNoteCaption,
   progress,
+  skinConfig,
 }: {
   caption: string;
   captionHidden: boolean;
@@ -499,35 +505,44 @@ function AccordionFoldPanel({
   index: number;
   isClosingNoteCaption: boolean;
   progress: number;
+  skinConfig: AccordionSkinConfig;
 }) {
-  const x = index * interpolate(closedStep, openStep, progress);
-  const y = interpolate(foldOffsets[index], 0, progress);
-  const rotate = interpolate(closedRotations[index], openRotations[index], progress);
+  const x = index * interpolate(
+    skinConfig.motion.closedStep,
+    skinConfig.motion.openStep,
+    progress
+  );
+  const y = interpolate(skinConfig.motion.foldOffsets[index] ?? 0, 0, progress);
+  const rotate = interpolate(
+    skinConfig.motion.closedRotations[index] ?? 0,
+    skinConfig.motion.openRotations[index] ?? 0,
+    progress
+  );
   const shadowAlpha = interpolate(0.12, 0.2, progress);
   const captionOpacity = captionHidden ? 0 : interpolate(0, 1, progress);
 
   return (
     <motion.section
       animate={{ rotate, x, y }}
-      className="absolute overflow-hidden rounded-[6px] border border-[#d8c49f]/80 bg-[#fff8e7]/82 shadow-sm"
+      className={skinConfig.classNames.foldBase}
       data-accordion-fold={fold.id}
       initial={false}
       style={{
-        height: foldHeight,
-        left: stageLeft,
-        top: stageTop,
+        height: skinConfig.fold.height,
+        left: skinConfig.stage.left,
+        top: skinConfig.stage.top,
         transformOrigin: index === 0 ? "left center" : "center",
-        width: foldWidth,
+        width: skinConfig.fold.width,
         zIndex: 35 + index,
         boxShadow: `0 18px 24px rgba(70, 50, 26, ${shadowAlpha})`,
       }}
       transition={{ type: "spring", stiffness: 295, damping: 32 }}
     >
-      <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(86,61,28,0.12),transparent_13%,transparent_86%,rgba(86,61,28,0.1)),linear-gradient(180deg,rgba(255,255,255,0.48),rgba(230,211,172,0.18))]" />
+      <div className={skinConfig.classNames.foldSurface} />
       <div className="absolute inset-y-0 left-0 w-px bg-[#876b42]/18" />
       <div className="absolute inset-y-0 right-0 w-px bg-white/58" />
 
-      <div className="absolute left-[12px] top-[24px] h-[166px] w-[92px] overflow-hidden rounded-[5px] border border-[#d8c49f]/70 bg-[#fffdf4]/82 shadow-[0_8px_14px_rgba(77,55,28,0.12)]">
+      <div className={skinConfig.classNames.foldImageFrame}>
         {fold.imageSource ? (
           <img
             alt=""
@@ -553,7 +568,7 @@ function AccordionFoldPanel({
 
       {fold.title ? (
         <div className="absolute left-[13px] top-[210px] w-[90px]">
-          <p className="m-0 truncate text-center text-[0.68rem] font-bold tracking-normal text-[#4b3927]">
+          <p className={skinConfig.classNames.foldTitle}>
             {fold.title}
           </p>
           <div className="mx-auto mt-2 h-px w-12 bg-[#d0ad73]/70" />
@@ -692,16 +707,37 @@ function createTextNode(
   };
 }
 
-function createAccordionFolds(slots: Record<string, SlotValue>, assets: Asset[]) {
+function createAccordionFolds(
+  slots: Record<string, SlotValue>,
+  assets: Asset[],
+  skinConfig: AccordionSkinConfig
+) {
   const groupedAssets = slotAssetGroup(assets, slots, "accordionItems");
-  const assetFolds = groupedAssets.slice(0, foldCount).map(assetToAccordionFold);
+  const assetFolds = groupedAssets
+    .slice(0, skinConfig.fold.count)
+    .map((asset, index) => assetToAccordionFold(asset, index, skinConfig));
+  const emptyFolds = Array.from(
+    { length: skinConfig.fold.count },
+    (_, index): AccordionFold => ({
+      accent: skinConfig.accents[index % skinConfig.accents.length],
+      detail: "",
+      id: `empty-fold-${index + 1}`,
+      imageSource: "",
+      title: "",
+      typeLabel: "",
+    })
+  );
 
-  return [...assetFolds, ...emptyFolds].slice(0, foldCount);
+  return [...assetFolds, ...emptyFolds].slice(0, skinConfig.fold.count);
 }
 
-function assetToAccordionFold(asset: Asset, index: number): AccordionFold {
+function assetToAccordionFold(
+  asset: Asset,
+  index: number,
+  skinConfig: AccordionSkinConfig
+): AccordionFold {
   return {
-    accent: foldAccents[index % foldAccents.length],
+    accent: skinConfig.accents[index % skinConfig.accents.length],
     detail: assetDescription(asset) || fieldText(asset.title),
     id: asset.id,
     imageSource: assetImageSource(asset),
@@ -710,13 +746,13 @@ function assetToAccordionFold(asset: Asset, index: number): AccordionFold {
   };
 }
 
-function splitFoldCaptions(value: string) {
+function splitFoldCaptions(value: string, limit: number) {
   return value
     .replace(/\r\n/g, "\n")
     .split(/\n|｜|\|/)
     .map((caption) => caption.trim())
     .filter(Boolean)
-    .slice(0, foldCount);
+    .slice(0, limit);
 }
 
 function resolveFoldCaptionStyle(
@@ -724,12 +760,4 @@ function resolveFoldCaptionStyle(
   binding: PageTextBinding
 ): CSSProperties {
   return styleForPageText(resolvePageTextStyle(page, binding));
-}
-
-function clamp(value: number, min: number, max: number) {
-  return Math.min(Math.max(value, min), max);
-}
-
-function interpolate(from: number, to: number, progress: number) {
-  return from + (to - from) * progress;
 }

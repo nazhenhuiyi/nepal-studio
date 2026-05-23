@@ -12,6 +12,7 @@ import { PageDoodleLayer } from "@/components/doodles/PageDoodleLayer";
 import {
   hasMechanismSlotDoodle,
 } from "@/components/doodles/doodle-utils";
+import { clamp } from "@/lib/math";
 import { cn } from "@/lib/utils";
 import { MechanismCanvasFrame } from "./MechanismCanvasFrame";
 import type { MechanismRendererProps } from "./mechanism-renderer-types";
@@ -554,10 +555,6 @@ function splitText(text: string, size: number) {
   }
 
   return lines;
-}
-
-function clamp(value: number, min: number, max: number) {
-  return Math.min(Math.max(value, min), max);
 }
 
 function isRevealLayerDoodle(

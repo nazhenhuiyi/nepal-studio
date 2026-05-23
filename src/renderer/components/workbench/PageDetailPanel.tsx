@@ -87,7 +87,8 @@ export function PageDetailPanel({
   const activeEditorTitle = getPageEditorTitle(activeEditor, page);
   const hasMechanismSettings = page
     ? page.mechanism.templateId === "piano" ||
-      page.mechanism.templateId === "emotion-static"
+      page.mechanism.templateId === "emotion-static" ||
+      (template?.skins.length ?? 0) > 1
     : false;
   const pageStatus = pageValidation?.computedStatus ?? "draft";
 
@@ -372,6 +373,10 @@ function getPageEditorTitle(
     page?.mechanism.templateId === "emotion-static"
   ) {
     return "情绪静态页设置";
+  }
+
+  if (activeEditor === "mechanism") {
+    return "机关设置";
   }
 
   return "书页编辑";

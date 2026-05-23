@@ -2,16 +2,27 @@ import { describe, expect, it } from "vitest";
 import {
   applyCanvasNodePlacement,
   clampPlacementToCanvas,
+  defaultEmotionStaticTextStyle,
   deletePageDecoration,
   normalizePlacementRotation,
   resolveCurrentPageTextPlacement,
+  resolvePageTextStyle,
   scalePlacementFromCorner,
   updateEmotionStaticVariantForPage,
   upsertPageDecoration,
 } from "../src/renderer/components/mechanisms/page-layout";
+import { clamp, clamp01, interpolate } from "../src/renderer/lib/math";
+import { getEmotionStaticTextPlacement } from "../src/shared/mechanisms/emotion-static";
 import type { Page, PageDecoration, PageLayoutPlacement } from "../src/shared/types";
 
 describe("page canvas layout helpers", () => {
+  it("uses shared math helpers for bounded interpolation", () => {
+    expect(clamp(12, 0, 10)).toBe(10);
+    expect(clamp(-2, 0, 10)).toBe(0);
+    expect(clamp01(1.8)).toBe(1);
+    expect(interpolate(20, 40, 0.25)).toBe(25);
+  });
+
   it("commits text node placement into page layout", () => {
     const placement: PageLayoutPlacement = {
       height: 72,
@@ -810,8 +821,55 @@ settings: { emotionStaticVariant },
           slotId: "tinyNote",
         })
       ).toMatchObject(expected.tinyNote);
+      expect(
+        resolveCurrentPageTextPlacement(page, {
+          type: "mechanismSlot",
+          slotId: "headline",
+        })
+      ).toEqual(getEmotionStaticTextPlacement(emotionStaticVariant, "headline"));
     }
   );
+
+  it("uses emotion static manifest styles unless the user saved a style", () => {
+    const binding = {
+      type: "mechanismSlot" as const,
+      slotId: "headline",
+    };
+    const page: Page = {
+      ...createPage(),
+      mechanism: {
+        id: "mechanism-emotion-static",
+        templateId: "emotion-static",
+        skin: { id: "default" },
+        settings: { emotionStaticVariant: "blue-night-wave" },
+        content: {},
+      },
+    };
+    const customStyledPage: Page = {
+      ...page,
+      layout: {
+        textNodes: [
+          {
+            id: "text-mechanismSlot-headline",
+            binding,
+            placement: getEmotionStaticTextPlacement("blue-night-wave", "headline"),
+            style: { color: "#123456" },
+          },
+        ],
+      },
+    };
+
+    expect(
+      resolvePageTextStyle(page, binding, defaultEmotionStaticTextStyle(page, binding))
+    ).toEqual({ color: "#182646", textAlign: "center" });
+    expect(
+      resolvePageTextStyle(
+        customStyledPage,
+        binding,
+        defaultEmotionStaticTextStyle(customStyledPage, binding)
+      )
+    ).toEqual({ color: "#123456" });
+  });
 
   it("retargets saved emotion static text placements when changing variants", () => {
     const stalePlacement: PageLayoutPlacement = {

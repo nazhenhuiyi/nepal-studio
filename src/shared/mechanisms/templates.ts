@@ -183,6 +183,7 @@ export const mechanismTemplates: MechanismTemplate[] = [
     aiEditingGuide: guide("用户有一组有先后关系的照片、票根或片段时使用。", [
       "换风琴素材：修改 content.accordionItems。",
       "改每折短句：修改 content.foldCaptions。",
+      "换风琴皮肤：修改 skin.id。",
       "换背景纸：修改 skin.overrides.backgroundAsset。",
     ]),
     contentSlots: [
@@ -198,7 +199,15 @@ export const mechanismTemplates: MechanismTemplate[] = [
       skin("backgroundAsset", "纸页背景", "风琴页的背景纸。"),
     ],
     decorationSlots: [],
-    skins: [defaultSkin({ backgroundAsset: builtin("accordion-paper-page") })],
+    skins: [
+      defaultSkin({ backgroundAsset: builtin("accordion-paper-page") }),
+      namedSkin("botanical", "植物手帐", {
+        backgroundAsset: builtin("accordion-paper-page"),
+      }),
+      namedSkin("blueprint", "蓝图纸带", {
+        backgroundAsset: builtin("accordion-paper-page"),
+      }),
+    ],
     interactionMode: "drag",
     animationPattern: "static",
     difficulty: 2,
@@ -972,6 +981,18 @@ function defaultSkin(
     defaultSlots,
     id: "default",
     name: "默认皮肤",
+  };
+}
+
+function namedSkin(
+  id: string,
+  name: string,
+  defaultSlots: Record<string, AssetSlotValue> = {}
+): MechanismSkinDefinition {
+  return {
+    defaultSlots,
+    id,
+    name,
   };
 }
 
