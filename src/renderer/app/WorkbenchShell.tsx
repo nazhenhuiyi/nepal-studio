@@ -9,6 +9,7 @@ import {
   type WorkbenchSurface,
 } from "@/app/AppHeader";
 import { BookWorkspacePage } from "@/app/BookWorkspacePage";
+import { CreateProjectDialog } from "@/app/CreateProjectDialog";
 import { AssetLibraryPage } from "@/components/library/AssetLibraryPage";
 import { workspaceTabMetadata } from "@/components/workbench/workspaceTabs";
 import { ensureSentMessage } from "@/lib/chatMessages";
@@ -51,6 +52,11 @@ export function WorkbenchShell() {
     useState<NepalProjectDocument | null>(null);
   const projectDocumentRef = useRef<NepalProjectDocument | null>(null);
   const [workspaceError, setWorkspaceError] = useState<string | null>(null);
+  const [isCreateProjectDialogOpen, setIsCreateProjectDialogOpen] =
+    useState(false);
+  const [createProjectError, setCreateProjectError] = useState<string | null>(
+    null
+  );
   const [isBootstrapping, setIsBootstrapping] = useState(false);
   const [isProjectLoading, setIsProjectLoading] = useState(true);
   const [isRunning, setIsRunning] = useState(false);
@@ -221,20 +227,44 @@ export function WorkbenchShell() {
     }
   }
 
-  async function handleCreateProject() {
-    const name = window.prompt("记忆书名称", "未命名记忆书");
-
-    if (name === null) {
+  function handleCreateProject() {
+    if (isProjectLoading || isRunning) {
       return;
     }
 
-    await runProjectSelection(
-      () =>
-        window.nepal.createProject({
-          name: name.trim() || "未命名记忆书",
-        }),
-      "创建记忆书失败。"
-    );
+    setCreateProjectError(null);
+    setIsCreateProjectDialogOpen(true);
+  }
+
+  async function handleSubmitCreateProject(name: string) {
+    if (isProjectLoading || isRunning) {
+      return;
+    }
+
+    const projectName = name.trim();
+
+    setIsProjectLoading(true);
+    setIsBootstrapping(true);
+    setWorkspaceError(null);
+    setCreateProjectError(null);
+
+    try {
+      const project = await window.nepal.createProject({
+        name: projectName,
+      });
+
+      await activateProject(project);
+      setActiveSurface("Book");
+      setIsCreateProjectDialogOpen(false);
+    } catch (error) {
+      const message = formatError(error, "创建记忆书失败。");
+
+      setWorkspaceError(message);
+      setCreateProjectError(message);
+    } finally {
+      setIsProjectLoading(false);
+      setIsBootstrapping(false);
+    }
   }
 
   async function handleOpenProject() {
@@ -515,7 +545,7 @@ export function WorkbenchShell() {
     projectDocument,
     workspaceError,
     onAddAttachments: (files) => void handleAddAttachments(files),
-    onCreateProject: () => void handleCreateProject(),
+    onCreateProject: handleCreateProject,
     onDraftChange: setDraft,
     onNewConversation: handleNewConversation,
     onOpenCodexJsonl: () => void handleOpenCodexJsonl(),
@@ -544,7 +574,7 @@ export function WorkbenchShell() {
         isProjectLoading={isProjectLoading}
         isRunning={isRunning}
         projectTitle={projectContext?.projectTitle ?? null}
-        onCreateProject={() => void handleCreateProject()}
+        onCreateProject={handleCreateProject}
         onOpenProject={() => void handleOpenProject()}
         onSelectSurface={setActiveSurface}
         onStartCollect={handleNewConversation}
@@ -560,6 +590,19 @@ export function WorkbenchShell() {
           <BookWorkspacePage />
         </WorkbenchProvider>
       )}
+
+      <CreateProjectDialog
+        error={createProjectError}
+        isCreating={isProjectLoading && isCreateProjectDialogOpen}
+        open={isCreateProjectDialogOpen}
+        onOpenChange={(open) => {
+          setIsCreateProjectDialogOpen(open);
+          if (open) {
+            setCreateProjectError(null);
+          }
+        }}
+        onSubmit={handleSubmitCreateProject}
+      />
     </main>
   );
 }
