@@ -458,7 +458,7 @@ function AssetEvidencePanel({
           />
           {photoAssets.length > 0 ? (
             <div className="grid grid-cols-[repeat(auto-fill,minmax(136px,1fr))] gap-3">
-              {photoAssets.slice(0, 8).map((asset) => (
+              {photoAssets.map((asset) => (
                 <AssetPhotoCard
                   asset={asset}
                   imageSource={projectAssetImageSource(asset, projectRootPath)}
@@ -519,7 +519,7 @@ function AssetPhotoCard({
       <span className="relative block aspect-[4/3] overflow-hidden bg-muted">
         <AssetPhotoImage
           alt={title}
-          className="h-full w-full object-cover transition duration-300 group-hover/photo:scale-[1.03]"
+          className="h-full w-full object-contain transition duration-300 group-hover/photo:brightness-[0.98]"
           src={imageSource}
         />
         <span className="absolute bottom-2 left-2 rounded-sm bg-black/65 px-1.5 py-0.5 text-[0.625rem] font-medium text-white">
