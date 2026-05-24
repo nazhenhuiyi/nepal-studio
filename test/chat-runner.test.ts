@@ -10,13 +10,16 @@ import {
   type ChatCodexRunner,
 } from "../src/main/chat/nepal-chat";
 import { ensureProjectScaffold } from "../src/main/project/project-paths";
-import type { RunProgressEvent } from "../src/shared/types";
+import {
+  PROJECT_CHAT_IMAGE_ATTACHMENT_LIMIT,
+  type RunProgressEvent,
+} from "../src/shared/types";
 
 describe("chat runner boundary", () => {
   it("saves uploaded project chat images as project assets", async () => {
     const { dataDirectory, projectId, projectDirectory } =
       await createProjectFixture();
-    const files = Array.from({ length: 20 }, (_, index) => ({
+    const files = Array.from({ length: PROJECT_CHAT_IMAGE_ATTACHMENT_LIMIT }, (_, index) => ({
       name: `memory-${index + 1}.png`,
       mimeType: "image/png",
       size: 4,
@@ -28,9 +31,9 @@ describe("chat runner boundary", () => {
       await readFile(path.join(projectDirectory, "project.json"), "utf8")
     ) as { assets: Array<{ id: string; file?: { path?: string } }> };
 
-    expect(result.attachments).toHaveLength(20);
-    expect(result.assets).toHaveLength(20);
-    expect(document.assets).toHaveLength(20);
+    expect(result.attachments).toHaveLength(PROJECT_CHAT_IMAGE_ATTACHMENT_LIMIT);
+    expect(result.assets).toHaveLength(PROJECT_CHAT_IMAGE_ATTACHMENT_LIMIT);
+    expect(document.assets).toHaveLength(PROJECT_CHAT_IMAGE_ATTACHMENT_LIMIT);
     expect(result.attachments[0]).toMatchObject({
       assetId: result.assets[0]?.id,
       path: expect.stringMatching(/^assets\/original\//),
@@ -54,7 +57,7 @@ describe("chat runner boundary", () => {
         kind: "message",
         status: "completed",
         title: "fake complete",
-          createdAt: "2026-05-17T00:00:00.000Z",
+        createdAt: "2026-05-17T00:00:00.000Z",
       });
       const sessionPath = await writeChatSessionJsonl({
         action: "question",
@@ -75,7 +78,7 @@ describe("chat runner boundary", () => {
         threadId: "thread-123",
         sessionPath,
         usage: null,
-        changedFiles: [],
+        changedFiles: [path.join(projectDirectory, "notes", "brief.md")],
       };
     };
 
@@ -150,6 +153,53 @@ describe("chat runner boundary", () => {
     } finally {
       codexHome.restore();
     }
+  });
+
+  it("persists the user message before the Codex turn completes", async () => {
+    const { dataDirectory, projectId, projectDirectory } =
+      await createProjectFixture();
+
+    await expect(
+      runChatTurn(
+        dataDirectory,
+        {
+          projectId,
+          conversationId: "conv-interrupted",
+          userRequest: "第二轮开始后被中断",
+          context: {
+            projectId,
+            projectTitle: "Chat Runner Test",
+            projectPath: projectDirectory,
+            currentTab: "Assets",
+            selectionPaths: ["notes/asset-index.md"],
+          },
+          chips: [],
+          attachments: [],
+        },
+        {
+          codexRunner: async () => {
+            throw new Error("interrupted");
+          },
+        }
+      )
+    ).rejects.toThrow("interrupted");
+
+    await expect(
+      loadConversation(dataDirectory, projectId, "conv-interrupted")
+    ).resolves.toMatchObject({
+      conversation: {
+        id: "conv-interrupted",
+        status: "active",
+        lastUserRequest: "第二轮开始后被中断",
+      },
+      messages: [
+        {
+          role: "user",
+          content: "第二轮开始后被中断",
+          turnId: expect.stringMatching(/^\d{14}-[a-zA-Z0-9_-]{8}$/),
+        },
+      ],
+    });
   });
 
   it("includes project asset attachment metadata in the Codex prompt", async () => {

@@ -28,7 +28,7 @@ export type GeneratedLibraryAsset = {
   sizeBytes?: number;
   url?: string;
   sourceConversationId?: string;
-  sourceRunId?: string;
+  sourceMessageId?: string;
   linkedProjectIds?: string[];
   createdAt: string;
   updatedAt: string;
@@ -55,7 +55,7 @@ export type LibraryRunTurnResult = {
   conversation: ConversationSummary;
   conversations: ConversationSummary[];
   messages: ChatMessage[];
-  runId: string;
+  turnId: string;
   reply: string;
   assets: GeneratedLibraryAsset[];
   createdAssets: GeneratedLibraryAsset[];

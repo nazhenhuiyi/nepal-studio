@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 
-export function createRunId(now: Date | string = new Date()) {
+export function createTurnId(now: Date | string = new Date()) {
   return `${timestampSeed(now)}-${randomUUID().slice(0, 8)}`;
 }
 

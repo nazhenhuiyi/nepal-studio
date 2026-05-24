@@ -74,7 +74,6 @@ describe("chat conversation store", () => {
                 selectionPaths: ["a", 1],
                 chips: [{ id: "chip-1", label: "Intent", type: "intent" }],
               },
-              runIds: ["bad", "20260517000000-good_run"],
             },
           ],
         },
@@ -107,7 +106,6 @@ function conversation(id: string, updatedAt: string): ConversationSummary {
     createdAt: now,
     updatedAt,
     status: "active",
-    runIds: [],
     context: { tab: "Memory", selectionPaths: [], chips: [] },
   };
 }

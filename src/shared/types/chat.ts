@@ -3,7 +3,7 @@ import type { Asset, AssetFileExif } from "./asset";
 export const WORKSPACE_TABS = ["Memory", "Assets", "Arrangement"] as const;
 export type WorkspaceTab = (typeof WORKSPACE_TABS)[number];
 
-export const PROJECT_CHAT_IMAGE_ATTACHMENT_LIMIT = 20;
+export const PROJECT_CHAT_IMAGE_ATTACHMENT_LIMIT = 40;
 export const LIBRARY_REFERENCE_IMAGE_ATTACHMENT_LIMIT = 4;
 export const CHAT_IMAGE_ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024;
 export const CHAT_IMAGE_ATTACHMENT_MIME_TYPES = [
@@ -58,7 +58,6 @@ export type ConversationSummary = {
   status: "empty" | "active" | "completed" | "archived";
   codexThreadId?: string;
   codexSessionPath?: string;
-  runIds?: string[];
   lastUserRequest?: string;
   context?: ConversationContext;
 };
@@ -99,7 +98,7 @@ export type ChatMessage = {
   conversationId: string;
   attachments?: ChatImageAttachment[];
   contextTags?: ChatMessageContextTag[];
-  runId?: string;
+  turnId?: string;
   changedFiles?: ChangedFileSummary[];
 };
 
@@ -138,7 +137,7 @@ export type RunTurnResult = {
   conversation: ConversationSummary;
   conversations: ConversationSummary[];
   messages: ChatMessage[];
-  runId: string;
+  turnId: string;
   reply: string;
   changedFiles: ChangedFileSummary[];
 };

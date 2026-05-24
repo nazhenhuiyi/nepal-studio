@@ -2,7 +2,9 @@ import { access } from "node:fs/promises";
 import path from "node:path";
 import { isRecord } from "@shared/data/record";
 import type {
+  ChangedFileSummary,
   ChatImageAttachment,
+  ChatMessage,
   ContextChipSummary,
   ConversationContext,
   ConversationDetail,
@@ -23,9 +25,14 @@ import {
   createConversationStore,
   normalizeWorkspaceConversationContext,
 } from "../conversation/conversation-store";
-import { readCodexTranscriptMessages } from "../conversation/codex-transcript";
 import {
-  createRunId,
+  appendConversationMessage,
+  readConversationMessages,
+  withLocalAttachmentUrls,
+} from "../conversation/message-store";
+import {
+  createTurnId,
+  normalizeRelativePath,
   normalizeRequiredText,
   summarizeTitle,
 } from "../common/normalization";
@@ -181,7 +188,23 @@ export async function runChatTurn(
     status: "active",
     context: conversationContextFromRunPayload(normalizedPayload),
   };
-  const runId = createRunId(startedAt);
+  const turnId = createTurnId(startedAt);
+  const userMessage: ChatMessage = {
+    id: `${turnId}-user`,
+    role: "user",
+    content: normalizedPayload.userRequest,
+    createdAt: startedAt.toISOString(),
+    conversationId: baseConversation.id,
+    turnId,
+    ...(normalizedPayload.attachments?.length
+      ? { attachments: normalizedPayload.attachments }
+      : {}),
+  };
+  const startedConversation = startConversationRun(baseConversation, {
+    updatedAt: startedAt.toISOString(),
+    lastUserRequest: normalizedPayload.userRequest,
+    context: conversationContextFromRunPayload(normalizedPayload),
+  });
   const includeCommonPrompt = !baseConversation.codexThreadId;
   const instruction = buildChatInstruction(normalizedPayload, projectDirectory, {
     includeCommonPrompt,
@@ -189,55 +212,68 @@ export async function runChatTurn(
   const codexRunner = options.codexRunner ?? runCodexChatTurn;
 
   await ensureProjectCodexSkillLink(projectDirectory);
+  await upsertConversation(projectDirectory, conversationsFile, startedConversation);
+  await appendConversationMessage(projectDirectory, userMessage);
 
   const codexResult = await codexRunner({
     instruction,
     projectDirectory,
     attachments: normalizedPayload.attachments ?? [],
-    resumeThreadId: baseConversation.codexThreadId,
+    resumeThreadId: startedConversation.codexThreadId,
     onProgress: options.onProgress,
   });
   const reply = codexResult.value.reply;
-  const conversation = updateConversation(baseConversation, {
+  const changedFiles = codexResult.changedFiles
+    .map((filePath) => changedFileFromCodexPath(filePath, projectDirectory))
+    .filter((file): file is ChangedFileSummary => Boolean(file));
+  const assistantMessage: ChatMessage = {
+    id: `${turnId}-assistant`,
+    role: "assistant",
+    content: reply,
+    createdAt: new Date().toISOString(),
+    conversationId: baseConversation.id,
+    turnId,
+    ...(changedFiles.length ? { changedFiles } : {}),
+  };
+  const conversation = updateConversation(startedConversation, {
     updatedAt: new Date().toISOString(),
     status: codexResult.value.action === "question" ? "active" : "completed",
     codexThreadId: codexResult.threadId,
     codexSessionPath: codexResult.sessionPath,
-    runId,
     lastUserRequest: normalizedPayload.userRequest,
     context: conversationContextFromRunPayload(normalizedPayload),
   });
+  await appendConversationMessage(projectDirectory, assistantMessage);
   const conversations = await upsertConversation(
     projectDirectory,
-    conversationsFile,
+    await readConversationsFile(projectDirectory),
     conversation
   );
   const messages = await readProjectConversationMessages(
     projectDirectory,
     conversation
   );
-  const changedFiles =
-    messages.find((message) => message.runId === runId && message.role === "assistant")
-      ?.changedFiles ?? [];
 
   return {
     conversation,
     conversations,
     messages,
-    runId,
+    turnId,
     reply,
     changedFiles,
   };
 }
 
-function readProjectConversationMessages(
+async function readProjectConversationMessages(
   projectDirectory: string,
   conversation: ConversationSummary
-) {
-  return readCodexTranscriptMessages(projectDirectory, conversation, {
-    attachmentPathPrefix: "assets/original/",
-    runIds: conversation.runIds,
-  });
+): Promise<ChatMessage[]> {
+  const storedMessages = await readConversationMessages(
+    projectDirectory,
+    conversation.id
+  );
+
+  return withLocalAttachmentUrls(projectDirectory, storedMessages);
 }
 
 function buildChatInstruction(
@@ -422,25 +458,71 @@ function updateConversation(
     status: ConversationSummary["status"];
     codexThreadId: string;
     codexSessionPath: string;
-    runId: string;
     lastUserRequest: string;
     context: ConversationContext;
   }
 ): ConversationSummary {
-  const runIds = conversation.runIds?.includes(patch.runId)
-    ? conversation.runIds
-    : [...(conversation.runIds ?? []), patch.runId];
-
   return {
     ...conversation,
     updatedAt: patch.updatedAt,
     status: patch.status,
     codexThreadId: patch.codexThreadId,
     codexSessionPath: patch.codexSessionPath,
-    runIds,
     lastUserRequest: patch.lastUserRequest,
     context: patch.context,
   };
+}
+
+function startConversationRun(
+  conversation: ConversationSummary,
+  patch: {
+    updatedAt: string;
+    lastUserRequest: string;
+    context: ConversationContext;
+  }
+): ConversationSummary {
+  return {
+    ...conversation,
+    updatedAt: patch.updatedAt,
+    status: "active",
+    lastUserRequest: patch.lastUserRequest,
+    context: patch.context,
+  };
+}
+
+function changedFileFromCodexPath(
+  filePath: string,
+  rootDirectory: string
+): ChangedFileSummary | null {
+  const pathForDisplay = normalizeChangedFilePath(filePath, rootDirectory);
+
+  if (!pathForDisplay) {
+    return null;
+  }
+
+  return {
+    path: pathForDisplay,
+    kind: "update",
+    source: "codex_event",
+  };
+}
+
+function normalizeChangedFilePath(filePath: string, rootDirectory: string) {
+  const relativePath = path.isAbsolute(filePath)
+    ? isPathInsideDirectory(filePath, rootDirectory)
+      ? path.relative(rootDirectory, filePath)
+      : filePath
+    : filePath;
+
+  return normalizeRelativePath(relativePath) || filePath;
+}
+
+function isPathInsideDirectory(filePath: string, directory: string) {
+  const resolvedFilePath = path.resolve(filePath);
+  const resolvedDirectory = path.resolve(directory);
+  const relativePath = path.relative(resolvedDirectory, resolvedFilePath);
+
+  return Boolean(relativePath) && !relativePath.startsWith("..") && !path.isAbsolute(relativePath);
 }
 
 function resolveProjectDirectory(dataDirectory: string, projectId: unknown) {

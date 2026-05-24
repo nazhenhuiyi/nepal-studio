@@ -12,6 +12,7 @@ import type {
   AddLibraryAssetToProjectResult,
   Asset,
   ChangedFileSummary,
+  ChatMessage,
   ChatImageAttachment,
   ConversationDetail,
   ConversationSummary,
@@ -33,9 +34,13 @@ import {
   createConversationStore,
   fixedConversationContext,
 } from "../conversation/conversation-store";
-import { readCodexTranscriptMessages } from "../conversation/codex-transcript";
 import {
-  createRunId,
+  appendConversationMessage,
+  readConversationMessages,
+  withLocalAttachmentUrls,
+} from "../conversation/message-store";
+import {
+  createTurnId,
   createTimestampedId,
   normalizeRelativePath,
   normalizeRequiredText,
@@ -261,7 +266,9 @@ export async function runLibraryTurn(
     (conversation) => conversation.id === normalizedPayload.conversationId
   );
   const startedAt = new Date();
-  const runId = createRunId(startedAt);
+  const turnId = createTurnId(startedAt);
+  const userMessageId = `${turnId}-user`;
+  const assistantMessageId = `${turnId}-assistant`;
   const baseConversation: ConversationSummary = existingConversation ?? {
     id: normalizedPayload.conversationId,
     title: summarizeTitle(normalizedPayload.userRequest, "未命名素材对话"),
@@ -270,15 +277,48 @@ export async function runLibraryTurn(
     status: "active",
     context: { selectionPaths: ["library/library.json"], chips: [] },
   };
+  const userMessage: ChatMessage = {
+    id: userMessageId,
+    role: "user",
+    content: normalizedPayload.userRequest,
+    createdAt: startedAt.toISOString(),
+    conversationId: baseConversation.id,
+    turnId,
+    ...(normalizedPayload.attachments?.length
+      ? { attachments: normalizedPayload.attachments }
+      : {}),
+  };
+  const startedConversation = startConversationRun(baseConversation, {
+    updatedAt: startedAt.toISOString(),
+    lastUserRequest: normalizedPayload.userRequest,
+  });
   const planner = options.planner ?? runCodexLibraryPlanner;
   const imageGenerator = options.imageGenerator ?? generateImageWithOpenAI;
+
+  await upsertConversation(libraryDirectory, conversationsFile, startedConversation);
+  await appendConversationMessage(libraryDirectory, userMessage);
+
   const plannerResult = await planner({
     userRequest: normalizedPayload.userRequest,
     libraryDirectory,
     attachments: normalizedPayload.attachments ?? [],
-    resumeThreadId: baseConversation.codexThreadId,
+    resumeThreadId: startedConversation.codexThreadId,
     onProgress: options.onProgress,
   });
+  const plannedConversation = updateConversation(startedConversation, {
+    updatedAt: new Date().toISOString(),
+    status: "active",
+    codexThreadId: plannerResult.threadId,
+    codexSessionPath: plannerResult.sessionPath,
+    lastUserRequest: normalizedPayload.userRequest,
+  });
+
+  await upsertConversation(
+    libraryDirectory,
+    await readConversationsFile(libraryDirectory),
+    plannedConversation
+  );
+
   const plannedAssets = plannerResult.value.assets;
   const createdAssets: GeneratedLibraryAsset[] = [];
 
@@ -290,7 +330,7 @@ export async function runLibraryTurn(
         `正在生成素材 ${index + 1}/${plannedAssets.length}`,
         plannedAsset.title,
         new Date().toISOString(),
-        `image_${runId}_${index}_start`
+        `image_${turnId}_${index}_start`
       )
     );
 
@@ -305,7 +345,7 @@ export async function runLibraryTurn(
       plannedAsset,
       generatedImage,
       conversationId: baseConversation.id,
-      runId,
+      sourceMessageId: assistantMessageId,
     });
 
     createdAssets.push(asset);
@@ -316,23 +356,33 @@ export async function runLibraryTurn(
         `已生成素材 ${index + 1}/${plannedAssets.length}`,
         asset.title,
         new Date().toISOString(),
-        `image_${runId}_${index}_done`
+        `image_${turnId}_${index}_done`
       )
     );
   }
 
   const reply = buildLibraryReply(plannerResult.value.reply, createdAssets.length);
-  const conversation = updateConversation(baseConversation, {
+  const changedFiles = createdAssets.map(libraryAssetChangedFile);
+  const assistantMessage: ChatMessage = {
+    id: assistantMessageId,
+    role: "assistant",
+    content: reply,
+    createdAt: new Date().toISOString(),
+    conversationId: baseConversation.id,
+    turnId,
+    ...(changedFiles.length ? { changedFiles } : {}),
+  };
+  const conversation = updateConversation(plannedConversation, {
     updatedAt: new Date().toISOString(),
     status: createdAssets.length > 0 ? "completed" : "active",
     codexThreadId: plannerResult.threadId,
     codexSessionPath: plannerResult.sessionPath,
-    runId,
     lastUserRequest: normalizedPayload.userRequest,
   });
+  await appendConversationMessage(libraryDirectory, assistantMessage);
   const conversations = await upsertConversation(
     libraryDirectory,
-    conversationsFile,
+    await readConversationsFile(libraryDirectory),
     conversation
   );
   const libraryFile = await readLibraryFile(libraryDirectory);
@@ -344,7 +394,7 @@ export async function runLibraryTurn(
       libraryDirectory,
       conversation
     ),
-    runId,
+    turnId,
     reply,
     assets: withLibraryAssetUrls(libraryDirectory, libraryFile.assets),
     createdAssets: withLibraryAssetUrls(libraryDirectory, createdAssets),
@@ -524,13 +574,13 @@ async function saveGeneratedLibraryAsset({
   generatedImage,
   libraryDirectory,
   plannedAsset,
-  runId,
+  sourceMessageId,
 }: {
   libraryDirectory: string;
   plannedAsset: PlannedLibraryAsset;
   generatedImage: { content: Buffer; mimeType: string };
   conversationId: string;
-  runId: string;
+  sourceMessageId: string;
 }) {
   if (!GENERATED_ASSET_MIME_TYPES.has(generatedImage.mimeType)) {
     throw new Error("图片生成结果格式不受支持。");
@@ -563,7 +613,7 @@ async function saveGeneratedLibraryAsset({
     mimeType: generatedImage.mimeType,
     sizeBytes: generatedImage.content.byteLength,
     sourceConversationId: conversationId,
-    sourceRunId: runId,
+    sourceMessageId,
     linkedProjectIds: [],
     createdAt: now,
     updatedAt: now,
@@ -615,53 +665,12 @@ async function readLibraryTranscriptMessagesForDisplay(
   libraryDirectory: string,
   conversation: ConversationSummary
 ) {
-  const [messages, libraryFile] = await Promise.all([
-    readCodexTranscriptMessages(libraryDirectory, conversation, {
-      attachmentPathPrefix: "assets/references/",
-      runIds: conversation.runIds,
-    }),
-    readLibraryFile(libraryDirectory),
-  ]);
-
-  return messages.map((message) => ({
-    ...message,
-    ...(message.role === "assistant" && message.runId
-      ? assistantLibraryReceipt(
-          message.content,
-          libraryFile.assets,
-          conversation.id,
-          message.runId
-        )
-      : {}),
-    ...(message.attachments?.length
-      ? {
-          attachments: message.attachments.map((attachment) =>
-            withLibraryReferenceAttachmentUrl(libraryDirectory, attachment)
-          ),
-        }
-      : {}),
-  }));
-}
-
-function assistantLibraryReceipt(
-  content: string,
-  assets: GeneratedLibraryAsset[],
-  conversationId: string,
-  runId: string
-) {
-  const createdAssets = assets.filter(
-    (asset) =>
-      asset.sourceConversationId === conversationId && asset.sourceRunId === runId
+  const storedMessages = await readConversationMessages(
+    libraryDirectory,
+    conversation.id
   );
 
-  if (createdAssets.length === 0) {
-    return {};
-  }
-
-  return {
-    content: buildLibraryReply(content, createdAssets.length),
-    changedFiles: createdAssets.map(libraryAssetChangedFile),
-  };
+  return withLocalAttachmentUrls(libraryDirectory, storedMessages);
 }
 
 function libraryAssetChangedFile(asset: GeneratedLibraryAsset): ChangedFileSummary {
@@ -1059,8 +1068,8 @@ function normalizeGeneratedLibraryAsset(
     value.sourceConversationId.trim()
       ? { sourceConversationId: value.sourceConversationId.trim().slice(0, 160) }
       : {}),
-    ...(typeof value.sourceRunId === "string" && value.sourceRunId.trim()
-      ? { sourceRunId: value.sourceRunId.trim().slice(0, 160) }
+    ...(typeof value.sourceMessageId === "string" && value.sourceMessageId.trim()
+      ? { sourceMessageId: value.sourceMessageId.trim().slice(0, 180) }
       : {}),
     linkedProjectIds: normalizeStringArray(value.linkedProjectIds, 100),
     createdAt:
@@ -1194,21 +1203,31 @@ function updateConversation(
     status: ConversationSummary["status"];
     codexThreadId: string;
     codexSessionPath: string;
-    runId: string;
     lastUserRequest: string;
   }
 ): ConversationSummary {
-  const runIds = conversation.runIds?.includes(patch.runId)
-    ? conversation.runIds
-    : [...(conversation.runIds ?? []), patch.runId];
-
   return {
     ...conversation,
     updatedAt: patch.updatedAt,
     status: patch.status,
     codexThreadId: patch.codexThreadId,
     codexSessionPath: patch.codexSessionPath,
-    runIds,
+    lastUserRequest: patch.lastUserRequest,
+    context: { selectionPaths: ["library/library.json"], chips: [] },
+  };
+}
+
+function startConversationRun(
+  conversation: ConversationSummary,
+  patch: {
+    updatedAt: string;
+    lastUserRequest: string;
+  }
+): ConversationSummary {
+  return {
+    ...conversation,
+    updatedAt: patch.updatedAt,
+    status: "active",
     lastUserRequest: patch.lastUserRequest,
     context: { selectionPaths: ["library/library.json"], chips: [] },
   };
@@ -1230,18 +1249,6 @@ function withLibraryAssetUrl(
     url: localFileUrl(
       resolveLibraryAssetPath(libraryDirectory, asset.path),
       asset.updatedAt
-    ),
-  };
-}
-
-function withLibraryReferenceAttachmentUrl(
-  libraryDirectory: string,
-  attachment: ChatImageAttachment
-): ChatImageAttachment {
-  return {
-    ...attachment,
-    url: localFileUrl(
-      resolveLibraryReferenceAttachmentPath(libraryDirectory, attachment)
     ),
   };
 }

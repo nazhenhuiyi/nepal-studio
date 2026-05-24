@@ -76,7 +76,6 @@ describe("library conversation store", () => {
               title: "",
               status: "invalid",
               context: { selectionPaths: ["ignored"] },
-              runIds: ["bad", "20260517000000-good_run"],
             },
           ],
         },
@@ -104,7 +103,6 @@ function conversation(id: string, updatedAt: string): ConversationSummary {
     createdAt: now,
     updatedAt,
     status: "active",
-    runIds: [],
     context: { selectionPaths: ["library/library.json"], chips: [] },
   };
 }

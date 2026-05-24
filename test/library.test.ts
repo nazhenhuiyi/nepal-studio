@@ -105,6 +105,12 @@ describe("global asset library", () => {
       );
 
       expect(result.createdAssets).toHaveLength(1);
+      expect(result.createdAssets[0]).toMatchObject({
+        sourceConversationId: "draft-library-test",
+        sourceMessageId: expect.stringMatching(
+          /^\d{14}-[a-zA-Z0-9_-]{8}-assistant$/
+        ),
+      });
       expect(result.assets).toHaveLength(1);
       expect(result.conversation.status).toBe("completed");
       expect(

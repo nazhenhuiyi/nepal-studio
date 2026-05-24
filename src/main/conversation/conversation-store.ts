@@ -199,27 +199,12 @@ function parseConversationSummary(
     value.codexSessionPath.trim()
       ? { codexSessionPath: value.codexSessionPath.trim() }
       : {}),
-    runIds: parseRunIds(value.runIds),
     ...(typeof value.lastUserRequest === "string" &&
     value.lastUserRequest.trim()
       ? { lastUserRequest: value.lastUserRequest.trim().slice(0, 500) }
       : {}),
     context: options.normalizeContext(value.context),
   };
-}
-
-function parseRunIds(value: unknown) {
-  if (!Array.isArray(value)) {
-    return [];
-  }
-
-  return value.map((entry) => {
-    if (typeof entry !== "string" || !isRunId(entry)) {
-      throw new TypeError("Conversation run id is invalid.");
-    }
-
-    return entry;
-  });
 }
 
 function normalizeContextChips(value: unknown): ContextChipSummary[] {
@@ -270,10 +255,6 @@ function normalizeConversationId(value: unknown) {
   }
 
   return value;
-}
-
-function isRunId(value: string) {
-  return /^\d{14}-[a-zA-Z0-9_-]{8,40}$/.test(value);
 }
 
 function isConversationStatus(
