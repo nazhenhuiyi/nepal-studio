@@ -7,6 +7,7 @@ import type {
   ChatMessage,
   ConversationSummary,
   CurrentProjectContext,
+  DeleteProjectAssetResult,
   NepalProjectDocument,
   Page,
   ProjectWorkspaceState,
@@ -45,6 +46,7 @@ export type WorkbenchContextValue = {
   onSelectPage: (pageId: string | undefined) => void;
   onSelectTab: (tab: WorkspaceTab) => void;
   onSend: () => void;
+  deleteProjectAsset: (assetId: string) => Promise<DeleteProjectAssetResult>;
   writePage: (page: Page) => void;
   writeProjectDocument: (document: NepalProjectDocument) => void;
 };
@@ -106,6 +108,7 @@ export function useWorkbenchNavigation() {
 export function useWorkbenchPreview() {
   const {
     activeTab,
+    deleteProjectAsset,
     onSelectPage,
     projectContext,
     projectDocument,
@@ -113,6 +116,7 @@ export function useWorkbenchPreview() {
 
   return {
     activeTab,
+    deleteProjectAsset,
     onSelectPage,
     projectContext,
     projectDocument,

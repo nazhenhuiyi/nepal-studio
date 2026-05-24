@@ -517,6 +517,20 @@ export function WorkbenchShell() {
     setCurrentProjectDocument(await window.nepal.readProject(projectContext.projectId));
   }
 
+  async function handleProjectAssetDelete(assetId: string) {
+    if (!projectContext) {
+      throw new Error("请先打开一本记忆书。");
+    }
+
+    const result = await window.nepal.deleteProjectAsset(
+      projectContext.projectId,
+      assetId
+    );
+
+    setCurrentProjectDocument(result.document);
+    return result;
+  }
+
   async function handleProjectDocumentChange(document: NepalProjectDocument) {
     if (!projectContext) {
       return;
@@ -599,6 +613,7 @@ export function WorkbenchShell() {
     onSelectPage: handleSelectPreviewPage,
     onSelectTab: handleSelectTab,
     onSend: () => void handleSend(),
+    deleteProjectAsset: handleProjectAssetDelete,
     writePage: handlePageChange,
     writeProjectDocument: (document) =>
       void handleProjectDocumentChange(document),

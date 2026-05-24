@@ -5,6 +5,7 @@ export const projectIpcChannels = {
   rememberWorkspaceState: "project:workspace-state:remember",
   readProject: "project:read",
   writeProject: "project:write",
+  deleteProjectAsset: "project:asset:delete",
 } as const;
 
 export const chatIpcChannels = {

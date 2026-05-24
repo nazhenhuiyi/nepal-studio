@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
 import { useWorkbenchPreview } from "@/app/WorkbenchContext";
 import {
+  AlertTriangle,
   Image,
   Images,
+  Loader2,
   MessageSquareQuote,
   PenLine,
   ShieldCheck,
   Target,
+  Trash2,
   UserRound,
   X,
 } from "lucide-react";
@@ -37,7 +40,22 @@ import {
   type ReadinessItem,
 } from "@/components/workbench/workbench-metrics";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { countSemanticQualityWarnings } from "@/components/workbench/semantic-warning-copy";
+import { collectPageAssetRefs } from "@shared/mechanisms/asset-slots";
 import {
   projectValidationByPageId,
   validateProjectDocument,
@@ -46,6 +64,7 @@ import { projectAssetImageSource } from "@/lib/project-asset-source";
 import type {
   Asset,
   CurrentProjectContext,
+  DeleteProjectAssetResult,
   NepalProjectDocument,
   Page,
 } from "@shared/types";
@@ -54,6 +73,7 @@ import type { PageValidation, ProjectValidation } from "@shared/types";
 export function PreviewPanel() {
   const {
     activeTab,
+    deleteProjectAsset,
     onSelectPage,
     projectContext,
     projectDocument,
@@ -94,6 +114,7 @@ export function PreviewPanel() {
             {activeTab === "Assets" ? (
               <AssetsWorkspace
                 assets={assets}
+                deleteProjectAsset={deleteProjectAsset}
                 projectContext={projectContext}
                 projectDocument={projectDocument}
                 validation={validation}
@@ -158,11 +179,13 @@ function MemoryWorkspace({
 
 function AssetsWorkspace({
   assets,
+  deleteProjectAsset,
   projectContext,
   projectDocument,
   validation,
 }: {
   assets: Asset[];
+  deleteProjectAsset: (assetId: string) => Promise<DeleteProjectAssetResult>;
   projectContext: CurrentProjectContext | null;
   projectDocument: NepalProjectDocument | null;
   validation: ProjectValidation | null;
@@ -182,6 +205,8 @@ function AssetsWorkspace({
       <div className="grid grid-cols-[minmax(0,1fr)_320px] gap-4">
         <AssetEvidencePanel
           assets={assets}
+          deleteProjectAsset={deleteProjectAsset}
+          projectDocument={projectDocument}
           projectRootPath={projectContext?.projectPath}
         />
         <AssetSummaryPanel
@@ -437,18 +462,48 @@ function ReadinessPanel({
 
 function AssetEvidencePanel({
   assets,
+  deleteProjectAsset,
+  projectDocument,
   projectRootPath,
 }: {
   assets: Asset[];
+  deleteProjectAsset: (assetId: string) => Promise<DeleteProjectAssetResult>;
+  projectDocument: NepalProjectDocument | null;
   projectRootPath?: string;
 }) {
   const [previewAsset, setPreviewAsset] = useState<Asset | null>(null);
+  const [deleteCandidate, setDeleteCandidate] = useState<Asset | null>(null);
+  const [deletingAssetId, setDeletingAssetId] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const memoryAssets = getMemoryEvidenceAssets(assets);
   const photoAssets = memoryAssets.filter((asset) =>
     Boolean(projectAssetImageSource(asset, projectRootPath))
   );
   const topTags = getTopTags(assets);
   const useCounts = getAssetUseCounts(assets);
+
+  async function handleConfirmDelete() {
+    if (!deleteCandidate || deletingAssetId) {
+      return;
+    }
+
+    setDeletingAssetId(deleteCandidate.id);
+    setDeleteError(null);
+
+    try {
+      await deleteProjectAsset(deleteCandidate.id);
+
+      if (previewAsset?.id === deleteCandidate.id) {
+        setPreviewAsset(null);
+      }
+
+      setDeleteCandidate(null);
+    } catch (error) {
+      setDeleteError(formatAssetDeleteError(error));
+    } finally {
+      setDeletingAssetId(null);
+    }
+  }
 
   return (
     <>
@@ -465,16 +520,23 @@ function AssetEvidencePanel({
             meta={`${photoAssets.length} 张真实照片`}
           />
           {photoAssets.length > 0 ? (
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(136px,1fr))] gap-3">
-              {photoAssets.map((asset) => (
-                <AssetPhotoCard
-                  asset={asset}
-                  imageSource={projectAssetImageSource(asset, projectRootPath)}
-                  key={asset.id}
-                  onPreview={() => setPreviewAsset(asset)}
-                />
-              ))}
-            </div>
+            <TooltipProvider>
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(136px,1fr))] gap-3">
+                {photoAssets.map((asset) => (
+                  <AssetPhotoCard
+                    asset={asset}
+                    imageSource={projectAssetImageSource(asset, projectRootPath)}
+                    isDeleting={deletingAssetId === asset.id}
+                    key={asset.id}
+                    onDelete={() => {
+                      setDeleteError(null);
+                      setDeleteCandidate(asset);
+                    }}
+                    onPreview={() => setPreviewAsset(asset)}
+                  />
+                ))}
+              </div>
+            </TooltipProvider>
           ) : (
             <EmptyLine text="还没有可展示的照片素材，先导入一张真实照片。" />
           )}
@@ -499,7 +561,32 @@ function AssetEvidencePanel({
         imageSource={
           previewAsset ? projectAssetImageSource(previewAsset, projectRootPath) : ""
         }
+        isDeleting={Boolean(previewAsset && deletingAssetId === previewAsset.id)}
         onClose={() => setPreviewAsset(null)}
+        onDelete={
+          previewAsset
+            ? () => {
+                setDeleteError(null);
+                setDeleteCandidate(previewAsset);
+              }
+            : undefined
+        }
+      />
+
+      <DeleteAssetDialog
+        asset={deleteCandidate}
+        deleteError={deleteError}
+        impact={getAssetDeleteImpact(projectDocument, deleteCandidate)}
+        isDeleting={Boolean(
+          deleteCandidate && deletingAssetId === deleteCandidate.id
+        )}
+        onClose={() => {
+          if (!deletingAssetId) {
+            setDeleteCandidate(null);
+            setDeleteError(null);
+          }
+        }}
+        onConfirm={() => void handleConfirmDelete()}
       />
     </>
   );
@@ -508,52 +595,85 @@ function AssetEvidencePanel({
 function AssetPhotoCard({
   asset,
   imageSource,
+  isDeleting,
+  onDelete,
   onPreview,
 }: {
   asset: Asset;
   imageSource: string;
+  isDeleting: boolean;
+  onDelete: () => void;
   onPreview: () => void;
 }) {
   const title = fieldText(asset.title) || assetTypeLabels[asset.type];
   const detail = assetDetailText(asset);
 
   return (
-    <button
-      aria-label={`查看大图：${title}`}
-      className="group/photo grid min-w-0 overflow-hidden rounded-md border border-border bg-background text-left outline-none transition hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-ring/30"
-      type="button"
-      onClick={onPreview}
-    >
-      <span className="relative block aspect-[4/3] overflow-hidden bg-muted">
-        <AssetPhotoImage
-          alt={title}
-          className="h-full w-full object-contain transition duration-300 group-hover/photo:brightness-[0.98]"
-          src={imageSource}
-        />
-        <span className="absolute bottom-2 left-2 rounded-sm bg-black/65 px-1.5 py-0.5 text-[0.625rem] font-medium text-white">
-          {assetTypeLabels[asset.type]}
+    <article className="group/photo relative grid min-w-0 overflow-hidden rounded-md border border-border bg-background transition hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-sm focus-within:ring-2 focus-within:ring-ring/30">
+      <button
+        aria-label={`查看大图：${title}`}
+        className="grid min-w-0 text-left outline-none"
+        type="button"
+        onClick={onPreview}
+      >
+        <span className="relative block aspect-[4/3] overflow-hidden bg-muted">
+          <AssetPhotoImage
+            alt={title}
+            className="h-full w-full object-contain transition duration-300 group-hover/photo:brightness-[0.98]"
+            src={imageSource}
+          />
+          <span className="absolute bottom-2 left-2 rounded-sm bg-black/65 px-1.5 py-0.5 text-[0.625rem] font-medium text-white">
+            {assetTypeLabels[asset.type]}
+          </span>
         </span>
-      </span>
-      <span className="grid min-w-0 gap-1 p-2.5">
-        <span className="truncate text-xs font-semibold text-foreground">
-          {title}
+        <span className="grid min-w-0 gap-1 p-2.5">
+          <span className="truncate text-xs font-semibold text-foreground">
+            {title}
+          </span>
+          <span className="line-clamp-2 text-[0.7rem] leading-4 text-muted-foreground">
+            {detail}
+          </span>
         </span>
-        <span className="line-clamp-2 text-[0.7rem] leading-4 text-muted-foreground">
-          {detail}
-        </span>
-      </span>
-    </button>
+      </button>
+
+      <div className="absolute right-2 top-2 z-20 opacity-0 transition group-hover/photo:opacity-100 group-focus-within/photo:opacity-100">
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              aria-label={`删除素材：${title}`}
+              className="bg-card/90 shadow-sm backdrop-blur hover:bg-card"
+              disabled={isDeleting}
+              size="icon-sm"
+              type="button"
+              variant="destructive"
+              onClick={onDelete}
+            >
+              {isDeleting ? (
+                <Loader2 className="animate-spin" aria-hidden="true" />
+              ) : (
+                <Trash2 aria-hidden="true" />
+              )}
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent sideOffset={6}>删除素材</TooltipContent>
+        </Tooltip>
+      </div>
+    </article>
   );
 }
 
 function AssetPhotoPreviewDialog({
   asset,
   imageSource,
+  isDeleting,
   onClose,
+  onDelete,
 }: {
   asset: Asset | null;
   imageSource: string;
+  isDeleting: boolean;
   onClose: () => void;
+  onDelete?: () => void;
 }) {
   useEffect(() => {
     if (!asset) {
@@ -639,10 +759,178 @@ function AssetPhotoPreviewDialog({
             label="建议用途"
             values={suggestedUses.map((use) => assetUseLabels[use])}
           />
+
+          {onDelete ? (
+            <div className="border-t border-border pt-4">
+              <Button
+                className="w-full"
+                disabled={isDeleting}
+                type="button"
+                variant="destructive"
+                onClick={onDelete}
+              >
+                {isDeleting ? (
+                  <Loader2 className="animate-spin" aria-hidden="true" />
+                ) : (
+                  <Trash2 aria-hidden="true" />
+                )}
+                删除素材
+              </Button>
+            </div>
+          ) : null}
         </aside>
       </div>
     </div>
   );
+}
+
+function DeleteAssetDialog({
+  asset,
+  deleteError,
+  impact,
+  isDeleting,
+  onClose,
+  onConfirm,
+}: {
+  asset: Asset | null;
+  deleteError: string | null;
+  impact: AssetDeleteImpact;
+  isDeleting: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+}) {
+  const title = asset
+    ? fieldText(asset.title) || assetTypeLabels[asset.type]
+    : "素材";
+
+  return (
+    <Dialog
+      open={Boolean(asset)}
+      onOpenChange={(open) => !open && !isDeleting && onClose()}
+    >
+      <DialogContent className="max-w-[460px] gap-5">
+        <DialogHeader className="gap-2">
+          <div className="flex items-center gap-2 text-destructive">
+            <AlertTriangle className="size-4" aria-hidden="true" />
+            <DialogTitle className="text-base">删除素材</DialogTitle>
+          </div>
+          <DialogDescription>
+            删除后不可撤销，项目会自动清理这个素材的引用和本地文件。
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="grid gap-3 text-sm">
+          <div className="rounded-md border border-border bg-muted/30 p-3">
+            <p className="m-0 truncate font-semibold text-foreground">{title}</p>
+            <p className="m-0 mt-1 break-all text-xs leading-5 text-muted-foreground">
+              {impact.filePath ? `本地文件：${impact.filePath}` : "没有本地文件"}
+            </p>
+          </div>
+
+          <dl className="grid gap-2 text-xs text-muted-foreground">
+            <div className="flex justify-between gap-3">
+              <dt>影响页面</dt>
+              <dd className="m-0 text-foreground">
+                {impact.referencedPages.length} 页
+              </dd>
+            </div>
+            {impact.referencedPages.length > 0 ? (
+              <div className="grid gap-1">
+                <dt>会解绑</dt>
+                <dd className="m-0 text-foreground">
+                  {impact.referencedPages
+                    .slice(0, 3)
+                    .map((page) => fieldText(page.title) || page.id)
+                    .join("、")}
+                  {impact.referencedPages.length > 3 ? " 等页面" : ""}
+                </dd>
+              </div>
+            ) : null}
+          </dl>
+
+          <div className="grid gap-1.5 rounded-md bg-muted/40 p-3 text-xs leading-5 text-muted-foreground">
+            {impact.cleanupItems.map((item) => (
+              <span key={item}>{item}</span>
+            ))}
+          </div>
+
+          {deleteError ? (
+            <p className="m-0 rounded-md border border-destructive/25 bg-destructive/10 px-3 py-2 text-xs leading-5 text-destructive">
+              {deleteError}
+            </p>
+          ) : null}
+        </div>
+
+        <DialogFooter>
+          <Button
+            disabled={isDeleting}
+            type="button"
+            variant="outline"
+            onClick={onClose}
+          >
+            取消
+          </Button>
+          <Button
+            disabled={isDeleting}
+            type="button"
+            variant="destructive"
+            onClick={onConfirm}
+          >
+            {isDeleting ? (
+              <Loader2 className="animate-spin" aria-hidden="true" />
+            ) : (
+              <Trash2 aria-hidden="true" />
+            )}
+            永久删除
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+type AssetDeleteImpact = {
+  cleanupItems: string[];
+  filePath: string;
+  referencedPages: Page[];
+};
+
+function getAssetDeleteImpact(
+  projectDocument: NepalProjectDocument | null,
+  asset: Asset | null
+): AssetDeleteImpact {
+  if (!asset) {
+    return {
+      cleanupItems: [],
+      filePath: "",
+      referencedPages: [],
+    };
+  }
+
+  const referencedPages =
+    projectDocument?.pages.filter((page) =>
+      collectPageAssetRefs(page).some(
+        (ref) => ref.source === "project" && ref.assetId === asset.id
+      )
+    ) ?? [];
+  const cleanupItems = [
+    "从 project.json.assets 移除素材记录",
+    referencedPages.length > 0
+      ? "从页面槽位、皮肤覆盖和字段来源中解绑"
+      : "清理字段来源中的素材痕迹",
+    "删除 notes 中包含该素材 ID 或文件路径的行",
+    asset.file?.path ? "删除项目内受控素材文件和空目录" : "没有素材文件需要删除",
+  ];
+
+  if (asset.id.startsWith("library-")) {
+    cleanupItems.push("解除全局素材库与当前记忆书的关联");
+  }
+
+  return {
+    cleanupItems,
+    filePath: asset.file?.path ?? "",
+    referencedPages,
+  };
 }
 
 function PhotoPreviewMeta({
@@ -715,6 +1003,16 @@ function assetDetailText(asset: Asset) {
     arrayFieldValues(asset.tags).slice(0, 3).join(" / ") ||
     "等待补充描述"
   );
+}
+
+function formatAssetDeleteError(error: unknown) {
+  if (!(error instanceof Error) || !error.message.trim()) {
+    return "素材删除失败。";
+  }
+
+  return error.message
+    .trim()
+    .replace(/^Error invoking remote method ['"][^'"]+['"]:\s*Error:\s*/u, "");
 }
 
 function AssetSummaryPanel({

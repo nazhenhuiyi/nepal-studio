@@ -23,6 +23,20 @@ export type CreateProjectInput = {
   parentDirectory?: string;
 };
 
+export type DeleteProjectAssetResult = {
+  document: NepalProjectDocument;
+  validation: ProjectValidation;
+  deletedFilePaths: string[];
+  updatedNotePaths: string[];
+  warnings: string[];
+  stats: {
+    removedAssets: number;
+    removedPageReferences: number;
+    removedSourceIds: number;
+    unlinkedLibraryAsset: boolean;
+  };
+};
+
 export type NepalDesktopApi = {
   loadLastProject(): Promise<ProjectHandle | null>;
   createProject(input: CreateProjectInput): Promise<ProjectHandle>;
@@ -36,4 +50,8 @@ export type NepalDesktopApi = {
     projectId: string,
     document: NepalProjectDocument
   ): Promise<ProjectValidation>;
+  deleteProjectAsset(
+    projectId: string,
+    assetId: string
+  ): Promise<DeleteProjectAssetResult>;
 };

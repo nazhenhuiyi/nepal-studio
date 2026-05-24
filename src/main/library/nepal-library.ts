@@ -500,6 +500,42 @@ export async function addLibraryAssetToProject(
   };
 }
 
+export async function unlinkLibraryAssetFromProject(
+  dataDirectory: string,
+  projectId: unknown,
+  assetId: unknown
+) {
+  const normalizedProjectId = normalizeProjectId(projectId);
+  const normalizedAssetId = normalizeLibraryAssetId(assetId);
+  const libraryDirectory = await ensureLibraryScaffold(dataDirectory);
+  const libraryFile = await readLibraryFile(libraryDirectory);
+  const asset = libraryFile.assets.find(
+    (candidate) => candidate.id === normalizedAssetId
+  );
+
+  if (!asset || !asset.linkedProjectIds?.includes(normalizedProjectId)) {
+    return false;
+  }
+
+  const updatedAsset: GeneratedLibraryAsset = {
+    ...asset,
+    linkedProjectIds: asset.linkedProjectIds.filter(
+      (linkedProjectId) => linkedProjectId !== normalizedProjectId
+    ),
+    updatedAt: new Date().toISOString(),
+  };
+
+  await writeLibraryFile(libraryDirectory, {
+    schemaVersion: LIBRARY_SCHEMA_VERSION,
+    assets: libraryFile.assets.map((candidate) =>
+      candidate.id === normalizedAssetId ? updatedAsset : candidate
+    ),
+    updatedAt: updatedAsset.updatedAt,
+  });
+
+  return true;
+}
+
 function getLibraryDirectory(dataDirectory: string) {
   return path.join(dataDirectory, "library");
 }

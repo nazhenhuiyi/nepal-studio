@@ -33,4 +33,11 @@ export const nepalApi: NepalDesktopApi = {
       document
     );
   },
+  deleteProjectAsset(projectId: string, assetId: string) {
+    return ipcRenderer.invoke(
+      projectIpcChannels.deleteProjectAsset,
+      projectId,
+      assetId
+    );
+  },
 };

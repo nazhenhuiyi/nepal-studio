@@ -20,6 +20,7 @@ import {
   readProjectDocument,
   writeProjectDocument,
 } from "../project/project-document-store";
+import { deleteProjectAsset } from "../project/delete-project-asset";
 
 export function registerProjectIpc() {
   ipcMain.handle(projectIpcChannels.loadLastProject, () =>
@@ -64,6 +65,11 @@ export function registerProjectIpc() {
   ipcMain.handle(projectIpcChannels.writeProject, async (_event, projectId, document) =>
     (await writeProjectDocument(getNepalDataDirectory(), projectId, document))
       .validation
+  );
+  ipcMain.handle(
+    projectIpcChannels.deleteProjectAsset,
+    (_event, projectId, assetId) =>
+      deleteProjectAsset(getNepalDataDirectory(), projectId, assetId)
   );
 }
 
