@@ -92,8 +92,8 @@ function mapCodexThreadEventToProgress(
       return createProgressEvent(
         copy,
         "error",
-        "failed",
-        "Codex 流式事件异常",
+        "in_progress",
+        "Codex 正在恢复连接",
         event.message,
         createdAt,
         "stream"

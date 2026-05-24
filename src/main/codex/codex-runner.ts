@@ -157,6 +157,7 @@ async function collectCodexJsonFromStream<TValue>(
   let finalResponse = "";
   let usage: Usage | null = null;
   let turnFailure: { message: string } | null = null;
+  let streamError: { message: string } | null = null;
   const changedFiles = new Set<string>();
 
   for await (const event of events) {
@@ -184,13 +185,16 @@ async function collectCodexJsonFromStream<TValue>(
       turnFailure = event.error;
       break;
     } else if (event.type === "error") {
-      turnFailure = { message: event.message };
-      break;
+      streamError = { message: event.message };
     }
   }
 
   if (turnFailure) {
     throw new Error(turnFailure.message);
+  }
+
+  if (!finalResponse.trim()) {
+    throw new Error(streamError?.message ?? "Codex 没有返回最终回复。");
   }
 
   return {
