@@ -58,10 +58,12 @@ export function PageDetailPanel({
   page,
   pageValidation,
   projectDocument,
+  projectRootPath,
 }: {
   page: Page | null;
   pageValidation?: PageValidation;
   projectDocument: NepalProjectDocument | null;
+  projectRootPath?: string;
 }) {
   const { writePage } = useWorkbenchDocumentWriter();
   const assets = projectDocument?.assets ?? [];
@@ -263,6 +265,7 @@ export function PageDetailPanel({
           }
           page={page}
           paperPreset={paperPreset}
+          projectRootPath={projectRootPath}
           onDeleteDoodle={deleteDoodle}
           onDeleteDecoration={deleteDecoration}
           onEditDecoration={openDecorationEditor}

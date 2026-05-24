@@ -1,8 +1,7 @@
 import { resolveMechanismSlots } from "@shared/mechanisms/asset-slots";
+import { projectAssetImageSource } from "@/lib/project-asset-source";
 import { builtinMechanismAssetSource } from "./builtin-mechanism-assets";
 import type { Asset, AssetUse, Field, MechanismInstance, SlotValue } from "@shared/types";
-
-const localFileProtocol = "nepal-local";
 
 export function slotText(slots: Record<string, SlotValue>, slotId: string) {
   const slot = slots[slotId];
@@ -95,35 +94,5 @@ export function assetDescription(asset?: Asset) {
 }
 
 export function assetImageSource(asset?: Asset) {
-  const path = asset?.file?.path.trim();
-
-  if (!path) {
-    return "";
-  }
-
-  if (/^(data:|https?:)/.test(path)) {
-    return path;
-  }
-
-  if (path.startsWith("file:")) {
-    return localFileSource(fileUrlPath(path));
-  }
-
-  if (path.startsWith("/")) {
-    return localFileSource(path);
-  }
-
-  return path;
-}
-
-function localFileSource(path: string) {
-  return `${localFileProtocol}://asset?path=${encodeURIComponent(path)}`;
-}
-
-function fileUrlPath(path: string) {
-  try {
-    return decodeURIComponent(new URL(path).pathname);
-  } catch {
-    return path;
-  }
+  return projectAssetImageSource(asset);
 }

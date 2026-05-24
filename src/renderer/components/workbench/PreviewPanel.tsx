@@ -41,6 +41,7 @@ import {
   projectValidationByPageId,
   validateProjectDocument,
 } from "@shared/validation/project-document";
+import { projectAssetImageSource } from "@/lib/project-asset-source";
 import type {
   Asset,
   CurrentProjectContext,
@@ -102,6 +103,7 @@ export function PreviewPanel() {
               <ArrangementWorkspace
                 onSelectPage={onSelectPage}
                 pages={pages}
+                projectContext={projectContext}
                 projectDocument={projectDocument}
                 readinessItems={readinessItems}
                 selectedPageId={selectedPageId}
@@ -194,6 +196,7 @@ function AssetsWorkspace({
 function ArrangementWorkspace({
   onSelectPage,
   pages,
+  projectContext,
   projectDocument,
   readinessItems,
   selectedPageId,
@@ -201,6 +204,7 @@ function ArrangementWorkspace({
 }: {
   onSelectPage?: (pageId: string | undefined) => void;
   pages: Page[];
+  projectContext: CurrentProjectContext | null;
   projectDocument: NepalProjectDocument | null;
   readinessItems: ReadinessItem[];
   selectedPageId?: string;
@@ -259,6 +263,7 @@ function ArrangementWorkspace({
               selectedPage ? validationByPageId.get(selectedPage.id) : undefined
             }
             projectDocument={projectDocument}
+            projectRootPath={projectContext?.projectPath}
           />
         </div>
       )}
@@ -707,46 +712,6 @@ function assetDetailText(asset: Asset) {
     arrayFieldValues(asset.tags).slice(0, 3).join(" / ") ||
     "等待补充描述"
   );
-}
-
-function projectAssetImageSource(asset: Asset, projectRootPath?: string) {
-  const path = asset.file?.path.trim();
-
-  if (!path || !asset.file?.mimeType.startsWith("image/")) {
-    return "";
-  }
-
-  if (/^(data:|https?:|nepal-local:)/u.test(path)) {
-    return path;
-  }
-
-  if (path.startsWith("file:")) {
-    return localFileSource(fileUrlPath(path));
-  }
-
-  if (path.startsWith("/")) {
-    return localFileSource(path);
-  }
-
-  if (!projectRootPath) {
-    return path;
-  }
-
-  return localFileSource(
-    `${projectRootPath.replace(/\/+$/u, "")}/${path.replace(/^\/+/u, "")}`
-  );
-}
-
-function localFileSource(path: string) {
-  return `nepal-local://asset?path=${encodeURIComponent(path)}`;
-}
-
-function fileUrlPath(path: string) {
-  try {
-    return decodeURIComponent(new URL(path).pathname);
-  } catch {
-    return path;
-  }
 }
 
 function AssetSummaryPanel({

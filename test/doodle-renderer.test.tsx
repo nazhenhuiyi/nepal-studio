@@ -473,6 +473,26 @@ describe("doodle renderer smoke", () => {
     expect(html).toContain('data-text-layer="polaroid"');
   });
 
+  it("resolves project-relative asset paths before rendering mechanisms", () => {
+    const html = renderToString(
+      <MechanismPreview
+        assets={[
+          createImageAsset(
+            "asset-polaroid-photo",
+            "assets/original/trip/photo.jpg"
+          ),
+        ]}
+        page={createPolaroidPage()}
+        projectRootPath="/Users/example/nepal-project"
+      />
+    );
+
+    expect(html).toContain(
+      'src="nepal-local://asset?path=%2FUsers%2Fexample%2Fnepal-project%2Fassets%2Foriginal%2Ftrip%2Fphoto.jpg"'
+    );
+    expect(html).not.toContain('src="assets/original/trip/photo.jpg"');
+  });
+
   it("stacks the polaroid slot lips, camera, and paper by visual z-index", () => {
     const html = renderToString(
       <MechanismPreview assets={[]} page={createPolaroidPage()} />
@@ -1411,6 +1431,34 @@ function createWishBottlePage(): Page {
         },
       },
     },
+  };
+}
+
+function createImageAsset(id: string, filePath: string): Asset {
+  const now = "2026-05-17T00:00:00.000Z";
+
+  return {
+    id,
+    type: "photo",
+    origin: "user",
+    title: {
+      value: "项目照片",
+      origin: "user",
+      confirmedByUser: true,
+    },
+    file: {
+      path: filePath,
+      mimeType: "image/jpeg",
+    },
+    people: { value: [], origin: "user", confirmedByUser: true },
+    tags: { value: ["照片"], origin: "user", confirmedByUser: true },
+    suggestedUses: {
+      value: ["polaroid"],
+      origin: "user",
+      confirmedByUser: true,
+    },
+    createdAt: now,
+    updatedAt: now,
   };
 }
 

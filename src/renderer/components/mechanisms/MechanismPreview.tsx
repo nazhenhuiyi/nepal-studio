@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { DecorationAnchorHighlightProvider } from "@/components/decorations/DecorationAnchorHighlightProvider";
 import { DecorationEditProvider } from "@/components/decorations/DecorationEditProvider";
@@ -36,6 +36,7 @@ import {
   getMechanismPreviewCapability,
   getMechanismRenderer,
 } from "./mechanism-renderer-registry";
+import { resolveProjectAssetSources } from "@/lib/project-asset-source";
 import type {
   MechanismEditController,
   MechanismRendererProps,
@@ -60,6 +61,7 @@ type MechanismPreviewProps = {
   onTapeToolCommit?: (decorationId: string) => void;
   page: Page;
   paperPreset?: CanvasPaperPreset;
+  projectRootPath?: string;
 };
 
 export function MechanismPreview({
@@ -78,9 +80,14 @@ export function MechanismPreview({
   onTapeToolCommit,
   page,
   paperPreset,
+  projectRootPath,
 }: MechanismPreviewProps) {
   const [draftPage, setDraftPage] = useState<Page | null>(null);
   const effectivePage = draftPage ?? page;
+  const resolvedAssets = useMemo(
+    () => resolveProjectAssetSources(assets, projectRootPath),
+    [assets, projectRootPath]
+  );
   const Renderer = getMechanismRenderer(page.mechanism.templateId);
   const editController: MechanismEditController = {
     activeTapeTool,
@@ -107,7 +114,7 @@ export function MechanismPreview({
       >
         {Renderer ? (
           <Renderer
-            assets={assets}
+            assets={resolvedAssets}
             canvasMode={canvasMode}
             canvasOuterClassName={canvasOuterClassName}
             editController={editController}
@@ -116,7 +123,7 @@ export function MechanismPreview({
           />
         ) : (
           <GenericMechanismPreview
-            assets={assets}
+            assets={resolvedAssets}
             canvasMode={canvasMode}
             canvasOuterClassName={canvasOuterClassName}
             editController={editController}
