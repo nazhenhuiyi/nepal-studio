@@ -31,6 +31,7 @@ export type WorkbenchContextValue = {
   chatPanelState: NonNullable<ProjectWorkspaceState["chatPanel"]>;
   workspaceError: string | null;
   onAddAttachments: (files: File[]) => void;
+  onAddProjectAssetAttachments: (files: File[]) => void;
   onChatPanelStateChange: (
     chatPanelState: NonNullable<ProjectWorkspaceState["chatPanel"]>
   ) => void;
@@ -132,6 +133,7 @@ export function useWorkbenchChat() {
     chatPanelState,
     onChatPanelStateChange,
     onAddAttachments,
+    onAddProjectAssetAttachments,
     onDraftChange,
     onNewConversation,
     onOpenCodexJsonl,
@@ -156,6 +158,7 @@ export function useWorkbenchChat() {
     progressEvents,
     projectContext,
     onAddAttachments,
+    onAddProjectAssetAttachments,
     onDraftChange,
     onNewConversation,
     onOpenCodexJsonl,

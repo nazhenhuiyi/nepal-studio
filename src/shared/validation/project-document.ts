@@ -48,6 +48,7 @@ export function validateProjectPage(
   const missingAssets = collectMissingAssetReferences(page, assetById);
   const unconfirmedFields: string[] = [];
   const truthWarnings: string[] = [];
+  const semanticWarnings = collectSemanticWarnings(page, assetById);
 
   collectUnconfirmedPageFields(page, unconfirmedFields);
 
@@ -222,6 +223,7 @@ export function validateProjectPage(
     missingAssets,
     unconfirmedFields,
     truthWarnings,
+    semanticWarnings,
   };
 }
 
@@ -236,7 +238,137 @@ function collectGlobalWarnings(document: NepalProjectDocument) {
     warnings.push("project.missing");
   }
 
+  document.assets.forEach((asset) => {
+    if (isGenericVisibleTitle(fieldText(asset.title))) {
+      warnings.push(`asset.${asset.id}.title.generic`);
+    }
+  });
+
   return warnings;
+}
+
+function collectSemanticWarnings(
+  page: Page,
+  assetById: Map<string, Asset>
+) {
+  const warnings: string[] = [];
+
+  if (isGenericVisibleTitle(fieldText(page.title))) {
+    pushUnique(warnings, "page.title.generic");
+  }
+
+  for (const ref of collectPageAssetRefs(page)) {
+    if (ref.source !== "project") {
+      continue;
+    }
+
+    const asset = assetById.get(ref.assetId);
+
+    if (asset && isGenericVisibleTitle(fieldText(asset.title))) {
+      pushUnique(warnings, `asset.${asset.id}.title.generic`);
+    }
+  }
+
+  collectMechanismSemanticWarnings(page, warnings);
+  collectDuplicateTextWarnings(page, warnings);
+
+  return warnings;
+}
+
+function collectMechanismSemanticWarnings(page: Page, warnings: string[]) {
+  if (page.mechanism.templateId === "accordion") {
+    const accordionItems = page.mechanism.content.accordionItems;
+    const assetCount =
+      accordionItems?.type === "assetGroup" ? accordionItems.assets.length : 0;
+    const captionCount =
+      splitTextLines(slotText(page, "foldCaptions")).length +
+      (slotText(page, "closingNote") ? 1 : 0);
+
+    if (assetCount < 5 && captionCount < 5) {
+      pushUnique(warnings, "slot.accordionItems.emptyFolds");
+    }
+  }
+
+  if (page.mechanism.templateId === "pocket") {
+    const pocketItems = page.mechanism.content.pocketItems;
+    const assetCount =
+      pocketItems?.type === "assetGroup" ? pocketItems.assets.length : 0;
+
+    if (assetCount > 1 && slotText(page, "cardNote")) {
+      pushUnique(warnings, "slot.cardNote.repeatedAcrossPocketItems");
+    }
+  }
+}
+
+function collectDuplicateTextWarnings(page: Page, warnings: string[]) {
+  const textByValue = new Map<string, string>();
+
+  for (const { path, text } of collectVisibleText(page)) {
+    const normalizedText = normalizeVisibleText(text);
+
+    if (!normalizedText) {
+      continue;
+    }
+
+    const firstPath = textByValue.get(normalizedText);
+
+    if (firstPath) {
+      pushUnique(warnings, `text.duplicate:${firstPath},${path}`);
+    } else {
+      textByValue.set(normalizedText, path);
+    }
+  }
+}
+
+function collectVisibleText(page: Page) {
+  const values: Array<{ path: string; text: string }> = [
+    { path: "page.title", text: fieldText(page.title) },
+  ];
+
+  Object.entries(page.mechanism.content).forEach(([slotId, slotValue]) => {
+    if (slotValue.type === "text") {
+      values.push({
+        path: `slot.${slotId}`,
+        text: fieldText(slotValue.field),
+      });
+    }
+  });
+
+  return values;
+}
+
+function slotText(page: Page, slotId: string) {
+  const slotValue = page.mechanism.content[slotId];
+
+  return slotValue?.type === "text" ? fieldText(slotValue.field) : "";
+}
+
+function splitTextLines(value: string) {
+  return value
+    .replace(/\r\n/g, "\n")
+    .split(/\n|｜|\|/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+
+function isGenericVisibleTitle(value: string) {
+  const normalized = value.trim();
+
+  return (
+    /^image(?:\.[a-z0-9]+)?$/iu.test(normalized) ||
+    /^img(?:[-_\s]?\d+)?$/iu.test(normalized) ||
+    /^photo(?:[-_\s]?\d+)?$/iu.test(normalized) ||
+    /^照片\s*\d*$/u.test(normalized) ||
+    /^图片\s*\d*$/u.test(normalized) ||
+    /^图\s*\d+$/u.test(normalized) ||
+    /女性|男性/u.test(normalized)
+  );
+}
+
+function normalizeVisibleText(value: string) {
+  const normalized = value.replace(/\s+/g, " ").trim();
+
+  return normalized.length > 1 ? normalized : "";
 }
 
 function collectMissingAssetReferences(

@@ -492,6 +492,7 @@ export function AssetLibraryPage({
       <CodexChatPanel
         activeConversationId={activeConversationId}
         acceptedImageMimeTypes={libraryReferenceImageMimeTypes}
+        allowProjectAssetAttachments={false}
         attachments={attachments}
         composerFooterHint="可上传参考图提取风格、配色或元素，生成结果会保存到全局素材库。"
         composerPlaceholder="描述你想要的装饰素材，或上传参考图..."

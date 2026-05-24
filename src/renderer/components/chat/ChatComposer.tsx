@@ -1,9 +1,10 @@
 import { useRef } from "react";
-import { ImagePlus, Send, X } from "lucide-react";
+import { FolderPlus, ImagePlus, Send, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import {
   CHAT_IMAGE_ATTACHMENT_MIME_TYPES,
+  type ChatImageAttachmentMode,
   type ChatImageAttachment,
 } from "@shared/types/chat";
 import { shouldSendChatComposerKey } from "./chat-composer-keys";
@@ -12,6 +13,7 @@ type ChatComposerProps = {
   allowImageAttachments?: boolean;
   attachments: ChatImageAttachment[];
   acceptedImageMimeTypes?: readonly string[];
+  allowProjectAssetAttachments?: boolean;
   disabled?: boolean;
   draft: string;
   footerHint?: string;
@@ -19,6 +21,7 @@ type ChatComposerProps = {
   isSavingAttachments: boolean;
   placeholder?: string;
   onAddAttachments: (files: File[]) => void | Promise<void>;
+  onAddProjectAssetAttachments?: (files: File[]) => void | Promise<void>;
   onDraftChange: (draft: string) => void;
   onRemoveAttachment: (attachmentId: string) => void;
   onSend: () => void;
@@ -26,20 +29,23 @@ type ChatComposerProps = {
 
 export function ChatComposer({
   allowImageAttachments = true,
+  allowProjectAssetAttachments = true,
   attachments,
   acceptedImageMimeTypes = CHAT_IMAGE_ATTACHMENT_MIME_TYPES,
   disabled = false,
   draft,
-  footerHint = "发送时会参考当前工作区和可见图片。",
+  footerHint = "图片默认作为参考图；用文件夹按钮才加入记忆素材。",
   isRunning,
   isSavingAttachments,
   placeholder = "和 Codex 说说这本记忆书...",
   onAddAttachments,
+  onAddProjectAssetAttachments,
   onDraftChange,
   onRemoveAttachment,
   onSend,
 }: ChatComposerProps) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const inputModeRef = useRef<ChatImageAttachmentMode>("reference");
   const isComposingRef = useRef(false);
   const acceptedImageMimeTypeSet = new Set(acceptedImageMimeTypes);
   const isTextDisabled = disabled || isRunning;
@@ -51,7 +57,10 @@ export function ChatComposer({
     !isRunning &&
     !isSavingAttachments;
 
-  function addImageFiles(files: File[]) {
+  function addImageFiles(
+    files: File[],
+    mode: ChatImageAttachmentMode = "reference"
+  ) {
     if (!allowImageAttachments) {
       return;
     }
@@ -64,7 +73,17 @@ export function ChatComposer({
       return;
     }
 
+    if (mode === "project-asset" && onAddProjectAssetAttachments) {
+      void onAddProjectAssetAttachments(imageFiles);
+      return;
+    }
+
     void onAddAttachments(imageFiles);
+  }
+
+  function openImagePicker(mode: ChatImageAttachmentMode) {
+    inputModeRef.current = mode;
+    inputRef.current?.click();
   }
 
   return (
@@ -77,7 +96,10 @@ export function ChatComposer({
         multiple
         disabled={!allowImageAttachments || areAttachmentActionsDisabled}
         onChange={(event) => {
-          addImageFiles(Array.from(event.currentTarget.files ?? []));
+          addImageFiles(
+            Array.from(event.currentTarget.files ?? []),
+            inputModeRef.current
+          );
           event.currentTarget.value = "";
         }}
       />
@@ -140,7 +162,7 @@ export function ChatComposer({
 
           if (pastedFiles.length > 0) {
             event.preventDefault();
-            addImageFiles(pastedFiles);
+            addImageFiles(pastedFiles, "reference");
           }
         }}
         onKeyDown={(event) => {
@@ -164,7 +186,11 @@ export function ChatComposer({
       />
       <div className="flex min-w-0 items-center justify-between gap-2">
         <span className="min-w-0 text-xs leading-5 text-muted-foreground">
-          {isSavingAttachments ? "正在保存图片..." : footerHint}
+          {isSavingAttachments
+            ? "正在保存图片..."
+            : isRunning
+              ? "Codex 正在处理，当前轮完成后再发送。"
+              : footerHint}
         </span>
         <div className="flex flex-none items-center gap-1">
           {allowImageAttachments ? (
@@ -173,10 +199,26 @@ export function ChatComposer({
               size="icon"
               variant="ghost"
               disabled={areAttachmentActionsDisabled}
-              aria-label="添加图片"
-              onClick={() => inputRef.current?.click()}
+              aria-label="添加参考图"
+              title="添加参考图，不进入记忆素材"
+              onClick={() => openImagePicker("reference")}
             >
               <ImagePlus aria-hidden="true" />
+            </Button>
+          ) : null}
+          {allowImageAttachments &&
+          allowProjectAssetAttachments &&
+          onAddProjectAssetAttachments ? (
+            <Button
+              type="button"
+              size="icon"
+              variant="ghost"
+              disabled={areAttachmentActionsDisabled}
+              aria-label="作为记忆素材加入"
+              title="作为记忆素材加入项目"
+              onClick={() => openImagePicker("project-asset")}
+            >
+              <FolderPlus aria-hidden="true" />
             </Button>
           ) : null}
           <Button

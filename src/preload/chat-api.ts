@@ -1,6 +1,7 @@
 import { ipcRenderer } from "electron";
 import { chatIpcChannels } from "@shared/ipc/channels";
 import type {
+  ChatImageAttachmentMode,
   NepalChatApi,
   RunProgressEvent,
   RunTurnPayload,
@@ -27,12 +28,14 @@ export const nepalChatApi: NepalChatApi = {
   },
   saveImageAttachments(
     projectId: string,
-    files: SaveChatImageAttachmentPayload[]
+    files: SaveChatImageAttachmentPayload[],
+    mode?: ChatImageAttachmentMode
   ) {
     return ipcRenderer.invoke(
       chatIpcChannels.saveImageAttachments,
       projectId,
-      files
+      files,
+      mode
     );
   },
   runTurn(payload: RunTurnPayload, onProgress?: (event: RunProgressEvent) => void) {

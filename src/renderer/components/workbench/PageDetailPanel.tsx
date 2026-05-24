@@ -69,6 +69,7 @@ export function PageDetailPanel({
   const assets = projectDocument?.assets ?? [];
   const template = page ? getMechanismTemplate(page.mechanism.templateId) : undefined;
   const missingSlotsForPage = pageValidation?.missingSlots.length ?? 0;
+  const semanticWarningsForPage = pageValidation?.semanticWarnings.length ?? 0;
   const pageAssetCount = page
     ? collectPageAssetRefs(page).filter((ref) => ref.source === "project").length
     : 0;
@@ -183,8 +184,8 @@ export function PageDetailPanel({
   const hasSideEditorOpen = Boolean(activeEditor);
 
   return (
-    <section className="min-h-0 rounded-lg border border-border bg-card p-4">
-      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-3">
+    <section className="grid min-h-0 gap-4">
+      <header className="-mx-6 flex flex-wrap items-start justify-between gap-3 border-b border-border px-6 pb-3">
         <div className="grid min-w-0 flex-1 gap-1">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <h3 className="m-0 min-w-0 truncate text-base font-semibold tracking-normal">
@@ -223,6 +224,11 @@ export function PageDetailPanel({
                 缺 {missingSlotsForPage} 槽位
               </span>
             ) : null}
+            {semanticWarningsForPage > 0 ? (
+              <span className="shrink-0 text-xs text-amber-600">
+                警 {semanticWarningsForPage}
+              </span>
+            ) : null}
           </div>
         </div>
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
@@ -252,7 +258,7 @@ export function PageDetailPanel({
         </div>
       </header>
 
-      <div className="relative mt-4">
+      <div className="relative">
         <MechanismPreview
           activeTapeTool={activeEditor === "decoration" ? activeTapeTool : null}
           assets={assets}

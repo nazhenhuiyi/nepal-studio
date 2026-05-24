@@ -52,6 +52,9 @@ ${formatMechanismIdListForPrompt(mechanismTemplates)}
 - 不要写 page.assetIds、mechanism.slots、mechanism.skinId、caption、hiddenNote 这类旧字段。
 - 页面状态由 Nepal Studio 校验器派生；新写入页面时不要写 status 字段。
 - 可以建议后续想要的机关，但不要把未支持的机关写入 project.json。
+- 写入或修改页面后必须检查项目验证结果里的 semanticWarnings，并修掉机械素材标题、空风琴折页、重复口袋卡片文案和重复可见文本。
+- 素材标题会出现在部分机关 UI 中，不能写成“女性”“男性”“image”“照片1”这类识别占位词；应写成可展示的具体标题。
+- pocket.cardNote 是整页共享文案，多张卡片会重复同一句；如果每张素材需要不同文字，优先改用 accordion 或其他可逐段配文的机关。
 
 <context>
 {{context}}

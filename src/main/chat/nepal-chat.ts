@@ -4,6 +4,7 @@ import { isRecord } from "@shared/data/record";
 import type {
   ChangedFileSummary,
   ChatImageAttachment,
+  ChatImageAttachmentMode,
   ChatMessage,
   ContextChipSummary,
   ConversationContext,
@@ -56,6 +57,7 @@ import {
 import { updateProjectDocument } from "../project/update-project";
 
 const FALLBACK_PROJECT_TITLE = "未命名记忆书";
+const activeChatRunKeys = new Set<string>();
 const chatConversationStore = createConversationStore({
   missingConversationMessage: "找不到这个对话。",
   normalizeContext: normalizeWorkspaceConversationContext,
@@ -141,10 +143,15 @@ export async function resolveConversationCodexSessionPath(
 export async function saveChatImageAttachments(
   dataDirectory: string,
   projectId: unknown,
-  files: unknown
+  files: unknown,
+  mode: unknown = "reference"
 ): Promise<SaveChatImageAttachmentsResult> {
   const projectDirectory = resolveProjectDirectory(dataDirectory, projectId);
-  const result = await saveChatImageAttachmentsToProject(projectDirectory, files);
+  const result = await saveChatImageAttachmentsToProject(
+    projectDirectory,
+    files,
+    normalizeAttachmentSaveMode(mode)
+  );
 
   if (result.assets.length > 0) {
     const now = new Date().toISOString();
@@ -175,6 +182,30 @@ export async function runChatTurn(
     dataDirectory,
     normalizedPayload.projectId
   );
+  const activeRunKey = `${normalizedPayload.projectId}:${normalizedPayload.conversationId}`;
+
+  if (activeChatRunKeys.has(activeRunKey)) {
+    throw new Error("Codex 正在处理上一轮请求，请等当前运行完成后再发送。");
+  }
+
+  activeChatRunKeys.add(activeRunKey);
+
+  try {
+    return await runChatTurnSingleFlight(
+      normalizedPayload,
+      projectDirectory,
+      options
+    );
+  } finally {
+    activeChatRunKeys.delete(activeRunKey);
+  }
+}
+
+async function runChatTurnSingleFlight(
+  normalizedPayload: RunTurnPayload,
+  projectDirectory: string,
+  options: RunChatTurnOptions
+): Promise<RunTurnResult> {
   const conversationsFile = await readConversationsFile(projectDirectory);
   const existingConversation = conversationsFile.conversations.find(
     (conversation) => conversation.id === normalizedPayload.conversationId
@@ -293,6 +324,14 @@ function buildChatInstruction(
 }
 
 function formatPromptContext(payload: RunTurnPayload, projectDirectory: string) {
+  const attachments = payload.attachments ?? [];
+  const projectAssetAttachments = attachments.filter(
+    (attachment) => attachment.mode === "project-asset" || Boolean(attachment.assetId)
+  );
+  const referenceAttachments = attachments.filter(
+    (attachment) => !projectAssetAttachments.includes(attachment)
+  );
+
   return [
     `project_path: ${projectDirectory}`,
     `current_tab: ${payload.context.currentTab}`,
@@ -301,9 +340,11 @@ function formatPromptContext(payload: RunTurnPayload, projectDirectory: string) 
     formatSelectedPathsForPrompt(payload.context.selectionPaths),
     "context_chips:",
     formatContextChipsForPrompt(payload.chips),
-    "attachments (project assets; use assetId for project.json references and source for direct file processing):",
+    "project asset attachments (formal memory materials; use assetId for project.json references and source for direct file processing):",
     "attachment_file_metadata: extracted from the uploaded file; treat capturedAt/gps/camera as unconfirmed hints until the user confirms them.",
-    formatAttachmentsForPrompt(payload.attachments ?? []),
+    formatAttachmentsForPrompt(projectAssetAttachments),
+    "reference attachments (chat-only visual references; do not write these into project.json.assets and do not use them as memory-book content unless the user explicitly asks to add them as materials):",
+    formatAttachmentsForPrompt(referenceAttachments),
   ].join("\n");
 }
 
@@ -340,6 +381,7 @@ function formatAttachmentsForPrompt(attachments: ChatImageAttachment[]) {
     .map((attachment) => {
       return [
         `- image: ${attachment.name}`,
+        attachment.mode ? `mode=${attachment.mode}` : "",
         attachment.assetId ? `assetId=${attachment.assetId}` : "",
         `source=${attachment.path}`,
         `mime=${attachment.mimeType}`,
@@ -348,6 +390,10 @@ function formatAttachmentsForPrompt(attachments: ChatImageAttachment[]) {
       ].filter(Boolean).join(" | ");
     })
     .join("\n");
+}
+
+function normalizeAttachmentSaveMode(value: unknown): ChatImageAttachmentMode {
+  return value === "project-asset" ? "project-asset" : "reference";
 }
 
 function formatAttachmentExifForPrompt(attachment: ChatImageAttachment) {

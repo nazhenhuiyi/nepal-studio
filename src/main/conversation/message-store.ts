@@ -168,6 +168,9 @@ function normalizeAttachment(value: unknown): ChatImageAttachment {
   return {
     id: value.id.trim().slice(0, 180),
     type: "image",
+    ...(value.mode === "reference" || value.mode === "project-asset"
+      ? { mode: value.mode }
+      : {}),
     ...(typeof value.assetId === "string" && value.assetId.trim()
       ? { assetId: value.assetId.trim().slice(0, 180) }
       : {}),

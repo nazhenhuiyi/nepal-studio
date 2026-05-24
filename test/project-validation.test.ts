@@ -243,6 +243,79 @@ describe("project document validation", () => {
     expect(result.pageResults[0].missingSlots).not.toContain("mechanism.skin.id");
     expect(result.pageResults[1].missingSlots).toContain("mechanism.skin.id");
   });
+
+  it("reports semantic warnings for empty folds, repeated notes, generic titles, and duplicate text", () => {
+    const genericAsset = {
+      ...asset("asset-generic"),
+      title: field("大阪城前的女性"),
+    };
+    const goodAsset = {
+      ...asset("asset-good"),
+      title: field("桥上的 TNT"),
+    };
+    const duplicateTextPage = {
+      ...page({
+        content: {
+          frontContent: { type: "text", field: field("同一句话") },
+          backContent: { type: "text", field: field("同一句话") },
+        },
+        templateId: "flip",
+      }),
+      id: "page-duplicate",
+    };
+    const result = validateProjectDocument("project-1", {
+      ...baseDocument(),
+      assets: [genericAsset, goodAsset],
+      pages: [
+        {
+          ...page({
+            content: {
+              accordionItems: assetGroupSlot(["asset-generic", "asset-good"]),
+              foldCaptions: {
+                type: "text",
+                field: field("第一折"),
+              },
+            },
+            templateId: "accordion",
+          }),
+          id: "page-accordion",
+        },
+        {
+          ...page({
+            content: {
+              pocketItems: assetGroupSlot(["asset-generic", "asset-good"]),
+              cardNote: {
+                type: "text",
+                field: field("同一张卡片说明"),
+              },
+            },
+            templateId: "pocket",
+          }),
+          id: "page-pocket",
+          title: field("照片1"),
+        },
+        duplicateTextPage,
+      ],
+    });
+
+    expect(result.globalWarnings).toContain("asset.asset-generic.title.generic");
+    expect(result.pageResults[0].semanticWarnings).toEqual(
+      expect.arrayContaining([
+        "asset.asset-generic.title.generic",
+        "slot.accordionItems.emptyFolds",
+      ])
+    );
+    expect(result.pageResults[1].semanticWarnings).toEqual(
+      expect.arrayContaining([
+        "page.title.generic",
+        "asset.asset-generic.title.generic",
+        "slot.cardNote.repeatedAcrossPocketItems",
+      ])
+    );
+    expect(result.pageResults[2].semanticWarnings).toContain(
+      "text.duplicate:slot.frontContent,slot.backContent"
+    );
+  });
 });
 
 function baseDocument(): NepalProjectDocument {

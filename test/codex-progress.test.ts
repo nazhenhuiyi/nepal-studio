@@ -56,6 +56,32 @@ describe("Codex progress mapper", () => {
     });
   });
 
+  it("maps chat agent messages into concrete progress details", () => {
+    expect(
+      mapChatCodexThreadEventToProgress(
+        {
+          type: "item.completed",
+          item: {
+            id: "message-1",
+            type: "agent_message",
+            text: JSON.stringify({
+              action: "updated",
+              reply: "正在检查口袋页重复文案，并补齐风琴页短句。",
+              summary: "检查文案",
+            }),
+          },
+        } as ThreadEvent,
+        now
+      )
+    ).toMatchObject({
+      id: "progress_message-1",
+      kind: "message",
+      status: "completed",
+      title: "正在检查口袋页重复文案，并补齐风琴页短句。",
+      detail: "正在检查口袋页重复文案，并补齐风琴页短句。",
+    });
+  });
+
   it("maps turn failures and suppresses lifecycle-only events", () => {
     expect(
       mapChatCodexThreadEventToProgress(

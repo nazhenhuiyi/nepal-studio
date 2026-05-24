@@ -13,9 +13,12 @@ export const CHAT_IMAGE_ATTACHMENT_MIME_TYPES = [
   "image/webp",
 ] as const;
 
+export type ChatImageAttachmentMode = "reference" | "project-asset";
+
 export type ChatImageAttachment = {
   id: string;
   type: "image";
+  mode?: ChatImageAttachmentMode;
   assetId?: string;
   name: string;
   mimeType: string;
@@ -166,7 +169,8 @@ export type NepalChatApi = {
   ): Promise<string>;
   saveImageAttachments(
     projectId: string,
-    files: SaveChatImageAttachmentPayload[]
+    files: SaveChatImageAttachmentPayload[],
+    mode?: ChatImageAttachmentMode
   ): Promise<SaveChatImageAttachmentsResult>;
   runTurn(
     payload: RunTurnPayload,

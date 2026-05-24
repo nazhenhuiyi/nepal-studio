@@ -16,7 +16,7 @@ import {
 } from "../src/shared/types";
 
 describe("chat runner boundary", () => {
-  it("saves uploaded project chat images as project assets", async () => {
+  it("saves uploaded project chat images as references by default", async () => {
     const { dataDirectory, projectId, projectDirectory } =
       await createProjectFixture();
     const files = Array.from({ length: PROJECT_CHAT_IMAGE_ATTACHMENT_LIMIT }, (_, index) => ({
@@ -32,9 +32,40 @@ describe("chat runner boundary", () => {
     ) as { assets: Array<{ id: string; file?: { path?: string } }> };
 
     expect(result.attachments).toHaveLength(PROJECT_CHAT_IMAGE_ATTACHMENT_LIMIT);
-    expect(result.assets).toHaveLength(PROJECT_CHAT_IMAGE_ATTACHMENT_LIMIT);
-    expect(document.assets).toHaveLength(PROJECT_CHAT_IMAGE_ATTACHMENT_LIMIT);
+    expect(result.assets).toHaveLength(0);
+    expect(document.assets).toHaveLength(0);
     expect(result.attachments[0]).toMatchObject({
+      mode: "reference",
+      path: expect.stringMatching(/^assets\/references\/chat\//),
+    });
+    expect(result.attachments[0]?.assetId).toBeUndefined();
+  });
+
+  it("saves explicitly uploaded project chat images as project assets", async () => {
+    const { dataDirectory, projectId, projectDirectory } =
+      await createProjectFixture();
+    const file = {
+      name: "memory.png",
+      mimeType: "image/png",
+      size: 4,
+      content: new Uint8Array([1, 2, 3, 4]).buffer,
+    };
+
+    const result = await saveChatImageAttachments(
+      dataDirectory,
+      projectId,
+      [file],
+      "project-asset"
+    );
+    const document = JSON.parse(
+      await readFile(path.join(projectDirectory, "project.json"), "utf8")
+    ) as { assets: Array<{ id: string; file?: { path?: string } }> };
+
+    expect(result.attachments).toHaveLength(1);
+    expect(result.assets).toHaveLength(1);
+    expect(document.assets).toHaveLength(1);
+    expect(result.attachments[0]).toMatchObject({
+      mode: "project-asset",
       assetId: result.assets[0]?.id,
       path: expect.stringMatching(/^assets\/original\//),
     });
@@ -250,6 +281,7 @@ describe("chat runner boundary", () => {
             {
               id: "attachment-1",
               type: "image",
+              mode: "project-asset",
               assetId: "asset_upload_20260524000000_abc_1",
               name: "memory.png",
               mimeType: "image/png",
@@ -275,7 +307,10 @@ describe("chat runner boundary", () => {
         path: "assets/original/upload-20260524000000-abc/01-memory.png",
       });
       expect(seenPayloads[0]?.instruction).toContain(
-        "assetId=asset_upload_20260524000000_abc_1"
+        "project asset attachments"
+      );
+      expect(seenPayloads[0]?.instruction).toContain(
+        "mode=project-asset | assetId=asset_upload_20260524000000_abc_1"
       );
       expect(seenPayloads[0]?.instruction).toContain(
         "source=assets/original/upload-20260524000000-abc/01-memory.png"
@@ -287,6 +322,154 @@ describe("chat runner boundary", () => {
         "gps=35.01424,135.74827"
       );
     } finally {
+      codexHome.restore();
+    }
+  });
+
+  it("includes reference attachment metadata in the Codex prompt", async () => {
+    const { dataDirectory, projectId, projectDirectory } =
+      await createProjectFixture();
+    const codexHome = useTempCodexHome(dataDirectory);
+    const seenPayloads: Parameters<ChatCodexRunner>[0][] = [];
+    const fakeRunner: ChatCodexRunner = async (payload) => {
+      seenPayloads.push(payload);
+      const sessionPath = await writeChatSessionJsonl({
+        action: "updated",
+        codexHome: codexHome.path,
+        instruction: payload.instruction,
+        reply: "已查看参考图。",
+        summary: "查看参考图",
+        threadId: "thread-reference-prompt",
+      });
+
+      return {
+        value: {
+          action: "updated",
+          reply: "已查看参考图。",
+          summary: "查看参考图",
+        },
+        threadId: "thread-reference-prompt",
+        sessionPath,
+        usage: null,
+        changedFiles: [],
+      };
+    };
+
+    try {
+      await runChatTurn(
+        dataDirectory,
+        {
+          projectId,
+          conversationId: "conv-reference-prompt",
+          userRequest: "帮我看这张反馈截图",
+          context: {
+            projectId,
+            projectTitle: "Chat Runner Test",
+            projectPath: projectDirectory,
+            currentTab: "Arrangement",
+            selectionPaths: ["notes/arrangement.md", "project.json"],
+          },
+          chips: [],
+          attachments: [
+            {
+              id: "attachment-reference",
+              type: "image",
+              mode: "reference",
+              name: "feedback.png",
+              mimeType: "image/png",
+              size: 4,
+              path: "assets/references/chat/upload-20260524000000-abc/01-feedback.png",
+            },
+          ],
+        },
+        { codexRunner: fakeRunner }
+      );
+
+      expect(seenPayloads[0]?.attachments[0]).toMatchObject({
+        mode: "reference",
+        path: "assets/references/chat/upload-20260524000000-abc/01-feedback.png",
+      });
+      expect(seenPayloads[0]?.attachments[0]?.assetId).toBeUndefined();
+      expect(seenPayloads[0]?.instruction).toContain("reference attachments");
+      expect(seenPayloads[0]?.instruction).toContain("mode=reference");
+      expect(seenPayloads[0]?.instruction).toContain(
+        "do not write these into project.json.assets"
+      );
+    } finally {
+      codexHome.restore();
+    }
+  });
+
+  it("rejects a second turn while the same conversation is running", async () => {
+    const { dataDirectory, projectId, projectDirectory } =
+      await createProjectFixture();
+    const codexHome = useTempCodexHome(dataDirectory);
+    let resolveFirstRun: (() => void) | undefined;
+    let notifyRunnerStarted: (() => void) | undefined;
+    const runnerStarted = new Promise<void>((resolve) => {
+      notifyRunnerStarted = resolve;
+    });
+    const fakeRunner: ChatCodexRunner = async () => {
+      notifyRunnerStarted?.();
+      await new Promise<void>((resolve) => {
+        resolveFirstRun = resolve;
+      });
+      const sessionPath = await writeChatSessionJsonl({
+        action: "updated",
+        codexHome: codexHome.path,
+        instruction: "first",
+        reply: "第一轮完成。",
+        summary: "完成",
+        threadId: "thread-single-flight",
+      });
+
+      return {
+        value: {
+          action: "updated",
+          reply: "第一轮完成。",
+          summary: "完成",
+        },
+        threadId: "thread-single-flight",
+        sessionPath,
+        usage: null,
+        changedFiles: [],
+      };
+    };
+    const payload = {
+      projectId,
+      conversationId: "conv-single-flight",
+      userRequest: "先处理这轮",
+      context: {
+        projectId,
+        projectTitle: "Chat Runner Test",
+        projectPath: projectDirectory,
+        currentTab: "Memory",
+        selectionPaths: ["notes/brief.md"],
+      },
+      chips: [],
+      attachments: [],
+    };
+
+    try {
+      const firstRun = runChatTurn(dataDirectory, payload, {
+        codexRunner: fakeRunner,
+      });
+
+      await runnerStarted;
+      await expect(
+        runChatTurn(
+          dataDirectory,
+          { ...payload, userRequest: "继续呢" },
+          { codexRunner: fakeRunner }
+        )
+      ).rejects.toThrow("Codex 正在处理上一轮请求");
+
+      resolveFirstRun?.();
+      await expect(firstRun).resolves.toMatchObject({
+        reply: "第一轮完成。",
+      });
+    } finally {
+      resolveFirstRun?.();
       codexHome.restore();
     }
   });

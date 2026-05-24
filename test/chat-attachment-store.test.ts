@@ -11,7 +11,7 @@ import { ensureProjectScaffold } from "../src/main/project/project-paths";
 import { PROJECT_CHAT_IMAGE_ATTACHMENT_LIMIT } from "../src/shared/types";
 
 describe("chat attachment store", () => {
-  it("saves supported images under project original assets", async () => {
+  it("saves supported images as chat references by default", async () => {
     const { projectDirectory } = await createProjectFixture();
     const result = await saveChatImageAttachmentsToProject(projectDirectory, [
       {
@@ -25,7 +25,41 @@ describe("chat attachment store", () => {
 
     expect(attachment).toMatchObject({
       type: "image",
+      mode: "reference",
+      name: "image.png",
+      mimeType: "image/png",
+      size: 4,
+    });
+    expect(attachment?.assetId).toBeUndefined();
+    expect(attachment?.path).toMatch(
+      /^assets\/references\/chat\/upload-\d{14}-[a-zA-Z0-9_-]{8}\//
+    );
+    expect(result.assets).toEqual([]);
+    await expect(
+      readFile(resolveChatAttachmentPath(projectDirectory, attachment!), "base64")
+    ).resolves.toBe(Buffer.from([1, 2, 3, 4]).toString("base64"));
+  });
+
+  it("saves explicit project asset images under original assets", async () => {
+    const { projectDirectory } = await createProjectFixture();
+    const result = await saveChatImageAttachmentsToProject(
+      projectDirectory,
+      [
+        {
+          name: "../毕业 照片.png",
+          mimeType: "image/png",
+          size: 4,
+          content: new Uint8Array([1, 2, 3, 4]).buffer,
+        },
+      ],
+      "project-asset"
+    );
+    const [attachment] = result.attachments;
+
+    expect(attachment).toMatchObject({
+      type: "image",
       assetId: result.assets[0]?.id,
+      mode: "project-asset",
       name: "image.png",
       mimeType: "image/png",
       size: 4,
@@ -79,7 +113,8 @@ describe("chat attachment store", () => {
         mimeType: fixture.mimeType,
         size: fixture.content.byteLength,
         content: bufferToArrayBuffer(fixture.content),
-      }))
+      })),
+      "project-asset"
     );
 
     for (const [index, asset] of result.assets.entries()) {
@@ -113,8 +148,7 @@ describe("chat attachment store", () => {
           name: "test.png",
           mimeType: "image/png",
           size: 12.7,
-          path: "assets/original/upload/test.png",
-          assetId: "asset_upload_20260524000000_abc_1",
+          path: "assets/references/chat/upload/test.png",
           url: "data:image/png;base64,abc",
         },
       ])
@@ -122,11 +156,11 @@ describe("chat attachment store", () => {
       {
         id: "image-1",
         type: "image",
-        assetId: "asset_upload_20260524000000_abc_1",
+        mode: "reference",
         name: "test.png",
         mimeType: "image/png",
         size: 13,
-        path: "assets/original/upload/test.png",
+        path: "assets/references/chat/upload/test.png",
         url: "data:image/png;base64,abc",
       },
     ]);
@@ -142,7 +176,7 @@ describe("chat attachment store", () => {
     }));
 
     await expect(
-      saveChatImageAttachmentsToProject(projectDirectory, files)
+      saveChatImageAttachmentsToProject(projectDirectory, files, "project-asset")
     ).resolves.toMatchObject({
       attachments: expect.arrayContaining([
         expect.objectContaining({
@@ -162,6 +196,7 @@ describe("chat attachment store", () => {
     expect(normalizeChatImageAttachments(files.map((file, index) => ({
       id: `image-${index + 1}`,
       type: "image",
+      mode: "project-asset",
       assetId: `asset_upload_20260524000000_abc_${index + 1}`,
       name: file.name,
       mimeType: file.mimeType,
@@ -173,6 +208,7 @@ describe("chat attachment store", () => {
         ...files.map((file, index) => ({
           id: `image-${index + 1}`,
           type: "image",
+          mode: "project-asset",
           assetId: `asset_upload_20260524000000_abc_${index + 1}`,
           name: file.name,
           mimeType: file.mimeType,
@@ -182,6 +218,7 @@ describe("chat attachment store", () => {
         {
           id: "image-over-limit",
           type: "image",
+          mode: "project-asset",
           assetId: "asset_upload_20260524000000_abc_over",
           name: "over-limit.png",
           mimeType: "image/png",

@@ -5,6 +5,7 @@ import type {
   Asset,
   AssetFileExif,
   ChatImageAttachment,
+  ChatImageAttachmentMode,
   Field,
   SaveChatImageAttachmentsResult,
 } from "@shared/types";
@@ -31,7 +32,8 @@ const TIFF_TYPE_SIZES = new Map<number, number>([
 
 export async function saveChatImageAttachmentsToProject(
   projectDirectory: string,
-  files: unknown
+  files: unknown,
+  mode: ChatImageAttachmentMode = "reference"
 ): Promise<SaveChatImageAttachmentsResult> {
   if (!Array.isArray(files)) {
     throw new TypeError("Chat image attachments are invalid.");
@@ -42,12 +44,10 @@ export async function saveChatImageAttachmentsToProject(
   }
 
   const uploadId = createUploadId();
-  const assetsDirectory = path.join(
-    projectDirectory,
-    "assets",
-    "original",
-    uploadId
-  );
+  const isProjectAssetMode = mode === "project-asset";
+  const assetsDirectory = isProjectAssetMode
+    ? path.join(projectDirectory, "assets", "original", uploadId)
+    : path.join(projectDirectory, "assets", "references", "chat", uploadId);
   const attachments: ChatImageAttachment[] = [];
   const assets: Asset[] = [];
 
@@ -58,45 +58,47 @@ export async function saveChatImageAttachmentsToProject(
     const normalizedFile = normalizeChatAttachmentFile(file);
     const fileName = `${String(index + 1).padStart(2, "0")}-${normalizedFile.name}`;
     const targetPath = path.join(assetsDirectory, fileName);
-    const relativePath = path.posix.join(
-      "assets",
-      "original",
-      uploadId,
-      fileName
-    );
+    const relativePath = isProjectAssetMode
+      ? path.posix.join("assets", "original", uploadId, fileName)
+      : path.posix.join("assets", "references", "chat", uploadId, fileName);
     const assetId = createUploadAssetId(uploadId, index);
     const imageMetadata = readImageMetadata(
       normalizedFile.content,
       normalizedFile.mimeType
     );
-    const asset: Asset = {
-      id: assetId,
-      type: "photo",
-      origin: "user",
-      title: field(normalizedFile.title, "ai", false, [assetId]),
-      file: {
-        path: relativePath,
-        mimeType: normalizedFile.mimeType,
-        ...imageMetadata,
-        sizeBytes: normalizedFile.size,
-      },
-      people: field<string[]>([], "ai", false, [assetId]),
-      tags: field<string[]>([], "ai", false, [assetId]),
-      suggestedUses: field<Asset["suggestedUses"]["value"]>([], "ai", false, [
-        assetId,
-      ]),
-      createdAt: uploadTimestampFromId(uploadId),
-      updatedAt: uploadTimestampFromId(uploadId),
-    };
 
     assertInsideDirectory(targetPath, projectDirectory);
     await writeFile(targetPath, normalizedFile.content);
-    assets.push(asset);
+
+    if (isProjectAssetMode) {
+      const asset: Asset = {
+        id: assetId,
+        type: "photo",
+        origin: "user",
+        title: field(normalizedFile.title, "ai", false, [assetId]),
+        file: {
+          path: relativePath,
+          mimeType: normalizedFile.mimeType,
+          ...imageMetadata,
+          sizeBytes: normalizedFile.size,
+        },
+        people: field<string[]>([], "ai", false, [assetId]),
+        tags: field<string[]>([], "ai", false, [assetId]),
+        suggestedUses: field<Asset["suggestedUses"]["value"]>([], "ai", false, [
+          assetId,
+        ]),
+        createdAt: uploadTimestampFromId(uploadId),
+        updatedAt: uploadTimestampFromId(uploadId),
+      };
+
+      assets.push(asset);
+    }
 
     attachments.push({
       id: `${uploadId}-${index + 1}`,
       type: "image",
-      assetId,
+      mode,
+      ...(isProjectAssetMode ? { assetId } : {}),
       name: normalizedFile.name,
       mimeType: normalizedFile.mimeType,
       size: normalizedFile.size,
@@ -153,6 +155,7 @@ function normalizeChatImageAttachment(attachment: unknown): ChatImageAttachment 
   return {
     id,
     type: "image",
+    mode: normalizeAttachmentMode(attachment.mode, normalizedPath, assetId),
     name,
     mimeType,
     size:
@@ -240,7 +243,24 @@ function normalizeChatAttachmentRelativePath(value: unknown) {
   }
 
   const normalized = normalizeRelativePath(value);
-  return normalized.startsWith("assets/original/") ? normalized : "";
+  return normalized.startsWith("assets/original/") ||
+    normalized.startsWith("assets/references/chat/")
+    ? normalized
+    : "";
+}
+
+function normalizeAttachmentMode(
+  value: unknown,
+  normalizedPath: string,
+  assetId: string
+): ChatImageAttachmentMode {
+  if (value === "reference" || value === "project-asset") {
+    return value;
+  }
+
+  return normalizedPath.startsWith("assets/original/") || assetId
+    ? "project-asset"
+    : "reference";
 }
 
 function isImageFile(fileName: string) {

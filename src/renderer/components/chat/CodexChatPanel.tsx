@@ -24,6 +24,7 @@ type CodexChatPanelProps = {
   allowImageAttachments?: boolean;
   attachments: ChatImageAttachment[];
   acceptedImageMimeTypes?: readonly string[];
+  allowProjectAssetAttachments?: boolean;
   conversations: ConversationSummary[];
   draft: string;
   composerFooterHint?: string;
@@ -39,6 +40,7 @@ type CodexChatPanelProps = {
   showCodexJsonlButton?: boolean;
   title?: string;
   onAddAttachments: (files: File[]) => void | Promise<void>;
+  onAddProjectAssetAttachments?: (files: File[]) => void | Promise<void>;
   onCollapse?: () => void;
   onDraftChange: (draft: string) => void;
   onNewConversation: () => void;
@@ -51,6 +53,7 @@ type CodexChatPanelProps = {
 export function CodexChatPanel({
   activeConversationId,
   allowImageAttachments,
+  allowProjectAssetAttachments,
   attachments,
   acceptedImageMimeTypes,
   conversations,
@@ -68,6 +71,7 @@ export function CodexChatPanel({
   showCodexJsonlButton = true,
   title = "Codex 对话",
   onAddAttachments,
+  onAddProjectAssetAttachments,
   onCollapse,
   onDraftChange,
   onNewConversation,
@@ -167,6 +171,7 @@ export function CodexChatPanel({
 
           <ChatComposer
             allowImageAttachments={allowImageAttachments}
+            allowProjectAssetAttachments={allowProjectAssetAttachments}
             attachments={attachments}
             acceptedImageMimeTypes={acceptedImageMimeTypes}
             disabled={disabled}
@@ -176,6 +181,7 @@ export function CodexChatPanel({
             isSavingAttachments={isSavingAttachments}
             placeholder={composerPlaceholder}
             onAddAttachments={onAddAttachments}
+            onAddProjectAssetAttachments={onAddProjectAssetAttachments}
             onDraftChange={onDraftChange}
             onRemoveAttachment={onRemoveAttachment}
             onSend={onSend}

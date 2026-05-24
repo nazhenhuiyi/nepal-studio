@@ -31,6 +31,7 @@ import type { WorkbenchContextValue } from "./WorkbenchContext";
 import { WorkbenchProvider } from "./WorkbenchProvider";
 import {
   CHAT_IMAGE_ATTACHMENT_MAX_BYTES,
+  type ChatImageAttachmentMode,
   PROJECT_CHAT_IMAGE_ATTACHMENT_LIMIT,
 } from "@shared/types/chat";
 
@@ -64,6 +65,7 @@ export function WorkbenchShell() {
   const [isProjectLoading, setIsProjectLoading] = useState(true);
   const [isRunning, setIsRunning] = useState(false);
   const [isSavingAttachments, setIsSavingAttachments] = useState(false);
+  const isSubmittingRef = useRef(false);
   const projectId = projectContext?.projectId ?? null;
   const selectedPageId = projectContext?.pageId;
 
@@ -319,7 +321,10 @@ export function WorkbenchShell() {
     await openConversation(projectContext, conversationId);
   }
 
-  async function handleAddAttachments(files: File[]) {
+  async function handleAddAttachments(
+    files: File[],
+    mode: ChatImageAttachmentMode = "reference"
+  ) {
     if (!projectContext || isRunning || isSavingAttachments || files.length === 0) {
       return;
     }
@@ -353,7 +358,8 @@ export function WorkbenchShell() {
             size: file.size,
             content: await file.arrayBuffer(),
           }))
-        )
+        ),
+        mode
       );
 
       setAttachments((currentAttachments) =>
@@ -400,10 +406,16 @@ export function WorkbenchShell() {
       userRequest.trim() ||
       (sentAttachments.length > 0 ? "请查看我上传的图片。" : "");
 
-    if (!trimmedRequest || isRunning || isSavingAttachments) {
+    if (
+      !trimmedRequest ||
+      isRunning ||
+      isSubmittingRef.current ||
+      isSavingAttachments
+    ) {
       return;
     }
 
+    isSubmittingRef.current = true;
     const existingConversationId = activeConversationId;
     const conversationId =
       existingConversationId ?? beginDraftConversation();
@@ -476,6 +488,7 @@ export function WorkbenchShell() {
         },
       ]);
     } finally {
+      isSubmittingRef.current = false;
       setIsRunning(false);
       setProgressEvents([]);
     }
@@ -567,6 +580,8 @@ export function WorkbenchShell() {
     projectDocument,
     workspaceError,
     onAddAttachments: (files) => void handleAddAttachments(files),
+    onAddProjectAssetAttachments: (files) =>
+      void handleAddAttachments(files, "project-asset"),
     onChatPanelStateChange: handleChatPanelStateChange,
     onCreateProject: handleCreateProject,
     onDraftChange: setDraft,
@@ -735,9 +750,10 @@ function filterVisibleConversations(conversations: ConversationSummary[]) {
 }
 
 function stripAttachmentPreviewUrls(attachments: ChatImageAttachment[]) {
-  return attachments.map(({ id, type, assetId, name, mimeType, size, path, exif }) => ({
+  return attachments.map(({ id, type, mode, assetId, name, mimeType, size, path, exif }) => ({
     id,
     type,
+    ...(mode ? { mode } : {}),
     ...(assetId ? { assetId } : {}),
     name,
     mimeType,

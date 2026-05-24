@@ -33,8 +33,8 @@ export function registerChatIpc() {
       return codexJsonlPath;
     }
   );
-  ipcMain.handle(chatIpcChannels.saveImageAttachments, (_event, projectId, files) =>
-    saveChatImageAttachments(getNepalDataDirectory(), projectId, files)
+  ipcMain.handle(chatIpcChannels.saveImageAttachments, (_event, projectId, files, mode) =>
+    saveChatImageAttachments(getNepalDataDirectory(), projectId, files, mode)
   );
   ipcMain.handle(chatIpcChannels.runTurn, (event, payload) => {
     const requestId =

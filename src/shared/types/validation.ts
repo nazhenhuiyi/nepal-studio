@@ -15,4 +15,5 @@ export type PageValidation = {
   missingAssets: string[];
   unconfirmedFields: string[];
   truthWarnings: string[];
+  semanticWarnings: string[];
 };

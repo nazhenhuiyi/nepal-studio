@@ -12,7 +12,8 @@ type CodexProgressCopy = {
     item: CommandExecutionItem,
     status: ProgressStatus
   ) => { title: string; detail?: string };
-  agentMessageTitle: (status: ProgressStatus) => string;
+  agentMessageTitle: (item: ThreadItem, status: ProgressStatus) => string;
+  agentMessageDetail: (item: ThreadItem) => string | undefined;
   todoFallbackTitle: (status: ProgressStatus) => string;
   includeFileChanges: boolean;
   includeWebSearch: boolean;
@@ -28,8 +29,10 @@ const CHAT_CODEX_PROGRESS_COPY: CodexProgressCopy = {
     detail:
       item.status === "failed" ? item.aggregated_output || item.command : item.command,
   }),
-  agentMessageTitle: (status) =>
-    status === "completed" ? "已生成回复" : "正在整理回复",
+  agentMessageTitle: (item, status) =>
+    describeAgentMessage(item, status) ??
+    (status === "completed" ? "已生成回复" : "正在整理回复"),
+  agentMessageDetail: (item) => extractAgentMessageText(item),
   todoFallbackTitle: (status) =>
     status === "completed" ? "已完成创作步骤" : "正在收尾创作步骤",
   includeFileChanges: true,
@@ -45,8 +48,9 @@ const LIBRARY_CODEX_PROGRESS_COPY: CodexProgressCopy = {
     title: status === "completed" ? "素材规划检查完成" : "正在检查素材上下文",
     detail: item.command,
   }),
-  agentMessageTitle: (status) =>
+  agentMessageTitle: (_item, status) =>
     status === "completed" ? "已生成素材说明" : "正在整理素材说明",
+  agentMessageDetail: () => undefined,
   todoFallbackTitle: () => "正在收尾素材规划",
   includeFileChanges: false,
   includeWebSearch: false,
@@ -176,8 +180,8 @@ function mapCodexItemToProgress(
         copy,
         "message",
         status,
-        copy.agentMessageTitle(status),
-        undefined,
+        copy.agentMessageTitle(item, status),
+        copy.agentMessageDetail(item),
         createdAt,
         item.id
       );
@@ -303,4 +307,51 @@ function truncateProgressTitle(title: string) {
 function compactProgressDetail(detail: string) {
   const normalized = detail.replace(/\s+/g, " ").trim();
   return normalized.length > 180 ? `${normalized.slice(0, 180)}...` : normalized;
+}
+
+function describeAgentMessage(
+  item: ThreadItem,
+  status: ProgressStatus
+): string | undefined {
+  const text = extractAgentMessageText(item);
+
+  if (!text) {
+    return undefined;
+  }
+
+  const summary = truncateProgressTitle(text);
+
+  return status === "completed" ? summary : `正在：${summary}`;
+}
+
+function extractAgentMessageText(item: ThreadItem): string | undefined {
+  const text =
+    "text" in item && typeof item.text === "string"
+      ? item.text
+      : "message" in item && typeof item.message === "string"
+        ? item.message
+        : "";
+  const parsedReply = parseJsonReply(text);
+  const normalized = (parsedReply || text).replace(/\s+/g, " ").trim();
+
+  return normalized || undefined;
+}
+
+function parseJsonReply(text: string) {
+  try {
+    const parsed = JSON.parse(text) as unknown;
+
+    if (
+      parsed &&
+      typeof parsed === "object" &&
+      "reply" in parsed &&
+      typeof parsed.reply === "string"
+    ) {
+      return parsed.reply;
+    }
+  } catch {
+    return "";
+  }
+
+  return "";
 }
