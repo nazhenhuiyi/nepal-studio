@@ -102,7 +102,7 @@ export async function saveChatImageAttachmentsToProject(
       size: normalizedFile.size,
       path: relativePath,
       ...(imageMetadata.exif ? { exif: imageMetadata.exif } : {}),
-      url: `data:${normalizedFile.mimeType};base64,${normalizedFile.content.toString("base64")}`,
+      url: localFileUrl(targetPath, "sdr"),
     });
   }
 
@@ -295,6 +295,16 @@ function field<T>(
 
 function isSafeAssetId(value: string) {
   return /^[a-zA-Z0-9_-]{1,180}$/u.test(value.trim());
+}
+
+function localFileUrl(filePath: string, variant?: "sdr") {
+  const params = new URLSearchParams({ path: filePath });
+
+  if (variant) {
+    params.set("variant", variant);
+  }
+
+  return `nepal-local://asset?${params.toString()}`;
 }
 
 function normalizeAttachmentExif(value: unknown): AssetFileExif | null {

@@ -1,6 +1,5 @@
 import type { Asset, AssetFile } from "@shared/types";
-
-const localFileProtocol = "nepal-local";
+import { fileUrlPath, localAssetUrl } from "@/lib/localAssetUrls";
 
 export function projectAssetImageSource(
   asset?: Asset,
@@ -54,30 +53,19 @@ function projectAssetFileSource(file: AssetFile, projectRootPath?: string) {
   }
 
   if (path.startsWith("file:")) {
-    return localFileSource(fileUrlPath(path));
+    return localAssetUrl(fileUrlPath(path), { variant: "sdr" });
   }
 
   if (path.startsWith("/")) {
-    return localFileSource(path);
+    return localAssetUrl(path, { variant: "sdr" });
   }
 
   if (!projectRootPath) {
     return path;
   }
 
-  return localFileSource(
-    `${projectRootPath.replace(/\/+$/u, "")}/${path.replace(/^\/+/u, "")}`
+  return localAssetUrl(
+    `${projectRootPath.replace(/\/+$/u, "")}/${path.replace(/^\/+/u, "")}`,
+    { variant: "sdr" }
   );
-}
-
-function localFileSource(path: string) {
-  return `${localFileProtocol}://asset?path=${encodeURIComponent(path)}`;
-}
-
-function fileUrlPath(path: string) {
-  try {
-    return decodeURIComponent(new URL(path).pathname);
-  } catch {
-    return path;
-  }
 }

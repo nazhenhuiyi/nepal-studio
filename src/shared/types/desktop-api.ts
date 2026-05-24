@@ -5,6 +5,10 @@ import type { ProjectValidation } from "./validation";
 export type ProjectWorkspaceState = {
   currentTab: WorkspaceTab;
   pageId?: string;
+  chatPanel?: {
+    width?: number;
+    collapsed?: boolean;
+  };
 };
 
 export type ProjectHandle = {

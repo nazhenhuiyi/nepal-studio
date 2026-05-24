@@ -40,6 +40,9 @@ export function WorkbenchShell() {
   const [projectContext, setProjectContext] =
     useState<CurrentProjectContext | null>(null);
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("Memory");
+  const [chatPanelState, setChatPanelState] = useState<
+    NonNullable<ProjectWorkspaceState["chatPanel"]>
+  >({});
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
   const [activeConversationId, setActiveConversationId] = useState<string | null>(
     null
@@ -83,9 +86,9 @@ export function WorkbenchShell() {
 
     void window.nepal.rememberProjectWorkspaceState(
       projectId,
-      workspaceStateForView(activeTab, selectedPageId)
+      workspaceStateForView(activeTab, selectedPageId, chatPanelState)
     );
-  }, [activeTab, projectId, selectedPageId]);
+  }, [activeTab, chatPanelState, projectId, selectedPageId]);
 
   const beginDraftConversation = useCallback(
     () => {
@@ -133,6 +136,7 @@ export function WorkbenchShell() {
       setProjectContext(context);
       setCurrentProjectDocument(document);
       setActiveTab(context.currentTab);
+      setChatPanelState(workspaceState.chatPanel ?? {});
       setDraft("");
       setAttachments([]);
       setProgressEvents([]);
@@ -286,6 +290,17 @@ export function WorkbenchShell() {
       currentContext ? { ...currentContext, pageId } : currentContext
     );
   }, []);
+
+  const handleChatPanelStateChange = useCallback(
+    (nextChatPanelState: NonNullable<ProjectWorkspaceState["chatPanel"]>) => {
+      setChatPanelState((currentChatPanelState) =>
+        areChatPanelStatesEqual(currentChatPanelState, nextChatPanelState)
+          ? currentChatPanelState
+          : nextChatPanelState
+      );
+    },
+    []
+  );
 
   function handleNewConversation() {
     if (!projectContext || isRunning) {
@@ -546,11 +561,13 @@ export function WorkbenchShell() {
     isRunning,
     isSavingAttachments,
     messages,
+    chatPanelState,
     progressEvents,
     projectContext,
     projectDocument,
     workspaceError,
     onAddAttachments: (files) => void handleAddAttachments(files),
+    onChatPanelStateChange: handleChatPanelStateChange,
     onCreateProject: handleCreateProject,
     onDraftChange: setDraft,
     onNewConversation: handleNewConversation,
@@ -657,11 +674,15 @@ function contextForChat(
 
 function workspaceStateForView(
   currentTab: WorkspaceTab,
-  pageId: string | undefined
+  pageId: string | undefined,
+  chatPanelState: NonNullable<ProjectWorkspaceState["chatPanel"]>
 ): ProjectWorkspaceState {
   return {
     currentTab,
     ...(pageId ? { pageId } : {}),
+    ...(Object.keys(chatPanelState).length > 0
+      ? { chatPanel: chatPanelState }
+      : {}),
   };
 }
 
@@ -678,7 +699,18 @@ function restoreWorkspaceState(
   return {
     currentTab: workspaceState?.currentTab ?? "Memory",
     ...(pageId ? { pageId } : {}),
+    ...(workspaceState?.chatPanel ? { chatPanel: workspaceState.chatPanel } : {}),
   };
+}
+
+function areChatPanelStatesEqual(
+  currentState: NonNullable<ProjectWorkspaceState["chatPanel"]>,
+  nextState: NonNullable<ProjectWorkspaceState["chatPanel"]>
+) {
+  return (
+    currentState.width === nextState.width &&
+    currentState.collapsed === nextState.collapsed
+  );
 }
 
 function selectionPathsForTab(tab: WorkspaceTab) {

@@ -158,9 +158,11 @@ describe("global asset library", () => {
         },
       ]);
       const attachment = saved.attachments[0];
+      const attachmentUrl = new URL(attachment?.url ?? "");
 
       expect(attachment?.path).toMatch(/^assets\/references\//u);
-      expect(attachment?.url).toMatch(/^data:image\/png;base64,/u);
+      expect(attachmentUrl.protocol).toBe("nepal-local:");
+      expect(attachmentUrl.searchParams.get("variant")).toBe("sdr");
 
       const result = await runLibraryTurn(
         dataDirectory,

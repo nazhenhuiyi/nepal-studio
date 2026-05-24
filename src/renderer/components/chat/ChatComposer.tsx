@@ -6,6 +6,7 @@ import {
   CHAT_IMAGE_ATTACHMENT_MIME_TYPES,
   type ChatImageAttachment,
 } from "@shared/types/chat";
+import { shouldSendChatComposerKey } from "./chat-composer-keys";
 
 type ChatComposerProps = {
   allowImageAttachments?: boolean;
@@ -39,6 +40,7 @@ export function ChatComposer({
   onSend,
 }: ChatComposerProps) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const isComposingRef = useRef(false);
   const acceptedImageMimeTypeSet = new Set(acceptedImageMimeTypes);
   const isTextDisabled = disabled || isRunning;
   const areAttachmentActionsDisabled =
@@ -118,6 +120,12 @@ export function ChatComposer({
         placeholder={placeholder}
         value={draft}
         onChange={(event) => onDraftChange(event.target.value)}
+        onCompositionEnd={() => {
+          isComposingRef.current = false;
+        }}
+        onCompositionStart={() => {
+          isComposingRef.current = true;
+        }}
         onPaste={(event) => {
           if (!allowImageAttachments) {
             return;
@@ -136,11 +144,21 @@ export function ChatComposer({
           }
         }}
         onKeyDown={(event) => {
-          if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+          if (
+            shouldSendChatComposerKey({
+              altKey: event.altKey,
+              canSend,
+              ctrlKey: event.ctrlKey,
+              isComposing:
+                isComposingRef.current || event.nativeEvent.isComposing,
+              key: event.key,
+              keyCode: event.nativeEvent.keyCode,
+              metaKey: event.metaKey,
+              shiftKey: event.shiftKey,
+            })
+          ) {
             event.preventDefault();
-            if (canSend) {
-              onSend();
-            }
+            onSend();
           }
         }}
       />

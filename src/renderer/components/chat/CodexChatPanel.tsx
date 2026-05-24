@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FileText, Plus } from "lucide-react";
+import { FileText, PanelRightClose, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,
@@ -7,6 +7,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
 import { ChatComposer } from "./ChatComposer";
 import { ChatHistoryPopover } from "./ChatHistoryPopover";
 import { ChatMessageList } from "./ChatMessageList";
@@ -34,9 +35,11 @@ type CodexChatPanelProps = {
   messages: ChatMessage[];
   progressEvents: RunProgressEvent[];
   projectContext: CurrentProjectContext | null;
+  showLeftBorder?: boolean;
   showCodexJsonlButton?: boolean;
   title?: string;
   onAddAttachments: (files: File[]) => void | Promise<void>;
+  onCollapse?: () => void;
   onDraftChange: (draft: string) => void;
   onNewConversation: () => void;
   onOpenCodexJsonl: () => void;
@@ -61,9 +64,11 @@ export function CodexChatPanel({
   messages,
   progressEvents,
   projectContext,
+  showLeftBorder = true,
   showCodexJsonlButton = true,
   title = "Codex 对话",
   onAddAttachments,
+  onCollapse,
   onDraftChange,
   onNewConversation,
   onOpenCodexJsonl,
@@ -82,7 +87,12 @@ export function CodexChatPanel({
 
   return (
     <TooltipProvider>
-      <aside className="grid h-full min-h-0 min-w-0 overflow-hidden border-l border-border bg-sidebar">
+      <aside
+        className={cn(
+          "grid h-full min-h-0 min-w-0 overflow-hidden bg-sidebar",
+          showLeftBorder && "border-l border-border"
+        )}
+      >
         <div className="grid h-full min-h-0 min-w-0 grid-rows-[auto_minmax(0,1fr)_auto] gap-3 overflow-hidden p-4">
           <header className="flex items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-2">
@@ -91,6 +101,22 @@ export function CodexChatPanel({
               </h2>
             </div>
             <div className="flex flex-none items-center gap-1">
+              {onCollapse ? (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label="收起 Codex 对话"
+                      onClick={onCollapse}
+                    >
+                      <PanelRightClose aria-hidden="true" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom">收起 Codex 对话</TooltipContent>
+                </Tooltip>
+              ) : null}
               <ChatHistoryPopover
                 conversations={conversations}
                 activeConversationId={activeConversationId}
@@ -100,19 +126,19 @@ export function CodexChatPanel({
               />
               {showCodexJsonlButton ? (
                 <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    aria-label="打开 Codex JSONL"
-                    disabled={!canOpenCodexJsonl}
-                    onClick={onOpenCodexJsonl}
-                  >
-                    <FileText aria-hidden="true" />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent side="bottom">打开 Codex JSONL</TooltipContent>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label="打开 Codex JSONL"
+                      disabled={!canOpenCodexJsonl}
+                      onClick={onOpenCodexJsonl}
+                    >
+                      <FileText aria-hidden="true" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom">打开 Codex JSONL</TooltipContent>
                 </Tooltip>
               ) : null}
               <Tooltip>

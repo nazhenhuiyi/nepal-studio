@@ -1,5 +1,8 @@
 import { app, BrowserWindow, protocol, shell } from "electron";
-import { readFile } from "node:fs/promises";
+import { execFile } from "node:child_process";
+import { createHash } from "node:crypto";
+import { access, mkdir, readFile, rename, rm, stat } from "node:fs/promises";
+import { promisify } from "node:util";
 import { dirname, extname, isAbsolute, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { registerChatIpc } from "./ipc/chat-ipc";
@@ -9,6 +12,10 @@ import { registerProjectIpc } from "./ipc/project-ipc";
 const currentDir = dirname(fileURLToPath(import.meta.url));
 const isDevelopment = !app.isPackaged;
 const localFileProtocol = "nepal-local";
+const execFileAsync = promisify(execFile);
+const sdrVariant = "sdr";
+const sdrSourceExtensions = new Set([".jpeg", ".jpg"]);
+const sRgbProfilePath = "/System/Library/ColorSync/Profiles/sRGB Profile.icc";
 
 protocol.registerSchemesAsPrivileged([
   {
@@ -26,6 +33,7 @@ function registerLocalFileProtocol() {
   protocol.handle(localFileProtocol, async (request) => {
     const url = new URL(request.url);
     const path = url.searchParams.get("path");
+    const variant = url.searchParams.get("variant");
     const hasVersion = url.searchParams.has("v");
 
     if (!path) {
@@ -39,7 +47,11 @@ function registerLocalFileProtocol() {
     }
 
     try {
-      const content = await readFile(normalizedPath);
+      const responsePath =
+        variant === sdrVariant
+          ? await resolveSdrVariantPath(normalizedPath)
+          : normalizedPath;
+      const content = await readFile(responsePath);
 
       return new Response(content, {
         headers: {
@@ -47,7 +59,10 @@ function registerLocalFileProtocol() {
             ? "public, max-age=31536000, immutable"
             : "no-cache",
           "Content-Length": String(content.byteLength),
-          "Content-Type": mimeTypeForPath(normalizedPath),
+          "Content-Type":
+            variant === sdrVariant && responsePath !== normalizedPath
+              ? "image/jpeg"
+              : mimeTypeForPath(normalizedPath),
         },
       });
     } catch (error) {
@@ -58,6 +73,93 @@ function registerLocalFileProtocol() {
       return new Response("Failed to read local file.", { status: 500 });
     }
   });
+}
+
+async function resolveSdrVariantPath(sourcePath: string) {
+  if (!canCreateSdrVariant(sourcePath)) {
+    return sourcePath;
+  }
+
+  let temporaryCachePath: string | null = null;
+
+  try {
+    const sourceStats = await stat(sourcePath);
+
+    if (!sourceStats.isFile()) {
+      return sourcePath;
+    }
+
+    const cachePath = sdrCachePathForSource(sourcePath, {
+      mtimeMs: sourceStats.mtimeMs,
+      size: sourceStats.size,
+    });
+
+    if (await pathExists(cachePath)) {
+      return cachePath;
+    }
+
+    await mkdir(dirname(cachePath), { recursive: true });
+    temporaryCachePath = `${cachePath}.${process.pid}-${Date.now()}.tmp`;
+
+    await execFileAsync(
+      "/usr/bin/sips",
+      [
+        "--matchTo",
+        sRgbProfilePath,
+        "--setProperty",
+        "format",
+        "jpeg",
+        "--setProperty",
+        "formatOptions",
+        "85",
+        sourcePath,
+        "--out",
+        temporaryCachePath,
+      ],
+      { timeout: 30_000 }
+    );
+    await rename(temporaryCachePath, cachePath);
+
+    return cachePath;
+  } catch {
+    if (temporaryCachePath) {
+      await rm(temporaryCachePath, { force: true }).catch(() => undefined);
+    }
+
+    return sourcePath;
+  }
+}
+
+function canCreateSdrVariant(sourcePath: string) {
+  return (
+    process.platform === "darwin" &&
+    sdrSourceExtensions.has(extname(sourcePath).toLowerCase())
+  );
+}
+
+function sdrCachePathForSource(
+  sourcePath: string,
+  sourceStats: { mtimeMs: number; size: number }
+) {
+  const cacheKey = createHash("sha256")
+    .update(sourcePath)
+    .update("\0")
+    .update(String(sourceStats.mtimeMs))
+    .update("\0")
+    .update(String(sourceStats.size))
+    .digest("hex")
+    .slice(0, 32);
+
+  return join(app.getPath("userData"), "image-cache", "sdr", `${cacheKey}.jpg`);
+}
+
+async function pathExists(filePath: string) {
+  try {
+    await access(filePath);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function isNodeError(error: unknown): error is NodeJS.ErrnoException {

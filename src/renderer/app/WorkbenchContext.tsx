@@ -9,6 +9,7 @@ import type {
   CurrentProjectContext,
   NepalProjectDocument,
   Page,
+  ProjectWorkspaceState,
   RunProgressEvent,
   WorkspaceTab,
 } from "@shared/types";
@@ -27,8 +28,12 @@ export type WorkbenchContextValue = {
   progressEvents: RunProgressEvent[];
   projectContext: CurrentProjectContext | null;
   projectDocument: NepalProjectDocument | null;
+  chatPanelState: NonNullable<ProjectWorkspaceState["chatPanel"]>;
   workspaceError: string | null;
   onAddAttachments: (files: File[]) => void;
+  onChatPanelStateChange: (
+    chatPanelState: NonNullable<ProjectWorkspaceState["chatPanel"]>
+  ) => void;
   onCreateProject: () => void;
   onDraftChange: (draft: string) => void;
   onNewConversation: () => void;
@@ -124,6 +129,8 @@ export function useWorkbenchChat() {
     isRunning,
     isSavingAttachments,
     messages,
+    chatPanelState,
+    onChatPanelStateChange,
     onAddAttachments,
     onDraftChange,
     onNewConversation,
@@ -144,6 +151,8 @@ export function useWorkbenchChat() {
     isRunning,
     isSavingAttachments,
     messages,
+    chatPanelState,
+    onChatPanelStateChange,
     progressEvents,
     projectContext,
     onAddAttachments,

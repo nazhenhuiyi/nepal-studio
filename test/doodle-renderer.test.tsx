@@ -487,9 +487,11 @@ describe("doodle renderer smoke", () => {
       />
     );
 
+    expect(html).toContain("nepal-local://asset?");
     expect(html).toContain(
-      'src="nepal-local://asset?path=%2FUsers%2Fexample%2Fnepal-project%2Fassets%2Foriginal%2Ftrip%2Fphoto.jpg"'
+      "path=%2FUsers%2Fexample%2Fnepal-project%2Fassets%2Foriginal%2Ftrip%2Fphoto.jpg"
     );
+    expect(html).toContain("variant=sdr");
     expect(html).not.toContain('src="assets/original/trip/photo.jpg"');
   });
 

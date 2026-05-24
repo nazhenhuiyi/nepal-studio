@@ -215,7 +215,7 @@ export async function saveLibraryImageAttachments(
       mimeType: normalizedFile.mimeType,
       size: normalizedFile.size,
       path: relativePath,
-      url: `data:${normalizedFile.mimeType};base64,${normalizedFile.content.toString("base64")}`,
+      url: localFileUrl(targetPath, undefined, "sdr"),
     });
   }
 
@@ -1290,10 +1290,18 @@ function resolveLibraryReferenceAttachmentPath(
   return absolutePath;
 }
 
-function localFileUrl(filePath: string, version?: string) {
-  const url = `nepal-local://asset?path=${encodeURIComponent(filePath)}`;
+function localFileUrl(filePath: string, version?: string, variant?: "sdr") {
+  const params = new URLSearchParams({ path: filePath });
 
-  return version ? `${url}&v=${encodeURIComponent(version)}` : url;
+  if (variant) {
+    params.set("variant", variant);
+  }
+
+  if (version) {
+    params.set("v", version);
+  }
+
+  return `nepal-local://asset?${params.toString()}`;
 }
 
 function field<T>(

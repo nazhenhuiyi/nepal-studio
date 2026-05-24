@@ -232,8 +232,18 @@ function withLocalAttachmentUrl(
 
   return {
     ...attachment,
-    url: `nepal-local://asset?path=${encodeURIComponent(absolutePath)}`,
+    url: localFileUrl(absolutePath, "sdr"),
   };
+}
+
+function localFileUrl(filePath: string, variant?: "sdr") {
+  const params = new URLSearchParams({ path: filePath });
+
+  if (variant) {
+    params.set("variant", variant);
+  }
+
+  return `nepal-local://asset?${params.toString()}`;
 }
 
 function isChatMessageRole(value: unknown): value is ChatMessage["role"] {

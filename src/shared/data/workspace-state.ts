@@ -36,11 +36,40 @@ export function normalizeProjectWorkspaceState(
 
   const pageId =
     typeof value.pageId === "string" ? value.pageId.trim().slice(0, 120) : "";
+  const chatPanel = normalizeChatPanelState(value.chatPanel);
 
   return {
     currentTab,
     ...(pageId ? { pageId } : {}),
+    ...(chatPanel ? { chatPanel } : {}),
   };
+}
+
+function normalizeChatPanelState(value: unknown): ProjectWorkspaceState["chatPanel"] | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  const width = normalizeChatPanelWidth(value.width);
+  const collapsed =
+    typeof value.collapsed === "boolean" ? value.collapsed : undefined;
+
+  if (typeof width === "undefined" && typeof collapsed === "undefined") {
+    return null;
+  }
+
+  return {
+    ...(typeof width === "undefined" ? {} : { width }),
+    ...(typeof collapsed === "undefined" ? {} : { collapsed }),
+  };
+}
+
+function normalizeChatPanelWidth(value: unknown) {
+  if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) {
+    return undefined;
+  }
+
+  return Math.min(Math.max(Math.round(value), 1), 2000);
 }
 
 export function normalizeWorkspaceTab(value: unknown): WorkspaceTab | null {
