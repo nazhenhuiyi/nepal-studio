@@ -6,8 +6,8 @@ import type {
   SaveChatImageAttachmentsResult,
 } from "@shared/types";
 import {
-  CHAT_IMAGE_ATTACHMENT_LIMIT,
   CHAT_IMAGE_ATTACHMENT_MIME_TYPES,
+  PROJECT_CHAT_IMAGE_ATTACHMENT_LIMIT,
 } from "@shared/types";
 import {
   createTimestampedId,
@@ -26,8 +26,8 @@ export async function saveChatImageAttachmentsToProject(
     throw new TypeError("Chat image attachments are invalid.");
   }
 
-  if (files.length > CHAT_IMAGE_ATTACHMENT_LIMIT) {
-    throw new Error(`每轮最多上传 ${CHAT_IMAGE_ATTACHMENT_LIMIT} 张图片。`);
+  if (files.length > PROJECT_CHAT_IMAGE_ATTACHMENT_LIMIT) {
+    throw new Error(`每轮最多上传 ${PROJECT_CHAT_IMAGE_ATTACHMENT_LIMIT} 张图片。`);
   }
 
   const uploadId = createUploadId();
@@ -75,8 +75,8 @@ export function normalizeChatImageAttachments(value: unknown): ChatImageAttachme
     return [];
   }
 
-  if (value.length > CHAT_IMAGE_ATTACHMENT_LIMIT) {
-    throw new Error(`每轮最多上传 ${CHAT_IMAGE_ATTACHMENT_LIMIT} 张图片。`);
+  if (value.length > PROJECT_CHAT_IMAGE_ATTACHMENT_LIMIT) {
+    throw new Error(`每轮最多上传 ${PROJECT_CHAT_IMAGE_ATTACHMENT_LIMIT} 张图片。`);
   }
 
   return value.map(normalizeChatImageAttachment);

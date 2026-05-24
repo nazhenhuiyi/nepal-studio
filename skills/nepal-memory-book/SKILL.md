@@ -10,9 +10,10 @@ description: 在 Nepal Studio 记忆书项目中整理私人记忆、盘点素�
 ## 起手动作
 
 1. 写入前先读取项目状态：如果存在，依次查看 `project.json`、`notes/brief.md`、`notes/memories.md`、`notes/asset-index.md` 和 `notes/arrangement.md`。
-2. 如果用户还在收集记忆，先更新 notes，并追问少量聚焦问题。
-3. 如果用户要求编排页面或撰写页面，编辑 `project.json` 前先阅读机关目录和 project JSON 契约。
-4. 永远不要编辑 `runs/`；运行日志和聊天历史由 Nepal Studio 管理。
+2. 如果用户上传素材并要求处理、入库、整理或盘点，编辑前先阅读 `references/project-json-contract.md` 的 Asset 与素材入库协议，以及 `references/truth-boundaries.md`。
+3. 如果用户还在收集记忆，先更新 notes，并追问少量聚焦问题。
+4. 如果用户要求编排页面或撰写页面，编辑 `project.json` 前先阅读机关目录和 project JSON 契约。
+5. 永远不要编辑 `runs/`；运行日志和聊天历史由 Nepal Studio 管理。
 
 ## 参考文档
 
@@ -24,6 +25,10 @@ description: 在 Nepal Studio 记忆书项目中整理私人记忆、盘点素�
 ## 操作规则
 
 - 把 `notes/*.md` 视为创作上下文，把 `project.json` 视为可渲染状态。
+- 处理上传素材时，先把聊天临时附件从 `assets/chat-inputs/` 复制到 `assets/original/`，再写入 `project.json.assets`；不要让页面长期引用聊天临时附件。
+- `project.json.assets` 的字段结构以 `references/project-json-contract.md` 为准，不要通过查看其它项目样例来猜字段。
+- 素材入库只代表“素材可引用”，不代表私人事实已确认；地点、日期、人物身份、关系和情绪意义要么来自用户，要么保持未确认。
+- 每批素材入库后同步更新 `notes/asset-index.md`，并追问少量会影响编排的问题。
 - 不要把未经确认的私人事实写成确定事实。AI 生成的文字应使用 `origin: "ai"` 且 `confirmedByUser: false`。
 - 只要页面声称使用了用户提供的素材，就必须绑定真实存在的 asset ID。
 - 每一页都需要一个主要的 `mechanism.templateId`；只能使用目录中支持的模板 ID。

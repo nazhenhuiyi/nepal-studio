@@ -1,7 +1,8 @@
 export const WORKSPACE_TABS = ["Memory", "Assets", "Arrangement"] as const;
 export type WorkspaceTab = (typeof WORKSPACE_TABS)[number];
 
-export const CHAT_IMAGE_ATTACHMENT_LIMIT = 4;
+export const PROJECT_CHAT_IMAGE_ATTACHMENT_LIMIT = 20;
+export const LIBRARY_REFERENCE_IMAGE_ATTACHMENT_LIMIT = 4;
 export const CHAT_IMAGE_ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024;
 export const CHAT_IMAGE_ATTACHMENT_MIME_TYPES = [
   "image/gif",

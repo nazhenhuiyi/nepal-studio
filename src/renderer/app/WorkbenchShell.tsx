@@ -30,8 +30,8 @@ import type {
 import type { WorkbenchContextValue } from "./WorkbenchContext";
 import { WorkbenchProvider } from "./WorkbenchProvider";
 import {
-  CHAT_IMAGE_ATTACHMENT_LIMIT,
   CHAT_IMAGE_ATTACHMENT_MAX_BYTES,
+  PROJECT_CHAT_IMAGE_ATTACHMENT_LIMIT,
 } from "@shared/types/chat";
 
 export function WorkbenchShell() {
@@ -312,10 +312,10 @@ export function WorkbenchShell() {
     setIsSavingAttachments(true);
 
     try {
-      const remainingSlots = CHAT_IMAGE_ATTACHMENT_LIMIT - attachments.length;
+      const remainingSlots = PROJECT_CHAT_IMAGE_ATTACHMENT_LIMIT - attachments.length;
 
       if (remainingSlots <= 0) {
-        throw new Error(`每轮最多上传 ${CHAT_IMAGE_ATTACHMENT_LIMIT} 张图片。`);
+        throw new Error(`每轮最多上传 ${PROJECT_CHAT_IMAGE_ATTACHMENT_LIMIT} 张图片。`);
       }
 
       const selectedFiles = files.slice(0, remainingSlots);
@@ -344,7 +344,7 @@ export function WorkbenchShell() {
       setAttachments((currentAttachments) =>
         [...currentAttachments, ...result.attachments].slice(
           0,
-          CHAT_IMAGE_ATTACHMENT_LIMIT
+          PROJECT_CHAT_IMAGE_ATTACHMENT_LIMIT
         )
       );
     } catch (error) {

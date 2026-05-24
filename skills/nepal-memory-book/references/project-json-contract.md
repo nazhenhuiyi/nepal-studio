@@ -21,6 +21,86 @@
 - 尚未获批的 AI 文案：`origin: "ai"`，`confirmedByUser: false`。
 - AI 生成的装饰性标签如果不属于私人事实，可以使用 `origin: "ai"`；但只要暗示个人经历，仍需要确认。
 
+## Asset
+
+`assets` 是当前项目可被页面引用的素材清单。用户上传、粘贴或提供的原始素材应先登记成 project asset，再被页面的 `mechanism.content` 引用。
+
+每个素材对象包含：
+
+- `id`：稳定、唯一、可读的字符串，例如 `asset_nijojo_castle_tickets`。
+- `type`：`photo | chat | ticket | text | place | voice-note | decoration | other`。
+- `origin`：素材来源；用户上传或用户原文使用 `user`，AI 生成的装饰或文字素材使用 `ai`。
+- `title`：Field。AI 依据图片写的标题应为 `origin: "ai"`、`confirmedByUser: false`。
+- `description`：可选 Field。只写素材可见内容或已确认事实；视觉推断保持未确认。
+- `file`：图片、音频等文件素材使用。`path` 写当前项目内可渲染的本地文件绝对路径，通常位于 `assets/original/`；`mimeType` 必填，`width`、`height`、`sizeBytes` 尽量填写。
+- `text`：文字素材或聊天摘录使用。用户原文可为 `origin: "user"`、`confirmedByUser: true`；OCR 或 AI 整理文案保持未确认。
+- `dateHint`：可选 Field，只记录用户提供、素材明确显示或未确认的日期线索。
+- `people`：Field string array。不要凭照片识别人名或关系；未知时用空数组并保持 AI 未确认。
+- `tags`：Field string array。可包含中性主题标签；涉及私人经历的标签保持未确认。
+- `suggestedUses`：Field string array，值只能来自支持的机关用途：`cover`、`flip`、`envelope`、`pocket`、`accordion`、`pull-tab`、`fortune-draw`、`polaroid`、`retro-gachapon`、`scratch-card`、`lucky-wheel`、`like-button`、`calendar-tear`、`love-letter-mailbox`、`wish-bottle`、`open-window`、`light-reveal`、`film-projector`、`piano`、`emotion-static`、`stop-motion-fireworks`、`ending`、`decoration`。
+- `createdAt`、`updatedAt`：ISO 时间戳。
+
+最小图片素材示例：
+
+```json
+{
+  "id": "asset_nijojo_castle_tickets",
+  "type": "photo",
+  "origin": "user",
+  "title": {
+    "value": "二条城门票留影",
+    "origin": "ai",
+    "confirmedByUser": false
+  },
+  "description": {
+    "value": "照片前景是两张写有“元離宮 二条城 / NIJO-JO CASTLE”的票券，背景为虚化的建筑与广场。",
+    "origin": "ai",
+    "confirmedByUser": false,
+    "sourceIds": ["asset_nijojo_castle_tickets"]
+  },
+  "file": {
+    "path": "/absolute/project/path/assets/original/04-nijojo-castle-tickets.jpg",
+    "mimeType": "image/jpeg",
+    "width": 1279,
+    "height": 1706,
+    "sizeBytes": 128668
+  },
+  "people": {
+    "value": [],
+    "origin": "ai",
+    "confirmedByUser": false
+  },
+  "tags": {
+    "value": ["二条城", "票券", "京都", "待确认日期"],
+    "origin": "ai",
+    "confirmedByUser": false,
+    "sourceIds": ["asset_nijojo_castle_tickets"]
+  },
+  "suggestedUses": {
+    "value": ["envelope", "calendar-tear", "film-projector"],
+    "origin": "ai",
+    "confirmedByUser": false,
+    "sourceIds": ["asset_nijojo_castle_tickets"]
+  },
+  "createdAt": "2026-05-23T22:43:50+08:00",
+  "updatedAt": "2026-05-23T22:43:50+08:00"
+}
+```
+
+维护时以 `src/shared/types/asset.ts` 和 `src/shared/schemas/project-document.schema.json` 为机器真相；本契约是给 Codex 使用的写入说明。修改字段、枚举或必填项时，三处需要一起更新。
+
+## 素材入库协议
+
+当用户上传一批素材并要求“处理、入库、整理、盘点”时：
+
+1. 先读取 `project.json`、`notes/asset-index.md`、`notes/brief.md`、`notes/memories.md`，并阅读本契约与真实性边界。
+2. 对每个 `assets/chat-inputs/...` 附件，复制到 `assets/original/` 下的稳定文件名；不要把聊天临时上传路径作为长期素材路径。
+3. 为每个新文件创建一个 `project.json.assets` 条目；保留已有 assets，不要覆盖或重排无关素材。
+4. 只把图片可见内容、文件元数据、用户明确提供的信息写入 asset；地点、日期、人物身份、关系和情绪意义如未确认，应标成 `origin: "ai"`、`confirmedByUser: false` 或写进待确认问题。
+5. 同步更新 `notes/asset-index.md`，用人类可读方式记录可见内容、建议标签、可考虑机关和待确认问题。
+6. 入库完成后追问少量聚焦问题，优先问能影响编排的事实：这批素材属于什么事件、谁必须出现、哪几张最重要、是否有日期地点、有没有想藏起来的话。
+7. 除非用户明确要求编排或生成页面，不要因为素材已入库就写 `project.json.pages`。
+
 ## 槽位值
 
 文本槽：

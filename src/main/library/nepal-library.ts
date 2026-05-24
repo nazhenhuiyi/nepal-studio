@@ -24,8 +24,8 @@ import type {
   SaveChatImageAttachmentsResult,
 } from "@shared/types";
 import {
-  CHAT_IMAGE_ATTACHMENT_LIMIT,
   CHAT_IMAGE_ATTACHMENT_MAX_BYTES,
+  LIBRARY_REFERENCE_IMAGE_ATTACHMENT_LIMIT,
 } from "@shared/types";
 import { renderLibraryAssetGenerationPrompt } from "@shared/prompts/library-asset-generation";
 import {
@@ -174,8 +174,8 @@ export async function saveLibraryImageAttachments(
     throw new TypeError("Library image attachments are invalid.");
   }
 
-  if (files.length > CHAT_IMAGE_ATTACHMENT_LIMIT) {
-    throw new Error(`每轮最多上传 ${CHAT_IMAGE_ATTACHMENT_LIMIT} 张图片。`);
+  if (files.length > LIBRARY_REFERENCE_IMAGE_ATTACHMENT_LIMIT) {
+    throw new Error(`每轮最多上传 ${LIBRARY_REFERENCE_IMAGE_ATTACHMENT_LIMIT} 张图片。`);
   }
 
   const libraryDirectory = await ensureLibraryScaffold(dataDirectory);
@@ -1133,8 +1133,8 @@ function normalizeLibraryImageAttachments(value: unknown): ChatImageAttachment[]
     return [];
   }
 
-  if (value.length > CHAT_IMAGE_ATTACHMENT_LIMIT) {
-    throw new Error(`每轮最多上传 ${CHAT_IMAGE_ATTACHMENT_LIMIT} 张图片。`);
+  if (value.length > LIBRARY_REFERENCE_IMAGE_ATTACHMENT_LIMIT) {
+    throw new Error(`每轮最多上传 ${LIBRARY_REFERENCE_IMAGE_ATTACHMENT_LIMIT} 张图片。`);
   }
 
   return value.map(normalizeLibraryImageAttachment);

@@ -24,8 +24,8 @@ import {
 import { ensureSentMessage } from "@/lib/chatMessages";
 import { cn } from "@/lib/utils";
 import {
-  CHAT_IMAGE_ATTACHMENT_LIMIT,
   CHAT_IMAGE_ATTACHMENT_MAX_BYTES,
+  LIBRARY_REFERENCE_IMAGE_ATTACHMENT_LIMIT,
 } from "@shared/types";
 import type {
   ChatImageAttachment,
@@ -246,10 +246,10 @@ export function AssetLibraryPage({
     setError(null);
 
     try {
-      const remainingSlots = CHAT_IMAGE_ATTACHMENT_LIMIT - attachments.length;
+      const remainingSlots = LIBRARY_REFERENCE_IMAGE_ATTACHMENT_LIMIT - attachments.length;
 
       if (remainingSlots <= 0) {
-        throw new Error(`每轮最多上传 ${CHAT_IMAGE_ATTACHMENT_LIMIT} 张图片。`);
+        throw new Error(`每轮最多上传 ${LIBRARY_REFERENCE_IMAGE_ATTACHMENT_LIMIT} 张图片。`);
       }
 
       const selectedFiles = files.slice(0, remainingSlots);
@@ -286,7 +286,7 @@ export function AssetLibraryPage({
       setAttachments((currentAttachments) =>
         [...currentAttachments, ...result.attachments].slice(
           0,
-          CHAT_IMAGE_ATTACHMENT_LIMIT
+          LIBRARY_REFERENCE_IMAGE_ATTACHMENT_LIMIT
         )
       );
     } catch (attachmentError) {
