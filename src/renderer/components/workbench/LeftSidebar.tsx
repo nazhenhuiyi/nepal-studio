@@ -228,6 +228,7 @@ function ArrangementPageButton({
 }) {
   const mechanism = getMechanismTemplate(page.mechanism.templateId);
   const missingSlots = pageValidation?.missingSlots.length ?? 0;
+  const semanticWarnings = pageValidation?.semanticWarnings.length ?? 0;
   const status = pageValidation?.computedStatus ?? "draft";
   const projectAssetCount = collectPageAssetRefs(page).filter(
     (ref) => ref.source === "project"
@@ -263,7 +264,14 @@ function ArrangementPageButton({
         <span className="truncate font-medium text-foreground">
           {page.title.value || "未命名页面"}
         </span>
-        <span className="truncate text-muted-foreground">{detail}</span>
+        <span className="flex min-w-0 flex-wrap gap-x-1.5 gap-y-0.5">
+          <span className="truncate text-muted-foreground">{detail}</span>
+          {semanticWarnings > 0 ? (
+            <span className="shrink-0 text-amber-600">
+              警 {semanticWarnings}
+            </span>
+          ) : null}
+        </span>
         <span className="text-[0.65rem] text-muted-foreground">
           {pageStatusLabels[status]}
         </span>

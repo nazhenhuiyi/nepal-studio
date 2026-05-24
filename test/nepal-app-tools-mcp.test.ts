@@ -1,0 +1,236 @@
+import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
+import http from "node:http";
+import type { AddressInfo } from "node:net";
+import path from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+
+type JsonRpcMessage = {
+  id?: number;
+  jsonrpc: "2.0";
+  method?: string;
+  params?: unknown;
+  result?: unknown;
+};
+
+const childProcesses: ChildProcessWithoutNullStreams[] = [];
+const servers: http.Server[] = [];
+
+afterEach(async () => {
+  for (const child of childProcesses.splice(0)) {
+    child.kill();
+  }
+
+  await Promise.all(
+    servers.splice(0).map(
+      (server) =>
+        new Promise<void>((resolve) => {
+          server.close(() => resolve());
+        })
+    )
+  );
+});
+
+describe("Nepal app tools MCP bridge", () => {
+  it("lists tools and forwards tool calls to the local app IPC service with token auth", async () => {
+    const forwardedCalls: Array<{
+      authorization: string;
+      body: unknown;
+      pathname: string;
+    }> = [];
+    const server = http.createServer(async (request, response) => {
+      const body = await readRequestBody(request);
+
+      forwardedCalls.push({
+        authorization: request.headers.authorization ?? "",
+        body,
+        pathname: new URL(request.url ?? "/", "http://127.0.0.1").pathname,
+      });
+      response.writeHead(200, { "Content-Type": "application/json" });
+      response.end(
+        JSON.stringify({
+          result: {
+            echoed: body,
+            ok: true,
+          },
+        })
+      );
+    });
+
+    servers.push(server);
+    await listen(server);
+
+    const address = server.address() as AddressInfo;
+    const child = spawn(
+      process.execPath,
+      [path.join(process.cwd(), "scripts", "nepal-app-tools-mcp.cjs")],
+      {
+        env: {
+          ...process.env,
+          NEPAL_APP_TOOLS_TOKEN: "test-token",
+          NEPAL_APP_TOOLS_URL: `http://127.0.0.1:${address.port}`,
+        },
+      }
+    );
+    const reader = createMcpReader(child);
+
+    childProcesses.push(child);
+    writeMcpMessage(child, {
+      id: 1,
+      jsonrpc: "2.0",
+      method: "initialize",
+      params: { protocolVersion: "2024-11-05" },
+    });
+    writeMcpMessage(child, {
+      id: 2,
+      jsonrpc: "2.0",
+      method: "tools/list",
+    });
+    writeMcpMessage(child, {
+      id: 3,
+      jsonrpc: "2.0",
+      method: "tools/call",
+      params: {
+        arguments: {
+          pageIds: ["page-1"],
+        },
+        name: "renderPagesForReview",
+      },
+    });
+
+    await expect(reader.next()).resolves.toMatchObject({
+      id: 1,
+      result: {
+        serverInfo: { name: "nepal_app_tools" },
+      },
+    });
+    await expect(reader.next()).resolves.toMatchObject({
+      id: 2,
+      result: {
+        tools: expect.arrayContaining([
+          expect.objectContaining({ name: "applyPageDraft" }),
+          expect.objectContaining({ name: "renderPagesForReview" }),
+        ]),
+      },
+    });
+    await expect(reader.next()).resolves.toMatchObject({
+      id: 3,
+      result: {
+        structuredContent: {
+          echoed: { pageIds: ["page-1"] },
+          ok: true,
+        },
+      },
+    });
+    expect(forwardedCalls).toEqual([
+      {
+        authorization: "Bearer test-token",
+        body: { pageIds: ["page-1"] },
+        pathname: "/tools/renderPagesForReview",
+      },
+    ]);
+  });
+});
+
+function listen(server: http.Server) {
+  return new Promise<void>((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", () => {
+      server.off("error", reject);
+      resolve();
+    });
+  });
+}
+
+function readRequestBody(request: http.IncomingMessage) {
+  return new Promise<unknown>((resolve, reject) => {
+    const chunks: Buffer[] = [];
+
+    request.on("data", (chunk) => {
+      chunks.push(Buffer.from(chunk));
+    });
+    request.on("error", reject);
+    request.on("end", () => {
+      resolve(JSON.parse(Buffer.concat(chunks).toString("utf8")));
+    });
+  });
+}
+
+function createMcpReader(child: ChildProcessWithoutNullStreams) {
+  let buffer = Buffer.alloc(0);
+  const messages: JsonRpcMessage[] = [];
+  const waiting: Array<(message: JsonRpcMessage) => void> = [];
+
+  child.stdout.on("data", (chunk) => {
+    buffer = Buffer.concat([buffer, Buffer.from(chunk)]);
+    drainMessages();
+  });
+
+  function drainMessages() {
+    while (true) {
+      const message = readNextMessage();
+
+      if (!message) {
+        return;
+      }
+
+      const resolve = waiting.shift();
+
+      if (resolve) {
+        resolve(message);
+      } else {
+        messages.push(message);
+      }
+    }
+  }
+
+  function readNextMessage(): JsonRpcMessage | null {
+    const headerEnd = buffer.indexOf("\r\n\r\n");
+
+    if (headerEnd === -1) {
+      return null;
+    }
+
+    const headerText = buffer.subarray(0, headerEnd).toString("ascii");
+    const match = /^Content-Length:\s*(\d+)$/imu.exec(headerText);
+
+    if (!match) {
+      throw new Error(`Invalid MCP headers: ${headerText}`);
+    }
+
+    const bodyStart = headerEnd + 4;
+    const bodyEnd = bodyStart + Number(match[1]);
+
+    if (buffer.length < bodyEnd) {
+      return null;
+    }
+
+    const body = buffer.subarray(bodyStart, bodyEnd).toString("utf8");
+
+    buffer = buffer.subarray(bodyEnd);
+    return JSON.parse(body) as JsonRpcMessage;
+  }
+
+  return {
+    next() {
+      const message = messages.shift();
+
+      if (message) {
+        return Promise.resolve(message);
+      }
+
+      return new Promise<JsonRpcMessage>((resolve) => {
+        waiting.push(resolve);
+      });
+    },
+  };
+}
+
+function writeMcpMessage(
+  child: ChildProcessWithoutNullStreams,
+  message: JsonRpcMessage
+) {
+  const content = Buffer.from(JSON.stringify(message), "utf8");
+
+  child.stdin.write(`Content-Length: ${content.byteLength}\r\n\r\n`);
+  child.stdin.write(content);
+}

@@ -145,6 +145,23 @@ describe("chat runner boundary", () => {
       expect(seenPayloads[0]?.instruction).toContain(
         `project_path: ${projectDirectory}`
       );
+      expect(seenPayloads[0]?.instruction).toContain("nepal_app_tools.applyPageDraft");
+      expect(seenPayloads[0]?.appTools?.bridgeEnv).toEqual({
+        NEPAL_APP_TOOLS_TOKEN: expect.any(String),
+        NEPAL_APP_TOOLS_URL: expect.stringMatching(/^http:\/\/127\.0\.0\.1:/),
+      });
+      expect(seenPayloads[0]?.appTools?.codexOptions.config).toMatchObject({
+        mcp_servers: {
+          nepal_app_tools: {
+            args: [expect.stringMatching(/nepal-app-tools-mcp\.cjs$/)],
+            command: expect.any(String),
+            env: expect.objectContaining({
+              NEPAL_APP_TOOLS_TOKEN: expect.any(String),
+              NEPAL_APP_TOOLS_URL: expect.stringMatching(/^http:\/\/127\.0\.0\.1:/),
+            }),
+          },
+        },
+      });
       expect(progressEvents).toHaveLength(1);
       expect(result.conversation).toMatchObject({
         id: "conv-test",

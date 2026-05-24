@@ -37,6 +37,7 @@ import {
   type ReadinessItem,
 } from "@/components/workbench/workbench-metrics";
 import { Button } from "@/components/ui/button";
+import { countSemanticQualityWarnings } from "@/components/workbench/semantic-warning-copy";
 import {
   projectValidationByPageId,
   validateProjectDocument,
@@ -408,6 +409,7 @@ function ReadinessPanel({
   const reviewCount = countReviewFields(projectDocument, validation);
   const missingSlotCount = countValidationItems(validation, "missingSlots");
   const missingAssetCount = countValidationItems(validation, "missingAssets");
+  const semanticWarningCount = countSemanticQualityWarnings(validation);
 
   return (
     <section className="rounded-lg border border-border bg-card p-5">
@@ -427,6 +429,7 @@ function ReadinessPanel({
         <StatusLine label="待确认文案" value={reviewCount} />
         <StatusLine label="缺机关槽位" value={missingSlotCount} />
         <StatusLine label="素材引用异常" value={missingAssetCount} />
+        <StatusLine label="语义质检问题" value={semanticWarningCount} />
       </div>
     </section>
   );

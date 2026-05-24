@@ -1,5 +1,7 @@
 import { access } from "node:fs/promises";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
+import type { CodexOptions } from "@openai/codex-sdk";
 import { isRecord } from "@shared/data/record";
 import type {
   ChangedFileSummary,
@@ -47,6 +49,7 @@ import {
   type CodexJsonTurnResult,
 } from "../codex/codex-runner";
 import { mapChatCodexThreadEventToProgress } from "../codex-progress";
+import { createNepalAppToolsSession } from "../app-tools/app-tools-http-server";
 import {
   assertInsideDirectory,
   ensureProjectCodexSkillLink,
@@ -57,6 +60,8 @@ import {
 import { updateProjectDocument } from "../project/update-project";
 
 const FALLBACK_PROJECT_TITLE = "未命名记忆书";
+const APP_TOOLS_BRIDGE_FILE_NAME = "nepal-app-tools-mcp.cjs";
+const chatMainDirectory = path.dirname(fileURLToPath(import.meta.url));
 const activeChatRunKeys = new Set<string>();
 const chatConversationStore = createConversationStore({
   missingConversationMessage: "找不到这个对话。",
@@ -71,6 +76,10 @@ const {
 } = chatConversationStore;
 
 export type ChatCodexRunnerPayload = {
+  appTools?: {
+    bridgeEnv: Record<string, string>;
+    codexOptions: CodexOptions;
+  };
   instruction: string;
   projectDirectory: string;
   attachments: ChatImageAttachment[];
@@ -192,6 +201,7 @@ export async function runChatTurn(
 
   try {
     return await runChatTurnSingleFlight(
+      dataDirectory,
       normalizedPayload,
       projectDirectory,
       options
@@ -202,6 +212,7 @@ export async function runChatTurn(
 }
 
 async function runChatTurnSingleFlight(
+  dataDirectory: string,
   normalizedPayload: RunTurnPayload,
   projectDirectory: string,
   options: RunChatTurnOptions
@@ -241,58 +252,90 @@ async function runChatTurnSingleFlight(
     includeCommonPrompt,
   });
   const codexRunner = options.codexRunner ?? runCodexChatTurn;
+  const appToolsSession = await createNepalAppToolsSession({
+    dataDirectory,
+    defaultPageId: normalizedPayload.context.pageId,
+    projectId: normalizedPayload.projectId,
+    readVisibleTextForReview: async (input) => {
+      const { readVisibleTextForReviewInElectron } = await import(
+        "../app-tools/review-renderer"
+      );
 
-  await ensureProjectCodexSkillLink(projectDirectory);
-  await upsertConversation(projectDirectory, conversationsFile, startedConversation);
-  await appendConversationMessage(projectDirectory, userMessage);
+      return readVisibleTextForReviewInElectron(input);
+    },
+    renderPagesForReview: async (input) => {
+      const { renderPagesForReviewInElectron } = await import(
+        "../app-tools/review-renderer"
+      );
 
-  const codexResult = await codexRunner({
-    instruction,
-    projectDirectory,
-    attachments: normalizedPayload.attachments ?? [],
-    resumeThreadId: startedConversation.codexThreadId,
-    onProgress: options.onProgress,
-  });
-  const reply = codexResult.value.reply;
-  const changedFiles = codexResult.changedFiles
-    .map((filePath) => changedFileFromCodexPath(filePath, projectDirectory))
-    .filter((file): file is ChangedFileSummary => Boolean(file));
-  const assistantMessage: ChatMessage = {
-    id: `${turnId}-assistant`,
-    role: "assistant",
-    content: reply,
-    createdAt: new Date().toISOString(),
-    conversationId: baseConversation.id,
+      return renderPagesForReviewInElectron(input);
+    },
     turnId,
-    ...(changedFiles.length ? { changedFiles } : {}),
-  };
-  const conversation = updateConversation(startedConversation, {
-    updatedAt: new Date().toISOString(),
-    status: codexResult.value.action === "question" ? "active" : "completed",
-    codexThreadId: codexResult.threadId,
-    codexSessionPath: codexResult.sessionPath,
-    lastUserRequest: normalizedPayload.userRequest,
-    context: conversationContextFromRunPayload(normalizedPayload),
   });
-  await appendConversationMessage(projectDirectory, assistantMessage);
-  const conversations = await upsertConversation(
-    projectDirectory,
-    await readConversationsFile(projectDirectory),
-    conversation
-  );
-  const messages = await readProjectConversationMessages(
-    projectDirectory,
-    conversation
-  );
+  const appTools = await createChatAppToolsConfig(appToolsSession.bridgeEnv);
 
-  return {
-    conversation,
-    conversations,
-    messages,
-    turnId,
-    reply,
-    changedFiles,
-  };
+  try {
+    await ensureProjectCodexSkillLink(projectDirectory);
+    await upsertConversation(
+      projectDirectory,
+      conversationsFile,
+      startedConversation
+    );
+    await appendConversationMessage(projectDirectory, userMessage);
+
+    const codexResult = await codexRunner({
+      appTools,
+      instruction,
+      projectDirectory,
+      attachments: normalizedPayload.attachments ?? [],
+      resumeThreadId: startedConversation.codexThreadId,
+      onProgress: options.onProgress,
+    });
+    const reply = codexResult.value.reply;
+    const changedFiles = codexResult.changedFiles
+      .map((filePath) => changedFileFromCodexPath(filePath, projectDirectory))
+      .filter((file): file is ChangedFileSummary => Boolean(file));
+    const assistantMessage: ChatMessage = {
+      id: `${turnId}-assistant`,
+      role: "assistant",
+      content: reply,
+      createdAt: new Date().toISOString(),
+      conversationId: baseConversation.id,
+      turnId,
+      ...(changedFiles.length ? { changedFiles } : {}),
+    };
+    const conversation = updateConversation(startedConversation, {
+      updatedAt: new Date().toISOString(),
+      status: codexResult.value.action === "question" ? "active" : "completed",
+      codexThreadId: codexResult.threadId,
+      codexSessionPath: codexResult.sessionPath,
+      lastUserRequest: normalizedPayload.userRequest,
+      context: conversationContextFromRunPayload(normalizedPayload),
+    });
+
+    await appendConversationMessage(projectDirectory, assistantMessage);
+
+    const conversations = await upsertConversation(
+      projectDirectory,
+      await readConversationsFile(projectDirectory),
+      conversation
+    );
+    const messages = await readProjectConversationMessages(
+      projectDirectory,
+      conversation
+    );
+
+    return {
+      conversation,
+      conversations,
+      messages,
+      turnId,
+      reply,
+      changedFiles,
+    };
+  } finally {
+    appToolsSession.dispose();
+  }
 }
 
 async function readProjectConversationMessages(
@@ -336,6 +379,13 @@ function formatPromptContext(payload: RunTurnPayload, projectDirectory: string) 
     `project_path: ${projectDirectory}`,
     `current_tab: ${payload.context.currentTab}`,
     `page_id: ${payload.context.pageId ?? "none"}`,
+    "app_tools:",
+    "- nepal_app_tools.getProjectSnapshot: read active project/page/asset/validation context.",
+    "- nepal_app_tools.applyPageDraft: replace project.json.pages and optionally notes/arrangement.md after app validation.",
+    "- nepal_app_tools.validateBookSemantic: validate current or draft pages without writing.",
+    "- nepal_app_tools.renderPagesForReview: capture real Electron preview PNGs plus visible text.",
+    "- nepal_app_tools.getSelectedPageVisibleText: inspect the selected page's rendered visible text.",
+    "- For page drafting, use app tools for page writes, semantic checks, screenshots, and visible-text self-repair before replying.",
     "selected_paths:",
     formatSelectedPathsForPrompt(payload.context.selectionPaths),
     "context_chips:",
@@ -426,6 +476,7 @@ function formatCoordinate(value: number) {
 }
 
 async function runCodexChatTurn({
+  appTools,
   instruction,
   projectDirectory,
   attachments,
@@ -436,6 +487,7 @@ async function runCodexChatTurn({
 
   return runCodexJsonTurn({
     collectChangedFiles: true,
+    codexOptions: appTools?.codexOptions,
     input: buildCodexInputWithImages(instruction, attachments, (attachment) =>
       resolveChatAttachmentPath(projectDirectory, attachment)
     ),
@@ -455,6 +507,83 @@ async function runCodexChatTurn({
     timeoutMessage: `Codex 这轮运行超过 ${formatDuration(CODEX_RUN_TIMEOUT_MS)}，已自动停止。可以稍后重试，或先缩小本轮请求范围。`,
     workingDirectory: projectDirectory,
   });
+}
+
+async function createChatAppToolsConfig(bridgeEnv: Record<string, string>) {
+  const bridgePath = await findAppToolsBridgePath();
+  const mcpEnv = {
+    ...bridgeEnv,
+    ELECTRON_RUN_AS_NODE: "1",
+  };
+  const codexOptions: CodexOptions = {
+    config: {
+      mcp_servers: {
+        nepal_app_tools: {
+          args: [bridgePath],
+          command: process.execPath,
+          env: mcpEnv,
+        },
+      },
+    },
+  };
+
+  return {
+    bridgeEnv,
+    codexOptions,
+  };
+}
+
+async function findAppToolsBridgePath() {
+  const candidates = getAppToolsBridgePathCandidates();
+
+  for (const candidate of candidates) {
+    try {
+      await access(candidate);
+      return candidate;
+    } catch {
+      // Try the next install layout.
+    }
+  }
+
+  throw new Error(
+    `Unable to locate Nepal app tools MCP bridge. Tried: ${candidates.join(", ")}`
+  );
+}
+
+function getAppToolsBridgePathCandidates() {
+  const overridePath = process.env.NEPAL_APP_TOOLS_MCP_BRIDGE?.trim();
+  const resourcesPath = getProcessResourcesPath();
+
+  return uniquePaths(
+    [
+      overridePath || null,
+      path.resolve(chatMainDirectory, "../../scripts", APP_TOOLS_BRIDGE_FILE_NAME),
+      path.resolve(chatMainDirectory, "../../../scripts", APP_TOOLS_BRIDGE_FILE_NAME),
+      resourcesPath
+        ? path.join(resourcesPath, "scripts", APP_TOOLS_BRIDGE_FILE_NAME)
+        : null,
+      resourcesPath
+        ? path.join(resourcesPath, "app.asar", "scripts", APP_TOOLS_BRIDGE_FILE_NAME)
+        : null,
+      resourcesPath
+        ? path.join(
+            resourcesPath,
+            "app.asar.unpacked",
+            "scripts",
+            APP_TOOLS_BRIDGE_FILE_NAME
+          )
+        : null,
+      path.resolve(process.cwd(), "scripts", APP_TOOLS_BRIDGE_FILE_NAME),
+    ].filter((candidate): candidate is string => Boolean(candidate))
+  );
+}
+
+function getProcessResourcesPath() {
+  return (process as NodeJS.Process & { resourcesPath?: string }).resourcesPath;
+}
+
+function uniquePaths(paths: string[]) {
+  return Array.from(new Set(paths.map((entry) => path.resolve(entry))));
 }
 
 const chatCodexOutputSchema = {

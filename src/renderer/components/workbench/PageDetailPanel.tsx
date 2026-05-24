@@ -13,6 +13,11 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
   Sheet,
   SheetContent,
   SheetDescription,
@@ -37,6 +42,7 @@ import { PageDecorationEditor } from "@/components/workbench/PageDecorationEdito
 import { PageMechanismSettings } from "@/components/workbench/PageMechanismSettings";
 import { PagePaperEditor } from "@/components/workbench/PagePaperEditor";
 import { PageTextEditor } from "@/components/workbench/PageTextEditor";
+import { describeSemanticWarnings } from "@/components/workbench/semantic-warning-copy";
 import { EmptyLine } from "@/components/workbench/workbench-primitives";
 import {
   fieldText,
@@ -69,7 +75,10 @@ export function PageDetailPanel({
   const assets = projectDocument?.assets ?? [];
   const template = page ? getMechanismTemplate(page.mechanism.templateId) : undefined;
   const missingSlotsForPage = pageValidation?.missingSlots.length ?? 0;
-  const semanticWarningsForPage = pageValidation?.semanticWarnings.length ?? 0;
+  const semanticWarningMessages = describeSemanticWarnings(
+    pageValidation?.semanticWarnings ?? [],
+    projectDocument
+  );
   const pageAssetCount = page
     ? collectPageAssetRefs(page).filter((ref) => ref.source === "project").length
     : 0;
@@ -224,10 +233,49 @@ export function PageDetailPanel({
                 缺 {missingSlotsForPage} 槽位
               </span>
             ) : null}
-            {semanticWarningsForPage > 0 ? (
-              <span className="shrink-0 text-xs text-amber-600">
-                警 {semanticWarningsForPage}
-              </span>
+            {semanticWarningMessages.length > 0 ? (
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    className="h-5 px-1.5 text-amber-600 hover:text-amber-700"
+                    size="xs"
+                    type="button"
+                    variant="ghost"
+                  >
+                    警 {semanticWarningMessages.length}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent
+                  align="start"
+                  className="w-80 gap-2 p-3"
+                  side="bottom"
+                  sideOffset={6}
+                >
+                  <div className="grid gap-1">
+                    <p className="m-0 text-sm font-medium text-foreground">
+                      语义质检
+                    </p>
+                    <p className="m-0 text-xs leading-5 text-muted-foreground">
+                      这些不会阻止预览，但会影响页面文案和机关呈现质量。
+                    </p>
+                  </div>
+                  <div className="grid gap-2">
+                    {semanticWarningMessages.map((warning) => (
+                      <div
+                        className="grid gap-1 rounded-md border border-amber-200/70 bg-amber-50/70 px-2.5 py-2 text-xs dark:border-amber-400/20 dark:bg-amber-400/10"
+                        key={warning.code}
+                      >
+                        <p className="m-0 font-medium text-amber-900 dark:text-amber-100">
+                          {warning.title}
+                        </p>
+                        <p className="m-0 leading-5 text-amber-900/75 dark:text-amber-100/75">
+                          {warning.detail}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </PopoverContent>
+              </Popover>
             ) : null}
           </div>
         </div>

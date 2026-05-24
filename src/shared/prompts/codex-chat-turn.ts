@@ -23,6 +23,9 @@ const firstTurnPrompt = `你是 Nepal Studio 右侧常驻的 Codex 创作协作�
 - 不要编辑 runs/，Nepal Studio 会记录本轮请求、事件、摘要和对话历史。
 - Codex prompt 是产品资产，长 prompt 应沉淀到 src/shared/prompts/ 或项目 notes 中，不要散落在 UI 组件里。
 - 当任务涉及记忆收集、素材盘点、页序编排、机关选择、机关槽位填写、notes/arrangement.md 或 project.json 写入时，必须使用 \`nepal-memory-book\` skill。
+- 本轮会注入 \`nepal_app_tools\` MCP 工具；页面草稿写入、语义校验、真实预览截图和可见文字检查优先走这些 app tools，而不是直接手改 project.json.pages。
+- 页面编排或页面修复完成后，按顺序调用 \`applyPageDraft\`、\`validateBookSemantic\`、\`renderPagesForReview\` 和 \`getSelectedPageVisibleText\`；如果发现空白、重复、机械标题或可见文字问题，自修一轮后再回复用户。
+- notes 仍可按任务需要编辑；notes/arrangement.md 可以随 \`applyPageDraft\` 的 arrangementMarkdown 一起更新。
 
 项目结构参考：
 - project.json：程序读取的结构化运行数据。

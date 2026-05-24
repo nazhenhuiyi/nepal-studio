@@ -56,6 +56,49 @@ describe("Codex progress mapper", () => {
     });
   });
 
+  it("maps Nepal app tool calls into human-readable progress", () => {
+    expect(
+      mapChatCodexThreadEventToProgress(
+        {
+          type: "item.updated",
+          item: {
+            id: "tool-1",
+            type: "mcp_tool_call",
+            server: "nepal_app_tools",
+            tool: "renderPagesForReview",
+            status: "in_progress",
+          },
+        } as ThreadEvent,
+        now
+      )
+    ).toMatchObject({
+      id: "progress_tool-1",
+      kind: "tool",
+      status: "in_progress",
+      title: "正在渲染页面预览",
+    });
+    expect(
+      mapChatCodexThreadEventToProgress(
+        {
+          type: "item.completed",
+          item: {
+            id: "tool-2",
+            type: "mcp_tool_call",
+            server: "nepal_app_tools",
+            tool: "applyPageDraft",
+            status: "completed",
+          },
+        } as ThreadEvent,
+        now
+      )
+    ).toMatchObject({
+      id: "progress_tool-2",
+      kind: "tool",
+      status: "completed",
+      title: "已应用页面草稿",
+    });
+  });
+
   it("maps chat agent messages into concrete progress details", () => {
     expect(
       mapChatCodexThreadEventToProgress(

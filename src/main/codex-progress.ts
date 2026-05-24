@@ -2,6 +2,7 @@ import type { ThreadEvent, ThreadItem } from "@openai/codex-sdk";
 import type { RunProgressEvent } from "@shared/types";
 
 type CommandExecutionItem = Extract<ThreadItem, { type: "command_execution" }>;
+type McpToolCallItem = Extract<ThreadItem, { type: "mcp_tool_call" }>;
 type ProgressStatus = RunProgressEvent["status"];
 
 type CodexProgressCopy = {
@@ -143,20 +144,19 @@ function mapCodexItemToProgress(
         item.id
       );
     }
-    case "mcp_tool_call":
+    case "mcp_tool_call": {
+      const progress = describeMcpToolCall(item, status);
+
       return createProgressEvent(
         copy,
         "tool",
         status,
-        status === "failed"
-          ? `${item.server}/${item.tool} 调用失败`
-          : status === "completed"
-            ? `已使用 ${item.server}/${item.tool}`
-            : `正在使用 ${item.server}/${item.tool}`,
-        item.error?.message,
+        progress.title,
+        item.error?.message ?? progress.detail,
         createdAt,
         item.id
       );
+    }
     case "file_change":
       return copy.includeFileChanges
         ? createProgressEvent(
@@ -238,6 +238,73 @@ function itemProgressStatus(
   }
 
   return eventType === "item.completed" ? "completed" : "in_progress";
+}
+
+function describeMcpToolCall(
+  item: McpToolCallItem,
+  status: ProgressStatus
+): { title: string; detail?: string } {
+  const nepalAppTool = describeNepalAppTool(item.tool, status);
+
+  if (item.server === "nepal_app_tools" && nepalAppTool) {
+    return nepalAppTool;
+  }
+
+  return {
+    title:
+      status === "failed"
+        ? `${item.server}/${item.tool} 调用失败`
+        : status === "completed"
+          ? `已使用 ${item.server}/${item.tool}`
+          : `正在使用 ${item.server}/${item.tool}`,
+  };
+}
+
+function describeNepalAppTool(tool: string, status: ProgressStatus) {
+  const toolCopy: Record<
+    string,
+    { completed: string; failed: string; inProgress: string }
+  > = {
+    applyPageDraft: {
+      completed: "已应用页面草稿",
+      failed: "页面草稿应用失败",
+      inProgress: "正在应用页面草稿",
+    },
+    getProjectSnapshot: {
+      completed: "已读取项目快照",
+      failed: "项目快照读取失败",
+      inProgress: "正在读取项目快照",
+    },
+    getSelectedPageVisibleText: {
+      completed: "已检查可见文字",
+      failed: "可见文字检查失败",
+      inProgress: "正在检查可见文字",
+    },
+    renderPagesForReview: {
+      completed: "已渲染页面预览",
+      failed: "页面预览渲染失败",
+      inProgress: "正在渲染页面预览",
+    },
+    validateBookSemantic: {
+      completed: "已完成语义检查",
+      failed: "语义检查失败",
+      inProgress: "正在检查记忆书语义",
+    },
+  };
+  const copy = toolCopy[tool];
+
+  if (!copy) {
+    return null;
+  }
+
+  return {
+    title:
+      status === "failed"
+        ? copy.failed
+        : status === "completed"
+          ? copy.completed
+          : copy.inProgress,
+  };
 }
 
 function createProgressEvent(

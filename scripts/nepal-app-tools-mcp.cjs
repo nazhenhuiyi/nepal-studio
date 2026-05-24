@@ -1,0 +1,297 @@
+#!/usr/bin/env node
+const http = require("node:http");
+const https = require("node:https");
+
+const serverInfo = {
+  name: "nepal_app_tools",
+  version: "0.1.0",
+};
+
+const tools = [
+  {
+    name: "getProjectSnapshot",
+    description:
+      "Read the active Nepal Studio project summary, page summaries, assets, validation, and selected page context.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        pageId: { type: "string" },
+        projectId: { type: "string" },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "validateBookSemantic",
+    description:
+      "Run schema, project, and semantic validation for the current project or draft pages without writing to disk.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        draftPages: { type: "array", items: { type: "object" } },
+        projectId: { type: "string" },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "applyPageDraft",
+    description:
+      "Replace project.json pages through Nepal Studio after schema, asset, template, and slot validation.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        arrangementMarkdown: { type: "string" },
+        pages: { type: "array", items: { type: "object" } },
+        projectId: { type: "string" },
+      },
+      required: ["pages"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "renderPagesForReview",
+    description:
+      "Render real Nepal Studio page previews in Electron and return local PNG paths, dimensions, visible text, and warnings.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        pageIds: { type: "array", items: { type: "string" } },
+        projectId: { type: "string" },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "getSelectedPageVisibleText",
+    description:
+      "Return visible text from the selected page's real rendered Electron preview.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        pageId: { type: "string" },
+        projectId: { type: "string" },
+      },
+      additionalProperties: false,
+    },
+  },
+];
+
+let inputBuffer = Buffer.alloc(0);
+let draining = false;
+
+process.stdin.on("data", (chunk) => {
+  inputBuffer = Buffer.concat([inputBuffer, Buffer.from(chunk)]);
+  if (!draining) {
+    void drainMessages();
+  }
+});
+
+process.stdin.on("end", () => {
+  process.exit(0);
+});
+
+async function drainMessages() {
+  draining = true;
+
+  try {
+    while (true) {
+      const parsed = readNextMessage();
+
+      if (!parsed) {
+        return;
+      }
+
+      await handleMessage(parsed);
+    }
+  } finally {
+    draining = false;
+
+    if (inputBuffer.length > 0) {
+      void drainMessages();
+    }
+  }
+}
+
+function readNextMessage() {
+  const headerEnd = inputBuffer.indexOf("\r\n\r\n");
+
+  if (headerEnd === -1) {
+    return null;
+  }
+
+  const headerText = inputBuffer.subarray(0, headerEnd).toString("ascii");
+  const contentLength = readContentLength(headerText);
+  const bodyStart = headerEnd + 4;
+  const bodyEnd = bodyStart + contentLength;
+
+  if (inputBuffer.length < bodyEnd) {
+    return null;
+  }
+
+  const body = inputBuffer.subarray(bodyStart, bodyEnd).toString("utf8");
+
+  inputBuffer = inputBuffer.subarray(bodyEnd);
+  return JSON.parse(body);
+}
+
+function readContentLength(headerText) {
+  const match = /^Content-Length:\s*(\d+)$/imu.exec(headerText);
+
+  if (!match) {
+    throw new Error("Missing MCP Content-Length header.");
+  }
+
+  return Number(match[1]);
+}
+
+async function handleMessage(message) {
+  if (!message || typeof message !== "object" || Array.isArray(message)) {
+    return;
+  }
+
+  const { id, method, params } = message;
+
+  if (id === undefined || id === null) {
+    return;
+  }
+
+  try {
+    if (method === "initialize") {
+      writeMessage({
+        id,
+        jsonrpc: "2.0",
+        result: {
+          capabilities: {
+            tools: {},
+          },
+          protocolVersion: params?.protocolVersion ?? "2024-11-05",
+          serverInfo,
+        },
+      });
+      return;
+    }
+
+    if (method === "ping") {
+      writeMessage({ id, jsonrpc: "2.0", result: {} });
+      return;
+    }
+
+    if (method === "tools/list") {
+      writeMessage({
+        id,
+        jsonrpc: "2.0",
+        result: { tools },
+      });
+      return;
+    }
+
+    if (method === "tools/call") {
+      const result = await handleToolCall(params);
+
+      writeMessage({
+        id,
+        jsonrpc: "2.0",
+        result,
+      });
+      return;
+    }
+
+    writeMessage({
+      error: {
+        code: -32601,
+        message: `Unknown MCP method: ${method}`,
+      },
+      id,
+      jsonrpc: "2.0",
+    });
+  } catch (error) {
+    writeMessage({
+      error: {
+        code: -32000,
+        message: error instanceof Error ? error.message : "MCP bridge failed.",
+      },
+      id,
+      jsonrpc: "2.0",
+    });
+  }
+}
+
+async function handleToolCall(params) {
+  if (!params || typeof params !== "object" || Array.isArray(params)) {
+    throw new Error("tools/call params must be an object.");
+  }
+
+  const toolName = params.name;
+
+  if (typeof toolName !== "string" || !toolName) {
+    throw new Error("tools/call requires a tool name.");
+  }
+
+  const result = await callNepalAppTool(toolName, params.arguments ?? {});
+
+  return {
+    content: [
+      {
+        text: JSON.stringify(result, null, 2),
+        type: "text",
+      },
+    ],
+    structuredContent: result,
+  };
+}
+
+function writeMessage(message) {
+  const content = Buffer.from(JSON.stringify(message), "utf8");
+
+  process.stdout.write(`Content-Length: ${content.byteLength}\r\n\r\n`);
+  process.stdout.write(content);
+}
+
+function callNepalAppTool(toolName, args) {
+  const baseUrl = process.env.NEPAL_APP_TOOLS_URL;
+  const token = process.env.NEPAL_APP_TOOLS_TOKEN;
+
+  if (!baseUrl || !token) {
+    throw new Error("Nepal app tools MCP bridge is missing URL or token.");
+  }
+
+  const url = new URL(`/tools/${encodeURIComponent(toolName)}`, baseUrl);
+  const body = Buffer.from(JSON.stringify(args ?? {}), "utf8");
+  const transport = url.protocol === "https:" ? https : http;
+
+  return new Promise((resolve, reject) => {
+    const request = transport.request(
+      url,
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Length": body.byteLength,
+          "Content-Type": "application/json",
+        },
+        method: "POST",
+      },
+      (response) => {
+        const chunks = [];
+
+        response.on("data", (chunk) => chunks.push(Buffer.from(chunk)));
+        response.on("error", reject);
+        response.on("end", () => {
+          const text = Buffer.concat(chunks).toString("utf8");
+          const payload = text ? JSON.parse(text) : {};
+
+          if ((response.statusCode ?? 500) >= 400 || payload.error) {
+            reject(new Error(payload.error ?? `HTTP ${response.statusCode}`));
+            return;
+          }
+
+          resolve(payload.result);
+        });
+      }
+    );
+
+    request.on("error", reject);
+    request.write(body);
+    request.end();
+  });
+}

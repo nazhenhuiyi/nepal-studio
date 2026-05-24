@@ -27,6 +27,7 @@ type CodexJsonTurnCollectedResult<TValue> = Omit<
 
 type RunCodexJsonTurnInput<TValue> = {
   collectChangedFiles?: boolean;
+  codexOptions?: CodexOptions;
   input: Input;
   mapProgressEvent: (event: ThreadEvent) => RunProgressEvent | null;
   onProgress?: (event: RunProgressEvent) => void;
@@ -40,6 +41,7 @@ type RunCodexJsonTurnInput<TValue> = {
 
 export async function runCodexJsonTurn<TValue>({
   collectChangedFiles = false,
+  codexOptions,
   input,
   mapProgressEvent,
   onProgress,
@@ -58,7 +60,7 @@ export async function runCodexJsonTurn<TValue>({
   );
 
   try {
-    const codex = new Codex(getCodexOptions());
+    const codex = new Codex(mergeCodexOptions(getCodexOptions(), codexOptions));
     const thread = resumeThreadId
       ? codex.resumeThread(resumeThreadId, {
           ...threadOptions,
@@ -216,6 +218,69 @@ function getCodexOptions(): CodexOptions {
   const apiKey = process.env.CODEX_API_KEY || process.env.OPENAI_API_KEY;
 
   return apiKey ? { apiKey } : {};
+}
+
+function mergeCodexOptions(
+  baseOptions: CodexOptions,
+  overrideOptions?: CodexOptions
+): CodexOptions {
+  if (!overrideOptions) {
+    return baseOptions;
+  }
+
+  return {
+    ...baseOptions,
+    ...overrideOptions,
+    config: mergeCodexConfig(baseOptions.config, overrideOptions.config),
+    env: mergeCodexEnv(baseOptions.env, overrideOptions.env),
+  };
+}
+
+function mergeCodexConfig(
+  baseConfig: CodexOptions["config"],
+  overrideConfig: CodexOptions["config"]
+): CodexOptions["config"] {
+  if (!baseConfig && !overrideConfig) {
+    return undefined;
+  }
+
+  return {
+    ...(baseConfig ?? {}),
+    ...(overrideConfig ?? {}),
+    mcp_servers: {
+      ...readRecordProperty(baseConfig, "mcp_servers"),
+      ...readRecordProperty(overrideConfig, "mcp_servers"),
+    },
+  };
+}
+
+function mergeCodexEnv(
+  baseEnv: CodexOptions["env"],
+  overrideEnv: CodexOptions["env"]
+) {
+  if (!baseEnv && !overrideEnv) {
+    return undefined;
+  }
+
+  return {
+    ...(baseEnv ?? {}),
+    ...(overrideEnv ?? {}),
+  };
+}
+
+function readRecordProperty(
+  value: CodexOptions["config"],
+  key: string
+): Record<string, NonNullable<CodexOptions["config"]>[string]> {
+  const candidate = value?.[key];
+
+  return isRecord(candidate)
+    ? (candidate as Record<string, NonNullable<CodexOptions["config"]>[string]>)
+    : {};
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 export async function findCodexSessionJsonlPath(threadId: string | null) {
