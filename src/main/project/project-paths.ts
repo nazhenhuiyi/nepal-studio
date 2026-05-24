@@ -121,9 +121,6 @@ export async function ensureProjectScaffold(
 
   await Promise.all([
     mkdir(path.join(projectDirectory, "assets", "original"), { recursive: true }),
-    mkdir(path.join(projectDirectory, "assets", "chat-inputs"), {
-      recursive: true,
-    }),
     mkdir(path.join(projectDirectory, "notes"), { recursive: true }),
   ]);
 

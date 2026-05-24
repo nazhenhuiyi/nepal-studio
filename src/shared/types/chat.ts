@@ -1,3 +1,5 @@
+import type { Asset, AssetFileExif } from "./asset";
+
 export const WORKSPACE_TABS = ["Memory", "Assets", "Arrangement"] as const;
 export type WorkspaceTab = (typeof WORKSPACE_TABS)[number];
 
@@ -14,10 +16,12 @@ export const CHAT_IMAGE_ATTACHMENT_MIME_TYPES = [
 export type ChatImageAttachment = {
   id: string;
   type: "image";
+  assetId?: string;
   name: string;
   mimeType: string;
   size: number;
   path: string;
+  exif?: AssetFileExif;
   url?: string;
 };
 
@@ -148,6 +152,7 @@ export type SaveChatImageAttachmentPayload = {
 
 export type SaveChatImageAttachmentsResult = {
   attachments: ChatImageAttachment[];
+  assets: Asset[];
 };
 
 export type NepalChatApi = {

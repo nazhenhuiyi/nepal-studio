@@ -10,8 +10,8 @@ describe("codex transcript parser", () => {
     const imagePath = path.join(
       rootDirectory,
       "assets",
-      "chat-inputs",
-      "upload",
+      "original",
+      "upload-20260517000000-abcd1234",
       "01-reference.png"
     );
     const content = jsonl([
@@ -69,7 +69,7 @@ project_path: ${rootDirectory}
     ]);
 
     const messages = parseCodexTranscriptJsonl(content, {
-      attachmentPathPrefix: "assets/chat-inputs/",
+      attachmentPathPrefix: "assets/original/",
       conversationId: "conv-test",
       rootDirectory,
       runIds: ["20260517000000-first", "20260517000100-second"],
@@ -83,7 +83,7 @@ project_path: ${rootDirectory}
         content: "帮我整理一下 brief",
         attachments: [
           {
-            path: "assets/chat-inputs/upload/01-reference.png",
+            path: "assets/original/upload-20260517000000-abcd1234/01-reference.png",
             url: expect.stringContaining("nepal-local://asset"),
           },
         ],

@@ -32,7 +32,7 @@
 - `origin`：素材来源；用户上传或用户原文使用 `user`，AI 生成的装饰或文字素材使用 `ai`。
 - `title`：Field。AI 依据图片写的标题应为 `origin: "ai"`、`confirmedByUser: false`。
 - `description`：可选 Field。只写素材可见内容或已确认事实；视觉推断保持未确认。
-- `file`：图片、音频等文件素材使用。`path` 写当前项目内可渲染的本地文件绝对路径，通常位于 `assets/original/`；`mimeType` 必填，`width`、`height`、`sizeBytes` 尽量填写。
+- `file`：图片、音频等文件素材使用。`path` 写当前项目内的相对路径，通常位于 `assets/original/`。`mimeType` 必填，`width`、`height`、`sizeBytes` 尽量填写。`exif` 可记录从文件抽取的拍摄时间、GPS 坐标和相机信息；这些只是未确认技术线索，不能直接当作用户确认过的记忆事实。
 - `text`：文字素材或聊天摘录使用。用户原文可为 `origin: "user"`、`confirmedByUser: true`；OCR 或 AI 整理文案保持未确认。
 - `dateHint`：可选 Field，只记录用户提供、素材明确显示或未确认的日期线索。
 - `people`：Field string array。不要凭照片识别人名或关系；未知时用空数组并保持 AI 未确认。
@@ -59,11 +59,20 @@
     "sourceIds": ["asset_nijojo_castle_tickets"]
   },
   "file": {
-    "path": "/absolute/project/path/assets/original/04-nijojo-castle-tickets.jpg",
+    "path": "assets/original/upload-20260523224350-a1b2c3d4/04-nijojo-castle-tickets.jpg",
     "mimeType": "image/jpeg",
     "width": 1279,
     "height": 1706,
-    "sizeBytes": 128668
+    "sizeBytes": 128668,
+    "exif": {
+      "capturedAt": "2025-04-03T15:42:10+09:00",
+      "gps": {
+        "latitude": 35.01424,
+        "longitude": 135.74827
+      },
+      "cameraMake": "Apple",
+      "cameraModel": "iPhone"
+    }
   },
   "people": {
     "value": [],
@@ -94,8 +103,8 @@
 当用户上传一批素材并要求“处理、入库、整理、盘点”时：
 
 1. 先读取 `project.json`、`notes/asset-index.md`、`notes/brief.md`、`notes/memories.md`，并阅读本契约与真实性边界。
-2. 对每个 `assets/chat-inputs/...` 附件，复制到 `assets/original/` 下的稳定文件名；不要把聊天临时上传路径作为长期素材路径。
-3. 为每个新文件创建一个 `project.json.assets` 条目；保留已有 assets，不要覆盖或重排无关素材。
+2. 如果附件上下文包含 `assetId` 且 `source` 位于 `assets/original/`，说明系统已经自动入库；直接使用该 asset，不要再次复制文件或新建重复 asset。
+3. 保留已有 assets，不要覆盖或重排无关素材。
 4. 只把图片可见内容、文件元数据、用户明确提供的信息写入 asset；地点、日期、人物身份、关系和情绪意义如未确认，应标成 `origin: "ai"`、`confirmedByUser: false` 或写进待确认问题。
 5. 同步更新 `notes/asset-index.md`，用人类可读方式记录可见内容、建议标签、可考虑机关和待确认问题。
 6. 入库完成后追问少量聚焦问题，优先问能影响编排的事实：这批素材属于什么事件、谁必须出现、哪几张最重要、是否有日期地点、有没有想藏起来的话。

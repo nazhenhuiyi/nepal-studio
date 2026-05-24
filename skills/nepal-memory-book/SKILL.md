@@ -25,7 +25,8 @@ description: 在 Nepal Studio 记忆书项目中整理私人记忆、盘点素�
 ## 操作规则
 
 - 把 `notes/*.md` 视为创作上下文，把 `project.json` 视为可渲染状态。
-- 处理上传素材时，先把聊天临时附件从 `assets/chat-inputs/` 复制到 `assets/original/`，再写入 `project.json.assets`；不要让页面长期引用聊天临时附件。
+- 处理系统已自动入库的上传素材时，直接使用 `assets/original/` 下的 `source` 路径和对应 `assetId`；不要再次复制文件。
+- 如果附件带 `capturedAt`、`gps` 或相机信息，把它们当作从文件抽取的未确认技术线索；可以用于提问和整理素材索引，但不要直接写成用户确认过的地点、日期或记忆事实。
 - `project.json.assets` 的字段结构以 `references/project-json-contract.md` 为准，不要通过查看其它项目样例来猜字段。
 - 素材入库只代表“素材可引用”，不代表私人事实已确认；地点、日期、人物身份、关系和情绪意义要么来自用户，要么保持未确认。
 - 每批素材入库后同步更新 `notes/asset-index.md`，并追问少量会影响编排的问题。

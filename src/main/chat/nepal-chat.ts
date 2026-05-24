@@ -46,6 +46,7 @@ import {
   assertProjectId,
   getProjectDirectory,
 } from "../project/project-paths";
+import { updateProjectDocument } from "../project/update-project";
 
 const FALLBACK_PROJECT_TITLE = "未命名记忆书";
 const chatConversationStore = createConversationStore({
@@ -136,8 +137,25 @@ export async function saveChatImageAttachments(
   files: unknown
 ): Promise<SaveChatImageAttachmentsResult> {
   const projectDirectory = resolveProjectDirectory(dataDirectory, projectId);
+  const result = await saveChatImageAttachmentsToProject(projectDirectory, files);
 
-  return saveChatImageAttachmentsToProject(projectDirectory, files);
+  if (result.assets.length > 0) {
+    const now = new Date().toISOString();
+
+    await updateProjectDocument(dataDirectory, projectId, (document) => ({
+      ...document,
+      assets: [
+        ...document.assets,
+        ...result.assets.filter(
+          (asset) =>
+            !document.assets.some((currentAsset) => currentAsset.id === asset.id)
+        ),
+      ],
+      updatedAt: now,
+    }));
+  }
+
+  return result;
 }
 
 export async function runChatTurn(
@@ -217,7 +235,7 @@ function readProjectConversationMessages(
   conversation: ConversationSummary
 ) {
   return readCodexTranscriptMessages(projectDirectory, conversation, {
-    attachmentPathPrefix: "assets/chat-inputs/",
+    attachmentPathPrefix: "assets/original/",
     runIds: conversation.runIds,
   });
 }
@@ -247,7 +265,8 @@ function formatPromptContext(payload: RunTurnPayload, projectDirectory: string) 
     formatSelectedPathsForPrompt(payload.context.selectionPaths),
     "context_chips:",
     formatContextChipsForPrompt(payload.chips),
-    "attachments:",
+    "attachments (project assets; use assetId for project.json references and source for direct file processing):",
+    "attachment_file_metadata: extracted from the uploaded file; treat capturedAt/gps/camera as unconfirmed hints until the user confirms them.",
     formatAttachmentsForPrompt(payload.attachments ?? []),
   ].join("\n");
 }
@@ -285,12 +304,43 @@ function formatAttachmentsForPrompt(attachments: ChatImageAttachment[]) {
     .map((attachment) => {
       return [
         `- image: ${attachment.name}`,
+        attachment.assetId ? `assetId=${attachment.assetId}` : "",
         `source=${attachment.path}`,
         `mime=${attachment.mimeType}`,
         `size=${attachment.size}`,
-      ].join(" | ");
+        ...formatAttachmentExifForPrompt(attachment),
+      ].filter(Boolean).join(" | ");
     })
     .join("\n");
+}
+
+function formatAttachmentExifForPrompt(attachment: ChatImageAttachment) {
+  const exif = attachment.exif;
+
+  if (!exif) {
+    return [];
+  }
+
+  const gps = exif.gps
+    ? [
+        `gps=${formatCoordinate(exif.gps.latitude)},${formatCoordinate(exif.gps.longitude)}`,
+        typeof exif.gps.altitudeMeters === "number"
+          ? `altitudeMeters=${Number(exif.gps.altitudeMeters.toFixed(2))}`
+          : "",
+      ].filter(Boolean).join(" ")
+    : "";
+  const camera = [exif.cameraMake, exif.cameraModel].filter(Boolean).join(" ");
+
+  return [
+    exif.capturedAt ? `capturedAt=${exif.capturedAt}` : "",
+    gps,
+    camera ? `camera=${camera}` : "",
+    exif.orientation ? `orientation=${exif.orientation}` : "",
+  ];
+}
+
+function formatCoordinate(value: number) {
+  return Number(value.toFixed(6));
 }
 
 async function runCodexChatTurn({

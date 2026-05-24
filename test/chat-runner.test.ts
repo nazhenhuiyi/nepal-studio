@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -6,12 +6,41 @@ import {
   listConversations,
   loadConversation,
   runChatTurn,
+  saveChatImageAttachments,
   type ChatCodexRunner,
 } from "../src/main/chat/nepal-chat";
 import { ensureProjectScaffold } from "../src/main/project/project-paths";
 import type { RunProgressEvent } from "../src/shared/types";
 
 describe("chat runner boundary", () => {
+  it("saves uploaded project chat images as project assets", async () => {
+    const { dataDirectory, projectId, projectDirectory } =
+      await createProjectFixture();
+    const files = Array.from({ length: 20 }, (_, index) => ({
+      name: `memory-${index + 1}.png`,
+      mimeType: "image/png",
+      size: 4,
+      content: new Uint8Array([index, 2, 3, 4]).buffer,
+    }));
+
+    const result = await saveChatImageAttachments(dataDirectory, projectId, files);
+    const document = JSON.parse(
+      await readFile(path.join(projectDirectory, "project.json"), "utf8")
+    ) as { assets: Array<{ id: string; file?: { path?: string } }> };
+
+    expect(result.attachments).toHaveLength(20);
+    expect(result.assets).toHaveLength(20);
+    expect(document.assets).toHaveLength(20);
+    expect(result.attachments[0]).toMatchObject({
+      assetId: result.assets[0]?.id,
+      path: expect.stringMatching(/^assets\/original\//),
+    });
+    expect(document.assets[0]).toMatchObject({
+      id: result.assets[0]?.id,
+      file: { path: result.attachments[0]?.path },
+    });
+  });
+
   it("runs a turn through an injected Codex runner", async () => {
     const { dataDirectory, projectId, projectDirectory } =
       await createProjectFixture();
@@ -118,6 +147,95 @@ describe("chat runner boundary", () => {
           { role: "assistant", content: "还需要确认收件人。" },
         ],
       });
+    } finally {
+      codexHome.restore();
+    }
+  });
+
+  it("includes project asset attachment metadata in the Codex prompt", async () => {
+    const { dataDirectory, projectId, projectDirectory } =
+      await createProjectFixture();
+    const codexHome = useTempCodexHome(dataDirectory);
+    const seenPayloads: Parameters<ChatCodexRunner>[0][] = [];
+    const fakeRunner: ChatCodexRunner = async (payload) => {
+      seenPayloads.push(payload);
+      const sessionPath = await writeChatSessionJsonl({
+        action: "updated",
+        codexHome: codexHome.path,
+        instruction: payload.instruction,
+        reply: "已查看素材。",
+        summary: "查看素材",
+        threadId: "thread-asset-prompt",
+      });
+
+      return {
+        value: {
+          action: "updated",
+          reply: "已查看素材。",
+          summary: "查看素材",
+        },
+        threadId: "thread-asset-prompt",
+        sessionPath,
+        usage: null,
+        changedFiles: [],
+      };
+    };
+
+    try {
+      await runChatTurn(
+        dataDirectory,
+        {
+          projectId,
+          conversationId: "conv-asset-prompt",
+          userRequest: "帮我盘点这张图",
+          context: {
+            projectId,
+            projectTitle: "Chat Runner Test",
+            projectPath: projectDirectory,
+            currentTab: "Assets",
+            selectionPaths: ["notes/asset-index.md", "assets/original"],
+          },
+          chips: [],
+          attachments: [
+            {
+              id: "attachment-1",
+              type: "image",
+              assetId: "asset_upload_20260524000000_abc_1",
+              name: "memory.png",
+              mimeType: "image/png",
+              size: 4,
+              path: "assets/original/upload-20260524000000-abc/01-memory.png",
+              exif: {
+                capturedAt: "2025-04-03T15:42:10+09:00",
+                gps: {
+                  latitude: 35.01424,
+                  longitude: 135.74827,
+                },
+                cameraMake: "Apple",
+                cameraModel: "iPhone",
+              },
+            },
+          ],
+        },
+        { codexRunner: fakeRunner }
+      );
+
+      expect(seenPayloads[0]?.attachments[0]).toMatchObject({
+        assetId: "asset_upload_20260524000000_abc_1",
+        path: "assets/original/upload-20260524000000-abc/01-memory.png",
+      });
+      expect(seenPayloads[0]?.instruction).toContain(
+        "assetId=asset_upload_20260524000000_abc_1"
+      );
+      expect(seenPayloads[0]?.instruction).toContain(
+        "source=assets/original/upload-20260524000000-abc/01-memory.png"
+      );
+      expect(seenPayloads[0]?.instruction).toContain(
+        "capturedAt=2025-04-03T15:42:10+09:00"
+      );
+      expect(seenPayloads[0]?.instruction).toContain(
+        "gps=35.01424,135.74827"
+      );
     } finally {
       codexHome.restore();
     }

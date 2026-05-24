@@ -214,7 +214,7 @@ export async function saveLibraryImageAttachments(
     });
   }
 
-  return { attachments };
+  return { attachments, assets: [] };
 }
 
 export async function listLibraryAssets(dataDirectory: string) {

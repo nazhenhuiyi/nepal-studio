@@ -114,6 +114,19 @@ type AssetFile = {
   width?: number
   height?: number
   sizeBytes?: number
+  exif?: AssetFileExif
+}
+
+type AssetFileExif = {
+  capturedAt?: string
+  cameraMake?: string
+  cameraModel?: string
+  orientation?: number
+  gps?: {
+    latitude: number
+    longitude: number
+    altitudeMeters?: number
+  }
 }
 
 type AssetUse =
@@ -141,6 +154,8 @@ type AssetUse =
   | 'ending'
   | 'decoration'
 ```
+
+`file.exif` 是从图片文件抽取的技术元数据，只能作为未确认线索；如果要沉淀为地点、日期或记忆描述，仍需要用户确认。
 
 用户口述的一段记忆，比如“那次下雨我们没打到车”，P0 不需要单独建模，直接保存为：
 

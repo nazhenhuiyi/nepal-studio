@@ -46,6 +46,21 @@ export type AssetFile = {
   width?: number;
   height?: number;
   sizeBytes?: number;
+  exif?: AssetFileExif;
+};
+
+export type AssetFileExif = {
+  capturedAt?: string;
+  cameraMake?: string;
+  cameraModel?: string;
+  orientation?: number;
+  gps?: AssetFileGps;
+};
+
+export type AssetFileGps = {
+  latitude: number;
+  longitude: number;
+  altitudeMeters?: number;
 };
 
 export type Asset = {

@@ -347,6 +347,12 @@ export function WorkbenchShell() {
           PROJECT_CHAT_IMAGE_ATTACHMENT_LIMIT
         )
       );
+
+      if (result.assets.length > 0) {
+        setCurrentProjectDocument(
+          await window.nepal.readProject(projectContext.projectId)
+        );
+      }
     } catch (error) {
       addAssistantMessage(formatError(error, "图片添加失败。"));
     } finally {
@@ -696,16 +702,16 @@ function filterVisibleConversations(conversations: ConversationSummary[]) {
   return conversations.filter((conversation) => conversation.status !== "empty");
 }
 
-function stripAttachmentPreviewUrls(
-  attachments: ChatImageAttachment[]
-): ChatImageAttachment[] {
-  return attachments.map(({ id, type, name, mimeType, size, path }) => ({
+function stripAttachmentPreviewUrls(attachments: ChatImageAttachment[]) {
+  return attachments.map(({ id, type, assetId, name, mimeType, size, path, exif }) => ({
     id,
     type,
+    ...(assetId ? { assetId } : {}),
     name,
     mimeType,
     size,
     path,
+    ...(exif ? { exif } : {}),
   }));
 }
 
