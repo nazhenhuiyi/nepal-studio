@@ -341,6 +341,72 @@ describe("project document validation", () => {
       "text.duplicate:slot.frontContent,slot.backContent"
     );
   });
+
+  it("warns when referenced asset descriptions are copied into visible page text", () => {
+    const copiedDescription =
+      "出镜者在色彩鲜明的主题园区布景前举起手，背景有游戏风格的山体、树和道具。";
+    const result = validateProjectDocument("project-1", {
+      ...baseDocument(),
+      assets: [
+        {
+          ...asset("asset-described"),
+          description: field(copiedDescription),
+        },
+      ],
+      pages: [
+        {
+          ...page({
+            content: {
+              photoAsset: assetSlot("asset-described"),
+              photoCaption: { type: "text", field: field(copiedDescription) },
+            },
+            templateId: "polaroid",
+          }),
+          title: field(copiedDescription),
+        },
+      ],
+    });
+
+    expect(result.pageResults[0].semanticWarnings).toEqual(
+      expect.arrayContaining([
+        "text.assetDescriptionLeak:page.title,asset.asset-described.description",
+        "text.assetDescriptionLeak:slot.photoCaption,asset.asset-described.description",
+      ])
+    );
+  });
+
+  it("does not warn for short descriptions or descriptions from unreferenced assets", () => {
+    const unreferencedDescription =
+      "出镜者在色彩鲜明的主题园区布景前举起手，背景有游戏风格的山体、树和道具。";
+    const result = validateProjectDocument("project-1", {
+      ...baseDocument(),
+      assets: [
+        {
+          ...asset("asset-short"),
+          description: field("桥上的合影"),
+        },
+        {
+          ...asset("asset-unreferenced"),
+          description: field(unreferencedDescription),
+        },
+      ],
+      pages: [
+        page({
+          content: {
+            photoAsset: assetSlot("asset-short"),
+            photoCaption: { type: "text", field: field(unreferencedDescription) },
+          },
+          templateId: "polaroid",
+        }),
+      ],
+    });
+
+    expect(
+      result.pageResults[0].semanticWarnings.some((warning) =>
+        warning.startsWith("text.assetDescriptionLeak:")
+      )
+    ).toBe(false);
+  });
 });
 
 function baseDocument(): NepalProjectDocument {

@@ -271,8 +271,57 @@ function collectSemanticWarnings(
 
   collectMechanismSemanticWarnings(page, warnings);
   collectDuplicateTextWarnings(page, warnings);
+  collectAssetDescriptionLeakWarnings(page, assetById, warnings);
 
   return warnings;
+}
+
+function collectAssetDescriptionLeakWarnings(
+  page: Page,
+  assetById: Map<string, Asset>,
+  warnings: string[]
+) {
+  const referencedAssetIds = new Set(
+    collectPageAssetRefs(page)
+      .filter((ref) => ref.source === "project")
+      .map((ref) => ref.assetId)
+  );
+
+  if (referencedAssetIds.size === 0) {
+    return;
+  }
+
+  const referencedDescriptions = [...referencedAssetIds]
+    .map((assetId) => {
+      const description = fieldText(assetById.get(assetId)?.description);
+      return {
+        assetId,
+        description,
+        normalizedDescription: normalizeDescriptionLeakText(description),
+      };
+    })
+    .filter((asset) => asset.normalizedDescription.length >= 24);
+
+  if (referencedDescriptions.length === 0) {
+    return;
+  }
+
+  for (const { path, text } of collectVisibleText(page)) {
+    const normalizedText = normalizeDescriptionLeakText(text);
+
+    if (normalizedText.length < 24) {
+      continue;
+    }
+
+    for (const asset of referencedDescriptions) {
+      if (normalizedText.includes(asset.normalizedDescription)) {
+        pushUnique(
+          warnings,
+          `text.assetDescriptionLeak:${path},asset.${asset.assetId}.description`
+        );
+      }
+    }
+  }
 }
 
 function collectMechanismSemanticWarnings(page: Page, warnings: string[]) {
@@ -369,6 +418,10 @@ function normalizeVisibleText(value: string) {
   const normalized = value.replace(/\s+/g, " ").trim();
 
   return normalized.length > 1 ? normalized : "";
+}
+
+function normalizeDescriptionLeakText(value: string) {
+  return value.replace(/\s+/g, "").toLowerCase();
 }
 
 function collectMissingAssetReferences(

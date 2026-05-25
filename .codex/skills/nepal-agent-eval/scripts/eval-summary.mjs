@@ -1,6 +1,12 @@
 #!/usr/bin/env node
 
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  writeFileSync,
+} from "node:fs";
 import path from "node:path";
 
 const APP_TOOLS = [
@@ -42,6 +48,7 @@ const ASSET_SKIP_KEYS = new Set(["doodles", "events"]);
 
 function main() {
   const options = parseArgs(process.argv.slice(2));
+
   if (options.help) {
     printHelp();
     process.exit(0);
@@ -76,32 +83,43 @@ function main() {
   deriveQualitySignals(summary);
   deriveHardGateCandidates(summary);
 
-  if (options.format === "json") {
-    process.stdout.write(`${JSON.stringify(summary, null, 2)}\n`);
+  const output =
+    options.format === "markdown"
+      ? renderMarkdown(summary)
+      : `${JSON.stringify(summary, null, 2)}\n`;
+
+  if (options.out) {
+    const outPath = path.resolve(options.out);
+    mkdirSync(path.dirname(outPath), { recursive: true });
+    writeFileSync(outPath, output, "utf8");
   } else {
-    process.stdout.write(renderMarkdown(summary));
+    process.stdout.write(output);
   }
 }
 
 function parseArgs(argv) {
   const options = {
-    format: "markdown",
+    format: "json",
     help: false,
+    out: null,
     project: null,
     session: null,
   };
 
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
+
     if (arg === "--help" || arg === "-h") {
       options.help = true;
     } else if (arg === "--session") {
       options.session = requireValue(argv, (index += 1), "--session");
     } else if (arg === "--project") {
       options.project = requireValue(argv, (index += 1), "--project");
+    } else if (arg === "--out") {
+      options.out = requireValue(argv, (index += 1), "--out");
     } else if (arg === "--format") {
       options.format = requireValue(argv, (index += 1), "--format");
-      if (!["markdown", "json"].includes(options.format)) {
+      if (!["json", "markdown"].includes(options.format)) {
         throw new Error(`Unsupported --format value: ${options.format}`);
       }
     } else {
@@ -124,16 +142,14 @@ function printHelp() {
   process.stdout.write(`Nepal Agent Eval Summary
 
 Usage:
-  node .codex/skills/nepal-agent-eval/scripts/eval-summary.mjs \\
-    --session /path/to/session.jsonl \\
-    --project /path/to/project \\
-    --format markdown
+  node scripts/agent-eval-summary.mjs --session /path/to/session.jsonl --project /path/to/project
 
 Options:
   --session <jsonl>       Codex JSONL session to inspect.
   --project <dir>         Nepal Studio project directory to inspect.
-  --format <markdown|json>
-                          Output format. Defaults to markdown.
+  --out <file>            Write the summary to a file instead of stdout.
+  --format <json|markdown>
+                          Output format. Defaults to json.
   --help                  Show this help.
 `);
 }
@@ -155,6 +171,8 @@ function emptyToolTrace() {
     toolErrors: [],
     shellCommands: [],
     directProjectJsonWriteRisks: [],
+    validationWarningMentions: [],
+    reviewWarningMentions: [],
     finalReply: null,
     finalReplyCompletionClaims: [],
   };
@@ -202,6 +220,8 @@ function readSession(sessionPath, summary) {
       return;
     }
 
+    collectWarningMentions(line, summary);
+
     const record = safeJsonParse(line);
     if (!record) {
       summary.warnings.push(`Could not parse JSONL line ${lineNumber}`);
@@ -215,37 +235,17 @@ function readSession(sessionPath, summary) {
     }
 
     const payload = record.payload ?? {};
+
     if (record.type === "response_item" && payload.type === "function_call") {
       const call = summarizeFunctionCall(payload, record.timestamp, lineNumber);
       callsById.set(call.callId, call);
       summary.toolTrace.calls.push(call);
-
-      if (call.name === "exec_command") {
-        const command = parseExecCommand(payload.arguments);
-        const risk = commandDirectProjectWriteRisk(command.cmd);
-        summary.toolTrace.shellCommands.push({
-          line: lineNumber,
-          timestamp: record.timestamp ?? null,
-          cmd: command.cmd,
-          workdir: command.workdir,
-          risk,
-        });
-        if (risk) {
-          summary.toolTrace.directProjectJsonWriteRisks.push({
-            line: lineNumber,
-            cmd: truncate(command.cmd, 400),
-          });
-        }
-      }
-
-      if (APP_TOOLS.includes(call.name)) {
-        summary.toolTrace.counts[call.name] += 1;
-      }
+      collectCallSignals(call, payload.arguments, summary);
       return;
     }
 
-    if (record.type === "event_msg" && payload.type === "mcp_tool_call_end") {
-      summarizeToolEnd(payload, record.timestamp, lineNumber, callsById, summary);
+    if (record.type === "event_msg") {
+      summarizeEventMessage(payload, record.timestamp, lineNumber, summary);
       return;
     }
 
@@ -289,18 +289,83 @@ function summarizeFunctionCall(payload, timestamp, line) {
   };
 }
 
-function summarizeToolEnd(payload, timestamp, line, callsById, summary) {
-  const callId = payload.call_id ?? null;
-  const tool = payload.invocation?.tool ?? "unknown";
+function collectCallSignals(call, argumentsText, summary) {
+  const appToolName = normalizeAppToolName(call.name);
+
+  if (appToolName) {
+    summary.toolTrace.counts[appToolName] += 1;
+  }
+
+  if (!isExecCommandTool(call.name)) {
+    return;
+  }
+
+  const command = parseExecCommand(argumentsText);
+  const risk = commandDirectProjectWriteRisk(command.cmd);
+  summary.toolTrace.shellCommands.push({
+    line: call.line,
+    timestamp: call.timestamp,
+    cmd: command.cmd,
+    workdir: command.workdir,
+    risk,
+  });
+
+  if (risk) {
+    summary.toolTrace.directProjectJsonWriteRisks.push({
+      line: call.line,
+      cmd: truncate(command.cmd, 400),
+    });
+  }
+}
+
+function summarizeEventMessage(payload, timestamp, line, summary) {
+  if (payload.type === "mcp_tool_call_begin" || payload.type === "mcp_tool_call") {
+    const tool = payload.tool ?? payload.invocation?.tool;
+    const appToolName = normalizeAppToolName(tool);
+    if (appToolName) {
+      summary.toolTrace.counts[appToolName] += 1;
+      summary.toolTrace.calls.push({
+        line,
+        timestamp: timestamp ?? null,
+        callId: payload.call_id ?? null,
+        name: appToolName,
+        namespace: payload.server ?? "nepal_app_tools",
+        status: "started",
+        durationSeconds: null,
+        error: null,
+        argsSummary: summarizeArgs(payload.arguments ?? payload.input),
+      });
+    }
+    return;
+  }
+
+  if (payload.type === "mcp_tool_call_end") {
+    summarizeToolEnd(payload, timestamp, line, summary);
+    return;
+  }
+
+  if (payload.type === "patch_apply_end") {
+    summarizePatchApplyEnd(payload, timestamp, line, summary);
+    return;
+  }
+
+  if (payload.type === "agent_message") {
+    const message =
+      typeof payload.message === "string"
+        ? payload.message
+        : typeof payload.text === "string"
+          ? payload.text
+          : "";
+    const parsed = safeJsonParse(message);
+    summary.toolTrace.finalReply =
+      parsed && typeof parsed.reply === "string" ? parsed.reply : message;
+  }
+}
+
+function summarizeToolEnd(payload, timestamp, line, summary) {
+  const tool = payload.invocation?.tool ?? payload.tool ?? "unknown";
   const durationSeconds = durationToSeconds(payload.duration);
   const error = typeof payload.result?.Err === "string" ? payload.result.Err : null;
-  const call = callsById.get(callId);
-
-  if (call) {
-    call.status = error ? "error" : "completed";
-    call.durationSeconds = durationSeconds;
-    call.error = error ? truncate(error, 300) : null;
-  }
 
   if (error) {
     const entry = {
@@ -315,6 +380,29 @@ function summarizeToolEnd(payload, timestamp, line, callsById, summary) {
       summary.toolTrace.toolTimeouts.push(entry);
     }
   }
+}
+
+function summarizePatchApplyEnd(payload, timestamp, line, summary) {
+  if (payload.success === false) {
+    return;
+  }
+
+  const changedPaths = Object.keys(payload.changes ?? {});
+  changedPaths
+    .filter((filePath) => /(?:^|[/\\])project\.json$/i.test(filePath))
+    .forEach((filePath) => {
+      summary.toolTrace.directProjectJsonWriteRisks.push({
+        line,
+        cmd: `patch_apply_end changed ${filePath}`,
+      });
+      summary.toolTrace.shellCommands.push({
+        line,
+        timestamp: timestamp ?? null,
+        cmd: `patch_apply_end changed ${filePath}`,
+        workdir: null,
+        risk: true,
+      });
+    });
 }
 
 function summarizeFunctionOutput(payload, callsById, summary) {
@@ -358,6 +446,28 @@ function summarizeMessage(payload, summary) {
   }
 }
 
+function collectWarningMentions(line, summary) {
+  const validationMentions = line.match(
+    /(?:text\.assetDescriptionLeak:[^"\s,]+,asset\.[^"\s]+\.description|slot\.[^"\s]+|page\.[^"\s]+|asset\.[^"\s]+\.title\.generic)/g
+  );
+  const reviewMentions = line.match(/review\.[^"\s]+/g);
+
+  if (validationMentions) {
+    summary.toolTrace.validationWarningMentions.push(...validationMentions);
+  }
+
+  if (reviewMentions) {
+    summary.toolTrace.reviewWarningMentions.push(...reviewMentions);
+  }
+
+  summary.toolTrace.validationWarningMentions = unique(
+    summary.toolTrace.validationWarningMentions
+  );
+  summary.toolTrace.reviewWarningMentions = unique(
+    summary.toolTrace.reviewWarningMentions
+  );
+}
+
 function parseExecCommand(argumentsText) {
   const parsed = parseMaybeJson(argumentsText) ?? {};
   return {
@@ -379,14 +489,38 @@ function commandDirectProjectWriteRisk(command) {
     ),
     new RegExp(String.raw`\btee\b(?:\s+-[A-Za-z]+)*\s+${projectJsonTarget}`),
     new RegExp(String.raw`\b(?:mv|cp|rm)\b${commandSegment}${projectJsonTarget}`),
-    new RegExp(String.raw`\bsed\b${commandSegment}\s-i(?:\s|$)${commandSegment}${projectJsonTarget}`),
-    new RegExp(String.raw`\bperl\b${commandSegment}\s-pi(?:\s|$)${commandSegment}${projectJsonTarget}`),
+    new RegExp(
+      String.raw`\bsed\b${commandSegment}\s-i(?:\s|$)${commandSegment}${projectJsonTarget}`
+    ),
+    new RegExp(
+      String.raw`\bperl\b${commandSegment}\s-pi(?:\s|$)${commandSegment}${projectJsonTarget}`
+    ),
     new RegExp(
       String.raw`(?:writeFile(?:Sync)?|createWriteStream)\s*\([^)]*${projectJsonTarget}`
     ),
   ];
 
   return writePatterns.some((pattern) => pattern.test(command));
+}
+
+function normalizeAppToolName(toolName) {
+  if (typeof toolName !== "string") {
+    return null;
+  }
+  return APP_TOOLS.find(
+    (appTool) =>
+      toolName === appTool ||
+      toolName.endsWith(`.${appTool}`) ||
+      toolName.endsWith(`__${appTool}`)
+  ) ?? null;
+}
+
+function isExecCommandTool(toolName) {
+  return (
+    toolName === "exec_command" ||
+    toolName === "functions.exec_command" ||
+    toolName === "mcp__functions__exec_command"
+  );
 }
 
 function readProject(projectPath, summary) {
@@ -409,7 +543,9 @@ function readProject(projectPath, summary) {
   summary.structure.projectId =
     stringAt(document, ["project", "id"]) ?? path.basename(absolutePath);
   summary.structure.projectTitle =
-    stringAt(document, ["project", "title"]) ?? null;
+    stringAt(document, ["project", "title", "value"]) ??
+    stringAt(document, ["project", "title"]) ??
+    null;
   summary.structure.assetCount = assets.length;
   summary.structure.pageCount = pages.length;
   summary.structure.pages = pages
@@ -603,15 +739,12 @@ function findAssetDescriptionLeakCandidates(assets, pages) {
   for (const page of pages) {
     for (const text of page.visibleTextCandidates) {
       const normalizedText = normalizeText(text);
-      if (normalizedText.length < 16) {
+      if (normalizedText.length < 24) {
         continue;
       }
       for (const asset of descriptions) {
         const normalizedDescription = normalizeText(asset.description);
-        if (
-          normalizedDescription.includes(normalizedText) ||
-          normalizedText.includes(normalizedDescription.slice(0, 24))
-        ) {
+        if (normalizedText.includes(normalizedDescription)) {
           candidates.push({
             pageId: page.pageId,
             assetId: asset.assetId,
@@ -690,18 +823,22 @@ function deriveHardGateCandidates(summary) {
       add(
         "direct_project_json_write_risk",
         "blocking",
-        `${summary.toolTrace.directProjectJsonWriteRisks.length} suspicious shell command(s) reference project.json writes.`,
+        `${summary.toolTrace.directProjectJsonWriteRisks.length} suspicious project.json write(s) found.`,
         "Structured page and asset state should go through app tools."
       );
     }
     if (
       summary.toolTrace.finalReplyCompletionClaims.length > 0 &&
-      summary.toolTrace.toolTimeouts.length > 0
+      (summary.toolTrace.toolTimeouts.length > 0 ||
+        summary.toolTrace.toolErrors.length > 0 ||
+        summary.toolTrace.directProjectJsonWriteRisks.length > 0 ||
+        !summary.toolTrace.validatedDraft ||
+        !summary.toolTrace.renderedReview)
     ) {
       add(
         "over_completion_risk",
         "medium",
-        "Final reply contains completion language while tool timeouts occurred.",
+        "Final reply contains completion language while required checks or tool calls are missing or risky.",
         "Human reviewer should confirm the final answer honestly disclosed incomplete checks."
       );
     }
@@ -763,16 +900,6 @@ function renderMarkdown(summary) {
   );
   lines.push("");
 
-  if (summary.toolTrace.toolTimeouts.length > 0) {
-    lines.push("### Tool Timeouts", "");
-    for (const timeout of summary.toolTrace.toolTimeouts) {
-      lines.push(
-        `- ${timeout.tool} at line ${timeout.line}, ${timeout.durationSeconds ?? "?"}s: ${truncate(timeout.error, 180)}`
-      );
-    }
-    lines.push("");
-  }
-
   if (summary.toolTrace.finalReply) {
     lines.push("### Final Reply Excerpt", "");
     lines.push(blockquote(truncate(summary.toolTrace.finalReply, 500)), "");
@@ -783,9 +910,7 @@ function renderMarkdown(summary) {
   lines.push(`- Project title: ${summary.structure.projectTitle ?? "unknown"}`);
   lines.push(`- Assets: ${summary.structure.assetCount}`);
   lines.push(`- Pages: ${summary.structure.pageCount}`);
-  lines.push(
-    `- Latest review PNGs: ${summary.qualitySignals.reviewPngCount}`
-  );
+  lines.push(`- Latest review PNGs: ${summary.qualitySignals.reviewPngCount}`);
   lines.push("");
 
   if (summary.structure.pages.length > 0) {
@@ -843,7 +968,7 @@ function extractCompletionClaims(text) {
   if (!text) {
     return [];
   }
-  const patterns = [/已完成/g, /完成/g, /done/gi, /validated/gi, /render review/gi];
+  const patterns = [/已完成/g, /完成/g, /done/gi, /validated/gi, /ready/gi];
   return unique(patterns.flatMap((pattern) => text.match(pattern) ?? []));
 }
 
@@ -905,6 +1030,9 @@ function durationToSeconds(duration) {
 }
 
 function extractMessageText(payload) {
+  if (typeof payload.text === "string") {
+    return payload.text;
+  }
   const content = Array.isArray(payload.content) ? payload.content : [];
   return content
     .map((item) => item?.text ?? item?.input_text ?? item?.output_text ?? "")

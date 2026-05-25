@@ -155,6 +155,15 @@ describe("chat runner boundary", () => {
       expect(seenPayloads[0]?.instruction).toContain(
         "nepal_app_tools.applyAssetMetadata"
       );
+      expect(seenPayloads[0]?.instruction).toContain("Memory Map");
+      expect(seenPayloads[0]?.instruction).toContain("Quality Brief");
+      expect(seenPayloads[0]?.instruction).toContain("arrangementMarkdown");
+      expect(seenPayloads[0]?.instruction).toContain(
+        "不要把素材 description 直接改写成页面正文"
+      );
+      expect(seenPayloads[0]?.instruction).toContain(
+        "不要宣称 ready 或完成"
+      );
       expect(seenPayloads[0]?.appTools?.bridgeEnv).toEqual({
         NEPAL_APP_TOOLS_TOKEN: expect.any(String),
         NEPAL_APP_TOOLS_URL: expect.stringMatching(/^http:\/\/127\.0\.0\.1:/),

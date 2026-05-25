@@ -10,7 +10,8 @@
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",
     "lint": "eslint .",
-    "dist": "pnpm build && electron-builder"
+    "dist": "pnpm build && electron-builder",
+    "eval:agent": "node scripts/agent-eval-summary.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.29.0",

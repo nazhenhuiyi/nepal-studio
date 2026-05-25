@@ -1,5 +1,12 @@
 # AGENTS.md
 
+## Skills 与 .codex
+
+- `skills/` 是 Nepal Studio 产品运行时会暴露给记忆书项目的 skill 目录。项目创建/打开时，应用会把这个目录软链到项目的 `.codex/skills`，所以这里只能放记忆书创作 agent 应该看到的产品 skill，例如 `skills/nepal-memory-book`。
+- 不要把研发、评估、回归复盘、内部工具类 skill 放进 `skills/`；否则它们会污染用户记忆书项目里的创作 agent 上下文。
+- 仓库自身使用的 Codex skill 直接放在 `.codex/skills/<skill-name>/`，例如 `.codex/skills/nepal-agent-eval`。
+- 如果新增内部 skill，放进 `.codex/skills/`；不要在 `skills/` 下创建同名目录。
+
 ## Electron 视觉验收
 
 - 这个项目是 Electron 应用。做界面、动效、机关预览等视觉验证时，必须打开并检查实际 Electron 应用窗口。

@@ -5,6 +5,7 @@ import {
   readProjectDocument,
   writeProjectDocument,
 } from "../project/project-document-store";
+import { collectReviewWarnings } from "./review-warnings";
 import {
   assertInsideDirectory,
   getProjectDirectory,
@@ -343,13 +344,33 @@ export async function renderPagesForReview(
     throw new Error("Page review renderer is not available.");
   }
 
+  const renderedPages = await context.renderPagesForReview({
+    dataDirectory: context.dataDirectory,
+    pageIds,
+    projectDirectory,
+    projectId,
+    turnId: context.turnId,
+  });
+  const document = await readProjectDocument(context.dataDirectory, projectId);
+  const validation = validateProjectDocument(projectId, document);
+  const pageById = new Map(document.pages.map((page) => [page.id, page]));
+  const validationByPageId = new Map(
+    validation.pageResults.map((result) => [result.pageId, result])
+  );
+
   return {
-    pages: await context.renderPagesForReview({
-      dataDirectory: context.dataDirectory,
-      pageIds,
-      projectDirectory,
-      projectId,
-      turnId: context.turnId,
+    pages: renderedPages.map((renderedPage) => {
+      const page = pageById.get(renderedPage.pageId);
+      const pageValidation = validationByPageId.get(renderedPage.pageId);
+
+      return {
+        ...renderedPage,
+        warnings: uniqueStrings([
+          ...renderedPage.warnings,
+          ...(pageValidation?.semanticWarnings ?? []),
+          ...(page ? collectReviewWarnings(page) : []),
+        ]),
+      };
     }),
   };
 }
@@ -479,6 +500,10 @@ function summarizeValidation(validation: ProjectValidation) {
       validation.globalWarnings.length
     ),
   };
+}
+
+function uniqueStrings(values: string[]) {
+  return Array.from(new Set(values));
 }
 
 function assertPageDraftCanBeApplied(validation: ProjectValidation) {

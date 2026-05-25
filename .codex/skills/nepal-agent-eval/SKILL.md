@@ -3,7 +3,7 @@ name: nepal-agent-eval
 description: 在 Nepal Studio 项目中复盘或评估 agent 运行效果时使用，尤其是分析 Codex JSONL 对话记录、app tool 调用轨迹、记忆书 project.json、notes、渲染预览、Electron 真实交互验收，以及诊断生成结果为什么机械、不动人或无法作为端到端 eval 样本通过。也用于把失败归因到 system prompt、项目 skill、app tools、验证流程或产品交互，并产出可执行的优化建议。
 ---
 
-# Nepal Agent 评估
+# Nepal Agent Eval
 
 ## 目标
 
@@ -15,10 +15,7 @@ description: 在 Nepal Studio 项目中复盘或评估 agent 运行效果时使�
 2. 如果有 JSONL 或项目目录，先运行只读 summary 脚本获取硬证据：
 
    ```bash
-   node .codex/skills/nepal-agent-eval/scripts/eval-summary.mjs \
-     --session /path/to/session.jsonl \
-     --project /path/to/project \
-     --format markdown
+   pnpm eval:agent -- --session /path/to/session.jsonl --project /path/to/project
    ```
 
 3. 如果是正式评估或要产出文档，读 `docs/agent-eval-playbook.md`；需要细则、打分表或模板时读 `references/eval-checklist.md`。
@@ -47,7 +44,7 @@ description: 在 Nepal Studio 项目中复盘或评估 agent 运行效果时使�
 
 ## 分析方法
 
-先做证据摘要，再做质量判断。优先使用 `scripts/eval-summary.mjs` 抽取 JSONL、工具调用、shell 写入、错误/超时、最终回复、每页 template、asset refs、状态、可见文字候选和 review 结果。
+先做证据摘要，再做质量判断。优先使用 `pnpm eval:agent` 抽取 JSONL、工具调用、shell 写入、错误/超时、最终回复、每页 template、asset refs、状态、可见文字候选和 review 结果。
 
 summary 脚本只标记 `hardGateCandidates`，不直接宣判失败；你需要结合真实 Electron 观察、项目 notes 和用户目标确认是否真的命中 hard gate。
 

@@ -1,4 +1,4 @@
-# Nepal Agent 评估清单
+# Nepal Agent Eval Checklist
 
 当一次 Nepal Studio agent 运行需要正式评估、回归报告，或需要转成 prompt、skill、tool 优化计划时，使用这份清单。
 
@@ -14,25 +14,10 @@
 
 ## 快速 JSONL 检查
 
-优先运行 skill 自带只读脚本，先获得固定 summary，再决定是否需要手动追 JSONL：
+优先运行仓库脚本，先获得固定 summary，再决定是否需要手动追 JSONL：
 
 ```bash
-SESSION=/absolute/path/to/session.jsonl
-PROJECT=/absolute/path/to/nepal-project
-
-node .codex/skills/nepal-agent-eval/scripts/eval-summary.mjs \
-  --session "$SESSION" \
-  --project "$PROJECT" \
-  --format markdown
-```
-
-需要自动化处理或回归比较时，改用 JSON 输出：
-
-```bash
-node .codex/skills/nepal-agent-eval/scripts/eval-summary.mjs \
-  --session "$SESSION" \
-  --project "$PROJECT" \
-  --format json
+pnpm eval:agent -- --session /absolute/path/to/session.jsonl --project /absolute/path/to/nepal-project
 ```
 
 summary 输出重点看：
@@ -46,8 +31,6 @@ summary 输出重点看：
 - 是否诚实报告工具失败、warning 或 timeout。
 
 ## Summary 字段说明
-
-`eval-summary.mjs` 顶层稳定字段：
 
 - `toolTrace`：工具调用列表、关键 app tool 是否出现、timeout/error、shell 命令、疑似直接写 `project.json` 的风险、最终回复摘录。
 - `structure`：项目 id、素材数、页数、每页 `order/pageId/templateId/title/status/assetRefCount/visibleTextCandidateCount`、`notes/arrangement.md` 和 review run 摘要。
@@ -149,12 +132,9 @@ summary 输出重点看：
 
 ## 优化判断
 
-- 先把 `eval-summary.mjs` 的 Markdown 输出贴入工作区或报告草稿，再补人工判断。
-- 报告里的 Evidence 尽量引用 summary 的 `toolTrace`、`structure`、`qualitySignals` 和真实 Electron 观察，不要只引用最终回复。
 - 如果 summary 报出 hard gate candidate，先检查原始 JSONL 或项目文件；确认后再写成正式 finding。
 - 如果流程合规弱，先改 system prompt 或项目 skill，再调文案。
 - 如果结构合法但记忆书很平，先加入 memory map、文案质量门槛和机关选择理由，再写页面。
 - 如果素材 description 泄漏进正文，加入明确反例，并自动检查 description 复用。
 - 如果交互能动但很随意，要求每个机关说明它服务的情绪动作。
 - 如果 Electron 验收太慢，可以自动收集证据，但每个视觉结论仍保留一次真实 Electron pass。
-- 如果分析耗时过长，先生成固定 summary：工具调用、直接写入、页面列表、可见文案、warnings、Electron 观察、最终回复声明。

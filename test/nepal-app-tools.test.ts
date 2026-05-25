@@ -9,6 +9,7 @@ import {
   getMechanismCatalog,
   getProjectSnapshot,
   getSelectedPageVisibleText,
+  renderPagesForReview,
   validateBookSemantic,
   type NepalAppToolsContext,
 } from "../src/main/app-tools/nepal-app-tools";
@@ -525,8 +526,51 @@ describe("Nepal app tools", () => {
     });
   });
 
+  it("returns review quality warnings when rendering pages for review", async () => {
+    const fixture = await createAppToolsFixture();
+
+    await writeProjectDocument(fixture.dataDirectory, fixture.projectId, {
+      ...baseDocument(),
+      assets: [asset("asset-photo")],
+      pages: [page({ templateId: "pocket" })],
+    });
+
+    await expect(
+      renderPagesForReview(
+        {
+          ...fixture.context,
+          renderPagesForReview: async () => [
+            {
+              imagePath: path.join(fixture.projectDirectory, "runs", "fake.png"),
+              pageId: "page-1",
+              pageTitle: "口袋页",
+              size: { height: 1120, width: 900 },
+              visibleText: ["口袋页"],
+              warnings: [],
+            },
+          ],
+        },
+        {}
+      )
+    ).resolves.toMatchObject({
+      pages: [
+        {
+          warnings: expect.arrayContaining([
+            "review.interaction.requiresManualElectronCheck:pocket",
+            "review.defaultState.primaryAssetMayBeHidden:pocket",
+          ]),
+        },
+      ],
+    });
+  });
+
   it("warns when a polaroid interaction hint is below the first-screen safe area", () => {
-    expect(collectReviewWarnings(page())).toEqual([]);
+    expect(collectReviewWarnings(page())).toContain(
+      "review.interaction.requiresManualElectronCheck:polaroid"
+    );
+    expect(collectReviewWarnings(page())).not.toContain(
+      "review.defaultState.primaryAssetMayBeHidden:polaroid"
+    );
     expect(
       collectReviewWarnings({
         ...page(),
