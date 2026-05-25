@@ -12,3 +12,4 @@
 - [素材生成与抠图经验](./asset-generation-and-cutout.md)
 - [Agent 效果优化方法论草稿](./agent-effect-optimization.md)
 - [拍立得机关页调优经验](./polaroid-mechanism-adjustment-notes.md)
+- [素材录入端到端回归记录（2026-05-25）](./asset-intake-e2e-regression-2026-05-25.md)
