@@ -121,6 +121,10 @@ describe("codex chat turn prompt", () => {
       path.join(skillDirectory, "recipes", "page-arrangement.md"),
       "utf8"
     );
+    const projectJsonContract = await readFile(
+      path.join(skillDirectory, "references", "project-json-contract.md"),
+      "utf8"
+    );
     const qualityBar = await readFile(
       path.join(skillDirectory, "references", "emotional-quality-bar.md"),
       "utf8"
@@ -136,7 +140,16 @@ describe("codex chat turn prompt", () => {
     );
     expect(assetRecipe).toContain("applyAssetMetadata");
     expect(arrangementRecipe).toContain("getMechanismCatalog()");
+    expect(arrangementRecipe).toContain("asset.suggestedUses");
+    expect(arrangementRecipe).toContain("不是机关 templateId");
+    expect(arrangementRecipe).toContain("最小合法 Page 草稿模板");
+    expect(arrangementRecipe).toContain("\"createdAt\"");
+    expect(arrangementRecipe).toContain("\"updatedAt\"");
     expect(arrangementRecipe).toContain("renderPagesForReview");
+    expect(projectJsonContract).toContain("不等同于 `mechanism.templateId`");
+    expect(projectJsonContract).toContain("页面机关必须来自 `getMechanismCatalog()`");
+    expect(projectJsonContract).not.toContain("支持的机关用途");
+    expect(projectJsonContract).not.toContain("\"京都\"");
     expect(qualityBar).toContain("情绪弧线");
     expect(qualityBar).toContain("机关服务情绪节奏");
   });

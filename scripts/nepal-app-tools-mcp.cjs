@@ -33,6 +33,30 @@ const assetSuggestedUses = [
   "decoration",
 ];
 
+const mechanismTemplateIds = [
+  "cover",
+  "flip",
+  "envelope",
+  "pocket",
+  "accordion",
+  "pull-tab",
+  "fortune-draw",
+  "polaroid",
+  "retro-gachapon",
+  "scratch-card",
+  "lucky-wheel",
+  "like-button",
+  "calendar-tear",
+  "love-letter-mailbox",
+  "wish-bottle",
+  "open-window",
+  "light-reveal",
+  "film-projector",
+  "piano",
+  "emotion-static",
+  "stop-motion-fireworks",
+];
+
 const tools = [
   {
     name: "getProjectSnapshot",
@@ -70,11 +94,17 @@ const tools = [
   {
     name: "getMechanismCatalog",
     description:
-      "Return supported Nepal Studio mechanism templates, slot contracts, usage guidance, skins, and settings options.",
+      "Return supported Nepal Studio mechanism templates, slot contracts, usage guidance, skins, and settings options. templateIds must be mechanism template ids, not asset suggestedUses.",
     inputSchema: {
       type: "object",
       properties: {
-        templateIds: { type: "array", items: { type: "string" } },
+        templateIds: {
+          type: "array",
+          items: {
+            enum: mechanismTemplateIds,
+            type: "string",
+          },
+        },
       },
       additionalProperties: false,
     },

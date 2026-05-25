@@ -75,73 +75,89 @@ export function LeftSidebar() {
               </TabsTrigger>
             ))}
           </TabsList>
-          {workspaceTabs.map((tab) => (
-            <TabsContent
-              key={tab.value}
-              value={tab.value}
-              className="mt-2 min-h-0 overflow-hidden rounded-md border border-border bg-background p-3"
-            >
-              <div
-                className={
-                  tab.value === "Arrangement"
-                    ? "grid h-full min-h-0 grid-rows-[auto_auto_minmax(0,1fr)_auto] gap-3"
-                    : "grid content-start gap-3"
-                }
+          {workspaceTabs.map((tab) => {
+            const status = tabStatus(tab.value, tab.status, arrangementPages);
+
+            return (
+              <TabsContent
+                key={tab.value}
+                value={tab.value}
+                className="mt-2 min-h-0 overflow-hidden rounded-md border border-border bg-background p-3"
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="grid min-w-0 gap-1">
-                    <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-                      <Sparkles
-                        className="size-3.5 text-muted-foreground"
-                        aria-hidden="true"
-                      />
-                      <span>{tab.title}</span>
-                    </div>
-                    <p className="m-0 text-xs leading-5 text-muted-foreground">
-                      {tab.body}
-                    </p>
-                  </div>
-                  <Badge variant="outline">{tab.status}</Badge>
-                </div>
-
-                <div className="grid gap-1.5 border-t border-border pt-3">
-                  <ResourceRow icon="file" label={tab.file} />
-                  {tab.secondaryFile ? (
-                    <ResourceRow icon="folder" label={tab.secondaryFile} />
-                  ) : null}
-                </div>
-
-                {tab.value === "Arrangement" ? (
-                  <ArrangementPageSelector
-                    pages={arrangementPages}
-                    validationByPageId={validationByPageId}
-                    selectedPageId={activeArrangementPageId}
-                    onSelectPage={onSelectPage}
-                  />
-                ) : (
-                  <div className="grid content-start gap-1.5 border-t border-border pt-3">
-                    {tab.focusItems.map((item) => (
-                      <FocusRow key={item} label={item} />
-                    ))}
-                  </div>
-                )}
-
-                <Button
-                  className="w-full justify-start"
-                  variant={isActionPending ? "outline" : "secondary"}
-                  disabled={isRunning || isActionPending}
-                  onClick={onStartDraft}
+                <div
+                  className={
+                    tab.value === "Arrangement"
+                      ? "grid h-full min-h-0 grid-rows-[auto_auto_minmax(0,1fr)_auto] gap-3"
+                      : "grid content-start gap-3"
+                  }
                 >
-                  {tabActionIcon(tab.value)}
-                  {tab.actionLabel}
-                </Button>
-              </div>
-            </TabsContent>
-          ))}
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="grid min-w-0 gap-1">
+                      <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                        <Sparkles
+                          className="size-3.5 text-muted-foreground"
+                          aria-hidden="true"
+                        />
+                        <span>{tab.title}</span>
+                      </div>
+                      <p className="m-0 text-xs leading-5 text-muted-foreground">
+                        {tab.body}
+                      </p>
+                    </div>
+                    <Badge variant="outline">{status}</Badge>
+                  </div>
+
+                  <div className="grid gap-1.5 border-t border-border pt-3">
+                    <ResourceRow icon="file" label={tab.file} />
+                    {tab.secondaryFile ? (
+                      <ResourceRow icon="folder" label={tab.secondaryFile} />
+                    ) : null}
+                  </div>
+
+                  {tab.value === "Arrangement" ? (
+                    <ArrangementPageSelector
+                      pages={arrangementPages}
+                      validationByPageId={validationByPageId}
+                      selectedPageId={activeArrangementPageId}
+                      onSelectPage={onSelectPage}
+                    />
+                  ) : (
+                    <div className="grid content-start gap-1.5 border-t border-border pt-3">
+                      {tab.focusItems.map((item) => (
+                        <FocusRow key={item} label={item} />
+                      ))}
+                    </div>
+                  )}
+
+                  <Button
+                    className="w-full justify-start"
+                    variant={isActionPending ? "outline" : "secondary"}
+                    disabled={isRunning || isActionPending}
+                    onClick={onStartDraft}
+                  >
+                    {tabActionIcon(tab.value)}
+                    {tab.actionLabel}
+                  </Button>
+                </div>
+              </TabsContent>
+            );
+          })}
         </Tabs>
       </div>
     </aside>
   );
+}
+
+function tabStatus(
+  tab: WorkspaceTab,
+  fallbackStatus: string,
+  arrangementPages: Page[]
+) {
+  if (tab !== "Arrangement") {
+    return fallbackStatus;
+  }
+
+  return arrangementPages.length > 0 ? "已生成" : fallbackStatus;
 }
 
 function ResourceRow({

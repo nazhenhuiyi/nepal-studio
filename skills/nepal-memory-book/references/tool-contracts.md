@@ -14,6 +14,7 @@ Codex 负责判断、创作和提问；Nepal Studio app tools 负责读取项目
   - 页面规划、机关选择、slot 填写或修复前使用。
   - 返回每个机制的页面角色、交互承诺、选用/避免条件、content slots、skin/decoration slots、skins 和 settings。
   - 不要把未返回的 templateId 写入 `project.json`。
+  - `templateIds` 只接受机制 templateId，不接受素材 `suggestedUses`。两套枚举重名较多但语义不同；例如 `ending` 是素材用途，不是机制 templateId。
 
 ## 写入
 
@@ -25,6 +26,7 @@ Codex 负责判断、创作和提问；Nepal Studio app tools 负责读取项目
 - `applyAssetMetadata({ projectId?, assetUpdates, assetIndexMarkdown? })`
   - 更新 `title`、`description`、`dateHint`、`people`、`tags`、`suggestedUses`。
   - `suggestedUses.value` 只能使用支持的素材用途枚举：`cover`、`flip`、`envelope`、`pocket`、`accordion`、`pull-tab`、`fortune-draw`、`polaroid`、`retro-gachapon`、`scratch-card`、`lucky-wheel`、`like-button`、`calendar-tear`、`love-letter-mailbox`、`wish-bottle`、`open-window`、`light-reveal`、`film-projector`、`piano`、`emotion-static`、`stop-motion-fireworks`、`ending`、`decoration`。
+  - `suggestedUses` 只是资产可能适合的用途提示，不是页面机关 id；页面机关必须来自 `getMechanismCatalog()`。
   - 可同步写入 `notes/asset-index.md`。
   - 写入前走 project normalization 和 validation；拒绝未知 assetId、重复 assetId、非法 field 或非法 suggestedUses。
 

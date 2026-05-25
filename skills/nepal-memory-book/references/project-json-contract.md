@@ -38,7 +38,7 @@
 - `dateHint`：可选 Field，只记录用户提供、素材明确显示或元数据抽取的日期线索。EXIF 拍摄时间可写为 `origin: "metadata"`。
 - `people`：Field string array。不要凭照片识别人名或关系；未知时用空数组并保持 AI 未确认。
 - `tags`：Field string array。可包含中性主题标签；涉及私人经历的标签保持未确认。
-- `suggestedUses`：Field string array，值只能来自支持的机关用途：`cover`、`flip`、`envelope`、`pocket`、`accordion`、`pull-tab`、`fortune-draw`、`polaroid`、`retro-gachapon`、`scratch-card`、`lucky-wheel`、`like-button`、`calendar-tear`、`love-letter-mailbox`、`wish-bottle`、`open-window`、`light-reveal`、`film-projector`、`piano`、`emotion-static`、`stop-motion-fireworks`、`ending`、`decoration`。
+- `suggestedUses`：Field string array，素材建议用途，不等同于 `mechanism.templateId`。值只能来自支持的素材用途枚举：`cover`、`flip`、`envelope`、`pocket`、`accordion`、`pull-tab`、`fortune-draw`、`polaroid`、`retro-gachapon`、`scratch-card`、`lucky-wheel`、`like-button`、`calendar-tear`、`love-letter-mailbox`、`wish-bottle`、`open-window`、`light-reveal`、`film-projector`、`piano`、`emotion-static`、`stop-motion-fireworks`、`ending`、`decoration`。页面机关必须来自 `getMechanismCatalog()`；例如 `ending` 和 `decoration` 只是素材用途，不是合法页面机关。
 - `createdAt`、`updatedAt`：ISO 时间戳。
 
 最小图片素材示例：
@@ -81,7 +81,7 @@
     "confirmedByUser": false
   },
   "tags": {
-    "value": ["二条城", "票券", "京都", "待确认日期"],
+    "value": ["票券", "城堡票据", "待确认地点", "待确认日期"],
     "origin": "ai",
     "confirmedByUser": false,
     "sourceIds": ["asset_nijojo_castle_tickets"]
@@ -159,6 +159,8 @@
 - `createdAt` 和 `updatedAt`：ISO 时间戳。
 
 不要写入 `status`；Nepal Studio 会从校验结果推导页面状态。
+
+最小合法 Page 草稿模板见 `recipes/page-arrangement.md`。生成页面前先按该模板填齐必填字段，再调用 `validateBookSemantic({ draftPages })`。
 
 ## 页面写入入口
 

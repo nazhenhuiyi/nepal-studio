@@ -3,7 +3,7 @@ import http from "node:http";
 import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { ASSET_USES } from "../src/shared/types";
+import { ASSET_USES, MECHANISM_TEMPLATE_IDS } from "../src/shared/types";
 
 type JsonRpcMessage = {
   id?: number;
@@ -146,7 +146,16 @@ describe("Nepal app tools MCP bridge", () => {
               }),
             }),
           }),
-          expect.objectContaining({ name: "getMechanismCatalog" }),
+          expect.objectContaining({
+            name: "getMechanismCatalog",
+            inputSchema: expect.objectContaining({
+              properties: expect.objectContaining({
+                templateIds: expect.objectContaining({
+                  items: { enum: MECHANISM_TEMPLATE_IDS, type: "string" },
+                }),
+              }),
+            }),
+          }),
           expect.objectContaining({ name: "renderPagesForReview" }),
         ]),
       },

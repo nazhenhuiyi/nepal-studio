@@ -19,8 +19,63 @@
 ## 页面生成规则
 
 - 每页都需要 `mechanism.templateId`，只能使用 `getMechanismCatalog()` 返回的 templateId。
+- `asset.suggestedUses` 是素材用途提示，不是机关 templateId；不要把 `suggestedUses` 值直接传给 `getMechanismCatalog({ templateIds })`，例如 `ending` 是素材用途，不是页面机关。
 - 内容文字、照片、票根、聊天截图和用户故事证据写入 `mechanism.content`。
 - 外观和装饰写入 `mechanism.skin.overrides`，不得覆盖内容槽。
 - 内容素材引用使用 `{ source: "project", assetId }`，不要直接写文件路径。
 - 缺少必填槽位或素材时记录缺口，不要编造事实。
 - `provenanceRequirement: "user"` 的槽位只能使用用户提供或用户确认过的内容。
+
+## 最小合法 Page 草稿模板
+
+生成 `Page[]` 时，每一页都至少包含这些字段；再按 `getMechanismCatalog()` 返回的 required content slots 填充 `mechanism.content`。
+
+```json
+{
+  "id": "page_short_slug",
+  "order": 0,
+  "title": {
+    "value": "页面标题",
+    "origin": "user",
+    "confirmedByUser": true
+  },
+  "chapter": {
+    "value": "章节或节奏名",
+    "origin": "ai",
+    "confirmedByUser": false
+  },
+  "story": {
+    "value": "只写用户提供或确认过的事实；AI 补的组织性文字用 ai 且 confirmedByUser: false。",
+    "origin": "user",
+    "confirmedByUser": true
+  },
+  "mechanism": {
+    "id": "mech_short_slug",
+    "templateId": "cover",
+    "content": {
+      "coverImage": {
+        "type": "asset",
+        "asset": {
+          "ref": {
+            "source": "project",
+            "assetId": "asset_id_from_snapshot"
+          }
+        }
+      },
+      "bookTitle": {
+        "type": "text",
+        "field": {
+          "value": "页面主文字",
+          "origin": "user",
+          "confirmedByUser": true
+        }
+      }
+    },
+    "skin": {
+      "id": "default"
+    }
+  },
+  "createdAt": "2026-05-25T00:00:00.000Z",
+  "updatedAt": "2026-05-25T00:00:00.000Z"
+}
+```
