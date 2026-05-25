@@ -38,7 +38,7 @@
   },
   "$defs": {
     "origin": {
-      "enum": ["user", "ai"]
+      "enum": ["user", "ai", "metadata"]
     },
     "fieldString": {
       "type": "object",

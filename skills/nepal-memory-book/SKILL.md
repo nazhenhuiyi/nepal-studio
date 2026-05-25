@@ -9,7 +9,7 @@ description: 在 Nepal Studio 记忆书项目中整理私人记忆、盘点素�
 
 ## 起手动作
 
-1. 写入前先调用 `getProjectSnapshot()` 读取项目状态；同时按需查看 `notes/brief.md`、`notes/memories.md`、`notes/asset-index.md` 和 `notes/arrangement.md`。
+1. 写入前先调用 `getProjectSnapshot()` 读取项目状态；素材盘点或资产整理任务使用 `getProjectSnapshot({ includeAssetMetadata: true })`。同时按需查看 `notes/brief.md`、`notes/memories.md`、`notes/asset-index.md` 和 `notes/arrangement.md`。
 2. 如果用户上传素材并要求处理、入库、整理或盘点，编辑前先阅读 `references/project-json-contract.md` 的 Asset 与素材入库协议，以及 `references/truth-boundaries.md`。
 3. 如果用户还在收集记忆，先更新 notes，并追问少量聚焦问题。
 4. 如果用户要求编排页面或撰写页面，先阅读 `references/app-tools-workflow.md`、机关目录和 project JSON 契约；页面草稿写入优先使用 `applyPageDraft()`。
@@ -28,8 +28,9 @@ description: 在 Nepal Studio 记忆书项目中整理私人记忆、盘点素�
 - 把 `notes/*.md` 视为创作上下文，把 `project.json` 视为可渲染状态。
 - 页面草稿不要直接手改 `project.json.pages`；生成 `Page[]` 草稿后交给 `validateBookSemantic()` 和 `applyPageDraft()`。
 - 处理系统已自动入库的上传素材时，直接使用 `assets/original/` 下的 `source` 路径和对应 `assetId`；不要再次复制文件。
-- 如果附件带 `capturedAt`、`gps` 或相机信息，把它们当作从文件抽取的未确认技术线索；可以用于提问和整理素材索引，但不要直接写成用户确认过的地点、日期或记忆事实。
+- 如果附件带 `capturedAt`、`gps` 或相机信息，把它们当作从文件抽取的元数据事实；可以记录为 `origin: "metadata"` 的素材字段，或用于整理素材索引。它们不能单独确认用户的私人叙事、关系、情绪意义或行程故事。
 - `project.json.assets` 的字段结构以 `references/project-json-contract.md` 为准，不要通过查看其它项目样例来猜字段。
+- 更新资产标题、描述、日期线索、人物、标签、建议用途或 `notes/asset-index.md` 时，优先调用 `applyAssetMetadata()`；不要直接用脚本手改 `project.json.assets`。
 - 素材入库只代表“素材可引用”，不代表私人事实已确认；地点、日期、人物身份、关系和情绪意义要么来自用户，要么保持未确认。
 - 每批素材入库后同步更新 `notes/asset-index.md`，并追问少量会影响编排的问题。
 - 不要把未经确认的私人事实写成确定事实。AI 生成的文字应使用 `origin: "ai"` 且 `confirmedByUser: false`。

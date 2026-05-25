@@ -100,6 +100,31 @@ describe("project document validation", () => {
     });
   });
 
+  it("does not treat metadata fields as confirmed user-origin slot text", () => {
+    const result = validateProjectDocument("project-1", {
+      ...baseDocument(),
+      pages: [
+        page({
+          content: {
+            envelopeLabel: { type: "text", field: field("给你") },
+            letterTitle: { type: "text", field: field("一封信") },
+            letterBody: {
+              type: "text",
+              field: field("EXIF GPS：34.667966,135.430435", "metadata", true),
+            },
+          },
+          templateId: "envelope",
+        }),
+      ],
+    });
+
+    expect(result.pageResults[0]).toMatchObject({
+      computedStatus: "needs-confirmation",
+      truthWarnings: ["slot.letterBody"],
+      unconfirmedFields: [],
+    });
+  });
+
   it("requires required text slots instead of falling back to page fields", () => {
     const result = validateProjectDocument("project-1", {
       ...baseDocument(),

@@ -1,4 +1,4 @@
-export const ORIGINS = ["user", "ai"] as const;
+export const ORIGINS = ["user", "ai", "metadata"] as const;
 export type Origin = (typeof ORIGINS)[number];
 
 export type Field<T> = {

@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  applyAssetMetadata,
   applyPageDraft,
   getProjectSnapshot,
   getSelectedPageVisibleText,
@@ -50,6 +51,185 @@ describe("Nepal app tools", () => {
     expect(snapshot.validation.pageResults[0]?.semanticWarnings).toContain(
       "page.title.generic"
     );
+  });
+
+  it("returns full asset metadata when requested", async () => {
+    const fixture = await createAppToolsFixture();
+
+    await writeProjectDocument(fixture.dataDirectory, fixture.projectId, {
+      ...baseDocument(),
+      assets: [
+        asset("asset-photo", {
+          file: {
+            path: "assets/original/upload-test/01-photo.jpg",
+            mimeType: "image/jpeg",
+            width: 640,
+            height: 480,
+            sizeBytes: 1234,
+            exif: {
+              capturedAt: "2025-09-22T12:58:22+09:00",
+              cameraMake: "Xiaomi",
+              cameraModel: "Xiaomi 15 Ultra",
+              gps: {
+                latitude: 34.667966,
+                longitude: 135.430435,
+              },
+            },
+          },
+          title: field("IMG_20250922", "ai", false, ["asset-photo"]),
+        }),
+      ],
+      pages: [],
+    });
+
+    const slimSnapshot = await getProjectSnapshot(fixture.context, {});
+    const fullSnapshot = await getProjectSnapshot(fixture.context, {
+      assetIds: ["asset-photo"],
+      includeAssetMetadata: true,
+    });
+
+    expect(slimSnapshot.assets[0]).not.toHaveProperty("file");
+    expect(fullSnapshot.assets[0]).toMatchObject({
+      file: {
+        exif: {
+          gps: {
+            latitude: 34.667966,
+            longitude: 135.430435,
+          },
+        },
+        width: 640,
+      },
+      fields: {
+        title: {
+          confirmedByUser: false,
+          origin: "ai",
+          sourceIds: ["asset-photo"],
+          value: "IMG_20250922",
+        },
+      },
+      origin: "user",
+    });
+  });
+
+  it("applies asset metadata updates and optional asset index markdown", async () => {
+    const fixture = await createAppToolsFixture();
+
+    await writeProjectDocument(fixture.dataDirectory, fixture.projectId, {
+      ...baseDocument(),
+      assets: [asset("asset-photo")],
+      pages: [],
+    });
+
+    const result = await applyAssetMetadata(fixture.context, {
+      assetIndexMarkdown: "# Asset Index\n\n- GPS is stored as metadata.\n",
+      assetUpdates: [
+        {
+          id: "asset-photo",
+          dateHint: field(
+            "EXIF 拍摄时间：2025-09-22T12:58:22+09:00；GPS：34.667966,135.430435",
+            "metadata",
+            true,
+            ["asset-photo"]
+          ),
+          suggestedUses: field(["polaroid"], "ai", false, ["asset-photo"]),
+          tags: field(["GPS 坐标", "元数据事实"], "metadata", true, [
+            "asset-photo",
+          ]),
+          title: field("image", "ai", false, ["asset-photo"]),
+        },
+      ],
+    });
+    const document = await readProjectDocument(
+      fixture.dataDirectory,
+      fixture.projectId
+    );
+    const assetIndex = await readFile(
+      path.join(fixture.projectDirectory, "notes", "asset-index.md"),
+      "utf8"
+    );
+
+    expect(result.appliedAssetCount).toBe(1);
+    expect(result.validation.globalWarnings).toContain(
+      "asset.asset-photo.title.generic"
+    );
+    expect(document.assets[0]?.dateHint).toMatchObject({
+      origin: "metadata",
+      confirmedByUser: true,
+    });
+    expect(document.assets[0]?.tags.value).toEqual(["GPS 坐标", "元数据事实"]);
+    expect(assetIndex).toContain("GPS is stored as metadata.");
+  });
+
+  it("keeps the asset index when optional markdown is blank", async () => {
+    const fixture = await createAppToolsFixture();
+    const assetIndexPath = path.join(
+      fixture.projectDirectory,
+      "notes",
+      "asset-index.md"
+    );
+
+    await writeProjectDocument(fixture.dataDirectory, fixture.projectId, {
+      ...baseDocument(),
+      assets: [asset("asset-photo")],
+      pages: [],
+    });
+    await expect(readFile(assetIndexPath, "utf8")).resolves.toBe("# Asset Index\n\n");
+
+    await applyAssetMetadata(fixture.context, {
+      assetIndexMarkdown: "",
+      assetUpdates: [
+        {
+          id: "asset-photo",
+          title: field("桥边照片", "ai", false, ["asset-photo"]),
+        },
+      ],
+    });
+
+    await expect(readFile(assetIndexPath, "utf8")).resolves.toBe("# Asset Index\n\n");
+  });
+
+  it("rejects invalid asset metadata updates without writing", async () => {
+    const fixture = await createAppToolsFixture();
+
+    await writeProjectDocument(fixture.dataDirectory, fixture.projectId, {
+      ...baseDocument(),
+      assets: [asset("asset-photo")],
+      pages: [],
+    });
+    const before = await readFile(
+      path.join(fixture.projectDirectory, "project.json"),
+      "utf8"
+    );
+
+    await expect(
+      applyAssetMetadata(fixture.context, {
+        assetUpdates: [{ id: "asset-missing", title: field("新标题") }],
+      })
+    ).rejects.toThrow("Unknown asset id");
+
+    await expect(
+      applyAssetMetadata(fixture.context, {
+        assetUpdates: [
+          {
+            id: "asset-photo",
+            suggestedUses: field(["not-a-use"]),
+          },
+        ],
+      })
+    ).rejects.toThrow("unsupported asset uses");
+
+    await expect(
+      applyAssetMetadata(fixture.context, {
+        assetUpdates: [
+          { id: "asset-photo", title: field("第一版标题") },
+          { id: "asset-photo", title: field("第二版标题") },
+        ],
+      })
+    ).rejects.toThrow("duplicate asset ids");
+
+    await expect(
+      readFile(path.join(fixture.projectDirectory, "project.json"), "utf8")
+    ).resolves.toBe(before);
   });
 
   it("validates draft pages without writing them to project.json", async () => {
@@ -313,7 +493,7 @@ function assetSlot(assetId: string): Extract<SlotValue, { type: "asset" }> {
   };
 }
 
-function asset(id: string): Asset {
+function asset(id: string, overrides: Partial<Asset> = {}): Asset {
   return {
     id,
     type: "photo",
@@ -324,13 +504,20 @@ function asset(id: string): Asset {
     suggestedUses: field(["polaroid"]),
     createdAt: now,
     updatedAt: now,
+    ...overrides,
   };
 }
 
-function field<T>(value: T): Field<T> {
+function field<T>(
+  value: T,
+  origin: Field<T>["origin"] = "user",
+  confirmedByUser = origin !== "ai",
+  sourceIds?: string[]
+): Field<T> {
   return {
     value,
-    origin: "user",
-    confirmedByUser: true,
+    origin,
+    confirmedByUser,
+    ...(sourceIds ? { sourceIds } : {}),
   };
 }

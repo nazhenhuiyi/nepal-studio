@@ -4,7 +4,8 @@
 
 ## 工具职责
 
-- `getProjectSnapshot({ projectId?, pageId? })`：读取当前项目概要、素材概要、页面概要、选中页和验证结果。开始编排、修页面或解释状态前优先调用。
+- `getProjectSnapshot({ projectId?, pageId?, includeAssetMetadata?, assetIds? })`：读取当前项目概要、素材概要、页面概要、选中页和验证结果。开始编排、修页面或解释状态前优先调用；素材整理任务传 `includeAssetMetadata: true`。
+- `applyAssetMetadata({ projectId?, assetUpdates, assetIndexMarkdown? })`：由 app 更新资产标题、描述、日期线索、人物、标签和建议用途，可选同步 `notes/asset-index.md`。写入前会做 schema 和项目校验。
 - `validateBookSemantic({ projectId?, draftPages? })`：复用 app 的 schema、project 和 semantic validation。传 `draftPages` 时只验证草稿，不落盘。
 - `applyPageDraft({ projectId?, pages, arrangementMarkdown? })`：由 app 替换 `project.json.pages`，可选同步 `notes/arrangement.md`。写入前会做 schema、asset 引用、template 和 slot 校验。
 - `renderPagesForReview({ projectId?, pageIds? })`：用真实 Electron renderer 渲染页面预览，返回 PNG 路径、尺寸、可见文字和 warning。
@@ -24,6 +25,7 @@
 ## Notes 与阻断
 
 - `notes/*.md` 仍可直接编辑，用来沉淀记忆、素材索引、编排说明和待确认问题。
+- 修改 `project.json.assets` 时必须使用 `applyAssetMetadata()`；不要直接手改资产数组。
 - 如果 app tools 不可用，不要写入或修改 `project.json.pages`；先更新 notes、说明阻断，并请用户稍后重试或重新打开 Nepal Studio。
 - 不要直接写 `runs/`。review PNG 由 `renderPagesForReview()` 写入 `runs/reviews/<turnId>/`。
 

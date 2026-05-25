@@ -500,7 +500,10 @@ function isSlotComplete(slot: SlotValue | undefined, textField?: Field<string>) 
 }
 
 function isUserOrConfirmedField(field: Field<unknown>) {
-  return field.origin === "user" || field.confirmedByUser;
+  return (
+    field.origin === "user" ||
+    (field.origin !== "metadata" && field.confirmedByUser)
+  );
 }
 
 function fieldText(field?: Field<string>) {

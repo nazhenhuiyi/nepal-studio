@@ -49,6 +49,18 @@ describe("codex chat turn prompt", () => {
     }
   });
 
+  it("routes asset intake through app tools and treats GPS as metadata fact", () => {
+    const prompt = renderCodexChatTurnPrompt({
+      context: "project_path: /tmp/nepal",
+      user_request: "帮我录入素材",
+    });
+
+    expect(prompt).toContain("getProjectSnapshot({ includeAssetMetadata: true })");
+    expect(prompt).toContain("applyAssetMetadata");
+    expect(prompt).toContain("GPS 坐标和相机信息是文件元数据事实");
+    expect(prompt).not.toContain("capturedAt/gps 或相机信息，把它们当作从文件抽取的未确认技术线索");
+  });
+
   it("keeps follow-up prompts compact without repeating skill guidance", () => {
     const prompt = renderCodexChatTurnPrompt(
       {

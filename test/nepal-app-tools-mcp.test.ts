@@ -108,6 +108,22 @@ describe("Nepal app tools MCP bridge", () => {
       result: {
         tools: expect.arrayContaining([
           expect.objectContaining({ name: "applyPageDraft" }),
+          expect.objectContaining({
+            name: "applyAssetMetadata",
+            inputSchema: expect.objectContaining({
+              properties: expect.objectContaining({
+                assetUpdates: expect.any(Object),
+              }),
+            }),
+          }),
+          expect.objectContaining({
+            name: "getProjectSnapshot",
+            inputSchema: expect.objectContaining({
+              properties: expect.objectContaining({
+                includeAssetMetadata: { type: "boolean" },
+              }),
+            }),
+          }),
           expect.objectContaining({ name: "renderPagesForReview" }),
         ]),
       },

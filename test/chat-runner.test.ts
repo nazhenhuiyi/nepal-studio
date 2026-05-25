@@ -146,6 +146,9 @@ describe("chat runner boundary", () => {
         `project_path: ${projectDirectory}`
       );
       expect(seenPayloads[0]?.instruction).toContain("nepal_app_tools.applyPageDraft");
+      expect(seenPayloads[0]?.instruction).toContain(
+        "nepal_app_tools.applyAssetMetadata"
+      );
       expect(seenPayloads[0]?.appTools?.bridgeEnv).toEqual({
         NEPAL_APP_TOOLS_TOKEN: expect.any(String),
         NEPAL_APP_TOOLS_URL: expect.stringMatching(/^http:\/\/127\.0\.0\.1:/),
@@ -325,6 +328,9 @@ describe("chat runner boundary", () => {
       });
       expect(seenPayloads[0]?.instruction).toContain(
         "project asset attachments"
+      );
+      expect(seenPayloads[0]?.instruction).toContain(
+        "capturedAt/gps/camera are metadata facts from the file"
       );
       expect(seenPayloads[0]?.instruction).toContain(
         "mode=project-asset | assetId=asset_upload_20260524000000_abc_1"

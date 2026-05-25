@@ -116,6 +116,45 @@ describe("project document schema", () => {
     ).toEqual(EMOTION_STATIC_VARIANT_IDS);
   });
 
+  it("accepts metadata-origin fields for file-derived facts", () => {
+    const ajv = new Ajv2020({ allErrors: true });
+    addFormats(ajv);
+    const validate = ajv.compile(schema);
+    const now = "2026-05-17T00:00:00.000Z";
+    const project = {
+      schemaVersion: 1,
+      assets: [
+        {
+          id: "asset-with-metadata",
+          type: "photo",
+          origin: "user",
+          title: field("照片里的坐标"),
+          dateHint: {
+            value: "EXIF 拍摄时间：2025-09-22T12:58:22+09:00；GPS：34.667966,135.430435",
+            origin: "metadata",
+            confirmedByUser: true,
+            sourceIds: ["asset-with-metadata"],
+          },
+          people: field([]),
+          tags: {
+            value: ["GPS 坐标"],
+            origin: "metadata",
+            confirmedByUser: true,
+            sourceIds: ["asset-with-metadata"],
+          },
+          suggestedUses: field(["decoration"]),
+          createdAt: now,
+          updatedAt: now,
+        },
+      ],
+      pages: [],
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    expect(validate(project), JSON.stringify(validate.errors)).toBe(true);
+  });
+
   it("accepts pages without a stored status", () => {
     const ajv = new Ajv2020({ allErrors: true });
     addFormats(ajv);

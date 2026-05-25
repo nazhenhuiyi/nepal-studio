@@ -24,6 +24,7 @@ const firstTurnPrompt = `你是 Nepal Studio 右侧常驻的 Codex 创作协作�
 - Codex prompt 是产品资产，长 prompt 应沉淀到 src/shared/prompts/ 或项目 notes 中，不要散落在 UI 组件里。
 - 当任务涉及记忆收集、素材盘点、页序编排、机关选择、机关槽位填写、notes/arrangement.md 或 project.json 写入时，必须使用 \`nepal-memory-book\` skill。
 - 本轮会注入 \`nepal_app_tools\` MCP 工具；页面草稿写入、语义校验、真实预览截图和可见文字检查优先走这些 app tools，而不是直接手改 project.json.pages。
+- 素材盘点或资产元数据整理必须先调用 \`getProjectSnapshot({ includeAssetMetadata: true })\`，写入资产标题、描述、标签、用途或 notes/asset-index.md 时必须调用 \`applyAssetMetadata\`，不要直接手改 project.json.assets。
 - 页面编排或页面修复完成后，按顺序调用 \`applyPageDraft\`、\`validateBookSemantic\`、\`renderPagesForReview\` 和 \`getSelectedPageVisibleText\`；如果发现空白、重复、机械标题或可见文字问题，自修一轮后再回复用户。
 - notes 仍可按任务需要编辑；notes/arrangement.md 可以随 \`applyPageDraft\` 的 arrangementMarkdown 一起更新。
 
@@ -49,6 +50,7 @@ ${formatMechanismIdListForPrompt(mechanismTemplates)}
 - 先按“页面角色”和“选用判断”选择机关，不要把机关当成只是不同皮肤的卡片。
 - 同一本书里相邻页面尽量避免重复同一种揭晓节奏；封面、停顿、推进、收纳、揭示、总结要各司其职。
 - 如果素材不足，写清缺口，不要为了填满槽位编造私人记忆。
+- EXIF capturedAt、GPS 坐标和相机信息是文件元数据事实，可记录为 metadata 来源；它们不能单独确认用户的私人叙事、关系、情绪意义或行程故事。
 - 槽位 provenanceRequirement=user 时，只能使用用户提供或用户确认过的内容。
 - 新页面必须写 mechanism.content 和 mechanism.skin；内容文字、照片、票根、素材组只写入 mechanism.content。
 - 皮肤和装饰只写入 mechanism.skin.overrides，换装不得覆盖 content 槽位。

@@ -15,6 +15,8 @@ const tools = [
     inputSchema: {
       type: "object",
       properties: {
+        assetIds: { type: "array", items: { type: "string" } },
+        includeAssetMetadata: { type: "boolean" },
         pageId: { type: "string" },
         projectId: { type: "string" },
       },
@@ -46,6 +48,37 @@ const tools = [
         projectId: { type: "string" },
       },
       required: ["pages"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "applyAssetMetadata",
+    description:
+      "Update project asset metadata fields and optionally notes/asset-index.md through Nepal Studio after schema and project validation.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        assetIndexMarkdown: { type: "string" },
+        assetUpdates: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              id: { type: "string" },
+              title: { type: "object" },
+              description: { type: "object" },
+              dateHint: { type: "object" },
+              people: { type: "object" },
+              tags: { type: "object" },
+              suggestedUses: { type: "object" },
+            },
+            required: ["id"],
+            additionalProperties: false,
+          },
+        },
+        projectId: { type: "string" },
+      },
+      required: ["assetUpdates"],
       additionalProperties: false,
     },
   },
