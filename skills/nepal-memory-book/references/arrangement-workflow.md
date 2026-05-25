@@ -2,10 +2,11 @@
 
 ## 收集
 
-- 先调用 `getProjectSnapshot()` 获取项目概要、素材概要、页面概要、选中页和验证结果。
-- 阅读 `notes/brief.md`，确认收件人、关系、场合、语气、创作者目标和边界。
-- 阅读 `notes/memories.md`，提取用户确认过的事实和仍未确认的线索。
-- 阅读 `notes/asset-index.md` 与 `project.json.assets`，掌握可用 asset ID、类型、标签、日期、人物和建议用途。
+- 先调用 `getProjectSnapshot({ includeNotes: true, includeAssetMetadata: true })` 获取项目概要、notes、素材概要、页面概要、选中页和验证结果。
+- 调用 `getMechanismCatalog()` 获取当前 app 支持的机关、slot 契约、皮肤和 settings。
+- 从 `brief.md` 确认收件人、关系、场合、语气、创作者目标和边界。
+- 从 `memories.md` 提取用户确认过的事实和仍未确认的线索。
+- 从 `asset-index.md` 与 snapshot assets 掌握可用 asset ID、类型、标签、日期、人物和建议用途。
 - 区分用户事实、视觉推断、AI 建议和待确认缺口。
 
 ## 判断就绪度
@@ -19,7 +20,7 @@
 
 ## 规划
 
-写入页面前，先写入或更新 `notes/arrangement.md`，内容包括：
+写入页面前，先形成或更新 `notes/arrangement.md`，并通过 `applyProjectNotes()` 或 `applyPageDraft({ arrangementMarkdown })` 保存。内容包括：
 
 - 预期页序。
 - 每一页在情绪弧线中的作用。
@@ -36,7 +37,7 @@
 写入页面时：
 
 - 生成完整 `Page[]` 后先调用 `validateBookSemantic({ draftPages })`，再用 `applyPageDraft({ pages, arrangementMarkdown })` 写入；不要直接手改 `project.json.pages`。
-- 如果 app tools 不可用，不要写入页面草稿；先更新 notes、说明阻断，并请用户稍后重试或重新打开 Nepal Studio。
+- 如果 app tools 不可用，不要写入页面草稿或固定 notes；在回复中说明阻断和待保存内容，并请用户稍后重试或重新打开 Nepal Studio。
 - 保留无关的现有项目字段和素材。
 - 使用稳定的 page ID。
 - `order` 从 0 开始，并保持连续。
@@ -58,4 +59,4 @@
 - 确认 `provenanceRequirement: "user"` 的槽位使用用户来源或用户确认过的字段。
 - 未确认的 AI 私人文案保持 `confirmedByUser: false`。
 - 如果真实预览显示空白、文字遮挡、素材未加载或可见文字生硬重复，先自修一轮再回复用户。
-- 在 `notes/arrangement.md` 中总结缺口和下一步要问用户的问题。
+- 在 `notes/arrangement.md` 中总结缺口和下一步要问用户的问题，并通过 app tools 保存。

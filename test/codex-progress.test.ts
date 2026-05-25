@@ -97,6 +97,26 @@ describe("Codex progress mapper", () => {
       status: "completed",
       title: "已应用页面草稿",
     });
+    expect(
+      mapChatCodexThreadEventToProgress(
+        {
+          type: "item.completed",
+          item: {
+            id: "tool-3",
+            type: "mcp_tool_call",
+            server: "nepal_app_tools",
+            tool: "applyProjectNotes",
+            status: "completed",
+          },
+        } as ThreadEvent,
+        now
+      )
+    ).toMatchObject({
+      id: "progress_tool-3",
+      kind: "tool",
+      status: "completed",
+      title: "已更新项目笔记",
+    });
   });
 
   it("maps chat agent messages into concrete progress details", () => {

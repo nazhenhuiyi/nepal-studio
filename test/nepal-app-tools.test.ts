@@ -5,6 +5,8 @@ import { describe, expect, it } from "vitest";
 import {
   applyAssetMetadata,
   applyPageDraft,
+  applyProjectNotes,
+  getMechanismCatalog,
   getProjectSnapshot,
   getSelectedPageVisibleText,
   validateBookSemantic,
@@ -109,6 +111,115 @@ describe("Nepal app tools", () => {
       },
       origin: "user",
     });
+  });
+
+  it("returns fixed project notes when requested", async () => {
+    const fixture = await createAppToolsFixture();
+
+    await writeProjectDocument(fixture.dataDirectory, fixture.projectId, {
+      ...baseDocument(),
+      assets: [asset("asset-photo")],
+      pages: [],
+    });
+
+    const snapshot = await getProjectSnapshot(fixture.context, {
+      includeNotes: ["brief.md", "memories.md"],
+    });
+
+    expect(snapshot.notes).toEqual([
+      { path: "brief.md", content: "# Memory Context\n\n" },
+      { path: "memories.md", content: "# Memory Notes\n\n" },
+    ]);
+  });
+
+  it("returns the mechanism catalog with slot contracts", () => {
+    const catalog = getMechanismCatalog({ templateIds: ["light-reveal"] });
+
+    expect(catalog.templates).toHaveLength(1);
+    expect(catalog.templates[0]).toMatchObject({
+      id: "light-reveal",
+      directorGuidance: expect.objectContaining({
+        pageRole: expect.any(String),
+      }),
+      contentSlots: expect.arrayContaining([
+        expect.objectContaining({
+          id: "revealText",
+          role: "content",
+          type: "text",
+          required: true,
+        }),
+      ]),
+    });
+    expect(() =>
+      getMechanismCatalog({ templateIds: ["not-a-template"] })
+    ).toThrow("Unknown mechanism template id");
+  });
+
+  it("updates fixed project notes through app validation context", async () => {
+    const fixture = await createAppToolsFixture();
+
+    await writeProjectDocument(fixture.dataDirectory, fixture.projectId, {
+      ...baseDocument(),
+      assets: [asset("asset-photo")],
+      pages: [],
+    });
+
+    const result = await applyProjectNotes(fixture.context, {
+      notes: [
+        {
+          path: "memories.md",
+          content: "# Memory Notes\n\n- 用户确认：生日当天一起看海。\n",
+        },
+        {
+          path: "plan.md",
+          content: "# Plan\n\n- 下一步整理情绪弧线。\n",
+        },
+      ],
+    });
+
+    await expect(
+      readFile(path.join(fixture.projectDirectory, "notes", "memories.md"), "utf8")
+    ).resolves.toContain("生日当天一起看海");
+    expect(result.updatedNotes).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          path: "plan.md",
+          content: expect.stringContaining("情绪弧线"),
+        }),
+      ])
+    );
+    expect(result.validation.summary).toMatchObject({
+      globalWarningCount: expect.any(Number),
+    });
+  });
+
+  it("rejects unsafe project note updates without writing", async () => {
+    const fixture = await createAppToolsFixture();
+    const memoriesPath = path.join(fixture.projectDirectory, "notes", "memories.md");
+    const before = await readFile(memoriesPath, "utf8");
+
+    await expect(
+      applyProjectNotes(fixture.context, {
+        notes: [{ path: "../outside.md", content: "# Bad\n\n" }],
+      })
+    ).rejects.toThrow("supported note path");
+
+    await expect(
+      applyProjectNotes(fixture.context, {
+        notes: [{ path: "memories.md", content: "   " }],
+      })
+    ).rejects.toThrow("must not be blank");
+
+    await expect(
+      applyProjectNotes(fixture.context, {
+        notes: [
+          { path: "memories.md", content: "# One\n\n" },
+          { path: "memories.md", content: "# Two\n\n" },
+        ],
+      })
+    ).rejects.toThrow("duplicate paths");
+
+    await expect(readFile(memoriesPath, "utf8")).resolves.toBe(before);
   });
 
   it("applies asset metadata updates and optional asset index markdown", async () => {

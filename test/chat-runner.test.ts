@@ -147,6 +147,12 @@ describe("chat runner boundary", () => {
       );
       expect(seenPayloads[0]?.instruction).toContain("nepal_app_tools.applyPageDraft");
       expect(seenPayloads[0]?.instruction).toContain(
+        "nepal_app_tools.applyProjectNotes"
+      );
+      expect(seenPayloads[0]?.instruction).toContain(
+        "nepal_app_tools.getMechanismCatalog"
+      );
+      expect(seenPayloads[0]?.instruction).toContain(
         "nepal_app_tools.applyAssetMetadata"
       );
       expect(seenPayloads[0]?.appTools?.bridgeEnv).toEqual({

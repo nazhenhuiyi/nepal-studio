@@ -265,10 +265,25 @@ function describeNepalAppTool(tool: string, status: ProgressStatus) {
     string,
     { completed: string; failed: string; inProgress: string }
   > = {
+    applyAssetMetadata: {
+      completed: "已更新素材信息",
+      failed: "素材信息更新失败",
+      inProgress: "正在更新素材信息",
+    },
     applyPageDraft: {
       completed: "已应用页面草稿",
       failed: "页面草稿应用失败",
       inProgress: "正在应用页面草稿",
+    },
+    applyProjectNotes: {
+      completed: "已更新项目笔记",
+      failed: "项目笔记更新失败",
+      inProgress: "正在更新项目笔记",
+    },
+    getMechanismCatalog: {
+      completed: "已读取机关目录",
+      failed: "机关目录读取失败",
+      inProgress: "正在读取机关目录",
     },
     getProjectSnapshot: {
       completed: "已读取项目快照",

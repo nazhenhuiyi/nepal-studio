@@ -17,9 +17,73 @@ const tools = [
       properties: {
         assetIds: { type: "array", items: { type: "string" } },
         includeAssetMetadata: { type: "boolean" },
+        includeNotes: {
+          oneOf: [
+            { type: "boolean" },
+            {
+              type: "array",
+              items: {
+                enum: [
+                  "brief.md",
+                  "memories.md",
+                  "asset-index.md",
+                  "arrangement.md",
+                  "plan.md",
+                ],
+                type: "string",
+              },
+            },
+          ],
+        },
         pageId: { type: "string" },
         projectId: { type: "string" },
       },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "getMechanismCatalog",
+    description:
+      "Return supported Nepal Studio mechanism templates, slot contracts, usage guidance, skins, and settings options.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        templateIds: { type: "array", items: { type: "string" } },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "applyProjectNotes",
+    description:
+      "Update fixed project notes through Nepal Studio using safe note paths for memory context, asset index, arrangement, or plan drafts.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        notes: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              content: { type: "string" },
+              path: {
+                enum: [
+                  "brief.md",
+                  "memories.md",
+                  "asset-index.md",
+                  "arrangement.md",
+                  "plan.md",
+                ],
+                type: "string",
+              },
+            },
+            required: ["path", "content"],
+            additionalProperties: false,
+          },
+        },
+        projectId: { type: "string" },
+      },
+      required: ["notes"],
       additionalProperties: false,
     },
   },

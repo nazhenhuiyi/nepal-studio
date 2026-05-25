@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
   normalizeProjectDocumentForWrite,
@@ -9,12 +9,18 @@ import {
   assertInsideDirectory,
   getProjectDirectory,
 } from "../project/project-paths";
+import { PROJECT_NOTE_PATHS, type ProjectNotePath } from "@shared/data/project-notes";
+import { emotionStaticVariants } from "@shared/mechanisms/emotion-static";
 import { collectPageAssetRefs } from "@shared/mechanisms/asset-slots";
+import { mechanismTemplates } from "@shared/mechanisms/templates";
 import { ASSET_USES } from "@shared/types";
 import type {
   Asset,
   AssetSuggestedUse,
   Field,
+  MechanismSlot,
+  MechanismTemplate,
+  MechanismTemplateId,
   Page,
   ProjectValidation,
 } from "@shared/types";
@@ -67,6 +73,10 @@ export async function callNepalAppTool(
   switch (toolName) {
     case "getProjectSnapshot":
       return getProjectSnapshot(context, normalizeArgs(args));
+    case "getMechanismCatalog":
+      return getMechanismCatalog(normalizeArgs(args));
+    case "applyProjectNotes":
+      return applyProjectNotes(context, normalizeArgs(args));
     case "validateBookSemantic":
       return validateBookSemantic(context, normalizeArgs(args));
     case "applyPageDraft":
@@ -91,6 +101,7 @@ export async function getProjectSnapshot(
   const validation = validateProjectDocument(projectId, document);
   const assetIds = normalizeAssetIds(args.assetIds);
   const includeAssetMetadata = args.includeAssetMetadata === true;
+  const notePaths = normalizeNotePaths(args.includeNotes);
   const selectedPageId =
     typeof args.pageId === "string" && args.pageId.trim()
       ? args.pageId.trim()
@@ -113,7 +124,63 @@ export async function getProjectSnapshot(
       .slice()
       .sort((a, b) => a.order - b.order)
       .map((page) => summarizePage(page, validation)),
+    ...(notePaths.length > 0
+      ? { notes: await readProjectNotes(context, projectId, notePaths) }
+      : {}),
     validation,
+  };
+}
+
+export function getMechanismCatalog(args: Record<string, unknown> = {}) {
+  const templateIds = normalizeMechanismTemplateIds(args.templateIds);
+  const templates = mechanismTemplates.filter(
+    (template) => !templateIds || templateIds.has(template.id)
+  );
+
+  if (templateIds) {
+    const foundIds = new Set(templates.map((template) => template.id));
+    const missingIds = Array.from(templateIds).filter(
+      (templateId) => !foundIds.has(templateId)
+    );
+
+    if (missingIds.length > 0) {
+      throw new Error(`Unknown mechanism template id: ${missingIds.join(", ")}`);
+    }
+  }
+
+  return {
+    templates: templates.map(summarizeMechanismTemplate),
+  };
+}
+
+export async function applyProjectNotes(
+  context: NepalAppToolsContext,
+  args: Record<string, unknown> = {}
+) {
+  const projectId = resolveProjectId(context, args.projectId);
+  const noteUpdates = normalizeProjectNoteUpdates(args.notes);
+
+  if (noteUpdates.length === 0) {
+    throw new TypeError("applyProjectNotes requires at least one note update.");
+  }
+
+  for (const update of noteUpdates) {
+    await writeProjectNoteMarkdown(context, projectId, update.path, update.content);
+  }
+
+  const document = await readProjectDocument(context.dataDirectory, projectId);
+  const validation = validateProjectDocument(projectId, document);
+
+  return {
+    updatedNotes: await readProjectNotes(
+      context,
+      projectId,
+      noteUpdates.map((update) => update.path)
+    ),
+    validation: {
+      globalWarnings: validation.globalWarnings,
+      summary: summarizeValidation(validation),
+    },
   };
 }
 
@@ -431,12 +498,109 @@ async function writeAssetIndexMarkdown(
   projectId: string,
   content: string
 ) {
+  await writeProjectNoteMarkdown(context, projectId, "asset-index.md", content);
+}
+
+async function writeProjectNoteMarkdown(
+  context: NepalAppToolsContext,
+  projectId: string,
+  notePath: ProjectNotePath,
+  content: string
+) {
   const projectDirectory = getProjectDirectory(context.dataDirectory, projectId);
-  const targetPath = path.join(projectDirectory, "notes", "asset-index.md");
+  const targetPath = path.join(projectDirectory, "notes", notePath);
 
   assertInsideDirectory(targetPath, projectDirectory);
   await mkdir(path.dirname(targetPath), { recursive: true });
   await writeFile(targetPath, content, "utf8");
+}
+
+async function readProjectNotes(
+  context: NepalAppToolsContext,
+  projectId: string,
+  notePaths: ProjectNotePath[]
+) {
+  const projectDirectory = getProjectDirectory(context.dataDirectory, projectId);
+
+  return Promise.all(
+    notePaths.map(async (notePath) => {
+      const targetPath = path.join(projectDirectory, "notes", notePath);
+
+      assertInsideDirectory(targetPath, projectDirectory);
+
+      try {
+        return {
+          path: notePath,
+          content: await readFile(targetPath, "utf8"),
+        };
+      } catch (error) {
+        if (isNodeError(error) && error.code === "ENOENT") {
+          return {
+            path: notePath,
+            content: "",
+            missing: true,
+          };
+        }
+
+        throw error;
+      }
+    })
+  );
+}
+
+function summarizeMechanismTemplate(template: MechanismTemplate) {
+  return {
+    id: template.id,
+    name: template.name,
+    aiDescription: template.aiDescription,
+    bestFor: template.bestFor,
+    directorGuidance: template.directorGuidance,
+    interactionMode: template.interactionMode,
+    animationPattern: template.animationPattern,
+    difficulty: template.difficulty,
+    contentSlots: template.contentSlots.map(summarizeMechanismSlot),
+    skinSlots: template.skinSlots.map(summarizeMechanismSlot),
+    decorationSlots: template.decorationSlots.map(summarizeMechanismSlot),
+    skins: template.skins.map((skin) => ({
+      id: skin.id,
+      name: skin.name,
+      ...(skin.preview ? { preview: skin.preview } : {}),
+    })),
+    aiEditingGuide: template.aiEditingGuide,
+    ...(template.id === "emotion-static"
+      ? {
+          settings: {
+            emotionStaticVariant: emotionStaticVariants.map((variant) => ({
+              id: variant.id,
+              label: variant.label,
+              description: variant.description,
+            })),
+          },
+        }
+      : {}),
+  };
+}
+
+function summarizeMechanismSlot(slot: MechanismSlot) {
+  return {
+    id: slot.id,
+    label: slot.label,
+    role: slot.role,
+    type: slot.type,
+    required: slot.required,
+    provenanceRequirement: slot.provenanceRequirement,
+    purpose: slot.purpose,
+    ...(slot.aiRules.length > 0 ? { aiRules: slot.aiRules } : {}),
+    ...("acceptedAssetTypes" in slot && slot.acceptedAssetTypes?.length
+      ? { acceptedAssetTypes: slot.acceptedAssetTypes }
+      : {}),
+    ...(slot.type === "assetGroup" && slot.minItems !== undefined
+      ? { minItems: slot.minItems }
+      : {}),
+    ...(slot.type === "assetGroup" && slot.maxItems !== undefined
+      ? { maxItems: slot.maxItems }
+      : {}),
+  };
 }
 
 function collectStructuredVisibleText(page: Page) {
@@ -483,6 +647,32 @@ function normalizePageIds(value: unknown) {
   return value.filter((pageId): pageId is string =>
     typeof pageId === "string" && pageId.trim().length > 0
   );
+}
+
+const notePathSet = new Set<string>(PROJECT_NOTE_PATHS);
+
+function normalizeNotePaths(value: unknown): ProjectNotePath[] {
+  if (value === undefined || value === null || value === false) {
+    return [];
+  }
+
+  if (value === true) {
+    return [...PROJECT_NOTE_PATHS];
+  }
+
+  if (!Array.isArray(value)) {
+    throw new TypeError("includeNotes must be a boolean or note path array.");
+  }
+
+  const notePaths = value.map((entry, index) => {
+    if (typeof entry !== "string" || !notePathSet.has(entry)) {
+      throw new TypeError(`includeNotes[${index}] is not a supported note path.`);
+    }
+
+    return entry as ProjectNotePath;
+  });
+
+  return Array.from(new Set(notePaths));
 }
 
 type AssetMetadataUpdate = {
@@ -532,6 +722,88 @@ function normalizeAssetMetadataUpdates(value: unknown): AssetMetadataUpdate[] {
   }
 
   return updates;
+}
+
+type ProjectNoteUpdate = {
+  path: ProjectNotePath;
+  content: string;
+};
+
+function normalizeProjectNoteUpdates(value: unknown): ProjectNoteUpdate[] {
+  if (!Array.isArray(value)) {
+    throw new TypeError("notes must be an array.");
+  }
+
+  const updates = value.map((entry, index) => normalizeProjectNoteUpdate(entry, index));
+  const seenPaths = new Set<string>();
+  const duplicatePaths = new Set<string>();
+
+  for (const update of updates) {
+    if (seenPaths.has(update.path)) {
+      duplicatePaths.add(update.path);
+    } else {
+      seenPaths.add(update.path);
+    }
+  }
+
+  if (duplicatePaths.size > 0) {
+    throw new TypeError(
+      `notes contains duplicate paths: ${Array.from(duplicatePaths).join(", ")}`
+    );
+  }
+
+  return updates;
+}
+
+function normalizeProjectNoteUpdate(value: unknown, index: number): ProjectNoteUpdate {
+  if (!isRecord(value)) {
+    throw new TypeError(`notes[${index}] must be an object.`);
+  }
+
+  const unknownKeys = Object.keys(value).filter(
+    (key) => key !== "path" && key !== "content"
+  );
+
+  if (unknownKeys.length > 0) {
+    throw new TypeError(
+      `notes[${index}] contains unsupported fields: ${unknownKeys.join(", ")}`
+    );
+  }
+
+  if (typeof value.path !== "string" || !notePathSet.has(value.path)) {
+    throw new TypeError(`notes[${index}].path is not a supported note path.`);
+  }
+
+  if (typeof value.content !== "string") {
+    throw new TypeError(`notes[${index}].content must be a string.`);
+  }
+
+  if (!value.content.trim()) {
+    throw new TypeError(`notes[${index}].content must not be blank.`);
+  }
+
+  return {
+    path: value.path as ProjectNotePath,
+    content: value.content,
+  };
+}
+
+function normalizeMechanismTemplateIds(value: unknown) {
+  if (value === undefined || value === null) {
+    return null;
+  }
+
+  if (!Array.isArray(value)) {
+    throw new TypeError("templateIds must be an array.");
+  }
+
+  return new Set(
+    value
+      .filter((templateId): templateId is string =>
+        typeof templateId === "string" && templateId.trim().length > 0
+      )
+      .map((templateId) => templateId.trim() as MechanismTemplateId)
+  );
 }
 
 function normalizeAssetMetadataUpdate(
@@ -748,6 +1020,10 @@ function normalizeAssetIds(value: unknown) {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+function isNodeError(error: unknown): error is NodeJS.ErrnoException {
+  return error instanceof Error && "code" in error;
 }
 
 function resolveProjectId(context: NepalAppToolsContext, requestedProjectId: unknown) {
