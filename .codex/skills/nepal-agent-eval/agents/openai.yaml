@@ -1,0 +1,4 @@
+interface:
+  display_name: "Nepal Agent 评估"
+  short_description: "复盘 Nepal Studio agent 运行效果"
+  default_prompt: "使用 $nepal-agent-eval 复盘这次 Nepal Studio agent 运行，并输出一份聚焦的评估报告。"
