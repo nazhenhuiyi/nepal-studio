@@ -376,7 +376,6 @@ export function CalendarTearMechanism({
       />
 
       <MechanismCanvasEditLayer
-        doodles={page.doodles}
         editController={editController}
         page={page}
         textNodes={textNodeContext.allTextNodes}

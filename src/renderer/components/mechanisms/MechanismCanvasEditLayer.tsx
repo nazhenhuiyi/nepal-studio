@@ -26,9 +26,11 @@ export function MechanismCanvasEditLayer({
     return null;
   }
 
+  const effectiveDoodles = doodles ?? page.doodles;
+
   return (
     <PageCanvasEditLayer
-      doodles={doodles}
+      doodles={effectiveDoodles}
       page={page}
       showEmptyTextHandles={showEmptyTextHandles}
       textNodes={textNodes}

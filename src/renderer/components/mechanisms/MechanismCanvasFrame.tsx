@@ -90,6 +90,7 @@ export const MechanismCanvasFrame = forwardRef<
     transformOrigin: "top left",
     width: MECHANISM_CANVAS_WIDTH,
   };
+  const effectiveDoodles = doodles ?? page?.doodles;
 
   return (
     <section
@@ -108,7 +109,7 @@ export const MechanismCanvasFrame = forwardRef<
         >
           {children}
           {page ? <PageDecorationLayer page={page} /> : null}
-          <PageDoodleLayer doodles={doodles} />
+          <PageDoodleLayer doodles={effectiveDoodles} />
         </div>
       </div>
     </section>

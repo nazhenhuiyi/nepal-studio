@@ -110,7 +110,6 @@ export function LikeButtonMechanism({
         "select-none bg-[#f5e4c9] outline-none",
         isCanvasEditing ? "cursor-default" : "cursor-pointer"
       )}
-      doodles={page.doodles}
       outerClassName={canvasOuterClassName}
       paperPreset={paperPreset}
       role={isCanvasEditing ? "img" : "button"}
@@ -452,7 +451,6 @@ export function LikeButtonMechanism({
       </motion.svg>
 
       <MechanismCanvasEditLayer
-        doodles={page.doodles}
         editController={editController}
         page={page}
         textNodes={allTextNodes}

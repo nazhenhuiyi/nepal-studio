@@ -270,7 +270,6 @@ export function ScratchCardMechanism({
         "select-none bg-[#f6eddd] outline-none",
         isCanvasEditing ? "cursor-default" : "cursor-grab active:cursor-grabbing"
       )}
-      doodles={page.doodles}
       outerClassName={canvasOuterClassName}
       paperPreset={paperPreset}
       role={isCanvasEditing ? "img" : "application"}
@@ -444,7 +443,6 @@ export function ScratchCardMechanism({
       </svg>
 
       <MechanismCanvasEditLayer
-        doodles={page.doodles}
         editController={editController}
         page={page}
         textNodes={allTextNodes}

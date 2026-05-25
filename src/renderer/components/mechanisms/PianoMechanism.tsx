@@ -505,7 +505,6 @@ export function PianoMechanism({
 
       <PageTextLayer layerName="piano" nodes={textNodes} />
       <MechanismCanvasEditLayer
-        doodles={page.doodles}
         editController={editController}
         page={page}
         textNodes={textNodes}

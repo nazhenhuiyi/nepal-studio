@@ -94,6 +94,7 @@ describe("doodle renderer smoke", () => {
     expect(html).toContain(
       "path=%2FUsers%2Fexample%2Fnepal-project%2Fassets%2Foriginal%2Ftrip%2Fcover.jpg"
     );
+    expect(html).toContain("canvas");
     expect(html).toContain("通关路线开始");
     expect(html).not.toContain("通用画布预览");
   });
@@ -945,7 +946,6 @@ content: {},
 function createCoverPage(): Page {
   return {
     ...createPageWithDoodle(),
-    doodles: [],
     title: {
       value: "通关路线开始",
       origin: "ai",

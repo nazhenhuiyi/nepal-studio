@@ -30,7 +30,6 @@ export function EmotionStaticMechanism({
     <MechanismCanvasFrame
       page={page}
       className="bg-[#d9ad72]"
-      doodles={page.doodles}
       outerClassName={canvasOuterClassName}
       paperPreset={paperPreset}
       data-emotion-static-variant={variantId}
@@ -44,7 +43,6 @@ export function EmotionStaticMechanism({
       />
       <PageTextLayer layerName="emotion-static" nodes={textNodes} />
       <MechanismCanvasEditLayer
-        doodles={page.doodles}
         editController={editController}
         page={page}
         showEmptyTextHandles

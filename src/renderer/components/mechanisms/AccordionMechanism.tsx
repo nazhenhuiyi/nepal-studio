@@ -282,7 +282,6 @@ export function AccordionMechanism({
   return (
     <MechanismCanvasFrame
       page={page}
-      doodles={page.doodles}
       aria-label={`${fieldText(page.title) || "风琴展开页"}，横向拉开纸带查看五段连续记忆`}
       className={cn(
         "select-none outline-none",
@@ -477,7 +476,6 @@ export function AccordionMechanism({
       </motion.div>
 
       <MechanismCanvasEditLayer
-        doodles={page.doodles}
         editController={editController}
         page={page}
         textNodes={allTextNodes}

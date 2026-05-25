@@ -409,7 +409,6 @@ export function StopMotionFireworksMechanism({
       </div>
 
       <MechanismCanvasEditLayer
-        doodles={page.doodles}
         editController={editController}
         page={page}
         textNodes={textNodes}

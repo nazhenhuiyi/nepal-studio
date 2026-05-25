@@ -301,7 +301,6 @@ export function LightRevealMechanism({
         </p>
       </div>
       <MechanismCanvasEditLayer
-        doodles={page.doodles}
         editController={editController}
         page={page}
         textNodes={textNodes}

@@ -418,7 +418,6 @@ export function PolaroidMechanism({
       <PageTextLayer layerName="polaroid" nodes={hintTextNodes} />
 
       <MechanismCanvasEditLayer
-        doodles={page.doodles}
         editController={editController}
         page={page}
         textNodes={allTextNodes}

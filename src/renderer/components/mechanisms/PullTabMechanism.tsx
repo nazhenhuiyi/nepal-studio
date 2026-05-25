@@ -343,7 +343,6 @@ export function PullTabMechanism({
       <PageTextLayer layerName="pull-tab" nodes={hintTextNodes} />
 
       <MechanismCanvasEditLayer
-        doodles={page.doodles}
         editController={editController}
         page={page}
         textNodes={allTextNodes}

@@ -411,7 +411,6 @@ export function PocketMechanism({
       <PageTextLayer layerName="pocket" nodes={stageTextNodes} />
 
       <MechanismCanvasEditLayer
-        doodles={page.doodles}
         editController={editController}
         page={page}
         textNodes={allTextNodes}

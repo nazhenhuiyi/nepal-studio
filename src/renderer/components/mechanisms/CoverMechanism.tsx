@@ -45,7 +45,6 @@ export function CoverMechanism({
       page={page}
       aria-label={bookTitle || "记忆书封面"}
       className="select-none overflow-hidden bg-[#1a1713]"
-      doodles={page.doodles}
       outerClassName={canvasOuterClassName}
       paperPreset={paperPreset}
       role={canvasMode === "edit" ? "img" : "group"}
@@ -77,7 +76,6 @@ export function CoverMechanism({
       />
       <PageTextLayer nodes={textNodes} />
       <MechanismCanvasEditLayer
-        doodles={page.doodles}
         editController={editController}
         page={page}
         showEmptyTextHandles

@@ -578,7 +578,6 @@ export function RetroGachaponMechanism({
       <PageTextLayer layerName="retro-gachapon" nodes={stageTextNodes} />
 
       <MechanismCanvasEditLayer
-        doodles={page.doodles}
         editController={editController}
         page={page}
         textNodes={allTextNodes}

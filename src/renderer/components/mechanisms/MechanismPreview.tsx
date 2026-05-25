@@ -186,7 +186,6 @@ function GenericMechanismPreview({
   return (
     <MechanismCanvasFrame
       page={page}
-      doodles={page.doodles}
       outerClassName={canvasOuterClassName}
       paperPreset={paperPreset}
     >
@@ -224,7 +223,6 @@ function GenericMechanismPreview({
       </div>
       <PageTextLayer nodes={textNodes} />
       <MechanismCanvasEditLayer
-        doodles={page.doodles}
         editController={editController}
         page={page}
         textNodes={textNodes}

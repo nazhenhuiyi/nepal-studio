@@ -262,7 +262,6 @@ export function FortuneDrawMechanism({
       <PageTextLayer layerName="fortune-draw" nodes={stageTextNodes} />
 
       <MechanismCanvasEditLayer
-        doodles={page.doodles}
         editController={editController}
         page={page}
         textNodes={allTextNodes}

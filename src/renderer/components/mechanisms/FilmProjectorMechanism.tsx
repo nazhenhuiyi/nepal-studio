@@ -147,7 +147,6 @@ export function FilmProjectorMechanism({
       <DustLayer active={projectionStarted} />
       <PageTextLayer layerName="film-projector" nodes={textNodes} />
       <MechanismCanvasEditLayer
-        doodles={page.doodles}
         editController={editController}
         page={page}
         showEmptyTextHandles

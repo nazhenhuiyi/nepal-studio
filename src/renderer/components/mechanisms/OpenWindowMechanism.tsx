@@ -313,7 +313,6 @@ export function OpenWindowMechanism({
       </motion.div>
 
       <MechanismCanvasEditLayer
-        doodles={page.doodles}
         editController={editController}
         page={page}
         textNodes={allTextNodes}
