@@ -1,10 +1,9 @@
-import type { Page, PageDoodle } from "@shared/types";
+import type { Page } from "@shared/types";
 import type { MechanismEditController } from "./mechanism-renderer-types";
 import { PageCanvasEditLayer } from "./PageCanvasEditLayer";
 import type { PageTextLayerNode } from "./PageTextLayer";
 
 type MechanismCanvasEditLayerProps = {
-  doodles?: PageDoodle[];
   editController?: MechanismEditController;
   page: Page;
   showEmptyTextHandles?: boolean;
@@ -12,7 +11,6 @@ type MechanismCanvasEditLayerProps = {
 };
 
 export function MechanismCanvasEditLayer({
-  doodles,
   editController,
   page,
   showEmptyTextHandles,
@@ -26,11 +24,8 @@ export function MechanismCanvasEditLayer({
     return null;
   }
 
-  const effectiveDoodles = doodles ?? page.doodles;
-
   return (
     <PageCanvasEditLayer
-      doodles={effectiveDoodles}
       page={page}
       showEmptyTextHandles={showEmptyTextHandles}
       textNodes={textNodes}

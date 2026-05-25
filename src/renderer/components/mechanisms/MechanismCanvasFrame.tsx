@@ -11,14 +11,13 @@ import {
 import { cn } from "@/lib/utils";
 import { PageDecorationLayer } from "@/components/decorations/PageDecorationLayer";
 import { PageDoodleLayer } from "@/components/doodles/PageDoodleLayer";
-import type { Page, PageDoodle } from "@shared/types";
+import type { Page } from "@shared/types";
 import type { CanvasPaperPreset } from "./canvas-paper";
 
 type MechanismCanvasFrameProps = HTMLAttributes<HTMLDivElement> & {
   children: ReactNode;
-  doodles?: PageDoodle[];
   outerClassName?: string;
-  page?: Page;
+  page: Page;
   paperPreset?: CanvasPaperPreset;
 };
 
@@ -34,7 +33,6 @@ export const MechanismCanvasFrame = forwardRef<
   {
     children,
     className,
-    doodles,
     outerClassName,
     page,
     paperPreset,
@@ -90,7 +88,6 @@ export const MechanismCanvasFrame = forwardRef<
     transformOrigin: "top left",
     width: MECHANISM_CANVAS_WIDTH,
   };
-  const effectiveDoodles = doodles ?? page?.doodles;
 
   return (
     <section
@@ -108,8 +105,8 @@ export const MechanismCanvasFrame = forwardRef<
           style={stageStyle}
         >
           {children}
-          {page ? <PageDecorationLayer page={page} /> : null}
-          <PageDoodleLayer doodles={effectiveDoodles} />
+          <PageDecorationLayer page={page} />
+          <PageDoodleLayer doodles={page.doodles} />
         </div>
       </div>
     </section>

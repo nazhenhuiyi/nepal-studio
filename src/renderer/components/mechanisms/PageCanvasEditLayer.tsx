@@ -20,7 +20,6 @@ import { cn } from "@/lib/utils";
 import type {
   Page,
   PageDecoration,
-  PageDoodle,
   PageLayoutPlacement,
   PageTextBinding,
 } from "@shared/types";
@@ -39,7 +38,6 @@ import {
 } from "./MechanismCanvasFrame";
 
 type PageCanvasEditLayerProps = {
-  doodles?: PageDoodle[];
   onDeleteDecoration?: (decorationId: string) => void;
   onCommitPageChange: (page: Page) => void;
   onDeleteDoodle?: (doodleId: string) => void;
@@ -75,7 +73,6 @@ type TransformState = {
 };
 
 export function PageCanvasEditLayer({
-  doodles = [],
   onCommitPageChange,
   onDeleteDecoration,
   onDeleteDoodle,
@@ -91,6 +88,7 @@ export function PageCanvasEditLayer({
   const layerRef = useRef<HTMLDivElement>(null);
   const transformRef = useRef<TransformState | null>(null);
   const [selectedKey, setSelectedKey] = useState("");
+  const doodles = useMemo(() => page.doodles ?? [], [page.doodles]);
   const editableTextNodes = useMemo(
     () =>
       textNodes.filter(

@@ -6,7 +6,7 @@ import { renderSketch, setupCanvasDpi } from "@/lib/sketch/drawing";
 
 type PageDoodleLayerProps = {
   className?: string;
-  doodles?: PageDoodle[];
+  doodles: PageDoodle[] | undefined;
   filterDoodle?: (doodle: PageDoodle) => boolean;
   layerName?: string;
 };
