@@ -11,8 +11,8 @@
    - 资产标题、标签、用途问题：`applyAssetMetadata()`。
    - notes 说明或待确认问题：`applyProjectNotes()`。
    - 页面结构、slot、素材绑定或文案：生成完整 `Page[]` 后走 `validateBookSemantic({ draftPages })` 和 `applyPageDraft()`。
-5. 调用 `renderPagesForReview({ pageIds })` 复核真实 Electron 预览。
-6. 用 `getSelectedPageVisibleText({ pageId })` 检查重点页可见文字。
+5. 调用 `renderPagesForReview({ pageIds })` 复核真实 Electron 预览，并优先使用返回的 `visibleText` 检查可见文字。
+6. 只有需要检查当前选中页或用户明确要求时，再用 `getSelectedPageVisibleText({ pageId })` 补查重点页。
 7. 如果仍有空白、重复、遮挡、机械标题或 slot 缺失，至少自修一轮。
 
 ## 优先级

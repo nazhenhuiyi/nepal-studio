@@ -368,27 +368,39 @@ export async function getSelectedPageVisibleText(
     throw new Error("No selected page is available.");
   }
 
-  if (context.readVisibleTextForReview) {
-    const projectDirectory = getProjectDirectory(context.dataDirectory, projectId);
-    const result = await context.readVisibleTextForReview({
-      dataDirectory: context.dataDirectory,
-      pageId,
-      projectDirectory,
-      projectId,
-    });
-
-    return {
-      pageId: result.pageId,
-      visibleText: result.visibleText,
-      source: "electron-renderer",
-    };
-  }
-
   const document = await readProjectDocument(context.dataDirectory, projectId);
   const page = document.pages.find((candidate) => candidate.id === pageId);
 
   if (!page) {
     throw new Error(`Page not found: ${pageId}`);
+  }
+
+  if (context.readVisibleTextForReview) {
+    const projectDirectory = getProjectDirectory(context.dataDirectory, projectId);
+
+    try {
+      const result = await context.readVisibleTextForReview({
+        dataDirectory: context.dataDirectory,
+        pageId,
+        projectDirectory,
+        projectId,
+      });
+
+      return {
+        pageId: result.pageId,
+        visibleText: result.visibleText,
+        source: "electron-renderer",
+      };
+    } catch (error) {
+      return {
+        pageId,
+        visibleText: collectStructuredVisibleText(page),
+        source: "project-document-fallback",
+        warnings: [
+          `Electron visible-text read failed; returned structured page text instead. ${formatErrorMessage(error)}`,
+        ],
+      };
+    }
   }
 
   return {
@@ -615,6 +627,14 @@ function collectStructuredVisibleText(page: Page) {
 
 function fieldText(field?: Field<string>) {
   return typeof field?.value === "string" ? field.value.trim() : "";
+}
+
+function formatErrorMessage(error: unknown) {
+  if (error instanceof Error && error.message.trim()) {
+    return error.message.trim();
+  }
+
+  return "Unknown error.";
 }
 
 function normalizeArgs(value: unknown): Record<string, unknown> {

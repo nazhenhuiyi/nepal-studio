@@ -13,7 +13,7 @@
 7. 用户要求写入或已接受方案时，生成完整 `Page[]` 草稿。
 8. 调用 `validateBookSemantic({ draftPages })`，修掉结构问题和 semantic warnings。
 9. 调用 `applyPageDraft({ pages, arrangementMarkdown })`。
-10. 调用 `renderPagesForReview({ pageIds })`，必要时再调用 `getSelectedPageVisibleText({ pageId })`。
+10. 调用 `renderPagesForReview({ pageIds })`，优先使用返回的 `visibleText` 做自检；只有需要检查当前选中页或用户明确要求时，再调用 `getSelectedPageVisibleText({ pageId })`。
 11. 如果真实预览发现空白、遮挡、素材未加载、重复文案或机械标题，先自修一轮再回复。
 
 ## 页面生成规则

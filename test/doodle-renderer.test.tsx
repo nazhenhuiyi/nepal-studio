@@ -78,6 +78,26 @@ describe("doodle renderer smoke", () => {
     expect(html.slice(titleStart, titleStart + 300)).toContain("rotate(0deg)");
   });
 
+  it("renders cover image as the main cover visual", () => {
+    const html = renderToString(
+      <MechanismPreview
+        assets={[
+          createImageAsset("asset-cover-photo", "assets/original/trip/cover.jpg"),
+        ]}
+        page={createCoverPage()}
+        projectRootPath="/Users/example/nepal-project"
+      />
+    );
+
+    expect(html).toContain('data-cover-layer="cover-image"');
+    expect(html).toContain("nepal-local://asset?");
+    expect(html).toContain(
+      "path=%2FUsers%2Fexample%2Fnepal-project%2Fassets%2Foriginal%2Ftrip%2Fcover.jpg"
+    );
+    expect(html).toContain("通关路线开始");
+    expect(html).not.toContain("通用画布预览");
+  });
+
   it("puts text and doodles in the same visual z-index range", () => {
     const html = renderToString(
       <MechanismPreview assets={[]} page={createPageWithDoodle()} />
@@ -539,6 +559,18 @@ describe("doodle renderer smoke", () => {
     expect(html).toContain('viewBox="0 0 460 382"');
   });
 
+  it("keeps the polaroid shutter hint in the first-screen safe area", () => {
+    const html = renderToString(
+      <MechanismPreview assets={[]} page={createPolaroidPage()} />
+    );
+    const hintStart = html.indexOf(
+      'data-text-binding="mechanismSlot:shutterHint"'
+    );
+
+    expect(hintStart).toBeGreaterThan(-1);
+    expect(html.slice(hintStart, hintStart + 360)).toContain("top:812px");
+  });
+
   it("renders open window doors, inside image, and editable text layers", () => {
     const html = renderToString(
       <MechanismPreview
@@ -751,6 +783,16 @@ describe("doodle renderer smoke", () => {
     expect(html).not.toContain('data-film-layer="empty-screen"');
   });
 
+  it("keeps film projector playback on the explicit play button", () => {
+    const html = renderToString(
+      <MechanismPreview assets={[]} page={createFilmProjectorPage()} />
+    );
+
+    expect(html).toContain('role="group"');
+    expect(html).toContain('aria-pressed="false"');
+    expect(html).toContain("cursor-pointer");
+  });
+
   it("renders piano mechanism keys, controls, particles, and editable text", () => {
     const html = renderToString(
       <MechanismPreview assets={[]} canvasMode="edit" page={createPianoPage()} />
@@ -897,6 +939,55 @@ content: {},
     },
     createdAt: now,
     updatedAt: now,
+  };
+}
+
+function createCoverPage(): Page {
+  return {
+    ...createPageWithDoodle(),
+    doodles: [],
+    title: {
+      value: "通关路线开始",
+      origin: "ai",
+      confirmedByUser: false,
+    },
+    mechanism: {
+      id: "mechanism-cover",
+      templateId: "cover",
+      skin: { id: "default" },
+      content: {
+        bookTitle: {
+          type: "text",
+          field: {
+            value: "通关路线开始",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        coverImage: {
+          type: "asset",
+          asset: {
+            ref: { source: "project", assetId: "asset-cover-photo" },
+          },
+        },
+        openingHint: {
+          type: "text",
+          field: {
+            value: "翻开这一关",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        subtitle: {
+          type: "text",
+          field: {
+            value: "大阪旅行记忆书",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+      },
+    },
   };
 }
 

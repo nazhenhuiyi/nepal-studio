@@ -271,3 +271,26 @@ Check the render method of `Primitive.button.SlotClone`.
 2. 修或明确 `film-projector` 播放交互。
 3. 修 `cover` 照片展示或更新机制选型 guidance。
 4. 增加首屏可点击性 / CTA 可见性 warning，覆盖 `polaroid` 这类交互页。
+
+## 后续修复记录
+
+本轮已处理上述问题，并额外把应用启动窗口改成默认最大化：
+
+- 主窗口在 `ready-to-show` 时调用 `maximize()`，保留普通窗口形态，不进入 macOS fullscreen。
+- `getSelectedPageVisibleText` 的 Electron renderer 路径失败时会降级返回结构化页面文字，并附带 `project-document-fallback` source 和 warning，避免单个可见文字工具拖住后续 app tools。
+- review renderer 的页面加载和 runtime state 读取增加内部短超时；`renderPagesForReview` 增加 `review.polaroid.shutterHint.belowFirstScreen` warning，用于发现拍立得关键提示落到首屏安全区外的情况。
+- `film-projector` 保持明确播放按钮作为唯一播放入口，播放后照片和胶片短句会明显进入可见状态。
+- `cover` 改为专属封面预览，`coverImage` 作为主视觉渲染，不再只显示通用素材说明卡。
+- `polaroid` 的默认 `shutterHint` 位置从画布底部上移到首屏安全区内。
+- 基础 `Button` 改成 `forwardRef`，用于修复 `TooltipTrigger asChild` 触发的 React ref warning。
+- skill recipe 已调整：`renderPagesForReview` 返回的 `visibleText` 是默认自检来源，只有需要检查当前选中页或用户明确要求时再补跑 `getSelectedPageVisibleText`。
+
+本轮验证：
+
+- `./node_modules/.bin/tsc -b --noEmit` 通过。
+- 目标文件 `eslint` 通过。
+- `node -c scripts/nepal-app-tools-mcp.cjs` 通过。
+- `git diff --check` 通过。
+- 定向 `vitest` 仍被本机 Rollup optional dependency / code signing 问题阻断，错误为 `@rollup/rollup-darwin-arm64` 原生包 Team ID 不一致；这是本机环境问题，和本轮代码改动无关。
+- 真实 Electron 窗口确认：app 路径为 `/Users/zilin/agent-projects/nepal-studio/node_modules/.pnpm/electron@33.4.11/node_modules/electron/dist/Electron.app/`，标题为 `Nepal Studio`，URL 为 `localhost:5173/`，窗口 bounds 为 `1800x1130`。
+- 真实 Electron 视觉确认：封面页显示主题园区照片主视觉；拍立得页 `点击洗出这一张` 在首屏可见；老式放映机页点击播放按钮后播放态生效，照片和“第二天早上”字幕可见。

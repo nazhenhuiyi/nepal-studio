@@ -6,6 +6,7 @@ import { readProjectDocument } from "../project/project-document-store";
 import { assertInsideDirectory } from "../project/project-paths";
 import { validateProjectDocument } from "@shared/validation/project-document";
 import type { Field, Page } from "@shared/types";
+import { collectReviewWarnings } from "./review-warnings";
 import type {
   NepalAppToolsReadVisibleText,
   NepalAppToolsRenderPages,
@@ -36,7 +37,9 @@ type ReviewPageRuntimeState =
     };
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
+const reviewNavigationTimeoutMs = 8_000;
 const reviewReadyTimeoutMs = 12_000;
+const reviewScriptTimeoutMs = 1_000;
 const readReviewRuntimeStateScript = `
 (() => ({
   error:
@@ -94,7 +97,10 @@ export const renderPagesForReviewInElectron: NepalAppToolsRenderPages = async (
 
     renderedPages.push({
       ...rendered,
-      warnings: pageValidation?.semanticWarnings ?? [],
+      warnings: [
+        ...(pageValidation?.semanticWarnings ?? []),
+        ...collectReviewWarnings(page),
+      ],
     });
   }
 
@@ -225,13 +231,21 @@ async function loadReviewPage(
       url.searchParams.set(key, value);
     }
 
-    await reviewWindow.loadURL(url.toString());
+    await withTimeout(
+      reviewWindow.loadURL(url.toString()),
+      reviewNavigationTimeoutMs,
+      "Review renderer timed out while loading the review URL."
+    );
     return;
   }
 
-  await reviewWindow.loadFile(path.join(currentDir, "../../dist/renderer/index.html"), {
-    query,
-  });
+  await withTimeout(
+    reviewWindow.loadFile(path.join(currentDir, "../../dist/renderer/index.html"), {
+      query,
+    }),
+    reviewNavigationTimeoutMs,
+    "Review renderer timed out while loading the review file."
+  );
 }
 
 async function waitForReviewReady(reviewWindow: BrowserWindow) {
@@ -258,9 +272,13 @@ async function readReviewRuntimeState(
   reviewWindow: BrowserWindow
 ): Promise<ReviewPageRuntimeState> {
   try {
-    const result = (await reviewWindow.webContents.executeJavaScript(
-      readReviewRuntimeStateScript,
-      true
+    const result = (await withTimeout(
+      reviewWindow.webContents.executeJavaScript(
+        readReviewRuntimeStateScript,
+        true
+      ),
+      reviewScriptTimeoutMs,
+      "Review renderer runtime state read timed out."
     )) as unknown;
 
     return normalizeReviewRuntimeState(result);
@@ -342,5 +360,28 @@ function safeFileName(value: string) {
 function sleep(milliseconds: number) {
   return new Promise((resolve) => {
     setTimeout(resolve, milliseconds);
+  });
+}
+
+function withTimeout<T>(
+  promise: Promise<T>,
+  timeoutMs: number,
+  message: string
+): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => {
+      reject(new Error(message));
+    }, timeoutMs);
+
+    promise.then(
+      (value) => {
+        clearTimeout(timeout);
+        resolve(value);
+      },
+      (error: unknown) => {
+        clearTimeout(timeout);
+        reject(error);
+      }
+    );
   });
 }

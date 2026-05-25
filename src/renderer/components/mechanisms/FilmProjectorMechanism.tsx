@@ -1,10 +1,4 @@
-import {
-  useEffect,
-  useMemo,
-  useState,
-  type CSSProperties,
-  type KeyboardEvent,
-} from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import projectorDarkMetalTexture from "@/assets/mechanisms/film-projector/projector-dark-metal-texture.jpg";
 import screenCanvasTexture from "@/assets/mechanisms/film-projector/screen-canvas-texture.jpg";
 import { Play } from "lucide-react";
@@ -106,7 +100,7 @@ export function FilmProjectorMechanism({
   }, [filmLines.length, isPlaying]);
 
   function startPlayback() {
-    if (isCanvasEditing) {
+    if (isCanvasEditing || playbackState === "playing") {
       return;
     }
 
@@ -114,32 +108,15 @@ export function FilmProjectorMechanism({
     setPlaybackState("playing");
   }
 
-  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (isCanvasEditing) {
-      return;
-    }
-
-    if (event.key !== "Enter" && event.key !== " ") {
-      return;
-    }
-
-    event.preventDefault();
-    startPlayback();
-  }
-
   return (
     <MechanismCanvasFrame
       page={page}
       aria-label={stageLabel}
-      className={cn(
-        "select-none overflow-hidden bg-[#130f0d] outline-none",
-        isCanvasEditing ? "cursor-default" : "cursor-default"
-      )}
+      className="select-none overflow-hidden bg-[#130f0d] outline-none"
+      data-playing={isPlaying}
       outerClassName={canvasOuterClassName}
       paperPreset={paperPreset}
-      role={isCanvasEditing ? "img" : "application"}
-      tabIndex={isCanvasEditing ? -1 : 0}
-      onKeyDown={isCanvasEditing ? undefined : handleKeyDown}
+      role={isCanvasEditing ? "img" : "group"}
     >
       <FilmProjectorStyle />
       <div
@@ -435,8 +412,9 @@ function Projector({
       </div>
       <button
         aria-label="播放老式放映机"
+        aria-pressed={isPlaying}
         className={cn(
-          "absolute left-[88px] top-[236px] grid size-14 place-items-center rounded-full border border-[#efc878]/40 bg-[#c59145] text-[#22150e] shadow-[0_0_0_5px_rgba(197,145,69,0.16),0_8px_14px_rgba(0,0,0,0.36)] transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f5d892]",
+          "absolute left-[88px] top-[236px] grid size-14 cursor-pointer place-items-center rounded-full border border-[#efc878]/40 bg-[#c59145] text-[#22150e] shadow-[0_0_0_5px_rgba(197,145,69,0.16),0_8px_14px_rgba(0,0,0,0.36)] transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f5d892]",
           isPlaying ? "translate-y-1 bg-[#f1cf84]" : ""
         )}
         data-film-layer="play-button"

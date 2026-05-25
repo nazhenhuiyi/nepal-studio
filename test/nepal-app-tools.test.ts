@@ -17,6 +17,7 @@ import {
   readProjectDocument,
   writeProjectDocument,
 } from "../src/main/project/project-document-store";
+import { collectReviewWarnings } from "../src/main/app-tools/review-warnings";
 import { ensureProjectScaffold } from "../src/main/project/project-paths";
 import type {
   Asset,
@@ -491,6 +492,62 @@ describe("Nepal app tools", () => {
       source: "electron-renderer",
       visibleText: ["真实渲染文字"],
     });
+  });
+
+  it("falls back to structured visible text when rendered visible text fails", async () => {
+    const fixture = await createAppToolsFixture();
+
+    await writeProjectDocument(fixture.dataDirectory, fixture.projectId, {
+      ...baseDocument(),
+      assets: [asset("asset-photo")],
+      pages: [page({ title: "真实可见标题" })],
+    });
+
+    await expect(
+      getSelectedPageVisibleText(
+        {
+          ...fixture.context,
+          readVisibleTextForReview: async () => {
+            throw new Error("renderer timed out");
+          },
+        },
+        {}
+      )
+    ).resolves.toEqual({
+      pageId: "page-1",
+      source: "project-document-fallback",
+      visibleText: expect.arrayContaining(["真实可见标题", "这一刻先别褪色"]),
+      warnings: [
+        expect.stringContaining(
+          "Electron visible-text read failed; returned structured page text instead."
+        ),
+      ],
+    });
+  });
+
+  it("warns when a polaroid interaction hint is below the first-screen safe area", () => {
+    expect(collectReviewWarnings(page())).toEqual([]);
+    expect(
+      collectReviewWarnings({
+        ...page(),
+        layout: {
+          textNodes: [
+            {
+              id: "text-mechanismSlot-shutterHint",
+              binding: { type: "mechanismSlot", slotId: "shutterHint" },
+              placement: {
+                height: 38,
+                rotation: 0,
+                width: 270,
+                x: 225,
+                y: 900,
+                zIndex: 54,
+              },
+            },
+          ],
+        },
+      })
+    ).toContain("review.polaroid.shutterHint.belowFirstScreen");
   });
 
   it("serves app tool calls through the local token-gated IPC service", async () => {

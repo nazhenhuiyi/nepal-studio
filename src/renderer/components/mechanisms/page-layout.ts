@@ -53,6 +53,33 @@ const genericTextPlacements = {
   },
 } satisfies Record<string, PageLayoutPlacement>;
 
+const coverTextPlacements = {
+  hint: {
+    height: 42,
+    rotation: 0,
+    width: 260,
+    x: 230,
+    y: 842,
+    zIndex: 46,
+  },
+  subtitle: {
+    height: 76,
+    rotation: 0,
+    width: 520,
+    x: 100,
+    y: 742,
+    zIndex: 45,
+  },
+  title: {
+    height: 126,
+    rotation: 0,
+    width: 568,
+    x: 76,
+    y: 598,
+    zIndex: 44,
+  },
+} satisfies Record<string, PageLayoutPlacement>;
+
 const lightRevealTextPlacements = {
   hint: {
     height: 48,
@@ -156,7 +183,7 @@ const polaroidTextPlacements = {
     rotation: -1,
     width: 270,
     x: 225,
-    y: 900,
+    y: 812,
     zIndex: 54,
   },
 } satisfies Record<string, PageLayoutPlacement>;
@@ -629,6 +656,14 @@ export function defaultPageTextPlacement(
 
     if (lightRevealPlacement) {
       return clonePlacement(lightRevealPlacement);
+    }
+  }
+
+  if (page.mechanism.templateId === "cover") {
+    const coverPlacement = defaultCoverTextPlacement(binding);
+
+    if (coverPlacement) {
+      return clonePlacement(coverPlacement);
     }
   }
 
@@ -1178,6 +1213,26 @@ function defaultPolaroidTextPlacement(binding: PageTextBinding) {
 
   if (binding.slotId === "shutterHint") {
     return polaroidTextPlacements.hint;
+  }
+
+  return null;
+}
+
+function defaultCoverTextPlacement(binding: PageTextBinding) {
+  if (binding.type !== "mechanismSlot") {
+    return null;
+  }
+
+  if (binding.slotId === "bookTitle") {
+    return coverTextPlacements.title;
+  }
+
+  if (binding.slotId === "subtitle") {
+    return coverTextPlacements.subtitle;
+  }
+
+  if (binding.slotId === "openingHint") {
+    return coverTextPlacements.hint;
   }
 
   return null;

@@ -167,7 +167,7 @@
 - 不要直接手改 `project.json.pages`。先生成完整 `Page[]`，调用 `validateBookSemantic({ draftPages })`，再调用 `applyPageDraft({ pages, arrangementMarkdown? })`。
 - `applyPageDraft()` 只替换 pages，并可选更新固定的 `notes/arrangement.md`；它不会提供任意路径写入能力。
 - `applyPageDraft()` 会在写入前执行 schema、asset 引用、template 和 slot 校验。未知 template、缺失 asset、错误 project id 或结构错误应修正后重试。
-- 写入后调用 `renderPagesForReview()` 和 `getSelectedPageVisibleText()`，用真实 Electron 预览检查图片、尺寸、可见文字和 warning。
+- 写入后调用 `renderPagesForReview()`，用真实 Electron 预览检查图片、尺寸、返回的可见文字和 warning；仅在需要检查当前选中页或用户明确要求时，再补用 `getSelectedPageVisibleText()`。
 - 如果 app tools 不可用，不要写入页面草稿；更新 notes 并说明阻断即可。
 
 ## 素材绑定

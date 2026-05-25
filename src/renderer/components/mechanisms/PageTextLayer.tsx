@@ -14,6 +14,9 @@ export type PageTextLayerVariant =
   | "accordion-title"
   | "title"
   | "body"
+  | "cover-hint"
+  | "cover-subtitle"
+  | "cover-title"
   | "emotion-static-body"
   | "emotion-static-headline"
   | "emotion-static-note"
@@ -99,6 +102,12 @@ const variantClassNames: Record<PageTextLayerVariant, string> = {
   "accordion-title":
     "text-center text-[1.55rem] font-bold leading-tight text-[#2f281f] drop-shadow-[0_1px_0_rgba(255,255,255,0.72)]",
   body: "text-center text-sm leading-6 text-muted-foreground",
+  "cover-hint":
+    "rounded-full border border-white/28 bg-[#15100c]/62 px-3 py-1 text-center text-[0.88rem] font-semibold leading-5 text-[#fff8df] shadow-[0_8px_18px_rgba(0,0,0,0.24)] backdrop-blur-[2px]",
+  "cover-subtitle":
+    "text-center text-[1.2rem] font-semibold leading-[1.42] text-[#fff5dc] drop-shadow-[0_2px_6px_rgba(0,0,0,0.58)]",
+  "cover-title":
+    "text-center text-[2.7rem] font-bold leading-tight text-[#fff7df] drop-shadow-[0_3px_8px_rgba(0,0,0,0.64)]",
   "emotion-static-body":
     "px-3 py-2 text-left text-[1.18rem] font-semibold leading-[1.52] text-[#35281d] drop-shadow-[0_1px_0_rgba(255,252,230,0.72)]",
   "emotion-static-headline":

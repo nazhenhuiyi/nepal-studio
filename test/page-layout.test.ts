@@ -280,7 +280,7 @@ content: {},
         type: "mechanismSlot",
         slotId: "shutterHint",
       })
-    ).toMatchObject({ height: 38, width: 270, x: 225, y: 900, zIndex: 54 });
+    ).toMatchObject({ height: 38, width: 270, x: 225, y: 812, zIndex: 54 });
   });
 
   it("uses retro gachapon defaults for label, hint, and capsule text", () => {
