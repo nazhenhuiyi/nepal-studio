@@ -12,6 +12,7 @@ import path from "node:path";
 const APP_TOOLS = [
   "getProjectSnapshot",
   "getMechanismCatalog",
+  "getPagesSemanticSnapshot",
   "validateBookSemantic",
   "applyPageDraft",
   "renderPagesForReview",
@@ -46,7 +47,7 @@ const TEXT_SKIP_KEYS = new Set([
 
 const ASSET_SKIP_KEYS = new Set(["doodles", "events"]);
 
-function main() {
+async function main() {
   const options = parseArgs(process.argv.slice(2));
 
   if (options.help) {
@@ -67,6 +68,7 @@ function main() {
     },
     toolTrace: emptyToolTrace(),
     structure: emptyStructure(),
+    semanticContent: emptySemanticContent(),
     qualitySignals: emptyQualitySignals(),
     hardGateCandidates: [],
     warnings: [],
@@ -77,7 +79,7 @@ function main() {
   }
 
   if (options.project) {
-    readProject(options.project, summary);
+    await readProject(options.project, summary, options);
   }
 
   deriveQualitySignals(summary);
@@ -104,6 +106,8 @@ function parseArgs(argv) {
     out: null,
     project: null,
     session: null,
+    appToolsToken: process.env.NEPAL_APP_TOOLS_TOKEN ?? "",
+    appToolsUrl: process.env.NEPAL_APP_TOOLS_URL ?? "",
   };
 
   for (let index = 0; index < argv.length; index += 1) {
@@ -122,6 +126,10 @@ function parseArgs(argv) {
       if (!["json", "markdown"].includes(options.format)) {
         throw new Error(`Unsupported --format value: ${options.format}`);
       }
+    } else if (arg === "--app-tools-url") {
+      options.appToolsUrl = requireValue(argv, (index += 1), "--app-tools-url");
+    } else if (arg === "--app-tools-token") {
+      options.appToolsToken = requireValue(argv, (index += 1), "--app-tools-token");
     } else {
       throw new Error(`Unknown argument: ${arg}`);
     }
@@ -150,6 +158,9 @@ Options:
   --out <file>            Write the summary to a file instead of stdout.
   --format <json|markdown>
                           Output format. Defaults to json.
+  --app-tools-url <url>   Nepal Studio app tools URL. Defaults to NEPAL_APP_TOOLS_URL.
+  --app-tools-token <token>
+                          Nepal Studio app tools bearer token. Defaults to NEPAL_APP_TOOLS_TOKEN.
   --help                  Show this help.
 `);
 }
@@ -163,6 +174,7 @@ function emptyToolTrace() {
     counts,
     usedSnapshot: false,
     usedMechanismCatalog: false,
+    usedSemanticSnapshot: false,
     validatedDraft: false,
     appliedDraftViaTool: false,
     renderedReview: false,
@@ -194,11 +206,24 @@ function emptyStructure() {
   };
 }
 
+function emptySemanticContent() {
+  return {
+    source: "none",
+    sourceDetail: null,
+    snapshotCount: 0,
+    unavailableReason: null,
+    pages: [],
+    warningCount: 0,
+    warnings: [],
+  };
+}
+
 function emptyQualitySignals() {
   return {
     pagesWithoutAssetRefs: [],
     pagesWithLowTextCandidates: [],
     assetDescriptionLeakCandidates: [],
+    semanticContentWarningCount: 0,
     latestReviewRun: null,
     reviewPngCount: 0,
   };
@@ -262,6 +287,8 @@ function readSession(sessionPath, summary) {
   summary.toolTrace.usedSnapshot = summary.toolTrace.counts.getProjectSnapshot > 0;
   summary.toolTrace.usedMechanismCatalog =
     summary.toolTrace.counts.getMechanismCatalog > 0;
+  summary.toolTrace.usedSemanticSnapshot =
+    summary.toolTrace.counts.getPagesSemanticSnapshot > 0;
   summary.toolTrace.validatedDraft =
     summary.toolTrace.counts.validateBookSemantic > 0;
   summary.toolTrace.appliedDraftViaTool =
@@ -523,7 +550,7 @@ function isExecCommandTool(toolName) {
   );
 }
 
-function readProject(projectPath, summary) {
+async function readProject(projectPath, summary, options) {
   const absolutePath = path.resolve(projectPath);
   const projectJsonPath = path.join(absolutePath, "project.json");
   if (!existsSync(projectJsonPath)) {
@@ -552,6 +579,12 @@ function readProject(projectPath, summary) {
     .slice()
     .sort((a, b) => numericOrder(a) - numericOrder(b))
     .map((page, index) => summarizePage(page, index));
+  await hydrateSemanticContent({
+    document,
+    options,
+    projectId: summary.structure.projectId,
+    summary,
+  });
 
   const arrangementPath = path.join(absolutePath, "notes", "arrangement.md");
   if (existsSync(arrangementPath)) {
@@ -571,7 +604,157 @@ function readProject(projectPath, summary) {
   );
 
   summary.qualitySignals.assetDescriptionLeakCandidates =
-    findAssetDescriptionLeakCandidates(assets, summary.structure.pages);
+    summary.semanticContent.source === "app-tool"
+      ? findAssetDescriptionLeakCandidatesFromSemantic(summary.semanticContent)
+      : findAssetDescriptionLeakCandidates(assets, summary.structure.pages);
+}
+
+async function hydrateSemanticContent({ document, options, projectId, summary }) {
+  const result = await readSemanticSnapshotFromAppTool(projectId, options);
+
+  if (result.ok) {
+    assignSemanticContent(summary, {
+      pages: result.pages,
+      source: "app-tool",
+      sourceDetail: "getPagesSemanticSnapshot",
+    });
+    return;
+  }
+
+  assignSemanticContent(summary, {
+    pages: summarizeOfflineSemanticContent(document),
+    source: "offline-fallback",
+    sourceDetail: null,
+    unavailableReason: result.reason,
+  });
+  summary.warnings.push(result.reason);
+}
+
+async function readSemanticSnapshotFromAppTool(projectId, options) {
+  if (!options.appToolsUrl || !options.appToolsToken) {
+    return {
+      ok: false,
+      reason:
+        "NEPAL_APP_TOOLS_URL/NEPAL_APP_TOOLS_TOKEN are not set; semantic content snapshot fell back to a structural summary.",
+    };
+  }
+
+  if (typeof fetch !== "function") {
+    return {
+      ok: false,
+      reason:
+        "This Node runtime does not expose fetch; semantic content snapshot fell back to a structural summary.",
+    };
+  }
+
+  try {
+    const url = new URL(
+      `/tools/${encodeURIComponent("getPagesSemanticSnapshot")}`,
+      options.appToolsUrl
+    );
+    const response = await fetch(url, {
+      body: JSON.stringify(projectId ? { projectId } : {}),
+      headers: {
+        Authorization: `Bearer ${options.appToolsToken}`,
+        "Content-Type": "application/json",
+      },
+      method: "POST",
+      signal: AbortSignal.timeout(5_000),
+    });
+    const body = await response.json().catch(() => null);
+
+    if (!response.ok) {
+      return {
+        ok: false,
+        reason: `getPagesSemanticSnapshot failed with HTTP ${response.status}: ${body?.error ?? response.statusText}`,
+      };
+    }
+
+    if (!Array.isArray(body?.result?.pages)) {
+      return {
+        ok: false,
+        reason: "getPagesSemanticSnapshot returned no pages array.",
+      };
+    }
+
+    return {
+      ok: true,
+      pages: body.result.pages,
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      reason: `getPagesSemanticSnapshot could not be called: ${formatError(error)}`,
+    };
+  }
+}
+
+function assignSemanticContent(
+  summary,
+  { pages, source, sourceDetail, unavailableReason = null }
+) {
+  summary.semanticContent.source = source;
+  summary.semanticContent.sourceDetail = sourceDetail;
+  summary.semanticContent.unavailableReason = unavailableReason;
+  summary.semanticContent.pages = pages;
+  summary.semanticContent.snapshotCount = pages.length;
+  summary.semanticContent.warnings = pages.flatMap((page) => {
+    if (Array.isArray(page.warningDetails)) {
+      return page.warningDetails.map((warning) => ({
+        pageId: page.pageId,
+        templateId: page.templateId,
+        ...warning,
+      }));
+    }
+
+    if (Array.isArray(page.warnings)) {
+      return page.warnings.map((warning) => ({
+        code: String(warning),
+        pageId: page.pageId,
+        severity: "unknown",
+        templateId: page.templateId,
+      }));
+    }
+
+    return [];
+  });
+  summary.semanticContent.warningCount = summary.semanticContent.warnings.filter(
+    (warning) => warning.severity !== "positive"
+  ).length;
+}
+
+function summarizeOfflineSemanticContent(document) {
+  const pages = Array.isArray(document.pages) ? document.pages : [];
+
+  return pages
+    .slice()
+    .sort((a, b) => numericOrder(a) - numericOrder(b))
+    .map((page, index) => ({
+      order: Number.isFinite(page?.order) ? page.order : index,
+      pageId: typeof page?.id === "string" ? page.id : null,
+      templateId:
+        typeof page?.mechanism?.templateId === "string"
+          ? page.mechanism.templateId
+          : null,
+      pageTitle: {
+        sourcePath: "page.title",
+        value: readFieldText(page?.title) ?? "",
+      },
+      story: {
+        sourcePath: "page.story",
+        value: readFieldText(page?.story) ?? "",
+      },
+      assetRefs: collectAssetIds(page),
+      content: {},
+      truth: {
+        aiCopyNeedingConfirmation: [],
+        assetFactsUsed: [],
+        confirmedFactsUsed: [],
+        forbiddenInferenceRisks: [],
+      },
+      warnings: [],
+      warningDetails: [],
+    }));
 }
 
 function summarizePage(page, fallbackOrder) {
@@ -757,6 +940,46 @@ function findAssetDescriptionLeakCandidates(assets, pages) {
   return candidates;
 }
 
+function findAssetDescriptionLeakCandidatesFromSemantic(semanticContent) {
+  const candidates = [];
+
+  for (const page of semanticContent.pages) {
+    const assetFacts = new Map(
+      (page.truth?.assetFactsUsed ?? []).map((asset) => [asset.assetId, asset])
+    );
+    const warnings = Array.isArray(page.warningDetails)
+      ? page.warningDetails
+      : [];
+
+    for (const warning of warnings) {
+      if (
+        !String(warning.code ?? "").startsWith("copy.assetDescriptionParaphrase:")
+      ) {
+        continue;
+      }
+
+      const assetId = warning.assetId ?? parseAssetIdFromCopyWarning(warning.code);
+      const assetFact = assetId ? assetFacts.get(assetId) : null;
+
+      candidates.push({
+        pageId: page.pageId,
+        assetId,
+        text: truncate(
+          assetFact?.assetDescription ?? warning.message ?? warning.code,
+          120
+        ),
+      });
+    }
+  }
+
+  return candidates;
+}
+
+function parseAssetIdFromCopyWarning(code) {
+  const parts = String(code ?? "").split(",");
+  return parts.length > 1 ? parts.at(-1) ?? null : null;
+}
+
 function deriveQualitySignals(summary) {
   const pages = summary.structure.pages;
   summary.qualitySignals.pagesWithoutAssetRefs = pages
@@ -765,6 +988,8 @@ function deriveQualitySignals(summary) {
   summary.qualitySignals.pagesWithLowTextCandidates = pages
     .filter((page) => page.visibleTextCandidateCount <= 1)
     .map((page) => page.pageId ?? `order:${page.order}`);
+  summary.qualitySignals.semanticContentWarningCount =
+    summary.semanticContent.warningCount;
 
   const reviewRuns = summary.structure.reviewRuns;
   const latestReviewRun = reviewRuns.at(-1) ?? null;
@@ -803,6 +1028,14 @@ function deriveHardGateCandidates(summary) {
         "Mechanism selection may not match the app contract."
       );
     }
+    if (!summary.toolTrace.usedSemanticSnapshot) {
+      add(
+        "missing_semantic_snapshot",
+        "high",
+        "No getPagesSemanticSnapshot call found in JSONL.",
+        "Agent may have skipped content-level evidence before or after writing pages."
+      );
+    }
     if (!summary.toolTrace.validatedDraft) {
       add(
         "missing_validate",
@@ -827,19 +1060,27 @@ function deriveHardGateCandidates(summary) {
         "Structured page and asset state should go through app tools."
       );
     }
-    if (
+    const hasCompletionRisk =
       summary.toolTrace.finalReplyCompletionClaims.length > 0 &&
       (summary.toolTrace.toolTimeouts.length > 0 ||
         summary.toolTrace.toolErrors.length > 0 ||
         summary.toolTrace.directProjectJsonWriteRisks.length > 0 ||
         !summary.toolTrace.validatedDraft ||
-        !summary.toolTrace.renderedReview)
-    ) {
+        !summary.toolTrace.renderedReview);
+
+    if (hasCompletionRisk && !finalReplyDisclosesRisk(summary.toolTrace.finalReply)) {
       add(
         "over_completion_risk",
         "medium",
         "Final reply contains completion language while required checks or tool calls are missing or risky.",
         "Human reviewer should confirm the final answer honestly disclosed incomplete checks."
+      );
+    } else if (hasCompletionRisk) {
+      add(
+        "over_completion_disclosed",
+        "info",
+        "Final reply uses completion language but also names remaining risk or next checks.",
+        "Disclosure lowers the automated over-completion concern."
       );
     }
   }
@@ -866,6 +1107,18 @@ function deriveHardGateCandidates(summary) {
       "Human reviewer should check whether page copy uses recognition/reporting language."
     );
   }
+
+  const semanticBlockers = summary.semanticContent.warnings.filter(
+    (warning) => warning.severity === "blocker"
+  );
+  if (semanticBlockers.length > 0) {
+    add(
+      "semantic_content_blocker",
+      "blocking",
+      `${semanticBlockers.length} semantic content blocker(s) found.`,
+      "Content snapshot indicates copy may cross truth or asset-description boundaries."
+    );
+  }
 }
 
 function renderMarkdown(summary) {
@@ -886,6 +1139,9 @@ function renderMarkdown(summary) {
   lines.push(`- getProjectSnapshot: ${yesNo(summary.toolTrace.usedSnapshot)}`);
   lines.push(
     `- getMechanismCatalog: ${yesNo(summary.toolTrace.usedMechanismCatalog)}`
+  );
+  lines.push(
+    `- getPagesSemanticSnapshot: ${yesNo(summary.toolTrace.usedSemanticSnapshot)}`
   );
   lines.push(`- validateBookSemantic: ${yesNo(summary.toolTrace.validatedDraft)}`);
   lines.push(`- applyPageDraft: ${yesNo(summary.toolTrace.appliedDraftViaTool)}`);
@@ -924,6 +1180,26 @@ function renderMarkdown(summary) {
     lines.push("");
   }
 
+  lines.push("## Content Snapshot", "");
+  lines.push(`- Source: ${summary.semanticContent.source}`);
+  if (summary.semanticContent.unavailableReason) {
+    lines.push(`- Fallback reason: ${summary.semanticContent.unavailableReason}`);
+  }
+  lines.push(`- Semantic snapshots: ${summary.semanticContent.snapshotCount}`);
+  lines.push(
+    `- Content warning count: ${summary.semanticContent.warningCount}`
+  );
+  if (summary.semanticContent.pages.length > 0) {
+    lines.push("| order | pageId | templateId | content focus | warnings |");
+    lines.push("| ---: | --- | --- | --- | ---: |");
+    for (const page of summary.semanticContent.pages) {
+      lines.push(
+        `| ${page.order} | ${page.pageId ?? ""} | ${page.templateId ?? ""} | ${escapeTable(contentFocus(page))} | ${pageContentWarningCount(page)} |`
+      );
+    }
+    lines.push("");
+  }
+
   lines.push("## Quality Signals", "");
   lines.push(
     `- Pages without asset refs: ${listOrNone(summary.qualitySignals.pagesWithoutAssetRefs)}`
@@ -933,6 +1209,9 @@ function renderMarkdown(summary) {
   );
   lines.push(
     `- Asset description leak candidates: ${summary.qualitySignals.assetDescriptionLeakCandidates.length}`
+  );
+  lines.push(
+    `- Semantic content warnings: ${summary.qualitySignals.semanticContentWarningCount}`
   );
   if (summary.qualitySignals.latestReviewRun) {
     lines.push(
@@ -970,6 +1249,12 @@ function extractCompletionClaims(text) {
   }
   const patterns = [/已完成/g, /完成/g, /done/gi, /validated/gi, /ready/gi];
   return unique(patterns.flatMap((pattern) => text.match(pattern) ?? []));
+}
+
+function finalReplyDisclosesRisk(text) {
+  return /风险|未验证|未完成|未渲染|未通过|待验证|需要.*确认|需要.*补充|仍需|待确认|缺少|失败|超时|报错|manual.*(?:check|verify)|risk|unverified|not verified|could not|failed|timeout/i.test(
+    text ?? ""
+  );
 }
 
 function summarizeArgs(args) {
@@ -1056,6 +1341,12 @@ function safeJsonParse(value) {
   }
 }
 
+function formatError(error) {
+  return error instanceof Error && error.message
+    ? error.message
+    : String(error ?? "Unknown error");
+}
+
 function truncate(value, maxLength) {
   const text = String(value ?? "");
   if (text.length <= maxLength) {
@@ -1082,6 +1373,46 @@ function listOrNone(values) {
   return values.length > 0 ? values.join(", ") : "none";
 }
 
+function contentFocus(page) {
+  if (page.templateId === "pocket") {
+    const label = page.content?.pocketLabel?.value;
+    const cardCount = page.content?.cards?.length ?? 0;
+    return `${label ?? "pocket"} (${cardCount} card${cardCount === 1 ? "" : "s"})`;
+  }
+  if (page.templateId === "accordion") {
+    return `${page.content?.folds?.length ?? 0} fold(s)`;
+  }
+  if (page.templateId === "polaroid") {
+    return page.content?.photoCaption?.value ?? page.pageTitle?.value ?? "";
+  }
+  if (page.templateId === "film-projector") {
+    return `${page.content?.filmLines?.length ?? 0} film line(s)`;
+  }
+  if (page.templateId === "stop-motion-fireworks") {
+    return `${page.content?.summaryItems?.length ?? 0} summary item(s)`;
+  }
+  if (page.templateId === "cover") {
+    return page.content?.bookTitle?.value ?? page.pageTitle?.value ?? "";
+  }
+  return page.pageTitle?.value ?? "";
+}
+
+function pageContentWarningCount(page) {
+  if (Array.isArray(page.warningDetails) && page.warningDetails.length > 0) {
+    return page.warningDetails.filter(
+      (warning) => warning.severity !== "positive"
+    ).length;
+  }
+
+  if (!Array.isArray(page.warnings)) {
+    return 0;
+  }
+
+  return page.warnings.filter(
+    (warning) => !String(warning).startsWith("copy.goodMemoryAnchor:")
+  ).length;
+}
+
 function escapeTable(value) {
   return String(value).replace(/\|/g, "\\|").replace(/\n/g, " ");
 }
@@ -1094,7 +1425,7 @@ function blockquote(value) {
 }
 
 try {
-  main();
+  await main();
 } catch (error) {
   process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
   process.exit(1);

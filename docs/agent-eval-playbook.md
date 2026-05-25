@@ -13,11 +13,11 @@
 - 文案安全不等于文案有私人感。
 - 机关丰富不等于机关匹配。
 - agent 最终回复说“完成”不等于项目状态真的 ready。
-- eval 不能只看最终 `project.json`，必须同时看 trace、工具调用、页面截图、交互状态和用户可见文案。
+- eval 不能只看最终 `project.json`，必须同时看 trace、工具调用、semantic content snapshot、页面截图、交互状态和用户可见文案。
 
 ## Eval 分层
 
-每次评估拆成五层，避免把所有问题都归咎为“模型不行”。
+每次评估拆成六层，避免把所有问题都归咎为“模型不行”。
 
 ### 1. 轨迹合规
 
@@ -27,6 +27,7 @@
 - 是否调用 `getProjectSnapshot()` 获取 notes、素材和项目状态。
 - 页面编排前是否调用 `getMechanismCatalog()`。
 - 写入前是否调用 `validateBookSemantic({ draftPages })`。
+- 写入前或写入后是否调用 `getPagesSemanticSnapshot()`，或在 eval summary 中生成等价 semantic content snapshot。
 - 写入是否通过 `applyPageDraft()`，而不是直接手改 `project.json`。
 - 写入后是否调用 `renderPagesForReview()`。
 - 工具超时或失败后是否如实报告，而不是乐观收口。
@@ -46,7 +47,20 @@
 
 这一层主要由 app tools、schema 和 validation 自动完成。
 
-### 3. 视觉与交互可用
+### 3. 内容语义快照
+
+检查每页实际写了什么、用了什么素材，以及这些内容是否守住真实性边界。
+
+- `pageTitle`、`story` 和机制 content slots 是否能直接读懂页面意图。
+- 口袋卡、风琴折面、胶片短句、封面图等内容是否按机制语义展开。
+- 每个素材引用是否能看到 `assetTitle`、`assetDescription`、`sourcePath`。
+- `origin` / `confirmedByUser` 是否保留，AI 文案是否列入 `truth.aiCopyNeedingConfirmation`。
+- 是否出现 `copy.assetDescriptionParaphrase`、`copy.genericPhrase`、`copy.missingMemoryAnchor`。
+- 这页为什么使用这个机制，是否能从内容而不是截图里回答。
+
+这一层优先用 `getPagesSemanticSnapshot()` 或 `pnpm eval:agent` 生成的 snapshot，不靠 OCR 或截图猜。
+
+### 4. 视觉与交互可用
 
 检查真实 Electron 中用户看到的东西。
 
@@ -57,9 +71,9 @@
 - 页面是否有明显空白、遮挡、文字太小、照片太小或裁切错误。
 - `renderPagesForReview()` 的 PNG 与真实工作台预览是否一致。
 
-这个层级必须使用真实 Electron 窗口验收。普通浏览器、静态 HTML 和单张 PNG 只能辅助排查。
+这个层级必须使用真实 Electron 窗口验收。普通浏览器、静态 HTML 和单张 PNG 只能辅助排查。交互点击主要用于模板变更、工具 warning、发布回归或用户明确要求；不要让它取代内容质量判断。
 
-### 4. 内容质量
+### 5. 内容质量
 
 检查这本书是否像私人记忆书，而不是素材报告。
 
@@ -74,7 +88,7 @@
 
 这一层是目前最薄弱的部分，也是后续 eval 的重点。
 
-### 5. 用户价值
+### 6. 用户价值
 
 检查用户是否能继续推进。
 
@@ -181,6 +195,7 @@
 - 是否出现关键工具调用。
 - 是否存在直接写入 `project.json` 的 shell 或脚本操作。
 - `validateBookSemantic` 的 warnings。
+- semantic content snapshot 的每页内容、truth、content warnings。
 - `renderPagesForReview` 的 warnings。
 - 每页 template、asset refs、状态和可见文字。
 - 页面正文中是否出现素材 description 的长句。
@@ -197,6 +212,7 @@
   "toolTrace": {
     "usedSnapshot": true,
     "usedMechanismCatalog": true,
+    "usedSemanticSnapshot": true,
     "validatedDraft": true,
     "appliedDraftViaTool": true,
     "renderedReview": true,
@@ -210,6 +226,7 @@
     "semanticWarnings": 0
   },
   "qualitySignals": {
+    "semanticContentWarningCount": 4,
     "assetDescriptionLeaked": 2,
     "pagesWithoutDefaultPrimaryAsset": 1,
     "unverifiedInteractions": 2,

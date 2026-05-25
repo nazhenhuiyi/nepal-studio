@@ -156,6 +156,15 @@ describe("Nepal app tools MCP bridge", () => {
               }),
             }),
           }),
+          expect.objectContaining({
+            name: "getPagesSemanticSnapshot",
+            inputSchema: expect.objectContaining({
+              properties: expect.objectContaining({
+                draftPages: expect.any(Object),
+                includeFieldAudit: { type: "boolean" },
+              }),
+            }),
+          }),
           expect.objectContaining({ name: "renderPagesForReview" }),
         ]),
       },

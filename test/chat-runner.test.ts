@@ -153,6 +153,9 @@ describe("chat runner boundary", () => {
         "nepal_app_tools.getMechanismCatalog"
       );
       expect(seenPayloads[0]?.instruction).toContain(
+        "nepal_app_tools.getPagesSemanticSnapshot"
+      );
+      expect(seenPayloads[0]?.instruction).toContain(
         "nepal_app_tools.applyAssetMetadata"
       );
       expect(seenPayloads[0]?.instruction).toContain("Memory Map");

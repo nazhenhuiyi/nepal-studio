@@ -15,9 +15,11 @@
 9. 需要先沉淀方案时，调用 `applyProjectNotes({ notes: [{ path: "arrangement.md", content }] })`。
 10. 用户要求写入或已接受方案时，生成完整 `Page[]` 草稿。
 11. 调用 `validateBookSemantic({ draftPages })`，修掉结构问题和 semantic warnings。
-12. 调用 `applyPageDraft({ pages, arrangementMarkdown })`。
-13. 调用 `renderPagesForReview({ pageIds })`，优先使用返回的 `visibleText` 做自检；只有需要检查当前选中页或用户明确要求时，再调用 `getSelectedPageVisibleText({ pageId })`。
-14. 如果真实预览发现空白、遮挡、素材未加载、重复文案或机械标题，先自修一轮再回复。
+12. 调用 `getPagesSemanticSnapshot({ draftPages })` 做写入前内容自审：逐页检查实际文案、素材绑定、`origin/confirmedByUser`、`copy.assetDescriptionParaphrase`、`copy.missingMemoryAnchor` 和需要用户确认的 AI 文案。
+13. 调用 `applyPageDraft({ pages, arrangementMarkdown })`。
+14. 调用 `getPagesSemanticSnapshot({ pageIds })` 保存写入后的内容证据，并用它复核 Content verdict。
+15. 调用 `renderPagesForReview({ pageIds })`，优先使用返回的 `visibleText` 做默认态视觉自检；只有工具 warning、模板变更、交互风险或用户明确要求时，再做真实 Electron 点击/拖拽验收或调用 `getSelectedPageVisibleText({ pageId })`。
+16. 如果内容快照或真实预览发现空白、遮挡、素材未加载、重复文案、机械标题、asset description 复述或缺少记忆锚点，先自修一轮再回复。
 
 ## Memory Map
 
@@ -55,6 +57,18 @@ userConfirmationNeeded:
 - `initialState` 必须说明默认态第一眼看见什么；如果真实素材默认被藏起来，要说明交互收益。
 - `copySource` 标明来自用户原文、已确认事实、素材 metadata，还是 AI 建议。
 - `risk` 和 `userConfirmationNeeded` 明确列出未确认关系、地点、称呼、情绪或故事缺口。
+
+## Content Snapshot 自审
+
+`getPagesSemanticSnapshot()` 审的是“这页写了什么”，不要把它等同于 PNG 或点击验收。自审时优先回答：
+
+- 页面标题、故事、机制内容槽分别写了什么。
+- 每个关键文案来自用户事实、素材 metadata，还是 AI 建议。
+- 主素材为什么放在这个机制里；素材组是否有主题或顺序。
+- `truth.aiCopyNeedingConfirmation` 里哪些句子需要最终回复提醒用户确认。
+- `warnings` 中的 blocker 先修；warning 尽量修；positive 作为证据保留。
+
+Content verdict、Render verdict 和 Interaction QA 要分开写。交互点击不是每次记忆书生成的必经项，除非 `renderPagesForReview()` 提醒、模板变更、发布回归或用户明确要求。
 
 ## 页面生成规则
 

@@ -12,6 +12,7 @@
 - [素材生成与抠图经验](./asset-generation-and-cutout.md)
 - [Agent 效果优化方法论草稿](./agent-effect-optimization.md)
 - [Nepal Studio Agent Eval Playbook](./agent-eval-playbook.md)
+- [Agent Eval 语义内容 Snapshot 计划](./agent-eval-semantic-content-snapshot-plan.md)
 - [拍立得机关页调优经验](./polaroid-mechanism-adjustment-notes.md)
 - [素材录入端到端回归记录（2026-05-25）](./asset-intake-e2e-regression-2026-05-25.md)
 - [记忆书编排端到端回归记录（2026-05-25）](./arrangement-e2e-regression-2026-05-25.md)

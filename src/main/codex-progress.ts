@@ -290,6 +290,11 @@ function describeNepalAppTool(tool: string, status: ProgressStatus) {
       failed: "项目快照读取失败",
       inProgress: "正在读取项目快照",
     },
+    getPagesSemanticSnapshot: {
+      completed: "已读取内容语义快照",
+      failed: "内容语义快照读取失败",
+      inProgress: "正在读取内容语义快照",
+    },
     getSelectedPageVisibleText: {
       completed: "已检查可见文字",
       failed: "可见文字检查失败",

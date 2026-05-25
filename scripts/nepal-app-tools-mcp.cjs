@@ -110,6 +110,21 @@ const tools = [
     },
   },
   {
+    name: "getPagesSemanticSnapshot",
+    description:
+      "Return read-only semantic content snapshots for current or draft pages: page copy, slot meaning, asset bindings, provenance, content warnings, and optional field audit rows.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        draftPages: { type: "array", items: { type: "object" } },
+        includeFieldAudit: { type: "boolean" },
+        pageIds: { type: "array", items: { type: "string" } },
+        projectId: { type: "string" },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
     name: "applyProjectNotes",
     description:
       "Update fixed project notes through Nepal Studio using safe note paths for memory context, asset index, arrangement, or plan drafts.",

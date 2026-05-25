@@ -26,7 +26,7 @@ description: 在 Nepal Studio 记忆书项目中整理私人记忆、盘点素�
 
 - `project.json` 是可渲染状态，结构化写入必须走 app tools。
 - `notes/*.md` 是创作上下文，固定 notes 写入必须走 `applyProjectNotes()`；`notes/asset-index.md` 可随 `applyAssetMetadata()` 更新，`notes/arrangement.md` 可随 `applyPageDraft()` 更新。
-- 页面草稿不要直接手改 `project.json.pages`；生成 `Page[]` 草稿后调用 `validateBookSemantic()` 和 `applyPageDraft()`。
+- 页面草稿不要直接手改 `project.json.pages`；生成 `Page[]` 草稿后调用 `validateBookSemantic()`、`getPagesSemanticSnapshot({ draftPages })` 和 `applyPageDraft()`。
 - 资产标题、描述、日期线索、人物、标签、建议用途不要直接手改 `project.json.assets`；调用 `applyAssetMetadata()`。
 - 处理系统已自动入库的上传素材时，直接使用 `assets/original/` 下的 `source` 路径和对应 `assetId`；不要再次复制文件。
 

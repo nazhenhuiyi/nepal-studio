@@ -58,6 +58,7 @@ describe("codex chat turn prompt", () => {
     expect(prompt).toContain("applyProjectNotes");
     expect(prompt).toContain("applyAssetMetadata");
     expect(prompt).toContain("validateBookSemantic");
+    expect(prompt).toContain("getPagesSemanticSnapshot");
     expect(prompt).toContain("applyPageDraft");
     expect(prompt).toContain("按任务读取对应 recipe");
     expect(prompt).not.toContain("GPS 坐标和相机信息是文件元数据事实");

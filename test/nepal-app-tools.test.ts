@@ -7,6 +7,7 @@ import {
   applyPageDraft,
   applyProjectNotes,
   getMechanismCatalog,
+  getPagesSemanticSnapshot,
   getProjectSnapshot,
   getSelectedPageVisibleText,
   renderPagesForReview,
@@ -155,6 +156,75 @@ describe("Nepal app tools", () => {
     expect(() =>
       getMechanismCatalog({ templateIds: ["not-a-template"] })
     ).toThrow("Unknown mechanism template id");
+  });
+
+  it("returns read-only semantic content snapshots for current and draft pages", async () => {
+    const fixture = await createAppToolsFixture();
+
+    await writeProjectDocument(fixture.dataDirectory, fixture.projectId, {
+      ...baseDocument(),
+      assets: [
+        asset("asset-photo", {
+          title: field("京都桥上的合影", "metadata", true),
+          description: field("两个人站在京都桥边合影。", "metadata", true),
+          tags: field(["京都", "桥"], "metadata", true),
+        }),
+      ],
+      pages: [page({ title: "京都桥上的合影" })],
+    });
+
+    const current = await getPagesSemanticSnapshot(fixture.context, {
+      pageIds: ["page-1"],
+      includeFieldAudit: true,
+    });
+    const draft = await getPagesSemanticSnapshot(fixture.context, {
+      draftPages: [
+        {
+          ...page({ id: "page-draft", title: "桥上的照片集合" }),
+          mechanism: {
+            ...page({ id: "page-draft" }).mechanism,
+            content: {
+              photoAsset: assetSlot("asset-photo"),
+              photoCaption: {
+                type: "text",
+                field: field("这一刻先别褪色", "ai", false),
+              },
+            },
+          },
+        },
+      ],
+    });
+    const stored = await readProjectDocument(
+      fixture.dataDirectory,
+      fixture.projectId
+    );
+
+    expect(current.pages[0]).toMatchObject({
+      pageId: "page-1",
+      templateId: "polaroid",
+      content: {
+        photo: {
+          assetId: "asset-photo",
+          assetTitle: "京都桥上的合影",
+          sourcePath: "mechanism.content.photoAsset.asset",
+        },
+      },
+      validation: {
+        pageId: "page-1",
+      },
+    });
+    expect(current.fieldAudit).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ currentPath: "page.mechanism.content" }),
+      ])
+    );
+    expect(draft.pages[0]).toMatchObject({
+      pageId: "page-draft",
+      warnings: expect.arrayContaining([
+        "copy.genericPhrase:page-draft,mechanism.content.photoCaption.field",
+      ]),
+    });
+    expect(stored.pages.map((candidate) => candidate.id)).toEqual(["page-1"]);
   });
 
   it("updates fixed project notes through app validation context", async () => {

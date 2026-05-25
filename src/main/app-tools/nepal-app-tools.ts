@@ -15,6 +15,10 @@ import { emotionStaticVariants } from "@shared/mechanisms/emotion-static";
 import { collectPageAssetRefs } from "@shared/mechanisms/asset-slots";
 import { mechanismTemplates } from "@shared/mechanisms/templates";
 import { ASSET_USES } from "@shared/types";
+import {
+  buildPagesSemanticContentSnapshot,
+  semanticFieldAuditRows,
+} from "@shared/semantic-content-snapshot";
 import type {
   Asset,
   AssetSuggestedUse,
@@ -80,6 +84,8 @@ export async function callNepalAppTool(
       return getProjectSnapshot(context, normalizeArgs(args));
     case "getMechanismCatalog":
       return getMechanismCatalog(normalizeArgs(args));
+    case "getPagesSemanticSnapshot":
+      return getPagesSemanticSnapshot(context, normalizeArgs(args));
     case "applyProjectNotes":
       return applyProjectNotes(context, normalizeArgs(args));
     case "validateBookSemantic":
@@ -155,6 +161,42 @@ export function getMechanismCatalog(args: Record<string, unknown> = {}) {
 
   return {
     templates: templates.map(summarizeMechanismTemplate),
+  };
+}
+
+export async function getPagesSemanticSnapshot(
+  context: NepalAppToolsContext,
+  args: Record<string, unknown> = {}
+) {
+  const projectId = resolveProjectId(context, args.projectId);
+  const document = await readProjectDocument(context.dataDirectory, projectId);
+  const draftPages = normalizeDraftPages(args.draftPages);
+  const pageIds = normalizePageIds(args.pageIds);
+  const pages = sortPagesByOrder(
+    draftPages ? prepareDraftPages(draftPages, document.pages) : document.pages
+  ).filter((page) => !pageIds || pageIds.includes(page.id));
+  const documentToValidate = normalizeProjectDocumentForWrite(
+    {
+      ...document,
+      pages,
+    },
+    projectId
+  );
+  const validation = validateProjectDocument(projectId, documentToValidate);
+  const validationByPageId = new Map(
+    validation.pageResults.map((result) => [result.pageId, result])
+  );
+
+  return {
+    pages: buildPagesSemanticContentSnapshot(pages, document.assets).map(
+      (snapshot) => ({
+        ...snapshot,
+        validation: validationByPageId.get(snapshot.pageId),
+      })
+    ),
+    ...(args.includeFieldAudit === true
+      ? { fieldAudit: semanticFieldAuditRows }
+      : {}),
   };
 }
 

@@ -16,6 +16,13 @@ Codex 负责判断、创作和提问；Nepal Studio app tools 负责读取项目
   - 不要把未返回的 templateId 写入 `project.json`。
   - `templateIds` 只接受机制 templateId，不接受素材 `suggestedUses`。两套枚举重名较多但语义不同；例如 `ending` 是素材用途，不是机制 templateId。
 
+- `getPagesSemanticSnapshot({ projectId?, pageIds?, draftPages?, includeFieldAudit? })`
+  - 只读内容语义快照，审“这页写了什么”，不依赖 DOM、PNG 或 Electron 点击。
+  - `draftPages` 存在时对草稿页生成快照，不写入项目；适合 `validateBookSemantic({ draftPages })` 后、`applyPageDraft()` 前自审。
+  - 返回 `pageTitle`、`story`、按机制语义命名的 `content`、素材事实、`truth.aiCopyNeedingConfirmation`、`warnings` 和 validation。
+  - `warnings` 中 `copy.assetDescriptionParaphrase` 是 blocker；`copy.genericPhrase`、`copy.missingMemoryAnchor` 是需要优先修的内容 warning；`copy.unconfirmedStyleChoice` 通常提醒最终回复让用户确认。
+  - `includeFieldAudit: true` 只在设计/评估字段语义时使用，普通创作不需要。
+
 ## 写入
 
 - `applyProjectNotes({ projectId?, notes })`
@@ -42,11 +49,13 @@ Codex 负责判断、创作和提问；Nepal Studio app tools 负责读取项目
 
 - `renderPagesForReview({ projectId?, pageIds? })`
   - 用真实 Electron renderer 生成页面 PNG、尺寸、visibleText 和 warnings。
-  - 页面编排或修复后必须调用。
+  - 页面编排或修复后必须调用，用来审默认态视觉、图片加载、文字截断和遮挡。
+  - 它不是内容质量主证据；内容质量先看 `getPagesSemanticSnapshot()`。
 
 - `getSelectedPageVisibleText({ projectId?, pageId? })`
   - 读取当前或指定页面真实渲染后的可见文字。
   - 用于复核空白、重复、机械文案和文字遮挡风险。
+  - 只有需要补查当前选中页、工具 warning 或用户明确要求时使用；不要替代 content snapshot。
 
 ## 阻断
 
