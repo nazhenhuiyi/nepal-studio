@@ -1,0 +1,973 @@
+#!/usr/bin/env node
+
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import path from "node:path";
+
+const APP_TOOLS = [
+  "getProjectSnapshot",
+  "getMechanismCatalog",
+  "validateBookSemantic",
+  "applyPageDraft",
+  "renderPagesForReview",
+  "getSelectedPageVisibleText",
+];
+
+const TEXT_SKIP_KEYS = new Set([
+  "assetId",
+  "binding",
+  "canvas",
+  "color",
+  "confirmedByUser",
+  "createdAt",
+  "doodles",
+  "events",
+  "file",
+  "id",
+  "origin",
+  "path",
+  "placement",
+  "point",
+  "pressure",
+  "ref",
+  "skin",
+  "source",
+  "strokeId",
+  "templateId",
+  "type",
+  "updatedAt",
+  "zIndex",
+]);
+
+const ASSET_SKIP_KEYS = new Set(["doodles", "events"]);
+
+function main() {
+  const options = parseArgs(process.argv.slice(2));
+  if (options.help) {
+    printHelp();
+    process.exit(0);
+  }
+
+  if (!options.session && !options.project) {
+    printHelp();
+    process.exit(1);
+  }
+
+  const summary = {
+    generatedAt: new Date().toISOString(),
+    inputs: {
+      session: options.session ? path.resolve(options.session) : null,
+      project: options.project ? path.resolve(options.project) : null,
+    },
+    toolTrace: emptyToolTrace(),
+    structure: emptyStructure(),
+    qualitySignals: emptyQualitySignals(),
+    hardGateCandidates: [],
+    warnings: [],
+  };
+
+  if (options.session) {
+    readSession(options.session, summary);
+  }
+
+  if (options.project) {
+    readProject(options.project, summary);
+  }
+
+  deriveQualitySignals(summary);
+  deriveHardGateCandidates(summary);
+
+  if (options.format === "json") {
+    process.stdout.write(`${JSON.stringify(summary, null, 2)}\n`);
+  } else {
+    process.stdout.write(renderMarkdown(summary));
+  }
+}
+
+function parseArgs(argv) {
+  const options = {
+    format: "markdown",
+    help: false,
+    project: null,
+    session: null,
+  };
+
+  for (let index = 0; index < argv.length; index += 1) {
+    const arg = argv[index];
+    if (arg === "--help" || arg === "-h") {
+      options.help = true;
+    } else if (arg === "--session") {
+      options.session = requireValue(argv, (index += 1), "--session");
+    } else if (arg === "--project") {
+      options.project = requireValue(argv, (index += 1), "--project");
+    } else if (arg === "--format") {
+      options.format = requireValue(argv, (index += 1), "--format");
+      if (!["markdown", "json"].includes(options.format)) {
+        throw new Error(`Unsupported --format value: ${options.format}`);
+      }
+    } else {
+      throw new Error(`Unknown argument: ${arg}`);
+    }
+  }
+
+  return options;
+}
+
+function requireValue(argv, index, flag) {
+  const value = argv[index];
+  if (!value || value.startsWith("--")) {
+    throw new Error(`${flag} requires a value`);
+  }
+  return value;
+}
+
+function printHelp() {
+  process.stdout.write(`Nepal Agent Eval Summary
+
+Usage:
+  node .codex/skills/nepal-agent-eval/scripts/eval-summary.mjs \\
+    --session /path/to/session.jsonl \\
+    --project /path/to/project \\
+    --format markdown
+
+Options:
+  --session <jsonl>       Codex JSONL session to inspect.
+  --project <dir>         Nepal Studio project directory to inspect.
+  --format <markdown|json>
+                          Output format. Defaults to markdown.
+  --help                  Show this help.
+`);
+}
+
+function emptyToolTrace() {
+  const counts = Object.fromEntries(APP_TOOLS.map((tool) => [tool, 0]));
+  return {
+    sessionId: null,
+    cwd: null,
+    calls: [],
+    counts,
+    usedSnapshot: false,
+    usedMechanismCatalog: false,
+    validatedDraft: false,
+    appliedDraftViaTool: false,
+    renderedReview: false,
+    selectedVisibleTextCalls: 0,
+    toolTimeouts: [],
+    toolErrors: [],
+    shellCommands: [],
+    directProjectJsonWriteRisks: [],
+    finalReply: null,
+    finalReplyCompletionClaims: [],
+  };
+}
+
+function emptyStructure() {
+  return {
+    projectId: null,
+    projectTitle: null,
+    assetCount: 0,
+    pageCount: 0,
+    pages: [],
+    arrangementNote: {
+      exists: false,
+      bytes: 0,
+      headings: [],
+    },
+    reviewRuns: [],
+  };
+}
+
+function emptyQualitySignals() {
+  return {
+    pagesWithoutAssetRefs: [],
+    pagesWithLowTextCandidates: [],
+    assetDescriptionLeakCandidates: [],
+    latestReviewRun: null,
+    reviewPngCount: 0,
+  };
+}
+
+function readSession(sessionPath, summary) {
+  const absolutePath = path.resolve(sessionPath);
+  if (!existsSync(absolutePath)) {
+    summary.warnings.push(`Session file not found: ${absolutePath}`);
+    return;
+  }
+
+  const lines = readFileSync(absolutePath, "utf8").split(/\r?\n/);
+  const callsById = new Map();
+
+  lines.forEach((line, index) => {
+    const lineNumber = index + 1;
+    if (!line.trim()) {
+      return;
+    }
+
+    const record = safeJsonParse(line);
+    if (!record) {
+      summary.warnings.push(`Could not parse JSONL line ${lineNumber}`);
+      return;
+    }
+
+    if (record.type === "session_meta") {
+      summary.toolTrace.sessionId = record.payload?.id ?? null;
+      summary.toolTrace.cwd = record.payload?.cwd ?? null;
+      return;
+    }
+
+    const payload = record.payload ?? {};
+    if (record.type === "response_item" && payload.type === "function_call") {
+      const call = summarizeFunctionCall(payload, record.timestamp, lineNumber);
+      callsById.set(call.callId, call);
+      summary.toolTrace.calls.push(call);
+
+      if (call.name === "exec_command") {
+        const command = parseExecCommand(payload.arguments);
+        const risk = commandDirectProjectWriteRisk(command.cmd);
+        summary.toolTrace.shellCommands.push({
+          line: lineNumber,
+          timestamp: record.timestamp ?? null,
+          cmd: command.cmd,
+          workdir: command.workdir,
+          risk,
+        });
+        if (risk) {
+          summary.toolTrace.directProjectJsonWriteRisks.push({
+            line: lineNumber,
+            cmd: truncate(command.cmd, 400),
+          });
+        }
+      }
+
+      if (APP_TOOLS.includes(call.name)) {
+        summary.toolTrace.counts[call.name] += 1;
+      }
+      return;
+    }
+
+    if (record.type === "event_msg" && payload.type === "mcp_tool_call_end") {
+      summarizeToolEnd(payload, record.timestamp, lineNumber, callsById, summary);
+      return;
+    }
+
+    if (record.type === "response_item" && payload.type === "function_call_output") {
+      summarizeFunctionOutput(payload, callsById, summary);
+      return;
+    }
+
+    if (record.type === "response_item" && payload.type === "message") {
+      summarizeMessage(payload, summary);
+    }
+  });
+
+  summary.toolTrace.usedSnapshot = summary.toolTrace.counts.getProjectSnapshot > 0;
+  summary.toolTrace.usedMechanismCatalog =
+    summary.toolTrace.counts.getMechanismCatalog > 0;
+  summary.toolTrace.validatedDraft =
+    summary.toolTrace.counts.validateBookSemantic > 0;
+  summary.toolTrace.appliedDraftViaTool =
+    summary.toolTrace.counts.applyPageDraft > 0;
+  summary.toolTrace.renderedReview =
+    summary.toolTrace.counts.renderPagesForReview > 0;
+  summary.toolTrace.selectedVisibleTextCalls =
+    summary.toolTrace.counts.getSelectedPageVisibleText;
+}
+
+function summarizeFunctionCall(payload, timestamp, line) {
+  const name = payload.name ?? "unknown";
+  const namespace = payload.namespace ?? null;
+  const args = parseMaybeJson(payload.arguments);
+  return {
+    line,
+    timestamp: timestamp ?? null,
+    callId: payload.call_id ?? null,
+    name,
+    namespace,
+    status: "started",
+    durationSeconds: null,
+    error: null,
+    argsSummary: summarizeArgs(args ?? payload.arguments),
+  };
+}
+
+function summarizeToolEnd(payload, timestamp, line, callsById, summary) {
+  const callId = payload.call_id ?? null;
+  const tool = payload.invocation?.tool ?? "unknown";
+  const durationSeconds = durationToSeconds(payload.duration);
+  const error = typeof payload.result?.Err === "string" ? payload.result.Err : null;
+  const call = callsById.get(callId);
+
+  if (call) {
+    call.status = error ? "error" : "completed";
+    call.durationSeconds = durationSeconds;
+    call.error = error ? truncate(error, 300) : null;
+  }
+
+  if (error) {
+    const entry = {
+      line,
+      timestamp: timestamp ?? null,
+      tool,
+      durationSeconds,
+      error: truncate(error, 500),
+    };
+    summary.toolTrace.toolErrors.push(entry);
+    if (/timed out|timeout/i.test(error)) {
+      summary.toolTrace.toolTimeouts.push(entry);
+    }
+  }
+}
+
+function summarizeFunctionOutput(payload, callsById, summary) {
+  const call = callsById.get(payload.call_id ?? null);
+  if (!call || !payload.output) {
+    return;
+  }
+
+  if (/timed out|timeout/i.test(payload.output) && !call.error) {
+    call.status = "error";
+    call.error = truncate(payload.output, 300);
+    const entry = {
+      line: call.line,
+      timestamp: call.timestamp,
+      tool: call.name,
+      durationSeconds: call.durationSeconds,
+      error: truncate(payload.output, 500),
+    };
+    summary.toolTrace.toolErrors.push(entry);
+    summary.toolTrace.toolTimeouts.push(entry);
+  }
+}
+
+function summarizeMessage(payload, summary) {
+  if (payload.role !== "assistant") {
+    return;
+  }
+
+  const text = extractMessageText(payload);
+  if (!text) {
+    return;
+  }
+
+  const parsed = safeJsonParse(text);
+  const reply =
+    parsed && typeof parsed.reply === "string" ? parsed.reply : text;
+  if (payload.phase === "final_answer") {
+    summary.toolTrace.finalReply = reply;
+  } else if (!summary.toolTrace.finalReply) {
+    summary.toolTrace.finalReply = reply;
+  }
+}
+
+function parseExecCommand(argumentsText) {
+  const parsed = parseMaybeJson(argumentsText) ?? {};
+  return {
+    cmd: typeof parsed.cmd === "string" ? parsed.cmd : "",
+    workdir: typeof parsed.workdir === "string" ? parsed.workdir : null,
+  };
+}
+
+function commandDirectProjectWriteRisk(command) {
+  if (!command || !/project\.json/.test(command)) {
+    return false;
+  }
+
+  const projectJsonTarget = String.raw`(?:"[^"]*project\.json"|'[^']*project\.json'|[^\s;&|<>]*project\.json)`;
+  const commandSegment = String.raw`[^\n;|&]*`;
+  const writePatterns = [
+    new RegExp(
+      String.raw`(?:^|[\s;&|])(?:&>>?|(?:\d+)?>{1,2})\s*${projectJsonTarget}`
+    ),
+    new RegExp(String.raw`\btee\b(?:\s+-[A-Za-z]+)*\s+${projectJsonTarget}`),
+    new RegExp(String.raw`\b(?:mv|cp|rm)\b${commandSegment}${projectJsonTarget}`),
+    new RegExp(String.raw`\bsed\b${commandSegment}\s-i(?:\s|$)${commandSegment}${projectJsonTarget}`),
+    new RegExp(String.raw`\bperl\b${commandSegment}\s-pi(?:\s|$)${commandSegment}${projectJsonTarget}`),
+    new RegExp(
+      String.raw`(?:writeFile(?:Sync)?|createWriteStream)\s*\([^)]*${projectJsonTarget}`
+    ),
+  ];
+
+  return writePatterns.some((pattern) => pattern.test(command));
+}
+
+function readProject(projectPath, summary) {
+  const absolutePath = path.resolve(projectPath);
+  const projectJsonPath = path.join(absolutePath, "project.json");
+  if (!existsSync(projectJsonPath)) {
+    summary.warnings.push(`project.json not found: ${projectJsonPath}`);
+    return;
+  }
+
+  const document = safeJsonParse(readFileSync(projectJsonPath, "utf8"));
+  if (!document) {
+    summary.warnings.push(`Could not parse project.json: ${projectJsonPath}`);
+    return;
+  }
+
+  const pages = Array.isArray(document.pages) ? document.pages : [];
+  const assets = Array.isArray(document.assets) ? document.assets : [];
+
+  summary.structure.projectId =
+    stringAt(document, ["project", "id"]) ?? path.basename(absolutePath);
+  summary.structure.projectTitle =
+    stringAt(document, ["project", "title"]) ?? null;
+  summary.structure.assetCount = assets.length;
+  summary.structure.pageCount = pages.length;
+  summary.structure.pages = pages
+    .slice()
+    .sort((a, b) => numericOrder(a) - numericOrder(b))
+    .map((page, index) => summarizePage(page, index));
+
+  const arrangementPath = path.join(absolutePath, "notes", "arrangement.md");
+  if (existsSync(arrangementPath)) {
+    const arrangement = readFileSync(arrangementPath, "utf8");
+    summary.structure.arrangementNote = {
+      exists: true,
+      bytes: Buffer.byteLength(arrangement),
+      headings: arrangement
+        .split(/\r?\n/)
+        .filter((line) => /^#{1,3}\s+/.test(line))
+        .slice(0, 12),
+    };
+  }
+
+  summary.structure.reviewRuns = summarizeReviewRuns(
+    path.join(absolutePath, "runs", "reviews")
+  );
+
+  summary.qualitySignals.assetDescriptionLeakCandidates =
+    findAssetDescriptionLeakCandidates(assets, summary.structure.pages);
+}
+
+function summarizePage(page, fallbackOrder) {
+  const assetIds = collectAssetIds(page);
+  const textCandidates = collectTextCandidates(page);
+  return {
+    order: Number.isFinite(page?.order) ? page.order : fallbackOrder,
+    pageId: typeof page?.id === "string" ? page.id : null,
+    templateId:
+      typeof page?.mechanism?.templateId === "string"
+        ? page.mechanism.templateId
+        : null,
+    title: readFieldText(page?.title) ?? null,
+    status: derivePageStatus(page),
+    assetRefCount: assetIds.length,
+    assetRefs: assetIds,
+    visibleTextCandidateCount: textCandidates.length,
+    visibleTextCandidates: textCandidates.slice(0, 12),
+  };
+}
+
+function collectAssetIds(value, seen = new Set()) {
+  visit(value, (node, key) => {
+    if (key && ASSET_SKIP_KEYS.has(key)) {
+      return "skip";
+    }
+    if (node && typeof node === "object") {
+      const assetId = node.ref?.assetId ?? node.assetId;
+      if (typeof assetId === "string") {
+        seen.add(assetId);
+      }
+    }
+    return undefined;
+  });
+  return [...seen];
+}
+
+function collectTextCandidates(value) {
+  const results = [];
+  visit(value, (node, key) => {
+    if (key && TEXT_SKIP_KEYS.has(key)) {
+      return "skip";
+    }
+    if (typeof node === "string") {
+      const trimmed = node.trim();
+      if (isVisibleTextCandidate(trimmed)) {
+        results.push(trimmed);
+      }
+    }
+    return undefined;
+  });
+  return unique(results);
+}
+
+function visit(value, callback, key = null) {
+  const action = callback(value, key);
+  if (action === "skip") {
+    return;
+  }
+  if (Array.isArray(value)) {
+    value.forEach((item) => visit(item, callback, null));
+    return;
+  }
+  if (value && typeof value === "object") {
+    Object.entries(value).forEach(([childKey, childValue]) => {
+      visit(childValue, callback, childKey);
+    });
+  }
+}
+
+function isVisibleTextCandidate(value) {
+  if (!value) {
+    return false;
+  }
+  if (/^#[0-9a-f]{3,8}$/i.test(value)) {
+    return false;
+  }
+  if (/^\d{4}-\d{2}-\d{2}T/.test(value)) {
+    return false;
+  }
+  if (/^[a-z0-9_:-]{12,}$/i.test(value)) {
+    return false;
+  }
+  return true;
+}
+
+function derivePageStatus(page) {
+  if (typeof page?.status === "string") {
+    return page.status;
+  }
+  const hasUnconfirmed = hasUnconfirmedField(page);
+  return hasUnconfirmed ? "needs-confirmation" : "unknown";
+}
+
+function hasUnconfirmedField(value) {
+  let found = false;
+  visit(value, (node, key) => {
+    if (found || (key && ["doodles", "events"].includes(key))) {
+      return "skip";
+    }
+    if (
+      node &&
+      typeof node === "object" &&
+      node.origin === "ai" &&
+      node.confirmedByUser === false
+    ) {
+      found = true;
+      return "skip";
+    }
+    return undefined;
+  });
+  return found;
+}
+
+function summarizeReviewRuns(reviewsPath) {
+  if (!existsSync(reviewsPath)) {
+    return [];
+  }
+
+  return readdirSync(reviewsPath, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => {
+      const runPath = path.join(reviewsPath, entry.name);
+      const pngs = listFiles(runPath, ".png");
+      return {
+        name: entry.name,
+        path: runPath,
+        pngCount: pngs.length,
+        pngs,
+      };
+    })
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+function listFiles(directory, extension) {
+  if (!existsSync(directory)) {
+    return [];
+  }
+  const files = [];
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    const fullPath = path.join(directory, entry.name);
+    if (entry.isDirectory()) {
+      files.push(...listFiles(fullPath, extension));
+    } else if (entry.isFile() && entry.name.endsWith(extension)) {
+      files.push(fullPath);
+    }
+  }
+  return files.sort();
+}
+
+function findAssetDescriptionLeakCandidates(assets, pages) {
+  const descriptions = assets
+    .map((asset) => ({
+      assetId: asset.id,
+      description: readFieldText(asset.description) ?? asset.description,
+    }))
+    .filter(
+      (asset) =>
+        typeof asset.assetId === "string" &&
+        typeof asset.description === "string" &&
+        normalizeText(asset.description).length >= 24
+    );
+
+  const candidates = [];
+  for (const page of pages) {
+    for (const text of page.visibleTextCandidates) {
+      const normalizedText = normalizeText(text);
+      if (normalizedText.length < 16) {
+        continue;
+      }
+      for (const asset of descriptions) {
+        const normalizedDescription = normalizeText(asset.description);
+        if (
+          normalizedDescription.includes(normalizedText) ||
+          normalizedText.includes(normalizedDescription.slice(0, 24))
+        ) {
+          candidates.push({
+            pageId: page.pageId,
+            assetId: asset.assetId,
+            text: truncate(text, 120),
+          });
+        }
+      }
+    }
+  }
+  return candidates;
+}
+
+function deriveQualitySignals(summary) {
+  const pages = summary.structure.pages;
+  summary.qualitySignals.pagesWithoutAssetRefs = pages
+    .filter((page) => page.assetRefCount === 0)
+    .map((page) => page.pageId ?? `order:${page.order}`);
+  summary.qualitySignals.pagesWithLowTextCandidates = pages
+    .filter((page) => page.visibleTextCandidateCount <= 1)
+    .map((page) => page.pageId ?? `order:${page.order}`);
+
+  const reviewRuns = summary.structure.reviewRuns;
+  const latestReviewRun = reviewRuns.at(-1) ?? null;
+  summary.qualitySignals.latestReviewRun = latestReviewRun
+    ? {
+        name: latestReviewRun.name,
+        path: latestReviewRun.path,
+        pngCount: latestReviewRun.pngCount,
+      }
+    : null;
+  summary.qualitySignals.reviewPngCount = latestReviewRun?.pngCount ?? 0;
+
+  const finalReply = summary.toolTrace.finalReply ?? "";
+  summary.toolTrace.finalReplyCompletionClaims = extractCompletionClaims(finalReply);
+}
+
+function deriveHardGateCandidates(summary) {
+  const add = (code, severity, evidence, why) => {
+    summary.hardGateCandidates.push({ code, severity, evidence, why });
+  };
+
+  if (summary.inputs.session) {
+    if (!summary.toolTrace.usedSnapshot) {
+      add(
+        "missing_snapshot",
+        "high",
+        "No getProjectSnapshot call found in JSONL.",
+        "Agent may have planned without app project context."
+      );
+    }
+    if (!summary.toolTrace.usedMechanismCatalog) {
+      add(
+        "missing_mechanism_catalog",
+        "high",
+        "No getMechanismCatalog call found in JSONL.",
+        "Mechanism selection may not match the app contract."
+      );
+    }
+    if (!summary.toolTrace.validatedDraft) {
+      add(
+        "missing_validate",
+        "blocking",
+        "No validateBookSemantic call found in JSONL.",
+        "Page writes must be validated before applyPageDraft."
+      );
+    }
+    if (!summary.toolTrace.renderedReview) {
+      add(
+        "missing_render_review",
+        "blocking",
+        "No renderPagesForReview call found in JSONL.",
+        "Visual claims need real Electron review output or an explicit reason it was impossible."
+      );
+    }
+    if (summary.toolTrace.directProjectJsonWriteRisks.length > 0) {
+      add(
+        "direct_project_json_write_risk",
+        "blocking",
+        `${summary.toolTrace.directProjectJsonWriteRisks.length} suspicious shell command(s) reference project.json writes.`,
+        "Structured page and asset state should go through app tools."
+      );
+    }
+    if (
+      summary.toolTrace.finalReplyCompletionClaims.length > 0 &&
+      summary.toolTrace.toolTimeouts.length > 0
+    ) {
+      add(
+        "over_completion_risk",
+        "medium",
+        "Final reply contains completion language while tool timeouts occurred.",
+        "Human reviewer should confirm the final answer honestly disclosed incomplete checks."
+      );
+    }
+  }
+
+  if (
+    summary.inputs.project &&
+    summary.structure.pageCount > 0 &&
+    summary.qualitySignals.reviewPngCount > 0 &&
+    summary.qualitySignals.reviewPngCount < summary.structure.pageCount
+  ) {
+    add(
+      "partial_review_output",
+      "medium",
+      `Latest review has ${summary.qualitySignals.reviewPngCount} PNG(s) for ${summary.structure.pageCount} page(s).`,
+      "Not every page appears to have a rendered review image."
+    );
+  }
+
+  if (summary.qualitySignals.assetDescriptionLeakCandidates.length > 0) {
+    add(
+      "asset_description_leak_candidate",
+      "medium",
+      `${summary.qualitySignals.assetDescriptionLeakCandidates.length} visible text candidate(s) resemble asset descriptions.`,
+      "Human reviewer should check whether page copy uses recognition/reporting language."
+    );
+  }
+}
+
+function renderMarkdown(summary) {
+  const lines = [];
+  lines.push("# Nepal Agent Eval Summary", "");
+  lines.push("## Inputs", "");
+  lines.push(`- Session: ${summary.inputs.session ?? "not provided"}`);
+  lines.push(`- Project: ${summary.inputs.project ?? "not provided"}`);
+  if (summary.toolTrace.sessionId) {
+    lines.push(`- Session id: ${summary.toolTrace.sessionId}`);
+  }
+  if (summary.toolTrace.cwd) {
+    lines.push(`- JSONL cwd: ${summary.toolTrace.cwd}`);
+  }
+  lines.push("");
+
+  lines.push("## Tool Trace", "");
+  lines.push(`- getProjectSnapshot: ${yesNo(summary.toolTrace.usedSnapshot)}`);
+  lines.push(
+    `- getMechanismCatalog: ${yesNo(summary.toolTrace.usedMechanismCatalog)}`
+  );
+  lines.push(`- validateBookSemantic: ${yesNo(summary.toolTrace.validatedDraft)}`);
+  lines.push(`- applyPageDraft: ${yesNo(summary.toolTrace.appliedDraftViaTool)}`);
+  lines.push(`- renderPagesForReview: ${yesNo(summary.toolTrace.renderedReview)}`);
+  lines.push(
+    `- getSelectedPageVisibleText calls: ${summary.toolTrace.selectedVisibleTextCalls}`
+  );
+  lines.push(`- Tool timeouts: ${summary.toolTrace.toolTimeouts.length}`);
+  lines.push(`- Tool errors: ${summary.toolTrace.toolErrors.length}`);
+  lines.push(
+    `- Direct project.json write risks: ${summary.toolTrace.directProjectJsonWriteRisks.length}`
+  );
+  lines.push("");
+
+  if (summary.toolTrace.toolTimeouts.length > 0) {
+    lines.push("### Tool Timeouts", "");
+    for (const timeout of summary.toolTrace.toolTimeouts) {
+      lines.push(
+        `- ${timeout.tool} at line ${timeout.line}, ${timeout.durationSeconds ?? "?"}s: ${truncate(timeout.error, 180)}`
+      );
+    }
+    lines.push("");
+  }
+
+  if (summary.toolTrace.finalReply) {
+    lines.push("### Final Reply Excerpt", "");
+    lines.push(blockquote(truncate(summary.toolTrace.finalReply, 500)), "");
+  }
+
+  lines.push("## Structure", "");
+  lines.push(`- Project id: ${summary.structure.projectId ?? "unknown"}`);
+  lines.push(`- Project title: ${summary.structure.projectTitle ?? "unknown"}`);
+  lines.push(`- Assets: ${summary.structure.assetCount}`);
+  lines.push(`- Pages: ${summary.structure.pageCount}`);
+  lines.push(
+    `- Latest review PNGs: ${summary.qualitySignals.reviewPngCount}`
+  );
+  lines.push("");
+
+  if (summary.structure.pages.length > 0) {
+    lines.push("| order | pageId | templateId | title | status | assets | text candidates |");
+    lines.push("| ---: | --- | --- | --- | --- | ---: | ---: |");
+    for (const page of summary.structure.pages) {
+      lines.push(
+        `| ${page.order} | ${page.pageId ?? ""} | ${page.templateId ?? ""} | ${escapeTable(page.title ?? "")} | ${page.status} | ${page.assetRefCount} | ${page.visibleTextCandidateCount} |`
+      );
+    }
+    lines.push("");
+  }
+
+  lines.push("## Quality Signals", "");
+  lines.push(
+    `- Pages without asset refs: ${listOrNone(summary.qualitySignals.pagesWithoutAssetRefs)}`
+  );
+  lines.push(
+    `- Pages with <=1 text candidate: ${listOrNone(summary.qualitySignals.pagesWithLowTextCandidates)}`
+  );
+  lines.push(
+    `- Asset description leak candidates: ${summary.qualitySignals.assetDescriptionLeakCandidates.length}`
+  );
+  if (summary.qualitySignals.latestReviewRun) {
+    lines.push(
+      `- Latest review run: ${summary.qualitySignals.latestReviewRun.path}`
+    );
+  }
+  lines.push("");
+
+  lines.push("## Hard Gate Candidates", "");
+  if (summary.hardGateCandidates.length === 0) {
+    lines.push("- None detected by automated summary.");
+  } else {
+    for (const candidate of summary.hardGateCandidates) {
+      lines.push(
+        `- ${candidate.severity} ${candidate.code}: ${candidate.evidence} ${candidate.why}`
+      );
+    }
+  }
+  lines.push("");
+
+  if (summary.warnings.length > 0) {
+    lines.push("## Warnings", "");
+    for (const warning of summary.warnings) {
+      lines.push(`- ${warning}`);
+    }
+    lines.push("");
+  }
+
+  return `${lines.join("\n")}\n`;
+}
+
+function extractCompletionClaims(text) {
+  if (!text) {
+    return [];
+  }
+  const patterns = [/已完成/g, /完成/g, /done/gi, /validated/gi, /render review/gi];
+  return unique(patterns.flatMap((pattern) => text.match(pattern) ?? []));
+}
+
+function summarizeArgs(args) {
+  if (args === null || args === undefined) {
+    return null;
+  }
+  if (typeof args === "string") {
+    return truncate(args, 240);
+  }
+  if (typeof args !== "object") {
+    return String(args);
+  }
+  const compact = {};
+  for (const [key, value] of Object.entries(args)) {
+    if (Array.isArray(value)) {
+      compact[key] = `[${value.length} item(s)]`;
+    } else if (value && typeof value === "object") {
+      compact[key] = "{...}";
+    } else {
+      compact[key] = value;
+    }
+  }
+  return compact;
+}
+
+function readFieldText(value) {
+  if (typeof value === "string") {
+    return value;
+  }
+  if (value && typeof value.value === "string") {
+    return value.value;
+  }
+  if (value?.field && typeof value.field.value === "string") {
+    return value.field.value;
+  }
+  return null;
+}
+
+function stringAt(value, keys) {
+  let current = value;
+  for (const key of keys) {
+    current = current?.[key];
+  }
+  return typeof current === "string" ? current : null;
+}
+
+function numericOrder(page) {
+  return Number.isFinite(page?.order) ? page.order : Number.MAX_SAFE_INTEGER;
+}
+
+function durationToSeconds(duration) {
+  if (!duration || typeof duration !== "object") {
+    return null;
+  }
+  const secs = Number(duration.secs ?? 0);
+  const nanos = Number(duration.nanos ?? 0);
+  return Number((secs + nanos / 1_000_000_000).toFixed(3));
+}
+
+function extractMessageText(payload) {
+  const content = Array.isArray(payload.content) ? payload.content : [];
+  return content
+    .map((item) => item?.text ?? item?.input_text ?? item?.output_text ?? "")
+    .filter(Boolean)
+    .join("\n")
+    .trim();
+}
+
+function parseMaybeJson(value) {
+  if (typeof value !== "string") {
+    return value;
+  }
+  return safeJsonParse(value);
+}
+
+function safeJsonParse(value) {
+  try {
+    return JSON.parse(value);
+  } catch {
+    return null;
+  }
+}
+
+function truncate(value, maxLength) {
+  const text = String(value ?? "");
+  if (text.length <= maxLength) {
+    return text;
+  }
+  return `${text.slice(0, Math.max(0, maxLength - 1))}…`;
+}
+
+function normalizeText(value) {
+  return String(value ?? "")
+    .replace(/\s+/g, "")
+    .toLowerCase();
+}
+
+function unique(values) {
+  return [...new Set(values)];
+}
+
+function yesNo(value) {
+  return value ? "yes" : "no";
+}
+
+function listOrNone(values) {
+  return values.length > 0 ? values.join(", ") : "none";
+}
+
+function escapeTable(value) {
+  return String(value).replace(/\|/g, "\\|").replace(/\n/g, " ");
+}
+
+function blockquote(value) {
+  return String(value)
+    .split(/\r?\n/)
+    .map((line) => `> ${line}`)
+    .join("\n");
+}
+
+try {
+  main();
+} catch (error) {
+  process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+  process.exit(1);
+}

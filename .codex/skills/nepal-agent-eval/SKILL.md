@@ -12,9 +12,18 @@ description: 在 Nepal Studio 项目中复盘或评估 agent 运行效果时使�
 ## 起手动作
 
 1. 明确 eval 输入：用户请求、Codex JSONL、项目目录、生成后的 `project.json`、notes、review PNG、Electron 实测结果、当前 git 状态和本轮改动目标。
-2. 如果是正式评估或要产出文档，先读 `docs/agent-eval-playbook.md`；需要细则、打分表或模板时读 `references/eval-checklist.md`。
-3. 如果评估记忆书生成流程，同时读 `skills/nepal-memory-book/SKILL.md` 和本轮相关 recipe/reference，判断 agent 是否遵守该 skill。
-4. 不要只相信最终回复。以 JSONL、工具调用、项目文件、渲染输出和 Electron 实际窗口为准。
+2. 如果有 JSONL 或项目目录，先运行只读 summary 脚本获取硬证据：
+
+   ```bash
+   node .codex/skills/nepal-agent-eval/scripts/eval-summary.mjs \
+     --session /path/to/session.jsonl \
+     --project /path/to/project \
+     --format markdown
+   ```
+
+3. 如果是正式评估或要产出文档，读 `docs/agent-eval-playbook.md`；需要细则、打分表或模板时读 `references/eval-checklist.md`。
+4. 如果评估记忆书生成流程，同时读 `skills/nepal-memory-book/SKILL.md` 和本轮相关 recipe/reference，判断 agent 是否遵守该 skill。
+5. 不要只相信 summary 或最终回复。summary 只负责加速证据抽取；Electron 验收、文案品味、私人感和根因判断仍需人工或 agent 复核。
 
 ## 五层评估
 
@@ -38,7 +47,9 @@ description: 在 Nepal Studio 项目中复盘或评估 agent 运行效果时使�
 
 ## 分析方法
 
-先做证据摘要，再做质量判断。对 JSONL 重点抽取用户请求、assistant 决策、app tool 调用、shell 写入、错误/超时、最终回复。对项目产物重点抽取每页 template、assets、visible text、status、确认边界和 review 结果。
+先做证据摘要，再做质量判断。优先使用 `scripts/eval-summary.mjs` 抽取 JSONL、工具调用、shell 写入、错误/超时、最终回复、每页 template、asset refs、状态、可见文字候选和 review 结果。
+
+summary 脚本只标记 `hardGateCandidates`，不直接宣判失败；你需要结合真实 Electron 观察、项目 notes 和用户目标确认是否真的命中 hard gate。
 
 把“结构有效”和“质量足够好”分开写结论。通过 schema 只能说明没有破坏项目，不代表能打动人。
 

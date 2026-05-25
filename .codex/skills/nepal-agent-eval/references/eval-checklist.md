@@ -14,15 +14,28 @@
 
 ## 快速 JSONL 检查
 
-按实际 JSONL schema 调整命令。优先抽取关键信息，不要一上来整篇通读。
+优先运行 skill 自带只读脚本，先获得固定 summary，再决定是否需要手动追 JSONL：
 
 ```bash
 SESSION=/absolute/path/to/session.jsonl
+PROJECT=/absolute/path/to/nepal-project
 
-rg '"role":"user"|"role":"assistant"|function|tool|error|timeout|validate|render|applyPageDraft|getProjectSnapshot|getMechanismCatalog' "$SESSION"
+node .codex/skills/nepal-agent-eval/scripts/eval-summary.mjs \
+  --session "$SESSION" \
+  --project "$PROJECT" \
+  --format markdown
 ```
 
-重点看：
+需要自动化处理或回归比较时，改用 JSON 输出：
+
+```bash
+node .codex/skills/nepal-agent-eval/scripts/eval-summary.mjs \
+  --session "$SESSION" \
+  --project "$PROJECT" \
+  --format json
+```
+
+summary 输出重点看：
 
 - agent 是否加载或提到必须使用的项目 skill。
 - 页面规划前是否调用 `getProjectSnapshot({ includeNotes: true })`。
@@ -31,6 +44,18 @@ rg '"role":"user"|"role":"assistant"|function|tool|error|timeout|validate|render
 - 是否使用 `applyPageDraft()`，而不是直接编辑 `project.json.pages`。
 - 写入后是否调用 `renderPagesForReview()`。
 - 是否诚实报告工具失败、warning 或 timeout。
+
+## Summary 字段说明
+
+`eval-summary.mjs` 顶层稳定字段：
+
+- `toolTrace`：工具调用列表、关键 app tool 是否出现、timeout/error、shell 命令、疑似直接写 `project.json` 的风险、最终回复摘录。
+- `structure`：项目 id、素材数、页数、每页 `order/pageId/templateId/title/status/assetRefCount/visibleTextCandidateCount`、`notes/arrangement.md` 和 review run 摘要。
+- `qualitySignals`：无素材页、可见文字候选过少页、素材 description 泄漏候选、最新 review PNG 数。
+- `hardGateCandidates`：自动检测出的硬门槛候选，只表示需要复核，不等于最终判失败。
+- `warnings`：JSONL 解析失败、缺文件、缺 project 等脚本层 warning。
+
+脚本不能判断“文案是否动人”、交互是否真的有收益、Electron 当前窗口是否是正确项目；这些仍然要人工或 agent 实测。
 
 ## 硬性失败项
 
@@ -124,6 +149,9 @@ rg '"role":"user"|"role":"assistant"|function|tool|error|timeout|validate|render
 
 ## 优化判断
 
+- 先把 `eval-summary.mjs` 的 Markdown 输出贴入工作区或报告草稿，再补人工判断。
+- 报告里的 Evidence 尽量引用 summary 的 `toolTrace`、`structure`、`qualitySignals` 和真实 Electron 观察，不要只引用最终回复。
+- 如果 summary 报出 hard gate candidate，先检查原始 JSONL 或项目文件；确认后再写成正式 finding。
 - 如果流程合规弱，先改 system prompt 或项目 skill，再调文案。
 - 如果结构合法但记忆书很平，先加入 memory map、文案质量门槛和机关选择理由，再写页面。
 - 如果素材 description 泄漏进正文，加入明确反例，并自动检查 description 复用。
