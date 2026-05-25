@@ -345,8 +345,8 @@
 
 - 页面角色：一页安静停顿，给情绪留出呼吸。
 - 适合用于：短句、情绪、留白、日记感。
-- 选择条件：某一章节需要视觉停顿、情绪余味或纯文字结尾。
-- 避免用于：存在明确的交互揭示、集合或序列，应使用其他机关。
+- 选择条件：某一章节需要视觉停顿、情绪余味、纯文字结尾，或前后页机关较密需要换气。
+- 避免用于：存在明确的交互揭示、集合或序列，且互动会让记忆更好被看见；不要把它当缺素材占位。
 - 交互：无。难度：1。
 - 设置：
   - `mechanism.settings.emotionStaticVariant`：取值为 `apple-frame`、`bandaged-heart`、`hourglass-flower`、`star-cat-cheer`、`blue-night-wave`、`butterfly-heart`、`seaside-shell`、`mountain-lake-dawn`、`river-valley-trail`、`seasonal-meal-grid`、`kitchen-supper-window`、`wind-flower-moon`、`snow-moon-letter` 之一。

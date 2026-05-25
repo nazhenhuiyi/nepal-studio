@@ -1,133 +1,216 @@
 # Page Arrangement Recipe
 
-用于规划页序、选择机关、生成或更新页面草稿。
+用于把素材和故事设计成一本可作为礼物分享的记忆书草稿。不要把它理解为“生成 6 页 project.json”；这一步的核心是礼物书方向、素材取舍、页序节奏、文案口吻和机制匹配。
 
-## 流程
+## 总流程
 
 1. 调用 `getProjectSnapshot({ includeNotes: true, includeAssetMetadata: true })`。
-2. 调用 `getMechanismCatalog()` 获取当前支持机关和 slot 契约。
-3. 阅读 `references/emotional-quality-bar.md`、`references/truth-boundaries.md` 和必要的 `references/project-json-contract.md`。
-4. 先形成 `Memory Map`：已确认事实、素材证据、情绪线、缺口、禁止推断、可用称呼策略。
-5. 再形成情绪弧线：开场、证据、停顿、推进、揭示、收纳、结尾。
-6. 为每页选择机制，并说明它的页面角色、互动承诺、素材绑定和缺口。
-7. 每页写入前必须形成 `Quality Brief`，并把它保留在 `notes/arrangement.md` 或传给 `applyPageDraft({ arrangementMarkdown })`。
-8. `Quality Brief` 每页至少包含：`pageRole`、`whyThisPageExists`、`whyThisMechanism`、`primaryAsset`、`initialState`、`revealedState`、`copySource`、`risk`、`userConfirmationNeeded`。
-9. 需要先沉淀方案时，调用 `applyProjectNotes({ notes: [{ path: "arrangement.md", content }] })`。
-10. 用户要求写入或已接受方案时，生成完整 `Page[]` 草稿。
-11. 调用 `validateBookSemantic({ draftPages })`，修掉结构问题和 semantic warnings。
-12. 调用 `getPagesSemanticSnapshot({ draftPages })` 做写入前内容自审：逐页检查实际文案、素材绑定、`origin/confirmedByUser`、`copy.assetDescriptionParaphrase`、`copy.missingMemoryAnchor` 和需要用户确认的 AI 文案。
-13. 调用 `applyPageDraft({ pages, arrangementMarkdown })`。
-14. 调用 `getPagesSemanticSnapshot({ pageIds })` 保存写入后的内容证据，并用它复核 Content verdict。
-15. 调用 `renderPagesForReview({ pageIds })`，优先使用返回的 `visibleText` 做默认态视觉自检；只有工具 warning、模板变更、交互风险或用户明确要求时，再做真实 Electron 点击/拖拽验收或调用 `getSelectedPageVisibleText({ pageId })`。
-16. 如果内容快照或真实预览发现空白、遮挡、素材未加载、重复文案、机械标题、asset description 复述或缺少记忆锚点，先自修一轮再回复。
+2. 调用 `getMechanismCatalog()`。
+3. 阅读 `references/gift-book-editorial.md`、`references/emotional-quality-bar.md`、`references/truth-boundaries.md`，必要时读 `references/project-json-contract.md`。
+4. 如果项目有素材但从未做过首批素材开箱，先按 `first-upload-reading.md` 完成 Material Reading；如果用户明确要求马上生成，也要把初读压缩进本轮 arrangement。
+5. 做 `Material Reading`：把素材分成 mustUse、supporting、maybeLater、riskyOrUnconfirmed。
+6. 做 `Gift Brief`：收礼对象、关系、场合、观看体验、语气、真实性边界；缺失时保持中性，不编造。
+7. 提出 `Creative Treatments`：通常给 2-3 个可行方向；如果用户已明确方向，可以只写 chosen treatment 和取舍。
+8. 设计 `Book Rhythm`：页数、动静比例、停顿页、互动页、结尾余味。
+9. 写 `Page Directions`：每页先写读者体验，再写素材、文案、静态/机关、风险和确认问题。
+10. 生成完整 `Page[]` 草稿。
+11. 调用 `validateBookSemantic({ draftPages })` 修结构、slot、asset 和 semantic blocker。
+12. 调用 `getPagesSemanticSnapshot({ draftPages })` 做内容快照。
+13. 做 `Editorial Review`：即使 validation 干净，也要修文案干、机关太吵、主题词堆叠、默认态弱、缺少停顿等问题。
+14. 通过后调用 `applyPageDraft({ pages, arrangementMarkdown })`。
+15. 写入后调用 `getPagesSemanticSnapshot({ pageIds })` 和 `renderPagesForReview({ pageIds })`。
+16. 如果 render warning、模板变更、交互风险或用户要求真实交互验收，再用真实 Electron 或 `getSelectedPageVisibleText()` 补查；不要把 fallback 文本当真实交互验收。
 
-## Memory Map
+## arrangement.md 结构
 
-页面编排前先写一个短 `Memory Map`，不要直接按素材清单排页面：
+`arrangementMarkdown` 应像编辑案，而不是只有工具记录：
 
 ```text
-confirmedFacts:
-assetEvidence:
-emotionalLine:
-gaps:
-forbiddenInferences:
-addressingStrategy:
+# Gift Book Direction
+
+## Gift Brief
+recipient:
+occasion:
+relationship:
+emotionalPromise:
+tone:
+truthBoundary:
+
+## Material Reading
+mustUse:
+supporting:
+maybeLater:
+riskyOrUnconfirmed:
+
+## Creative Treatments
+optionA:
+optionB:
+optionC:
+chosenTreatment:
+whyChosen:
+whyNotOthers:
+
+## Book Rhythm
+pageCount:
+opening:
+quietBeats:
+interactiveBeats:
+turningPoint:
+ending:
+motionBalance:
+
+## Page Directions
+### page_id
+pageRole:
+readerExperience:
+material:
+copyVoice:
+mechanismOrStatic:
+whyItFits:
+initialState:
+revealedState:
+sourceAndTruth:
+risk:
+userConfirmationNeeded:
+
+## Editorial Review
+whatFeelsHuman:
+whatFeltDryAndWasChanged:
+mechanismDensity:
+quietPageReasoning:
+copyRisks:
+
+## Production QA
+validation:
+semanticSnapshot:
+renderReview:
+interactionRisk:
 ```
 
-如果缺少事实或关系线索，用 `gaps` 标明，不要用 AI 猜测补成真实记忆。
+## Material Reading
 
-## Quality Brief
+素材阅读不是素材清单。要判断素材在书里的叙事价值：
 
-每页的 `Quality Brief` 用来先判断页面价值，再写 `project.json`：
+- `mustUse`：没有它，书的承诺会塌掉。
+- `supporting`：能加强某页，但不必单独成页。
+- `maybeLater`：真实但当前节奏里用不上；不要硬塞。
+- `riskyOrUnconfirmed`：容易引入未确认地点、关系、情绪或素材 description 的内容。
+
+可以为了礼物书的集中度少用素材，但必须在 notes 里说明取舍。
+
+## Gift Brief
+
+Gift Brief 决定整本书的导演方向：
+
+- 这本书送给谁？如果未知，写未确认并保持中性称呼。
+- 这是生日、旅行、纪念日、毕业、告别、感谢、回忆整理，还是用户未说明？
+- 观看者应该感到：被记得、被逗笑、被安慰、被认真对待、一起回到某段时间，还是别的？
+- 语气是克制、轻松、玩心、温柔、郑重、日记感，还是混合？
+- 哪些内容不能推断？
+
+## Creative Treatments
+
+在生成页前，先想“这本书可以怎么被读”。常见方向：
+
+- **路线型**：适合旅行、时间线、移动、从出发到抵达。
+- **收藏型**：适合票根、聊天、小物、pose 组、碎片记忆。
+- **信件型**：适合送礼、告别、感谢、生日，但正文需要用户原文或确认。
+- **通关/任务型**：适合用户明确喜欢游戏感；要少用主题词，避免每页都喊 Level。
+- **安静回望型**：适合老照片、亲人、成长、纪念；多用静态和留白。
+- **同伴日记型**：适合朋友旅行、日常小片段；文案应像轻声记账，不像广告语。
+
+如果用户没有要求多个方案，agent 可以自选一个 chosen treatment，但必须写明为什么选它、删掉了什么冲动。
+
+## Book Rhythm
+
+一本 6-8 页草稿通常需要：
+
+- 1 页入口或定调。
+- 1-2 页真实证据锚点。
+- 至少 1 页停顿或呼吸页，可以是 `emotion-static`、`polaroid` 或低互动短句页。
+- 1-2 页互动展开页，用来揭示、收纳、对照或回看。
+- 1 页收束，通常比中段更安静。
+
+不要连续堆满强互动。连续 3 页都需要点击/拖动时，重新考虑节奏。
+
+## Page Direction
+
+每页先回答“读者体验”，再选模板：
 
 ```text
 pageRole:
-whyThisPageExists:
-whyThisMechanism:
-primaryAsset:
+readerExperience:
+material:
+copyVoice:
+mechanismOrStatic:
+whyItFits:
 initialState:
 revealedState:
-copySource:
+sourceAndTruth:
 risk:
 userConfirmationNeeded:
 ```
 
-- `whyThisPageExists` 要能回答“这一页为什么值得存在”，不能只写“展示照片”。
-- `whyThisMechanism` 要说明交互动作和记忆动作如何一致。
-- `initialState` 必须说明默认态第一眼看见什么；如果真实素材默认被藏起来，要说明交互收益。
-- `copySource` 标明来自用户原文、已确认事实、素材 metadata，还是 AI 建议。
-- `risk` 和 `userConfirmationNeeded` 明确列出未确认关系、地点、称呼、情绪或故事缺口。
+- `readerExperience`：翻到这页时，观看者应该停一下、笑一下、想起某个动作、还是进入下一段。
+- `copyVoice`：朋友之间、家人之间、恋人之间、中性记录、轻松玩笑、克制旁白。
+- `mechanismOrStatic`：写 templateId，也写为什么不是另一个更花的机关。
+- `sourceAndTruth`：说明文案来自用户事实、素材事实、metadata、视觉推断还是 AI 建议。
 
-## Content Snapshot 自审
+## 文案写法
 
-`getPagesSemanticSnapshot()` 审的是“这页写了什么”，不要把它等同于 PNG 或点击验收。自审时优先回答：
+- 优先短、具体、留白。不要把素材 description 改写成正文。
+- 少用“我们一起走过”“珍贵回忆”“永远记得”这类泛词，除非用户原文就是这样。
+- 主题词要克制：可以有“通关”这个整体隐喻，但不要每页都写 Level、进度、完成。
+- AI 可以提供漂亮句子，但要保持未确认；如果句子暗示私人情绪，必须提醒用户确认。
+- 一页只做一件事，不要同时说明所有素材。
 
-- 页面标题、故事、机制内容槽分别写了什么。
-- 每个关键文案来自用户事实、素材 metadata，还是 AI 建议。
-- 主素材为什么放在这个机制里；素材组是否有主题或顺序。
-- `truth.aiCopyNeedingConfirmation` 里哪些句子需要最终回复提醒用户确认。
-- `warnings` 中的 blocker 先修；warning 尽量修；positive 作为证据保留。
+## 机关与静态页选择
 
-Content verdict、Render verdict 和 Interaction QA 要分开写。交互点击不是每次记忆书生成的必经项，除非 `renderPagesForReview()` 提醒、模板变更、发布回归或用户明确要求。
+- 先判断记忆动作，再选模板：打开、翻面、抽出、展开、定格、停顿。
+- `emotion-static` 是正当页面机制，适合章节呼吸、余味、安静短句、礼物感。它不是缺素材占位。
+- `polaroid` 适合一张有力量的照片；不要因为“只用一张”就自动认为质量差。
+- 多素材页需要顺序或共同问题；没有顺序时，优先收纳或静态拼接，不要强行风琴。
+- 如果某模板会 fallback 到 asset.description，必须补可见短句槽或换模板。
 
-## 页面生成规则
+## Editorial Review
 
-- 每页都需要 `mechanism.templateId`，只能使用 `getMechanismCatalog()` 返回的 templateId。
-- `asset.suggestedUses` 是素材用途提示，不是机关 templateId；不要把 `suggestedUses` 值直接传给 `getMechanismCatalog({ templateIds })`，例如 `ending` 是素材用途，不是页面机关。
-- 内容文字、照片、票根、聊天截图和用户故事证据写入 `mechanism.content`。
-- 外观和装饰写入 `mechanism.skin.overrides`，不得覆盖内容槽。
-- 内容素材引用使用 `{ source: "project", assetId }`，不要直接写文件路径。
-- 缺少必填槽位或素材时记录缺口，不要编造事实。
-- `provenanceRequirement: "user"` 的槽位只能使用用户提供或用户确认过的内容。
+写入前必须做一轮编辑审查：
 
-## 最小合法 Page 草稿模板
+- 这本书像不像给具体的人看的礼物？
+- 有没有至少一个安静停顿？
+- 哪些文案像素材报告或主题口号？删或改。
+- 哪个机关只是为了热闹？换成更安静的页。
+- 默认态是否已经有吸引力，而不是必须点击后才成立？
+- 结尾是否有余味？如果最后照片已经强，不要再堆复杂机关。
 
-生成 `Page[]` 时，每一页都至少包含这些字段；再按 `getMechanismCatalog()` 返回的 required content slots 填充 `mechanism.content`。
+不通过时先自修，再进入写入。
+
+## Production QA
+
+生产阶段仍然严格：
+
+- `validateBookSemantic({ draftPages })` 通过后才能写入。
+- `getPagesSemanticSnapshot({ draftPages })` 用来查真实内容、来源、warning 和 description 复述。
+- `applyPageDraft({ pages, arrangementMarkdown })` 写入。
+- 写入后再跑 `getPagesSemanticSnapshot({ pageIds })` 和 `renderPagesForReview({ pageIds })`。
+- 内部记录检查结果，但最终回复按 `references/user-facing-language.md` 转成创作语言：这版改了什么、哪几句需要用户确认、建议先翻看哪些页。
+
+## 最小 Page 草稿
+
+生成 Page 时遵守 `project-json-contract.md` 和 `getMechanismCatalog()` 返回的 slot。最小结构：
 
 ```json
 {
   "id": "page_short_slug",
   "order": 0,
-  "title": {
-    "value": "页面标题",
-    "origin": "user",
-    "confirmedByUser": true
-  },
-  "chapter": {
-    "value": "章节或节奏名",
-    "origin": "ai",
-    "confirmedByUser": false
-  },
-  "story": {
-    "value": "只写用户提供或确认过的事实；AI 补的组织性文字用 ai 且 confirmedByUser: false。",
-    "origin": "user",
-    "confirmedByUser": true
-  },
+  "title": { "value": "页面标题", "origin": "ai", "confirmedByUser": false },
+  "chapter": { "value": "章节节奏", "origin": "ai", "confirmedByUser": false },
+  "story": { "value": "真实事实或明确标注的 AI 组织性文字", "origin": "ai", "confirmedByUser": false },
   "mechanism": {
     "id": "mech_short_slug",
-    "templateId": "cover",
-    "content": {
-      "coverImage": {
-        "type": "asset",
-        "asset": {
-          "ref": {
-            "source": "project",
-            "assetId": "asset_id_from_snapshot"
-          }
-        }
-      },
-      "bookTitle": {
-        "type": "text",
-        "field": {
-          "value": "页面主文字",
-          "origin": "user",
-          "confirmedByUser": true
-        }
-      }
-    },
-    "skin": {
-      "id": "default"
-    }
+    "templateId": "emotion-static",
+    "content": {},
+    "skin": { "id": "default" }
   },
   "createdAt": "2026-05-25T00:00:00.000Z",
   "updatedAt": "2026-05-25T00:00:00.000Z"
