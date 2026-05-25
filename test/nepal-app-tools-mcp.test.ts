@@ -3,6 +3,7 @@ import http from "node:http";
 import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { ASSET_USES } from "../src/shared/types";
 
 type JsonRpcMessage = {
   id?: number;
@@ -120,7 +121,19 @@ describe("Nepal app tools MCP bridge", () => {
             name: "applyAssetMetadata",
             inputSchema: expect.objectContaining({
               properties: expect.objectContaining({
-                assetUpdates: expect.any(Object),
+                assetUpdates: expect.objectContaining({
+                  items: expect.objectContaining({
+                    properties: expect.objectContaining({
+                      suggestedUses: expect.objectContaining({
+                        properties: expect.objectContaining({
+                          value: expect.objectContaining({
+                            items: { enum: ASSET_USES, type: "string" },
+                          }),
+                        }),
+                      }),
+                    }),
+                  }),
+                }),
               }),
             }),
           }),
@@ -154,6 +167,110 @@ describe("Nepal app tools MCP bridge", () => {
         pathname: "/tools/renderPagesForReview",
       },
     ]);
+  });
+
+  it("waits for complete stdin frames before draining", async () => {
+    const child = spawn(
+      process.execPath,
+      [path.join(process.cwd(), "scripts", "nepal-app-tools-mcp.cjs")],
+      {
+        env: {
+          ...process.env,
+          NEPAL_APP_TOOLS_TOKEN: "test-token",
+          NEPAL_APP_TOOLS_URL: "http://127.0.0.1:1",
+        },
+      }
+    );
+    const stderrChunks: Buffer[] = [];
+    const reader = createMcpReader(child);
+
+    childProcesses.push(child);
+    child.stderr.on("data", (chunk) => {
+      stderrChunks.push(Buffer.from(chunk));
+    });
+
+    writeMcpMessageInChunks(
+      child,
+      {
+        id: 1,
+        jsonrpc: "2.0",
+        method: "initialize",
+        params: { protocolVersion: "2024-11-05" },
+      },
+      8
+    );
+
+    await expect(reader.next()).resolves.toMatchObject({
+      id: 1,
+      result: {
+        serverInfo: { name: "nepal_app_tools" },
+      },
+    });
+    expect(Buffer.concat(stderrChunks).toString("utf8")).toBe("");
+  });
+
+  it("accepts LF-only MCP frame separators", async () => {
+    const child = spawn(
+      process.execPath,
+      [path.join(process.cwd(), "scripts", "nepal-app-tools-mcp.cjs")],
+      {
+        env: {
+          ...process.env,
+          NEPAL_APP_TOOLS_TOKEN: "test-token",
+          NEPAL_APP_TOOLS_URL: "http://127.0.0.1:1",
+        },
+      }
+    );
+    const reader = createMcpReader(child);
+
+    childProcesses.push(child);
+    writeMcpMessage(child, {
+      id: 1,
+      jsonrpc: "2.0",
+      method: "tools/list",
+    }, "\n\n");
+
+    await expect(reader.next()).resolves.toMatchObject({
+      id: 1,
+      result: {
+        tools: expect.arrayContaining([
+          expect.objectContaining({ name: "getProjectSnapshot" }),
+        ]),
+      },
+    });
+  });
+
+  it("accepts newline-delimited JSON-RPC messages", async () => {
+    const child = spawn(
+      process.execPath,
+      [path.join(process.cwd(), "scripts", "nepal-app-tools-mcp.cjs")],
+      {
+        env: {
+          ...process.env,
+          NEPAL_APP_TOOLS_TOKEN: "test-token",
+          NEPAL_APP_TOOLS_URL: "http://127.0.0.1:1",
+        },
+      }
+    );
+    const reader = createJsonLineReader(child);
+
+    childProcesses.push(child);
+    child.stdin.write(
+      `${JSON.stringify({
+        id: 1,
+        jsonrpc: "2.0",
+        method: "tools/list",
+      })}\n`
+    );
+
+    await expect(reader.next()).resolves.toMatchObject({
+      id: 1,
+      result: {
+        tools: expect.arrayContaining([
+          expect.objectContaining({ name: "applyAssetMetadata" }),
+        ]),
+      },
+    });
   });
 });
 
@@ -253,10 +370,77 @@ function createMcpReader(child: ChildProcessWithoutNullStreams) {
 
 function writeMcpMessage(
   child: ChildProcessWithoutNullStreams,
-  message: JsonRpcMessage
+  message: JsonRpcMessage,
+  separator = "\r\n\r\n"
 ) {
   const content = Buffer.from(JSON.stringify(message), "utf8");
 
-  child.stdin.write(`Content-Length: ${content.byteLength}\r\n\r\n`);
+  child.stdin.write(`Content-Length: ${content.byteLength}${separator}`);
   child.stdin.write(content);
+}
+
+function writeMcpMessageInChunks(
+  child: ChildProcessWithoutNullStreams,
+  message: JsonRpcMessage,
+  splitAt: number
+) {
+  const content = Buffer.from(JSON.stringify(message), "utf8");
+  const frame = Buffer.concat([
+    Buffer.from(`Content-Length: ${content.byteLength}\r\n\r\n`, "utf8"),
+    content,
+  ]);
+
+  child.stdin.write(frame.subarray(0, splitAt));
+  setTimeout(() => {
+    child.stdin.write(frame.subarray(splitAt));
+  }, 20);
+}
+
+function createJsonLineReader(child: ChildProcessWithoutNullStreams) {
+  let buffer = "";
+  const messages: JsonRpcMessage[] = [];
+  const waiting: Array<(message: JsonRpcMessage) => void> = [];
+
+  child.stdout.on("data", (chunk) => {
+    buffer += Buffer.from(chunk).toString("utf8");
+
+    while (true) {
+      const lineEnd = buffer.indexOf("\n");
+
+      if (lineEnd === -1) {
+        return;
+      }
+
+      const line = buffer.slice(0, lineEnd).trim();
+
+      buffer = buffer.slice(lineEnd + 1);
+
+      if (!line) {
+        continue;
+      }
+
+      const message = JSON.parse(line) as JsonRpcMessage;
+      const resolve = waiting.shift();
+
+      if (resolve) {
+        resolve(message);
+      } else {
+        messages.push(message);
+      }
+    }
+  });
+
+  return {
+    next() {
+      const message = messages.shift();
+
+      if (message) {
+        return Promise.resolve(message);
+      }
+
+      return new Promise<JsonRpcMessage>((resolve) => {
+        waiting.push(resolve);
+      });
+    },
+  };
 }

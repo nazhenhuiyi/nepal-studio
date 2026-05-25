@@ -164,6 +164,7 @@ describe("chat runner boundary", () => {
           nepal_app_tools: {
             args: [expect.stringMatching(/nepal-app-tools-mcp\.cjs$/)],
             command: expect.any(String),
+            default_tools_approval_mode: "approve",
             env: expect.objectContaining({
               NEPAL_APP_TOOLS_TOKEN: expect.any(String),
               NEPAL_APP_TOOLS_URL: expect.stringMatching(/^http:\/\/127\.0\.0\.1:/),

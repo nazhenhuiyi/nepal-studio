@@ -24,6 +24,7 @@ Codex 负责判断、创作和提问；Nepal Studio app tools 负责读取项目
 
 - `applyAssetMetadata({ projectId?, assetUpdates, assetIndexMarkdown? })`
   - 更新 `title`、`description`、`dateHint`、`people`、`tags`、`suggestedUses`。
+  - `suggestedUses.value` 只能使用支持的素材用途枚举：`cover`、`flip`、`envelope`、`pocket`、`accordion`、`pull-tab`、`fortune-draw`、`polaroid`、`retro-gachapon`、`scratch-card`、`lucky-wheel`、`like-button`、`calendar-tear`、`love-letter-mailbox`、`wish-bottle`、`open-window`、`light-reveal`、`film-projector`、`piano`、`emotion-static`、`stop-motion-fireworks`、`ending`、`decoration`。
   - 可同步写入 `notes/asset-index.md`。
   - 写入前走 project normalization 和 validation；拒绝未知 assetId、重复 assetId、非法 field 或非法 suggestedUses。
 

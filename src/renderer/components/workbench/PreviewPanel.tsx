@@ -1027,13 +1027,17 @@ function AssetSummaryPanel({
   const memoryAssets = getMemoryEvidenceAssets(assets);
   const userAssets = assets.filter((asset) => asset.origin === "user").length;
   const reviewCount = countReviewFields(projectDocument, validation);
+  const memoryAssetBadge =
+    memoryAssets.length < 3
+      ? `${memoryAssets.length}/3 线索`
+      : `${memoryAssets.length} 线索`;
 
   return (
     <section className="rounded-lg border border-border bg-card p-5">
       <PanelHeader
         icon={<ShieldCheck className="size-3.5" aria-hidden="true" />}
         title="素材状态"
-        badge={`${memoryAssets.length}/3 线索`}
+        badge={memoryAssetBadge}
       />
 
       <div className="mt-4 grid gap-2 text-sm">

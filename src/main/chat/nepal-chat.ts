@@ -524,6 +524,7 @@ async function createChatAppToolsConfig(bridgeEnv: Record<string, string>) {
         nepal_app_tools: {
           args: [bridgePath],
           command: process.execPath,
+          default_tools_approval_mode: "approve",
           env: mcpEnv,
         },
       },

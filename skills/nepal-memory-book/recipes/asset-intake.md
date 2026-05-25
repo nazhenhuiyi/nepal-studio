@@ -12,6 +12,7 @@
    - GPS 坐标和 EXIF 时间可写成 `origin: "metadata"` 的 `dateHint` 或中性 tags。
    - 不做反向地理编码，不把坐标写成城市/景点。
    - 视觉推断使用 `origin: "ai"`、`confirmedByUser: false`。
+   - `suggestedUses.value` 只能使用工具 schema / `project-json-contract.md` 列出的合法值；不确定时用空数组，不要自造 gallery、timeline、map、hero 等用途。
 5. 准备 `assetIndexMarkdown`，记录可见内容、元数据事实、建议用途和待确认问题。
 6. 调用 `applyAssetMetadata({ assetUpdates, assetIndexMarkdown })`。
 7. 检查返回的 global warnings；如果出现机械标题，先自修一轮。

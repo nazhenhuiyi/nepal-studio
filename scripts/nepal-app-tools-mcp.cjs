@@ -7,6 +7,32 @@ const serverInfo = {
   version: "0.1.0",
 };
 
+const assetSuggestedUses = [
+  "cover",
+  "flip",
+  "envelope",
+  "pocket",
+  "accordion",
+  "pull-tab",
+  "fortune-draw",
+  "polaroid",
+  "retro-gachapon",
+  "scratch-card",
+  "lucky-wheel",
+  "like-button",
+  "calendar-tear",
+  "love-letter-mailbox",
+  "wish-bottle",
+  "open-window",
+  "light-reveal",
+  "film-projector",
+  "piano",
+  "emotion-static",
+  "stop-motion-fireworks",
+  "ending",
+  "decoration",
+];
+
 const tools = [
   {
     name: "getProjectSnapshot",
@@ -134,7 +160,31 @@ const tools = [
               dateHint: { type: "object" },
               people: { type: "object" },
               tags: { type: "object" },
-              suggestedUses: { type: "object" },
+              suggestedUses: {
+                type: "object",
+                description:
+                  "Field<AssetSuggestedUse[]>; value must only contain supported Nepal Studio asset suggested uses.",
+                properties: {
+                  confirmedByUser: { type: "boolean" },
+                  origin: {
+                    enum: ["user", "ai", "metadata"],
+                    type: "string",
+                  },
+                  sourceIds: {
+                    type: "array",
+                    items: { type: "string" },
+                  },
+                  value: {
+                    type: "array",
+                    items: {
+                      enum: assetSuggestedUses,
+                      type: "string",
+                    },
+                  },
+                },
+                required: ["value"],
+                additionalProperties: false,
+              },
             },
             required: ["id"],
             additionalProperties: false,
@@ -176,12 +226,11 @@ const tools = [
 
 let inputBuffer = Buffer.alloc(0);
 let draining = false;
+let outputMode = "content-length";
 
 process.stdin.on("data", (chunk) => {
   inputBuffer = Buffer.concat([inputBuffer, Buffer.from(chunk)]);
-  if (!draining) {
-    void drainMessages();
-  }
+  scheduleDrain();
 });
 
 process.stdin.on("end", () => {
@@ -189,8 +238,6 @@ process.stdin.on("end", () => {
 });
 
 async function drainMessages() {
-  draining = true;
-
   try {
     while (true) {
       const parsed = readNextMessage();
@@ -204,22 +251,70 @@ async function drainMessages() {
   } finally {
     draining = false;
 
-    if (inputBuffer.length > 0) {
-      void drainMessages();
+    if (hasCompleteMessage()) {
+      scheduleDrain();
     }
   }
 }
 
-function readNextMessage() {
-  const headerEnd = inputBuffer.indexOf("\r\n\r\n");
+function scheduleDrain() {
+  if (draining || !hasCompleteMessage()) {
+    return;
+  }
 
-  if (headerEnd === -1) {
+  draining = true;
+  setImmediate(() => {
+    void drainMessages();
+  });
+}
+
+function hasCompleteMessage() {
+  if (isJsonLineMessageStart()) {
+    return inputBuffer.indexOf("\n") !== -1;
+  }
+
+  const boundary = findHeaderBoundary();
+
+  if (!boundary) {
+    return false;
+  }
+
+  const { bodyStart, headerEnd } = boundary;
+  const headerText = inputBuffer.subarray(0, headerEnd).toString("ascii");
+  const contentLength = readContentLength(headerText);
+
+  return inputBuffer.length >= bodyStart + contentLength;
+}
+
+function readNextMessage() {
+  if (isJsonLineMessageStart()) {
+    const lineEnd = inputBuffer.indexOf("\n");
+
+    if (lineEnd === -1) {
+      return null;
+    }
+
+    const line = inputBuffer.subarray(0, lineEnd).toString("utf8").trim();
+
+    inputBuffer = inputBuffer.subarray(lineEnd + 1);
+    outputMode = "json-line";
+
+    if (!line) {
+      return readNextMessage();
+    }
+
+    return JSON.parse(line);
+  }
+
+  const boundary = findHeaderBoundary();
+
+  if (!boundary) {
     return null;
   }
 
+  const { bodyStart, headerEnd } = boundary;
   const headerText = inputBuffer.subarray(0, headerEnd).toString("ascii");
   const contentLength = readContentLength(headerText);
-  const bodyStart = headerEnd + 4;
   const bodyEnd = bodyStart + contentLength;
 
   if (inputBuffer.length < bodyEnd) {
@@ -229,7 +324,28 @@ function readNextMessage() {
   const body = inputBuffer.subarray(bodyStart, bodyEnd).toString("utf8");
 
   inputBuffer = inputBuffer.subarray(bodyEnd);
+  outputMode = "content-length";
   return JSON.parse(body);
+}
+
+function isJsonLineMessageStart() {
+  return inputBuffer[0] === 0x7b;
+}
+
+function findHeaderBoundary() {
+  const crlfIndex = inputBuffer.indexOf("\r\n\r\n");
+
+  if (crlfIndex !== -1) {
+    return { bodyStart: crlfIndex + 4, headerEnd: crlfIndex };
+  }
+
+  const lfIndex = inputBuffer.indexOf("\n\n");
+
+  if (lfIndex !== -1) {
+    return { bodyStart: lfIndex + 2, headerEnd: lfIndex };
+  }
+
+  return null;
 }
 
 function readContentLength(headerText) {
@@ -340,6 +456,11 @@ async function handleToolCall(params) {
 
 function writeMessage(message) {
   const content = Buffer.from(JSON.stringify(message), "utf8");
+
+  if (outputMode === "json-line") {
+    process.stdout.write(`${content.toString("utf8")}\n`);
+    return;
+  }
 
   process.stdout.write(`Content-Length: ${content.byteLength}\r\n\r\n`);
   process.stdout.write(content);
