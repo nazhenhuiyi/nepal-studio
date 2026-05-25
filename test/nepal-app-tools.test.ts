@@ -369,6 +369,50 @@ describe("Nepal app tools", () => {
     ]);
   });
 
+  it("returns structured draft schema issues and fills boilerplate timestamps", async () => {
+    const fixture = await createAppToolsFixture();
+    const malformedPage = page({ id: "page-malformed" }) as Page & {
+      skin?: { id: string };
+    };
+
+    delete (malformedPage as Partial<Page>).createdAt;
+    delete (malformedPage as Partial<Page>).updatedAt;
+    malformedPage.skin = { id: "default" };
+    (malformedPage.mechanism as Page["mechanism"] & {
+      misplacedSlot?: SlotValue;
+    }).misplacedSlot = { type: "text", field: field("放错层级") };
+
+    await writeProjectDocument(fixture.dataDirectory, fixture.projectId, {
+      ...baseDocument(),
+      assets: [asset("asset-photo")],
+      pages: [],
+    });
+
+    const result = await validateBookSemantic(fixture.context, {
+      draftPages: [malformedPage],
+    });
+
+    expect(result.schemaValid).toBe(false);
+    expect(result.schemaIssues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          additionalProperty: "skin",
+          path: "/pages/0",
+        }),
+        expect.objectContaining({
+          additionalProperty: "misplacedSlot",
+          path: "/pages/0/mechanism",
+        }),
+      ])
+    );
+    expect(result.schemaIssues).not.toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ missingProperty: "createdAt" }),
+        expect.objectContaining({ missingProperty: "updatedAt" }),
+      ])
+    );
+  });
+
   it("applies valid page drafts and optional arrangement markdown", async () => {
     const fixture = await createAppToolsFixture();
 
@@ -394,6 +438,42 @@ describe("Nepal app tools", () => {
     expect(result.appliedPageCount).toBe(1);
     expect(document.pages[0]?.id).toBe("page-applied");
     expect(arrangement).toContain("新页面");
+  });
+
+  it("applies page drafts in order and fills missing system timestamps", async () => {
+    const fixture = await createAppToolsFixture();
+    const firstPage = page({ id: "page-first", title: "第一页" });
+    const secondPage = page({ id: "page-second", title: "第二页" });
+    const thirdPage = page({ id: "page-third", title: "第三页" });
+
+    firstPage.order = 0;
+    secondPage.order = 1;
+    thirdPage.order = 2;
+    delete (secondPage as Partial<Page>).createdAt;
+    delete (secondPage as Partial<Page>).updatedAt;
+
+    await writeProjectDocument(fixture.dataDirectory, fixture.projectId, {
+      ...baseDocument(),
+      assets: [asset("asset-photo")],
+      pages: [],
+    });
+
+    await applyPageDraft(fixture.context, {
+      pages: [thirdPage, firstPage, secondPage],
+    });
+
+    const document = await readProjectDocument(
+      fixture.dataDirectory,
+      fixture.projectId
+    );
+
+    expect(document.pages.map((candidate) => candidate.id)).toEqual([
+      "page-first",
+      "page-second",
+      "page-third",
+    ]);
+    expect(document.pages[1]?.createdAt).toEqual(expect.any(String));
+    expect(document.pages[1]?.updatedAt).toEqual(expect.any(String));
   });
 
   it("rejects drafts with missing assets or unknown templates", async () => {

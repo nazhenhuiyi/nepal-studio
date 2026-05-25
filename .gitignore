@@ -3,6 +3,7 @@ dist
 dist-electron
 release
 coverage
+eval/
 .DS_Store
 *.local
 *.log

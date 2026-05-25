@@ -26,6 +26,10 @@ import type {
   ProjectValidation,
 } from "@shared/types";
 import { validateProjectDocument } from "@shared/validation/project-document";
+import {
+  validateProjectDocumentSchema,
+  type ProjectSchemaIssue,
+} from "@shared/validation/project-schema";
 
 export type ReviewPageRenderResult = {
   imagePath: string;
@@ -193,20 +197,36 @@ export async function validateBookSemantic(
   const document = await readProjectDocument(context.dataDirectory, projectId);
   const draftPages = normalizeDraftPages(args.draftPages);
   const documentToValidate = draftPages
-    ? normalizeProjectDocumentForWrite(
-        {
-          ...document,
-          pages: draftPages,
-        },
-        projectId
-      )
+    ? {
+        ...document,
+        pages: prepareDraftPages(draftPages, document.pages),
+      }
     : document;
-  const validation = validateProjectDocument(projectId, documentToValidate);
+  const schemaValidation = validateProjectDocumentSchema(documentToValidate);
+
+  if (!schemaValidation.ok) {
+    return {
+      canPreview: false,
+      globalWarnings: ["schema.draft.invalid"],
+      pageResults: [],
+      schemaIssues: schemaValidation.issues,
+      schemaValid: false,
+      summary: summarizeInvalidSchema(schemaValidation.issues),
+    };
+  }
+
+  const normalizedDocument = normalizeProjectDocumentForWrite(
+    documentToValidate,
+    projectId
+  );
+  const validation = validateProjectDocument(projectId, normalizedDocument);
 
   return {
     canPreview: validation.canPreview,
     globalWarnings: validation.globalWarnings,
     pageResults: validation.pageResults,
+    schemaIssues: [],
+    schemaValid: true,
     summary: summarizeValidation(validation),
   };
 }
@@ -223,10 +243,13 @@ export async function applyPageDraft(
   }
 
   const currentDocument = await readProjectDocument(context.dataDirectory, projectId);
+  const preparedPages = sortPagesByOrder(
+    prepareDraftPages(pages, currentDocument.pages)
+  );
   const nextDocument = normalizeProjectDocumentForWrite(
     {
       ...currentDocument,
-      pages,
+      pages: preparedPages,
       updatedAt: new Date().toISOString(),
     },
     projectId
@@ -502,6 +525,17 @@ function summarizeValidation(validation: ProjectValidation) {
   };
 }
 
+function summarizeInvalidSchema(schemaIssues: ProjectSchemaIssue[]) {
+  return {
+    canPreview: false,
+    globalWarningCount: 1,
+    missingAssetCount: 0,
+    missingSlotCount: 0,
+    schemaIssueCount: schemaIssues.length,
+    semanticWarningCount: schemaIssues.length,
+  };
+}
+
 function uniqueStrings(values: string[]) {
   return Array.from(new Set(values));
 }
@@ -660,6 +694,46 @@ function formatErrorMessage(error: unknown) {
   }
 
   return "Unknown error.";
+}
+
+function prepareDraftPages(pages: Page[], existingPages: Page[] = []) {
+  const existingPageById = new Map(existingPages.map((page) => [page.id, page]));
+  const now = new Date().toISOString();
+
+  return pages.map((page) => {
+    if (!page || typeof page !== "object" || Array.isArray(page)) {
+      return page;
+    }
+
+    const existingPage =
+      typeof page.id === "string" ? existingPageById.get(page.id) : undefined;
+
+    return {
+      ...page,
+      createdAt:
+        typeof page.createdAt === "string" && page.createdAt.trim()
+          ? page.createdAt
+          : (existingPage?.createdAt ?? now),
+      updatedAt:
+        typeof page.updatedAt === "string" && page.updatedAt.trim()
+          ? page.updatedAt
+          : now,
+    };
+  }) as Page[];
+}
+
+function sortPagesByOrder(pages: Page[]) {
+  return pages.slice().sort((left, right) => {
+    const orderDelta = safeOrder(left.order) - safeOrder(right.order);
+
+    return orderDelta || String(left.id).localeCompare(String(right.id));
+  });
+}
+
+function safeOrder(order: unknown) {
+  return typeof order === "number" && Number.isFinite(order)
+    ? order
+    : Number.MAX_SAFE_INTEGER;
 }
 
 function normalizeArgs(value: unknown): Record<string, unknown> {
