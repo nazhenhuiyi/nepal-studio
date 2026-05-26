@@ -19,7 +19,7 @@
 
 - 用户提供或明确确认过的内容：`origin: "user"`，`confirmedByUser: true`。
 - 尚未获批的 AI 文案：`origin: "ai"`，`confirmedByUser: false`。
-- 从文件或系统元数据直接抽取的事实：`origin: "metadata"`。例如 EXIF 拍摄时间、GPS 坐标和相机信息。它们是素材事实，但不等于用户确认过的私人叙事、关系、情绪意义或行程故事。
+- 从文件或系统元数据直接抽取的事实：`origin: "metadata"`，`confirmedByUser: true`。例如 EXIF 拍摄时间、GPS 坐标和相机信息。这里的 `confirmedByUser: true` 表示它不需要进入用户确认队列，不表示用户亲口讲过；它们仍然不等于用户确认过的私人叙事、关系、情绪意义或行程故事。
 - AI 生成的装饰性标签如果不属于私人事实，可以使用 `origin: "ai"`；但只要暗示个人经历，仍需要确认。
 
 ## Asset
@@ -33,9 +33,9 @@
 - `origin`：素材来源；用户上传或用户原文使用 `user`，AI 生成的装饰或文字素材使用 `ai`。
 - `title`：Field。AI 依据图片写的标题应为 `origin: "ai"`、`confirmedByUser: false`。
 - `description`：可选 Field。只写素材可见内容或已确认事实；视觉推断保持未确认。
-- `file`：图片、音频等文件素材使用。`path` 写当前项目内的相对路径，通常位于 `assets/original/`。`mimeType` 必填，`width`、`height`、`sizeBytes` 尽量填写。`exif` 可记录从文件抽取的拍摄时间、GPS 坐标和相机信息；这些是文件元数据事实，但不能直接当作用户确认过的私人叙事。
+- `file`：图片、音频等文件素材使用。`path` 写当前项目内的相对路径，通常位于 `assets/original/`。`mimeType` 必填，`width`、`height`、`sizeBytes` 尽量填写。`exif` 可记录从文件抽取的拍摄时间、GPS 坐标和相机信息；这些是默认可信的文件元数据事实，但不能直接当作用户确认过的私人叙事。
 - `text`：文字素材或聊天摘录使用。用户原文可为 `origin: "user"`、`confirmedByUser: true`；OCR 或 AI 整理文案保持未确认。
-- `dateHint`：可选 Field，只记录用户提供、素材明确显示或元数据抽取的日期线索。EXIF 拍摄时间可写为 `origin: "metadata"`。
+- `dateHint`：可选 Field，只记录用户提供、素材明确显示或元数据抽取的日期线索。EXIF 拍摄时间写为 `origin: "metadata"`、`confirmedByUser: true`，并作为可信时间线线索使用。
 - `people`：Field string array。不要凭照片识别人名或关系；未知时用空数组并保持 AI 未确认。
 - `tags`：Field string array。可包含中性主题标签；涉及私人经历的标签保持未确认。
 - `suggestedUses`：Field string array，素材建议用途，不等同于 `mechanism.templateId`。具体合法值以当前 app schema 为准；页面机关必须来自当前机制目录。
@@ -75,13 +75,19 @@
       "cameraModel": "iPhone"
     }
   },
+  "dateHint": {
+    "value": "2025-04-03T15:42:10+09:00",
+    "origin": "metadata",
+    "confirmedByUser": true,
+    "sourceIds": ["asset_nijojo_castle_tickets"]
+  },
   "people": {
     "value": [],
     "origin": "ai",
     "confirmedByUser": false
   },
   "tags": {
-    "value": ["票券", "城堡票据", "待确认地点", "待确认日期"],
+    "value": ["票券", "城堡票据"],
     "origin": "ai",
     "confirmedByUser": false,
     "sourceIds": ["asset_nijojo_castle_tickets"]
