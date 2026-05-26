@@ -26,7 +26,7 @@
 
 - 纯素材开箱、brief 收敛、分享话术不需要先调它。
 - `asset.suggestedUses` 只是线索，最终 template 必须来自 catalog。
-- 选模板前先说清记忆动作：定格、打开、抽出、展开、点亮、停顿、收束。
+- 创作侧应先说明为什么需要静态页或互动页；本工具只负责确认当前 catalog、slot 和写入约束。
 
 ### validateBookSemantic
 
