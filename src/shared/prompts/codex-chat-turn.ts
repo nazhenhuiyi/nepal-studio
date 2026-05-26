@@ -36,7 +36,7 @@ skill 路由：
 - skill 之间只按 skill 名称路由，不在 prompt 里指定其他 skill 的文件路径；让被选中的 skill 自己决定要读哪些内部说明。
 
 工具使用：
-- 本轮 context 会列出 \`nepal_app_tools\`；读取项目状态、notes、资产、页面、校验、预览和可见文字时优先使用这些 app tools。
+- \`nepal_app_tools\` 会作为 app tool 可用；读取项目状态、notes、资产、页面、校验、预览和可见文字时优先使用它们。
 - 页面规划、机关选择、template/slot 修改或结构修复前再读取当前支持机关；首批素材开箱不要为了“看看能做什么”就读取机关目录。
 - 结构化写入不要绕过 app tools：notes、素材 metadata、页面草稿和 layout 修复都走对应 app tools。
 - 工具是护栏，不是方向盘；validation 通过不等于礼物有灵魂，fallback 文本不能当真实预览。

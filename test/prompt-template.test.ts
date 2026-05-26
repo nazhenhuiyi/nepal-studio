@@ -210,13 +210,13 @@ describe("codex chat turn prompt", () => {
     expect(firstUploadRecipe).toContain(
       "不要在纯素材开箱阶段读取机制目录"
     );
-    expect(arrangementSkill).toContain("唯一默认负责整本方向和完整页面草稿");
+    expect(arrangementSkill).toContain("你默认负责整本方向和完整页面草稿");
     expect(arrangementSkill).toContain("nepal-memory-production-tools");
     expect(arrangementSkill).toContain("## 互调 handoff");
     expect(arrangementSkill).toContain("nepal-memory-share");
     expect(arrangementRecipe).toContain("Gift Soul");
     expect(arrangementRecipe).toContain("asset.suggestedUses");
-    expect(arrangementRecipe).toContain("不是机关 templateId");
+    expect(arrangementRecipe).toContain("最终机制必须按当前机制目录确认");
     expect(arrangementRecipe).toContain("最小合法 Page 草稿模板");
     expect(arrangementRecipe).toContain("\"createdAt\"");
     expect(arrangementRecipe).toContain("\"updatedAt\"");

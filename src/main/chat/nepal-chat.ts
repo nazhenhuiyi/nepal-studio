@@ -374,34 +374,39 @@ function formatPromptContext(payload: RunTurnPayload, projectDirectory: string) 
   const referenceAttachments = attachments.filter(
     (attachment) => !projectAssetAttachments.includes(attachment)
   );
-
-  return [
+  const contextLines = [
     `project_path: ${projectDirectory}`,
     `current_tab: ${payload.context.currentTab}`,
     `page_id: ${payload.context.pageId ?? "none"}`,
-    "app_tools:",
-    "- nepal_app_tools.getProjectSnapshot: read active project/page/asset/validation context; pass includeNotes for fixed project notes and includeAssetMetadata for asset intake.",
-    "- nepal_app_tools.getMechanismCatalog: inspect supported mechanisms, slot contracts, skins, and settings before page planning.",
-    "- nepal_app_tools.applyProjectNotes: update fixed project notes such as brief.md, arrangement.md, asset-index.md, and plan.md. brief.md is the single place for gift brief, confirmed memories, user original lines, page clues, voice, boundaries, and open questions.",
-    "- nepal_app_tools.applyAssetMetadata: update project asset metadata and optionally notes/asset-index.md after app validation.",
-    "- nepal_app_tools.validateBookSemantic: validate current or draft pages without writing.",
-    "- nepal_app_tools.getPagesSemanticSnapshot: inspect current or draft page content, asset bindings, provenance, and semantic content warnings without writing.",
-    "- nepal_app_tools.getPageLayoutSnapshot: inspect lightweight page text layout for visual-only typography, color, empty-space, or overlap repairs.",
-    "- nepal_app_tools.applyPageDraft: replace project.json.pages and optionally notes/arrangement.md after app validation.",
-    "- nepal_app_tools.applyPageLayoutPatch: patch page.layout.textNodes for visual-only repairs without rewriting full pages or notes.",
-    "- nepal_app_tools.renderPagesForReview: capture real Electron preview PNGs plus visible text; pass includeThumbnail for lighter visual checks.",
-    "- nepal_app_tools.getSelectedPageVisibleText: inspect the selected page's rendered visible text.",
-    "- For page drafting, use app tools for page writes, content snapshots, screenshots, and visible-text self-repair before replying.",
+    "app_tools: nepal_app_tools is available for project state, notes/assets/pages writes, validation, layout repair, and preview evidence. " +
+      "Follow the active Nepal memory skill for workflow and tool semantics.",
     "selected_paths:",
     formatSelectedPathsForPrompt(payload.context.selectionPaths),
-    "context_chips:",
-    formatContextChipsForPrompt(payload.chips),
-    "project asset attachments (formal memory materials; use assetId for project.json references and source for direct file processing):",
-    "attachment_file_metadata: extracted from the uploaded file; capturedAt/gps/camera are metadata facts from the file, but they do not by themselves confirm the user's private story or emotional meaning.",
-    formatAttachmentsForPrompt(projectAssetAttachments),
-    "reference attachments (chat-only visual references; do not write these into project.json.assets and do not use them as memory-book content unless the user explicitly asks to add them as materials):",
-    formatAttachmentsForPrompt(referenceAttachments),
-  ].join("\n");
+  ];
+
+  if (payload.chips.length > 0) {
+    contextLines.push("context_chips:", formatContextChipsForPrompt(payload.chips));
+  }
+
+  if (projectAssetAttachments.length > 0) {
+    contextLines.push(
+      "project asset attachments:",
+      "metadata_note: EXIF capturedAt/gps/camera are file metadata facts; " +
+        "do not turn them into private story unless the user confirms it.",
+      formatAttachmentsForPrompt(projectAssetAttachments)
+    );
+  }
+
+  if (referenceAttachments.length > 0) {
+    contextLines.push(
+      "reference attachments:",
+      "reference_note: chat-only visual references; " +
+        "do not write them into project assets unless the user explicitly asks.",
+      formatAttachmentsForPrompt(referenceAttachments)
+    );
+  }
+
+  return contextLines.join("\n");
 }
 
 function formatSelectedPathsForPrompt(selectionPaths: string[]) {

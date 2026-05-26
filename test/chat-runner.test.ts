@@ -145,24 +145,15 @@ describe("chat runner boundary", () => {
       expect(seenPayloads[0]?.instruction).toContain(
         `project_path: ${projectDirectory}`
       );
-      expect(seenPayloads[0]?.instruction).toContain("nepal_app_tools.applyPageDraft");
       expect(seenPayloads[0]?.instruction).toContain(
-        "nepal_app_tools.applyProjectNotes"
+        "app_tools: nepal_app_tools is available"
       );
-      expect(seenPayloads[0]?.instruction).toContain(
-        "nepal_app_tools.getMechanismCatalog"
+      expect(seenPayloads[0]?.instruction).not.toContain(
+        "nepal_app_tools.applyPageDraft"
       );
-      expect(seenPayloads[0]?.instruction).toContain(
-        "nepal_app_tools.getPagesSemanticSnapshot"
-      );
-      expect(seenPayloads[0]?.instruction).toContain(
-        "nepal_app_tools.getPageLayoutSnapshot"
-      );
-      expect(seenPayloads[0]?.instruction).toContain(
-        "nepal_app_tools.applyPageLayoutPatch"
-      );
-      expect(seenPayloads[0]?.instruction).toContain(
-        "nepal_app_tools.applyAssetMetadata"
+      expect(seenPayloads[0]?.instruction).not.toContain("context_chips:");
+      expect(seenPayloads[0]?.instruction).not.toContain(
+        "project asset attachments"
       );
       expect(seenPayloads[0]?.instruction).toContain("nepal-memory-book");
       expect(seenPayloads[0]?.instruction).toContain("nepal-memory-materials");
@@ -173,7 +164,6 @@ describe("chat runner boundary", () => {
         "nepal-memory-page-editor"
       );
       expect(seenPayloads[0]?.instruction).toContain("nepal-memory-share");
-      expect(seenPayloads[0]?.instruction).toContain("arrangementMarkdown");
       expect(seenPayloads[0]?.instruction).toContain(
         "不要把素材 description 直接改写成页面正文"
       );
@@ -184,6 +174,7 @@ describe("chat runner boundary", () => {
         NEPAL_APP_TOOLS_TOKEN: expect.any(String),
         NEPAL_APP_TOOLS_URL: expect.stringMatching(/^http:\/\/127\.0\.0\.1:/),
       });
+      expect(seenPayloads[0]?.appTools?.codexOptions.env).toBeUndefined();
       expect(seenPayloads[0]?.appTools?.codexOptions.config).toMatchObject({
         mcp_servers: {
           nepal_app_tools: {
@@ -362,7 +353,7 @@ describe("chat runner boundary", () => {
         "project asset attachments"
       );
       expect(seenPayloads[0]?.instruction).toContain(
-        "capturedAt/gps/camera are metadata facts from the file"
+        "EXIF capturedAt/gps/camera are file metadata facts"
       );
       expect(seenPayloads[0]?.instruction).toContain(
         "mode=project-asset | assetId=asset_upload_20260524000000_abc_1"
@@ -448,7 +439,7 @@ describe("chat runner boundary", () => {
       expect(seenPayloads[0]?.instruction).toContain("reference attachments");
       expect(seenPayloads[0]?.instruction).toContain("mode=reference");
       expect(seenPayloads[0]?.instruction).toContain(
-        "do not write these into project.json.assets"
+        "do not write them into project assets"
       );
     } finally {
       codexHome.restore();
