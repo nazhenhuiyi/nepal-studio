@@ -6,16 +6,18 @@
 
 1. 调用 `getProjectSnapshot({ includeNotes: true, includeAssetMetadata: true })`。
 2. 调用 `getPagesSemanticSnapshot({ pageIds })` 理解现有页面写了什么、用了哪些素材和有哪些未确认内容。
-3. 如果涉及新机关、替换页面机制或插入页面，调用 `getMechanismCatalog()`。
-4. 对新材料做进入判断：
+3. 对新材料做进入判断：
    - `replace`：替换某页主素材，让页面更准。
    - `support`：补强已有页，不改变页序。
    - `insert`：值得新增一页或改变节奏。
    - `reframe`：新材料改变整本书方向，需要重排。
    - `hold`：真实但当前不放，保留在素材库或 notes。
-5. 如果用户只是补材料，先给推荐，不急着重写整本书。
-6. 如果用户要求应用修改，生成受影响的 `Page[]` 草稿，走 `validateBookSemantic({ draftPages })`、`getPagesSemanticSnapshot({ draftPages })`、编辑审查、`applyPageDraft()`、写入后 snapshot/render review。
-7. 在 `arrangement.md` 或 `plan.md` 记录新材料为何进入或暂不进入。
+4. 如果用户只是补材料，先给推荐，不急着重写整本书。
+5. 如果用户要求应用修改：
+   - `replace` 或 `support`：读取 `../../nepal-memory-page-editor/SKILL.md` 并修改受影响页面。
+   - `insert` 或 `reframe`：读取 `../../nepal-memory-arrangement/SKILL.md` 并处理插页或重排。
+   - `hold`：用 `applyProjectNotes()` 在 `plan.md` 或素材索引里记录暂不进入的原因。
+6. 在 `arrangement.md` 或 `plan.md` 记录新材料为何进入或暂不进入。
 
 ## 保护已有方向
 

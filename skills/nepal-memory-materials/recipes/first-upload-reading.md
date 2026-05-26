@@ -6,7 +6,7 @@
 
 1. 调用 `getProjectSnapshot({ includeNotes: true, includeAssetMetadata: true })`。
 2. 如果素材标题、description、dateHint、tags 或 suggestedUses 明显缺失，先按 `asset-intake.md` 整理；不要为了赶快编排跳过素材可读性。
-3. 必要时调用 `getMechanismCatalog()`，只用于判断“哪些记忆动作适合哪些机制”，不要把 catalog 当模板菜单给用户挑。
+3. 不要在纯素材开箱阶段调用 `getMechanismCatalog()`；只有用户明确要求马上生成页面时，才读取 `../../nepal-memory-arrangement/SKILL.md` 并进入整本编排流程。
 4. 做一次编辑初读：
    - `materialGroups`：这批素材大致有哪些类型和段落。
    - `emotionalCenters`：哪些素材有情绪中心或视觉重心。

@@ -8,12 +8,12 @@
 2. 对全部页面调用 `getPagesSemanticSnapshot({ pageIds })`。
 3. 调用 `renderPagesForReview({ pageIds })` 检查默认态图片、文字、遮挡、截断和 warnings。
 4. 如果 render warning、交互页风险、用户明确要求真实交互验收，或页面依赖点击后内容成立，再用真实 Electron 或 `getSelectedPageVisibleText()` 补查。
-5. 对照 `references/emotional-quality-bar.md` 做礼物视角审查。
+5. 对照 `../../nepal-memory-book/references/emotional-quality-bar.md` 做礼物视角审查。
 6. 把问题分成：
    - `mustFixBeforeShare`：误读、未确认私人事实、description 外露、错字、明显遮挡、素材失效。
    - `shouldPolish`：太 AI、太满、机关太吵、结尾用力、默认态弱。
    - `safeToLeave`：不影响分享的审美取舍或可后续打磨项。
-7. 如果用户要求修复，按 `page-review-repair.md` 或 `page-arrangement.md` 局部修；不要只给清单。
+7. 如果用户要求修复，局部页面问题读取 `../../nepal-memory-page-editor/SKILL.md`，整本节奏问题读取 `../../nepal-memory-arrangement/SKILL.md`；不要只给清单。
 
 ## 检查标准
 

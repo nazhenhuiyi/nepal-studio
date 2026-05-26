@@ -160,7 +160,7 @@
 
 不要写入 `status`；Nepal Studio 会从校验结果推导页面状态。
 
-最小合法 Page 草稿模板见 `recipes/page-arrangement.md`。生成页面前先按该模板填齐必填字段，再调用 `validateBookSemantic({ draftPages })`。
+最小合法 Page 草稿模板见 `../../nepal-memory-arrangement/recipes/page-arrangement.md`。生成页面前先按该模板填齐必填字段，再调用 `validateBookSemantic({ draftPages })`。
 
 ## 页面写入入口
 

@@ -25,7 +25,7 @@ Production 和 Truth 先修；Visible text 是 hard gate；Editorial problem 即
 5. 选择修复方式：
    - notes 说明、取舍或待确认问题：`applyProjectNotes()`。
    - asset 标题/标签/用途：`applyAssetMetadata()`。
-   - 页面文案、slot、素材绑定、静态/机关选择：生成完整 `Page[]`，走 `validateBookSemantic({ draftPages })`、`getPagesSemanticSnapshot({ draftPages })`、`applyPageDraft()`。
+   - 页面文案、slot、素材绑定、静态/机关选择：只编辑受影响页面对象，但必须把它们合并回当前完整 `Page[]`，再走 `validateBookSemantic({ draftPages })`、`getPagesSemanticSnapshot({ draftPages })`、`applyPageDraft()`；不要把页面子集传给 `applyPageDraft()`。
 6. 写入后跑 `getPagesSemanticSnapshot({ pageIds })` 和 `renderPagesForReview({ pageIds })`。
 7. 如果是交互页、模板变更、render warning 或用户要求，做真实 Electron 交互或明确说明未完成。
 
@@ -38,7 +38,7 @@ Production 和 Truth 先修；Visible text 是 hard gate；Editorial problem 即
 3. 用 `applyPageLayoutPatch({ patches })` 只更新相关页的 `layout.textNodes`。
 4. 写入后只渲染被改的页面；必要时再读 `getSelectedPageVisibleText()` 或完整截图。
 
-这个路径禁止生成整本 `Page[]`、禁止调用 `applyPageDraft()`、禁止更新 `arrangementMarkdown`。如果修复中发现需要改文案、换机关、换素材或重排页序，再退出 fast path，回到完整页面修复流程。
+这个路径禁止生成整本 `Page[]`、禁止调用 `applyPageDraft()`、禁止更新 `arrangementMarkdown`。如果修复中发现需要改文案、换机关、换素材或重排页序，再退出 fast path，回到页面编辑流程；需要整本重排时读取 `../../nepal-memory-arrangement/SKILL.md`。
 
 ## Editorial Repair
 

@@ -164,8 +164,15 @@ describe("chat runner boundary", () => {
       expect(seenPayloads[0]?.instruction).toContain(
         "nepal_app_tools.applyAssetMetadata"
       );
-      expect(seenPayloads[0]?.instruction).toContain("Memory Map");
-      expect(seenPayloads[0]?.instruction).toContain("Quality Brief");
+      expect(seenPayloads[0]?.instruction).toContain("nepal-memory-book");
+      expect(seenPayloads[0]?.instruction).toContain("nepal-memory-materials");
+      expect(seenPayloads[0]?.instruction).toContain(
+        "nepal-memory-arrangement"
+      );
+      expect(seenPayloads[0]?.instruction).toContain(
+        "nepal-memory-page-editor"
+      );
+      expect(seenPayloads[0]?.instruction).toContain("nepal-memory-share");
       expect(seenPayloads[0]?.instruction).toContain("arrangementMarkdown");
       expect(seenPayloads[0]?.instruction).toContain(
         "不要把素材 description 直接改写成页面正文"

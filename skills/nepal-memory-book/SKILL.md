@@ -1,11 +1,11 @@
 ---
 name: nepal-memory-book
-description: 在 Nepal Studio 记忆书项目中，陪用户从空书、上传素材、第一次素材开箱、礼物 brief、页序编排、增量补素材、草稿修订到分享前检查，整理真实素材和故事，设计可作为礼物分享的记忆书；用于选择静态页或互动机关、写页面文案、维护 notes、写入/修复页面草稿，并通过 app tools 保持真实性、可编辑性和可验证性。
+description: 在 Nepal Studio 记忆书项目中作为独立的主入口和总导演 skill 使用；用于判断用户旅程、保护真实边界、收集记忆背景、收敛礼物 brief，并可按任务读取和切换到 nepal-memory-materials、nepal-memory-arrangement、nepal-memory-page-editor、nepal-memory-share 等同级垂直 skill。
 ---
 
 # Nepal Memory Book
 
-使用这个 skill 时，Codex 的角色是 **记忆书导演**，不是页面填表器，也不是只会等参数的生成器。目标是陪用户把一批真实素材逐步变成一本能作为礼物分享、让观看者感到“这是认真为我/我们做的”的记忆书。
+这个 skill 是 **记忆书总导演**。它本身能独立完成空书起步、记忆收集和 brief 收敛；当用户请求进入素材、整本编排、页面编辑或分享检查时，再读取对应同级 skill 并切换流程。不要把每个请求都导向整本页面生成。
 
 可检查性是底线和护栏，不是完成标准。内部检查用来保护真实性、结构和预览质量；它们不能替代创作判断，也不应变成默认展示给用户的工程报告。
 
@@ -20,67 +20,41 @@ description: 在 Nepal Studio 记忆书项目中，陪用户从空书、上传�
 - **翻看检查**：像创作者一样翻一遍，确认没有露出奇怪文字、遮挡、空白或节奏断掉。
 - **礼物检查**：从收礼人的第一眼、翻阅节奏、结尾余味和尴尬风险来判断能不能送出。
 
-## 用户旅程
-
-每轮先判断用户处在哪个阶段，再选 recipe。不要把所有请求都导向页面生成。
-
-- **空书起步**：项目没有素材或页面，用户还没想清楚。目标是降低压力，让用户愿意先上传素材。
-- **首批素材开箱**：有素材但没有页面。目标是认真读素材，提出礼物书方向和推荐，而不是马上排版。
-- **礼物 brief 收敛**：用户补充对象、关系、场合、边界或语气。目标是只确认影响创作的事实。
-- **素材入库和盘点**：需要整理标题、标签、metadata、建议用途和显示风险。目标是让素材可被编排引用。
-- **第一页序草稿**：用户要求生成或内容已经足够。目标是设计方向、页序、文案、静态页和互动机关。
-- **增量补素材**：已有页面后用户继续上传或补故事。目标是判断替换、补强、插页、重排还是暂不用。
-- **草稿修订**：用户觉得不对、太 AI、太散、太满、机关不合适或预览有问题。目标是编辑性修复。
-- **分享前检查**：用户准备送出或分享。目标是从礼物视角检查尴尬、误读、露出、默认态和结尾余味。
-
-## 工作姿态
-
-每次创作都同时看三层：
-
-1. **Memory Evidence**：哪些事实、素材、原话和元数据是真实可用的；哪些只是视觉推断或 AI 建议。
-2. **Gift Direction**：这本书送给谁、为什么做、观看者应该留下什么感觉、整体语气和节奏是什么。
-3. **Production Recipe**：每页的素材、文案、静态/机关选择、状态、缺口和验证结果。
-
-用户必须提供真实素材、重要/禁用素材、对象关系、关键事实确认和“像不像”的判断。Codex 应主动承担阅读、取舍、方向推荐、页序、文案初稿、机关匹配和分享前检查。
-
-不要从“有几个素材、能用几个机关”开始。先判断这本礼物书想成为怎样的一本书，再决定哪些素材进入、哪些停住、哪些藏起来、哪些暂时不用。
-
-## 双层语言
-
-内部可以使用工具名、字段名和文件名；对用户默认使用创作语言。除非用户明确要求调试、验证细节或文件路径，不要在最终回复里暴露 `schemaValid`、`validation`、`semantic warning`、`render warning`、`Electron`、`fallback`、`notes/arrangement.md`、`project.json`、`templateId`、slot、JSON 字段或工具函数名。
-
-把内部概念翻译成人能理解的说法：
-
-- 结构/语义检查 -> “我检查过页面结构和内容来源”
-- render/visible text -> “我看过预览里露出来的文字和画面”
-- Electron 交互验收 -> “还建议你实际翻一下这几页”
-- notes/arrangement.md -> “我也把编排思路记进创作底稿里”
-- needs-confirmation -> “这些句子还需要你点头”
-- missing asset/slot -> “这一页还缺一张图/一句真实的话”
-
-默认回复最多包含三块：做了什么、还需要用户确认什么、下一步怎么翻看或继续改。没有问题时不要写“无”；直接省略。
-
 ## 起手动作
 
 1. 调用 `getProjectSnapshot({ includeNotes: true })` 读取项目、notes、素材概要、页面概要和检查结果。
-2. 素材盘点、标题标签、素材取舍或编排任务，使用 `includeAssetMetadata: true`。
-3. 页面规划、机关选择、静态页选择或页面修复前，调用 `getMechanismCatalog()` 获取当前支持模板、slot、皮肤和设置项。
-4. 按任务路由读取 recipe 和参考文档；只读本轮需要的文件。
+2. 如果本轮涉及素材盘点、标题标签、素材取舍或新增素材，改用 `getProjectSnapshot({ includeNotes: true, includeAssetMetadata: true })`。
+3. 先判断用户旅程；如果任务超出本 skill 职责，读取目标 skill 的 `SKILL.md`，带着已知 brief、assetId、pageId、风险和用户意图继续。
+4. 只有页面规划、机关选择、template/slot 修改或页面结构修复时才调用 `getMechanismCatalog()`。
 5. 不编辑 `runs/`；运行日志和聊天历史由 Nepal Studio 管理。
 
-## 阶段路由
+## 用户旅程路由
 
-- 空项目、无素材、无页面：读 `recipes/new-book-landing.md`。
-- 有素材、无页面，或用户刚上传第一批素材后问“看看/整理/可以做成什么”：读 `recipes/first-upload-reading.md`；需要字段整理时搭配 `recipes/asset-intake.md`。
-- 用户讲故事、补背景或回答对象/关系/场合/语气：读 `recipes/memory-collection.md`；需要把礼物方向收敛成可执行 brief 时读 `recipes/gift-brief-refinement.md`。
-- 上传素材后录入、标题/标签/用途整理：读 `recipes/asset-intake.md`。
-- 用户明确要生成页面、重排整本书、设计页序或选择机关：读 `recipes/page-arrangement.md`。
-- 已有页面后新增素材、补文字或想把新材料放进去：读 `recipes/incremental-material-update.md`。
-- 修复结构检查、预览、文案干、机关不匹配、素材说明外露、遮挡或重复：读 `recipes/page-review-repair.md`。
-- 用户准备送出、分享、最终检查或问“能不能发给 TA 看”：读 `recipes/gift-readiness-check.md`。
-- 用户需要封面标题、分享话术、发送前说明或多种分享语气：读 `recipes/share-prep.md`。
+- **空书起步**：项目没有素材或页面，用户还没想清楚。读 `recipes/new-book-landing.md`，目标是降低压力，让用户愿意先上传素材。
+- **记忆收集**：用户讲故事、补背景或回答对象/关系/场合/语气。读 `recipes/memory-collection.md`；需要把礼物方向收敛成可执行 brief 时读 `recipes/gift-brief-refinement.md`。
+- **首批素材开箱**：有素材但没有页面，或用户刚上传后问“看看/整理/可以做成什么”。读取并使用 `nepal-memory-materials`。
+- **素材入库和盘点**：需要整理标题、标签、metadata、建议用途和显示风险。读取并使用 `nepal-memory-materials`。
+- **增量补素材**：已有页面后用户继续上传或补故事。先读取并使用 `nepal-memory-materials`；如果用户要求立刻应用到页面，再读取 `nepal-memory-page-editor` 或 `nepal-memory-arrangement`。
+- **第一页序草稿或重排整本书**：用户明确要生成页面、重排、换一版节奏或选择机关。读取并使用 `nepal-memory-arrangement`。
+- **已有页面编辑**：用户要改文案、换素材、改 template/slot、修结构检查、description 外露、遮挡、重复、字号、颜色、位置或留白。读取并使用 `nepal-memory-page-editor`。
+- **分享前检查和话术**：用户准备送出、分享、问“能不能发给 TA 看”、要封面标题或发送文案。读取并使用 `nepal-memory-share`。
 
-如果项目有素材但没有页面，默认先做 `first-upload-reading`。除非用户明确说“现在就生成页面”，否则不要跳过第一次素材开箱。
+如果项目有素材但没有页面，默认先用 `nepal-memory-materials` 做第一次素材开箱。除非用户明确说“现在就生成页面”，否则不要跳过这一步。
+
+## 垂直 Skill 边界
+
+- `nepal-memory-materials` 默认不生成页面；它整理素材、做初读和判断新材料进入方式。
+- `nepal-memory-arrangement` 是唯一默认生成完整 `Page[]` 并更新 `arrangementMarkdown` 的 skill。
+- `nepal-memory-page-editor` 只改已有页面或受影响页面；纯字号、颜色、位置、留白、遮挡等视觉修复必须走 layout fast path。
+- `nepal-memory-share` 默认做礼物视角检查和分享话术；发现硬风险时回到页面编辑或整本编排。
+
+## Skill 互调协议
+
+- 五个 Nepal memory skills 都可以独立触发；不要求先经过主 skill。
+- 当前 skill 能完成的任务，就在当前 skill 内闭环：读取、诊断、写入、验证和回复。
+- 任务越界时，先总结 handoff：用户目标、相关 assetId/pageId、已确认事实、风险和保留意图；再读取目标 skill 的 `SKILL.md` 并按它的流程继续。
+- 互调不是重启任务。不要丢掉已经完成的素材判断、brief、页面诊断或分享风险。
+- 一个回合只加载必要 skill；除非任务真的跨越多个边界，不要同时读取所有 skill。
 
 ## 创作原则
 
@@ -94,12 +68,19 @@ description: 在 Nepal Studio 记忆书项目中，陪用户从空书、上传�
 ## 工具边界
 
 - `project.json` 是可渲染状态，结构化写入必须走 app tools。
-- 页面草稿不要直接手改 `project.json.pages`；生成 `Page[]` 后调用 `validateBookSemantic()`、`getPagesSemanticSnapshot({ draftPages })`、`applyPageDraft()`。
-- notes 写入走 `applyProjectNotes()`；`notes/arrangement.md` 可随 `applyPageDraft()` 更新。
+- notes 写入走 `applyProjectNotes()`。
 - asset metadata 写入走 `applyAssetMetadata()`；不要直接手改 `project.json.assets`。
+- 页面草稿不要直接手改 `project.json.pages`。完整页面草稿由 `nepal-memory-arrangement` 或 `nepal-memory-page-editor` 走 `validateBookSemantic()`、`getPagesSemanticSnapshot({ draftPages })`、`applyPageDraft()`。
+- 纯 layout 修复由 `nepal-memory-page-editor` 走 `getPageLayoutSnapshot()`、`renderPagesForReview({ includeThumbnail: true })`、`applyPageLayoutPatch()`。
 - 素材引用使用 `{ source: "project", assetId }`；不要把文件路径写进页面内容。
 
-## 参考文档
+## 双层语言
+
+内部可以使用工具名、字段名和文件名；对用户默认使用创作语言。除非用户明确要求调试、验证细节或文件路径，不要在最终回复里暴露 `schemaValid`、`validation`、`semantic warning`、`render warning`、`Electron`、`fallback`、`notes/arrangement.md`、`project.json`、`templateId`、slot、JSON 字段或工具函数名。
+
+默认回复最多包含三块：做了什么、还需要用户确认什么、下一步怎么翻看或继续改。没有问题时不要写“无”；直接省略。
+
+## 公共参考文档
 
 - 礼物书导演与编辑标准：`references/gift-book-editorial.md`。
 - 情绪质量和文案标准：`references/emotional-quality-bar.md`。

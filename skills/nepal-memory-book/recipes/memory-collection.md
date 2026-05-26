@@ -5,7 +5,7 @@
 ## 流程
 
 1. 调用 `getProjectSnapshot({ includeNotes: true })`。
-2. 对照 `references/truth-boundaries.md` 区分用户事实、素材事实、视觉推断、AI 建议和缺失事实。
+2. 对照 `../references/truth-boundaries.md` 区分用户事实、素材事实、视觉推断、AI 建议和缺失事实。
 3. 把已确认信息写入合适的 note：
    - `brief.md`：收件人、关系、场合、礼物动机、希望观看者感到什么、语气、边界。
    - `memories.md`：用户讲过的具体片段、原话、日期、地点、人物、物件、动作和待确认问题。

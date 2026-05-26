@@ -5,7 +5,7 @@
 ## 流程
 
 1. 调用 `getProjectSnapshot({ includeNotes: true, includeAssetMetadata: true })`。
-2. 对照 `references/truth-boundaries.md` 区分：
+2. 对照 `../references/truth-boundaries.md` 区分：
    - 用户明确事实。
    - 用户偏好或语气选择。
    - AI 可以建议但不能确认的私人表达。

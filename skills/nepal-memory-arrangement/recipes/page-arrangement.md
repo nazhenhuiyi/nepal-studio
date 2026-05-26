@@ -6,8 +6,8 @@
 
 1. 调用 `getProjectSnapshot({ includeNotes: true, includeAssetMetadata: true })`。
 2. 调用 `getMechanismCatalog()`。
-3. 阅读 `references/gift-book-editorial.md`、`references/emotional-quality-bar.md`、`references/truth-boundaries.md`，必要时读 `references/project-json-contract.md`。
-4. 如果项目有素材但从未做过首批素材开箱，先按 `first-upload-reading.md` 完成 Material Reading；如果用户明确要求马上生成，也要把初读压缩进本轮 arrangement。
+3. 阅读 `../../nepal-memory-book/references/gift-book-editorial.md`、`../../nepal-memory-book/references/emotional-quality-bar.md`、`../../nepal-memory-book/references/truth-boundaries.md`，必要时读 `../../nepal-memory-book/references/project-json-contract.md`。
+4. 如果项目有素材但从未做过首批素材开箱，先参考 `../../nepal-memory-materials/recipes/first-upload-reading.md` 完成 Material Reading；如果用户明确要求马上生成，也要把初读压缩进本轮 arrangement。
 5. 做 `Material Reading`：把素材分成 mustUse、supporting、maybeLater、riskyOrUnconfirmed。
 6. 做 `Gift Brief`：收礼对象、关系、场合、观看体验、语气、真实性边界；缺失时保持中性，不编造。
 7. 提出 `Creative Treatments`：通常给 2-3 个可行方向；如果用户已明确方向，可以只写 chosen treatment 和取舍。
@@ -155,6 +155,7 @@ userConfirmationNeeded:
 - `copyVoice`：朋友之间、家人之间、恋人之间、中性记录、轻松玩笑、克制旁白。
 - `mechanismOrStatic`：写 templateId，也写为什么不是另一个更花的机关。
 - `sourceAndTruth`：说明文案来自用户事实、素材事实、metadata、视觉推断还是 AI 建议。
+- `asset.suggestedUses` 只是素材可能适合的用途提示，不是机关 templateId；页面机关必须来自 `getMechanismCatalog()`。
 
 ## 文案写法
 
@@ -193,11 +194,11 @@ userConfirmationNeeded:
 - `getPagesSemanticSnapshot({ draftPages })` 用来查真实内容、来源、warning 和 description 复述。
 - `applyPageDraft({ pages, arrangementMarkdown })` 写入。
 - 写入后再跑 `getPagesSemanticSnapshot({ pageIds })` 和 `renderPagesForReview({ pageIds })`。
-- 内部记录检查结果，但最终回复按 `references/user-facing-language.md` 转成创作语言：这版改了什么、哪几句需要用户确认、建议先翻看哪些页。
+- 内部记录检查结果，但最终回复按 `../../nepal-memory-book/references/user-facing-language.md` 转成创作语言：这版改了什么、哪几句需要用户确认、建议先翻看哪些页。
 
 ## 最小 Page 草稿
 
-生成 Page 时遵守 `project-json-contract.md` 和 `getMechanismCatalog()` 返回的 slot。最小结构：
+生成 Page 时遵守 `../../nepal-memory-book/references/project-json-contract.md` 和 `getMechanismCatalog()` 返回的 slot。最小合法 Page 草稿模板：
 
 ```json
 {
