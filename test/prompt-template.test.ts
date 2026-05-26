@@ -1,12 +1,6 @@
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { pianoSongs } from "../src/renderer/components/mechanisms/piano-songs";
-import { emotionStaticVariants } from "../src/shared/mechanisms/emotion-static";
-import {
-  getMechanismTemplateSlots,
-  mechanismTemplates,
-} from "../src/shared/mechanisms/templates";
 import { renderCodexChatTurnPrompt } from "../src/shared/prompts/codex-chat-turn";
 import { renderPromptTemplate } from "../src/shared/prompts/render-template";
 
@@ -41,16 +35,17 @@ describe("codex chat turn prompt", () => {
     expect(prompt).toContain("nepal-memory-arrangement");
     expect(prompt).toContain("nepal-memory-page-editor");
     expect(prompt).toContain("nepal-memory-share");
+    expect(prompt).toContain("nepal-memory-production-tools");
     expect(prompt).toContain("nepal_app_tools");
-    expect(prompt).toContain("getMechanismCatalog()");
-    expect(prompt).toContain(".codex/skills/nepal-memory-book/SKILL.md");
-    expect(prompt).toContain("真实、有情绪、可检查的记忆书");
+    expect(prompt).toContain("私人礼物导演");
+    expect(prompt).toContain("Gift Soul");
+    expect(prompt).toContain("要敢煽情");
+    expect(prompt).toContain("skill 之间只按 skill 名称路由");
+    expect(prompt).not.toContain("getMechanismCatalog()");
+    expect(prompt).not.toContain(".codex/skills/nepal-memory-book/SKILL.md");
+    expect(prompt).not.toContain("真实、有情绪、可检查的记忆书");
     expect(prompt).not.toContain("当前支持的记忆书机关 templateId");
     expect(prompt).not.toContain("机关使用规则");
-
-    for (const template of mechanismTemplates) {
-      expect(prompt).not.toContain(`- ${template.id}：${template.name}`);
-    }
   });
 
   it("routes structured work through app tools and skill recipes", () => {
@@ -59,22 +54,19 @@ describe("codex chat turn prompt", () => {
       user_request: "帮我录入素材",
     });
 
-    expect(prompt).toContain("applyProjectNotes");
-    expect(prompt).toContain("applyAssetMetadata");
-    expect(prompt).toContain("validateBookSemantic");
-    expect(prompt).toContain("getPagesSemanticSnapshot");
-    expect(prompt).toContain("getPageLayoutSnapshot");
-    expect(prompt).toContain("applyPageDraft");
-    expect(prompt).toContain("applyPageLayoutPatch");
-    expect(prompt).toContain("轻量视觉修复");
-    expect(prompt).toContain("直接读取最匹配的 skill");
-    expect(prompt).toContain("选择起点");
-    expect(prompt).toContain("互相读取同级 skill");
+    expect(prompt).toContain("nepal-memory-production-tools");
+    expect(prompt).toContain("notes、素材 metadata、页面草稿和 layout 修复都走对应 app tools");
+    expect(prompt).toContain("工具是护栏，不是方向盘");
+    expect(prompt).toContain("validation 通过不等于礼物有灵魂");
+    expect(prompt).toContain("fallback 文本不能当真实预览");
+    expect(prompt).not.toContain("applyProjectNotes");
+    expect(prompt).not.toContain("applyAssetMetadata");
+    expect(prompt).not.toContain("getPageLayoutSnapshot -> renderPagesForReview");
+    expect(prompt).not.toContain("直接读取最匹配的 skill");
+    expect(prompt).not.toContain("选择起点");
+    expect(prompt).not.toContain("互相读取同级 skill");
     expect(prompt).not.toContain("只读取一个垂直 skill");
     expect(prompt).toContain("nepal-memory-page-editor");
-    expect(prompt).toContain(
-      "getPageLayoutSnapshot -> renderPagesForReview({ includeThumbnail: true }) -> applyPageLayoutPatch -> render touched pages"
-    );
     expect(prompt).not.toContain("GPS 坐标和相机信息是文件元数据事实");
     expect(prompt).not.toContain("capturedAt/gps 或相机信息，把它们当作从文件抽取的未确认技术线索");
   });
@@ -92,33 +84,17 @@ describe("codex chat turn prompt", () => {
     expect(prompt).not.toContain("当前支持的记忆书机关 templateId");
   });
 
-  it("keeps the Nepal memory book skill catalog aligned with supported mechanisms", async () => {
-    const catalog = await readFile(
-      path.join(
-        process.cwd(),
-        "skills",
-        "nepal-memory-book",
-        "references",
-        "mechanism-catalog.md"
-      ),
-      "utf8"
+  it("keeps static tool catalogs out of product skills", async () => {
+    const referencesDirectory = path.join(
+      process.cwd(),
+      "skills",
+      "nepal-memory-book",
+      "references"
     );
+    const referenceNames = await readdir(referencesDirectory);
 
-    for (const template of mechanismTemplates) {
-      expect(catalog).toContain(`## ${template.id} - ${template.name}`);
-
-      for (const slot of getMechanismTemplateSlots(template)) {
-        expect(catalog).toContain(`\`${slot.id}(`);
-      }
-    }
-
-    for (const variant of emotionStaticVariants) {
-      expect(catalog).toContain(`\`${variant.id}\``);
-    }
-
-    for (const song of pianoSongs) {
-      expect(catalog).toContain(`\`${song.id}\``);
-    }
+    expect(referenceNames).not.toContain("mechanism-catalog.md");
+    expect(referenceNames).not.toContain("tool-contracts.md");
   });
 
   it("routes Nepal memory book tasks through vertical product skills", async () => {
@@ -133,12 +109,17 @@ describe("codex chat turn prompt", () => {
       skillsRoot,
       "nepal-memory-page-editor"
     );
+    const productionToolsDirectory = path.join(
+      skillsRoot,
+      "nepal-memory-production-tools"
+    );
     const shareDirectory = path.join(skillsRoot, "nepal-memory-share");
     const skillDirectories = [
       ["nepal-memory-book", mainDirectory],
       ["nepal-memory-materials", materialsDirectory],
       ["nepal-memory-arrangement", arrangementDirectory],
       ["nepal-memory-page-editor", pageEditorDirectory],
+      ["nepal-memory-production-tools", productionToolsDirectory],
       ["nepal-memory-share", shareDirectory],
     ] as const;
     const skill = await readFile(path.join(mainDirectory, "SKILL.md"), "utf8");
@@ -156,6 +137,14 @@ describe("codex chat turn prompt", () => {
     );
     const shareSkill = await readFile(
       path.join(shareDirectory, "SKILL.md"),
+      "utf8"
+    );
+    const productionToolsSkill = await readFile(
+      path.join(productionToolsDirectory, "SKILL.md"),
+      "utf8"
+    );
+    const productionToolGuide = await readFile(
+      path.join(productionToolsDirectory, "references", "production-tool-guide.md"),
       "utf8"
     );
     const assetRecipe = await readFile(
@@ -202,59 +191,56 @@ describe("codex chat turn prompt", () => {
     expect(skill).toContain("nepal-memory-arrangement");
     expect(skill).toContain("nepal-memory-page-editor");
     expect(skill).toContain("nepal-memory-share");
-    expect(skill).toContain("五个 Nepal memory skills 都可以独立触发");
+    expect(skill).toContain("nepal-memory-production-tools");
+    expect(skill).toContain("Nepal memory skills 都可以独立触发");
     expect(skill).toContain("任务越界时，先总结 handoff");
     expect(skill).not.toContain("recipes/asset-intake.md");
     expect(skill).not.toContain("recipes/page-arrangement.md");
     expect(skill).not.toContain("recipes/page-review-repair.md");
-    expect(skill).toContain("applyProjectNotes()");
+    expect(skill).not.toContain("tool-contracts.md");
+    expect(skill).not.toContain("mechanism-catalog.md");
     expect(materialsSkill).toContain("recipes/asset-intake.md");
     expect(materialsSkill).toContain("recipes/first-upload-reading.md");
-    expect(materialsSkill).toContain(
-      "../nepal-memory-book/references/truth-boundaries.md"
-    );
+    expect(materialsSkill).toContain("nepal-memory-production-tools");
     expect(materialsSkill).toContain("不默认生成 `Page[]`");
     expect(materialsSkill).toContain("## 互调 handoff");
-    expect(materialsSkill).toContain("../nepal-memory-page-editor/SKILL.md");
-    expect(assetRecipe).toContain(
-      "getProjectSnapshot({ includeNotes: true, includeAssetMetadata: true })"
-    );
-    expect(assetRecipe).toContain("applyAssetMetadata");
+    expect(materialsSkill).toContain("nepal-memory-page-editor");
+    expect(assetRecipe).toContain("读取项目状态、notes 和素材 metadata");
+    expect(assetRecipe).toContain("nepal-memory-production-tools");
     expect(firstUploadRecipe).toContain(
-      "不要在纯素材开箱阶段调用 `getMechanismCatalog()`"
+      "不要在纯素材开箱阶段读取机制目录"
     );
-    expect(arrangementSkill).toContain("唯一默认生成完整 `Page[]`");
-    expect(arrangementSkill).toContain(
-      "../nepal-memory-book/references/project-json-contract.md"
-    );
+    expect(arrangementSkill).toContain("唯一默认负责整本方向和完整页面草稿");
+    expect(arrangementSkill).toContain("nepal-memory-production-tools");
     expect(arrangementSkill).toContain("## 互调 handoff");
-    expect(arrangementSkill).toContain("../nepal-memory-share/SKILL.md");
-    expect(arrangementRecipe).toContain("getMechanismCatalog()");
+    expect(arrangementSkill).toContain("nepal-memory-share");
+    expect(arrangementRecipe).toContain("Gift Soul");
     expect(arrangementRecipe).toContain("asset.suggestedUses");
     expect(arrangementRecipe).toContain("不是机关 templateId");
     expect(arrangementRecipe).toContain("最小合法 Page 草稿模板");
     expect(arrangementRecipe).toContain("\"createdAt\"");
     expect(arrangementRecipe).toContain("\"updatedAt\"");
-    expect(arrangementRecipe).toContain("renderPagesForReview");
-    expect(pageEditorSkill).toContain("getPageLayoutSnapshot()");
-    expect(pageEditorSkill).toContain("applyPageLayoutPatch()");
+    expect(arrangementRecipe).toContain("nepal-memory-production-tools");
+    expect(pageEditorSkill).toContain("layout fast path");
     expect(pageEditorSkill).toContain("合并后的完整 `Page[]`");
-    expect(pageEditorSkill).toContain("不要把只包含受影响页的数组");
+    expect(pageEditorSkill).toContain("不要只写页面子集");
     expect(pageEditorSkill).toContain("## 互调 handoff");
-    expect(pageEditorSkill).toContain("../nepal-memory-materials/SKILL.md");
+    expect(pageEditorSkill).toContain("nepal-memory-materials");
     expect(pageReviewRecipe).toContain("Visual-only layout repair fast path");
     expect(pageReviewRecipe).toContain("合并回当前完整 `Page[]`");
     expect(pageReviewRecipe).toContain("禁止生成整本 `Page[]`");
     expect(shareSkill).toContain("recipes/gift-readiness-check.md");
     expect(shareSkill).toContain("nepal-memory-page-editor");
     expect(shareSkill).toContain("## 互调 handoff");
-    expect(shareSkill).toContain("../nepal-memory-arrangement/SKILL.md");
+    expect(shareSkill).toContain("nepal-memory-arrangement");
     expect(sharePrepRecipe).toContain("gift-readiness-check.md");
+    expect(productionToolsSkill).toContain("只管生产，不管灵魂");
+    expect(productionToolGuide).toContain("getProjectSnapshot");
+    expect(productionToolGuide).toContain("applyPageDraft");
+    expect(productionToolGuide).toContain("renderPagesForReview");
     expect(projectJsonContract).toContain("不等同于 `mechanism.templateId`");
-    expect(projectJsonContract).toContain("页面机关必须来自 `getMechanismCatalog()`");
-    expect(projectJsonContract).toContain(
-      "../../nepal-memory-arrangement/recipes/page-arrangement.md"
-    );
+    expect(projectJsonContract).toContain("页面机关必须来自当前机制目录");
+    expect(projectJsonContract).toContain("生产、校验和写入流程交给 `nepal-memory-production-tools`");
     expect(projectJsonContract).not.toContain("支持的机关用途");
     expect(projectJsonContract).not.toContain("\"京都\"");
     expect(qualityBar).toContain("情绪弧线");

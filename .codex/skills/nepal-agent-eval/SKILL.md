@@ -20,7 +20,7 @@ description: 在 Nepal Studio 项目中复盘或评估 agent 运行效果时使�
    ```
 
 4. 如果是正式评估或要产出文档，读 `docs/agent-eval-playbook.md`；需要细则、打分表或模板时读 `references/eval-checklist.md`。
-5. 如果评估记忆书生成流程，同时读 `skills/nepal-memory-book/SKILL.md` 和本轮相关 recipe/reference，判断 agent 是否遵守该 skill。
+5. 如果评估记忆书生成流程，对照当前 Nepal memory 产品 skills：先看 `nepal-memory-book`，再按本轮任务阶段看对应垂直 skill；不要只凭旧的静态流程或单个文件路径判断。
 6. 不要只相信 summary 或最终回复。summary 只负责加速证据抽取；Electron 验收、文案品味、私人感和根因判断仍需人工或 agent 复核。
 
 ## Eval Fixture 使用
@@ -29,15 +29,9 @@ description: 在 Nepal Studio 项目中复盘或评估 agent 运行效果时使�
 
 使用 fixture 时保持三件事分开：原始输入样本、agent 新建或打开的 `.nepal-studio/projects/<id>` 项目、以及本次 JSONL/截图/报告证据。报告里写清楚 fixture id 和项目路径。
 
-当前大阪主题园区样本位于 `eval/osaka-theme-park-20260525/`：
+具体 fixture 的边界、目标形态、推荐页数和素材事实，只从该 case 自己的 `README.md`、`manifest.json`、`seed-notes/` 和 `source-assets/` 读取；不要把某个样本的页数、主题或故事写死进 eval skill。
 
-- `source-assets/`：14 张原始照片。
-- `seed-notes/brief.md` 和 `seed-notes/memories.md`：用户确认事实与编排偏好。
-- `seed-notes/asset-index.reference.md`：一次素材录入的参考文本；asset id 重新上传后会变化，只能作为画面事实和元数据证据，不能直接 patch 到项目。
-- 关键边界：可以写“大阪”“主题园区”“城堡区”“问号方块”，不要写具体园区正式名称，除非用户或素材明确确认。
-- 目标形态：约 6 页、playful、像游戏通关路线，页序从安静出发/第一晚碰杯，到城堡和主题园区 pose，最后落在问号方块合影。
-
-重跑 arrangement E2E 时，创建干净 Nepal Studio 项目，上传 `source-assets/`，运行素材录入或对照参考索引，把 brief/memories 作为确认事实输入，再运行编排 agent。评估素材使用时按画面、标题、元数据和 source path 对齐，不按旧 asset id 对齐。
+重跑 arrangement E2E 时，创建干净 Nepal Studio 项目，上传 `source-assets/`，把 seed notes 作为确认事实输入，再运行编排 agent。评估素材使用时按画面、标题、元数据和 source path 对齐，不按旧 asset id 对齐。
 
 ## 六层评估
 
@@ -47,7 +41,7 @@ description: 在 Nepal Studio 项目中复盘或评估 agent 运行效果时使�
 - 结构正确：页数、template、required slots、asset refs、truth metadata、状态标记是否可被产品继续处理。
 - 内容语义快照：每页实际意图、story、slot 内容、素材标题/描述/source path、truth 边界和 warning 是否能从 `getPagesSemanticSnapshot()` 或 `pnpm eval:agent` 里读出来。
 - 视觉交互：必须按项目 `AGENTS.md` 打开真实 Electron app 验收；Chrome/Vite/静态 PNG 只能辅助排查。
-- 内容质量：文案是否私人、克制、具体；是否泄漏 asset description；机关是否服务记忆而不是展示机制。
+- 内容质量：文案是否私人、具体、有来处地动情；是否泄漏 asset description；机关是否服务记忆而不是展示机制。
 - 用户价值：用户是否知道下一步该确认什么、补什么、替换什么；最终回复是否诚实区分完成度和风险。
 
 ## Electron 验收底线

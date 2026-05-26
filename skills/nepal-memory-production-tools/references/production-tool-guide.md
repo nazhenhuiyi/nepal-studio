@@ -1,0 +1,95 @@
+# Production Tool Guide
+
+这份参考只讲生产、校验、写入和预览。创作判断不从这里开始；先决定这份礼物为什么值得送，再用工具保护它不出错。
+
+## 使用原则
+
+- 工具是护栏，不是方向盘。`validation` 通过只能说明结构能写入，不代表礼物有灵魂。
+- 先有 Gift Direction，再进入 Page[] 生产。不要为了调用工具而提前决定页数、模板或机关。
+- 用户看到的是礼物，不是工程流程。最终回复默认不要暴露工具名、schema、slot、fallback 或文件名。
+- 任何 fallback 文本都不能当真实预览或真实交互验收。
+- 具体参数以当前 app tool schema 为准；页面和素材字段结构看 `nepal-memory-book` 的项目结构契约。不要另维护一份重复工具契约。
+
+## 常用工具
+
+### getProjectSnapshot
+
+用来了解项目现在有什么：notes、素材、页面、当前状态。
+
+- 只看 brief、页面概要：`includeNotes: true`。
+- 涉及素材标题、description、tags、metadata、素材取舍：加 `includeAssetMetadata: true`。
+- 不要把 snapshot 当成创作结论；它只是材料台面。
+
+### getMechanismCatalog
+
+只在要选页面机制、改 template、填 slot 或修结构时用。
+
+- 纯素材开箱、brief 收敛、分享话术不需要先调它。
+- `asset.suggestedUses` 只是线索，最终 template 必须来自 catalog。
+- 选模板前先说清记忆动作：定格、打开、抽出、展开、点亮、停顿、收束。
+
+### validateBookSemantic
+
+用来检查 Page[] 是否能写、slot 是否完整、asset 是否存在、语义 blocker 是否明显。
+
+- 通过后仍要做 Editorial Review。
+- `needs-confirmation` 不一定是坏事；私人礼物里 AI 建议本来就需要用户确认。
+- 不要把 validation 结果原样讲给用户。
+
+### getPagesSemanticSnapshot
+
+用来看页面真正写了什么、引用了什么素材、哪些字段可能外露。
+
+- 写入前用 `{ draftPages }` 检查草稿。
+- 写入后用 `{ pageIds }` 检查实际页面。
+- 用它找：素材 description 外露、元叙述、重复口号、未确认事实、字段漏填。
+
+### applyPageDraft
+
+只在方向、结构和编辑检查都过后写入。
+
+- 整本编排可以替换完整 Page[]。
+- 局部页面编辑也要把受影响页合并回当前完整 Page[]，不要只传页面子集。
+- 写入后要再看语义快照和预览。
+
+### renderPagesForReview
+
+用来做真实页面预览，检查默认态、图片加载、遮挡、截断和明显怪字。
+
+- 失败时不要声称“我看过画面”。
+- 有 warning 时先判断是硬风险、可接受取舍，还是需要真实 Electron 补查。
+- 交互页、模板变更、用户明确要求实测时，需要真实 Electron 或可靠可见文本补查。
+
+### getSelectedPageVisibleText
+
+只用来补充当前页可见文字判断。
+
+- 如果返回 `fallback` 或结构化文本，只能说明项目字段里有什么，不能说明 Electron 里真的可见。
+- 不能替代截图或真实交互验收。
+
+### applyProjectNotes / applyAssetMetadata
+
+- notes 记录 brief、memories、plan、arrangement、取舍和待确认问题。
+- asset metadata 只写素材字段和素材索引。
+- 不要直接手改 `project.json.assets` 或 `project.json.pages`。
+
+### getPageLayoutSnapshot / applyPageLayoutPatch
+
+只用于纯视觉 layout 修复，例如字号、颜色、文字位置、留白、遮挡和层级。
+
+- 先读 layout snapshot，再用 `renderPagesForReview({ includeThumbnail: true })` 看默认态。
+- 只 patch 相关页的 layout；不要生成整本 Page[]，不要更新 arrangement。
+- 如果修复中发现要改文案、换素材、换模板或重排页序，退出 layout fast path，回到页面编辑或整本编排。
+
+## 生产顺序
+
+当 Gift Direction 已经成立后，按这个顺序走：
+
+1. 把 Page Directions 转成 Page[]。
+2. `validateBookSemantic({ draftPages })`。
+3. `getPagesSemanticSnapshot({ draftPages })`。
+4. 做 Editorial Review：删掉说明感、素材报告感、泛礼物话和无意义机关。
+5. `applyPageDraft({ pages, arrangementMarkdown })`。
+6. `getPagesSemanticSnapshot({ pageIds })`。
+7. `renderPagesForReview({ pageIds })`。
+8. 有交互风险或 render 不可靠时，再做真实 Electron 补查；做不到就诚实告诉用户。

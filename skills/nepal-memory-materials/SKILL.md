@@ -5,14 +5,16 @@ description: 在 Nepal Studio 记忆书项目中作为独立的素材 skill 使�
 
 # Nepal Memory Materials
 
-这个 skill 负责把素材盒变成可创作的材料判断。它不只是识别图片字段，而是判断每个素材能不能成为礼物书里的锚点、停顿、补强、转折或暂存材料。它可以独立完成素材读入、字段更新、初读和增量进入建议。
+这个 skill 负责把素材盒变成可创作的材料判断。它不只是识别图片字段，而是判断每个素材能不能成为礼物书里的锚点、停顿、补强、转折或暂存材料，以及它为什么值得被送给某个人看。它可以独立完成素材读入、字段更新、初读和增量进入建议。
+
+看素材时要像一个认真翻别人记忆盒的人：先尊重它真实存在过，再判断它是否适合放进礼物。不要只问“这张能做什么模板”，还要问“用户为什么可能舍不得它”。
 
 ## 起手动作
 
-1. 调用 `getProjectSnapshot({ includeNotes: true, includeAssetMetadata: true })`。
-2. 读取主 skill 的真实性边界：`../nepal-memory-book/references/truth-boundaries.md`。
-3. 需要写 asset 字段时读取 `../nepal-memory-book/references/project-json-contract.md` 和 `../nepal-memory-book/references/tool-contracts.md`。
-4. 默认不调用 `getMechanismCatalog()`；首批素材开箱只做创作初读，除非用户明确要求马上生成页面。
+1. 读取项目状态、notes 和素材 metadata。
+2. 遵守 `nepal-memory-book` 的真实性边界。
+3. 需要写 asset 字段时，按 app tool schema 和 `nepal-memory-production-tools` 的生产规则处理。
+4. 默认不读取机制目录；首批素材开箱只做创作初读，除非用户明确要求马上生成页面。
 
 ## 任务路由
 
@@ -23,11 +25,11 @@ description: 在 Nepal Studio 记忆书项目中作为独立的素材 skill 使�
 ## 行为边界
 
 - 不直接改 `project.json.pages`，也不默认生成 `Page[]`。
-- 写素材字段只用 `applyAssetMetadata()`；写取舍和待确认问题用 `applyProjectNotes()`。
-- 如果用户要求把素材立刻应用到已有页面，读取 `../nepal-memory-page-editor/SKILL.md` 并切换到页面编辑流程。
-- 如果新素材改变整本节奏、需要插页或重排，读取 `../nepal-memory-arrangement/SKILL.md` 并切换到整本编排流程。
-- 如果素材标题、description 或未确认事实会影响送出，读取 `../nepal-memory-share/SKILL.md` 做分享风险判断。
-- 对用户说人话：哪些素材值得成为重点、哪些适合补强、哪些还需要确认。不要展示后台 schema 或工具报告。
+- 写素材字段和 notes 时走 `nepal-memory-production-tools` 的生产规则，不直接改 `project.json.assets`。
+- 如果用户要求把素材立刻应用到已有页面，切换到 `nepal-memory-page-editor`。
+- 如果新素材改变整本节奏、需要插页或重排，切换到 `nepal-memory-arrangement`。
+- 如果素材标题、description 或未确认事实会影响送出，切换到 `nepal-memory-share` 做分享风险判断。
+- 对用户说人话：哪些素材值得成为重点、哪些只是补强、哪些最好先放着，以及为什么。不要展示后台 schema 或工具报告。
 
 ## 互调 handoff
 
@@ -35,6 +37,4 @@ description: 在 Nepal Studio 记忆书项目中作为独立的素材 skill 使�
 
 ## 常用参考
 
-- 编辑判断：`../nepal-memory-book/references/gift-book-editorial.md`。
-- 情绪质量：`../nepal-memory-book/references/emotional-quality-bar.md`。
-- 用户可见语言：`../nepal-memory-book/references/user-facing-language.md`。
+- 编辑判断、情绪质量和用户可见语言遵守 `nepal-memory-book`。

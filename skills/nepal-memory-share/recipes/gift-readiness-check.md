@@ -4,25 +4,31 @@
 
 ## 流程
 
-1. 调用 `getProjectSnapshot({ includeNotes: true, includeAssetMetadata: true })`。
-2. 对全部页面调用 `getPagesSemanticSnapshot({ pageIds })`。
-3. 调用 `renderPagesForReview({ pageIds })` 检查默认态图片、文字、遮挡、截断和 warnings。
-4. 如果 render warning、交互页风险、用户明确要求真实交互验收，或页面依赖点击后内容成立，再用真实 Electron 或 `getSelectedPageVisibleText()` 补查。
-5. 对照 `../../nepal-memory-book/references/emotional-quality-bar.md` 做礼物视角审查。
-6. 把问题分成：
+1. 按 `nepal-memory-production-tools` 读取项目、页面语义和预览结果。
+2. 检查默认态图片、文字、遮挡、截断和 warnings。
+3. 如果预览 warning、交互页风险、用户明确要求真实交互验收，或页面依赖点击后内容成立，再做真实交互或可见文字补查。
+4. 对照 `nepal-memory-book` 的情绪质量标准做礼物视角审查。
+5. 把问题分成：
    - `mustFixBeforeShare`：误读、未确认私人事实、description 外露、错字、明显遮挡、素材失效。
-   - `shouldPolish`：太 AI、太满、机关太吵、结尾用力、默认态弱。
+   - `shouldPolish`：太 AI、太满、机关太吵、结尾无来处地用力、默认态弱。
+   - `needsMoreEmotion`：有真实素材和明确对象，但文案、节奏或结尾没有把情绪推到礼物该有的强度。
+   - `soulRisk`：结构能看，但缺少 Gift Soul、偏心凝视、用户原话回声或只适合这个收礼人的理由。
    - `safeToLeave`：不影响分享的审美取舍或可后续打磨项。
-7. 如果用户要求修复，局部页面问题读取 `../../nepal-memory-page-editor/SKILL.md`，整本节奏问题读取 `../../nepal-memory-arrangement/SKILL.md`；不要只给清单。
+6. 如果用户要求修复，局部页面问题切换到 `nepal-memory-page-editor`，整本节奏问题切换到 `nepal-memory-arrangement`；不要只给清单。
 
 ## 检查标准
 
 - 第一眼是否知道这是给具体对象看的书。
+- 第一眼会不会感觉被认真对待，而不是被一个模板套住。
 - 开场是否让收礼人愿意继续翻。
 - 默认态是否已经有真实素材或情绪，不依赖点击后才成立。
 - 是否至少有一个安静停顿。
 - 机关是否服务打开、揭示、收纳、定格或余味，而不是炫技。
 - 文案是否像用户会接受的礼物话，不像素材报告或广告语。
+- 有没有一句或一页明显只属于这个人/这段关系。
+- 该动情的地方有没有真的动情，还是被写得太安全。
+- 有没有哪里替用户说得太满，可能让收礼人尴尬或误会。
+- 结尾有没有回到用户真正想说的话，而不是 AI 的漂亮总结。
 - 未确认 AI 文案是否被清楚标注。
 - 结尾是否体面、轻一点、有余味。
 

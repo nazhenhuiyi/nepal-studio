@@ -138,7 +138,7 @@ assetUpdates[0].suggestedUses.value contains unsupported asset uses.
 
 - `scripts/nepal-app-tools-mcp.cjs` 的 `tools/list` schema 暴露 `suggestedUses.value.items.enum`。
 - `skills/nepal-memory-materials/recipes/asset-intake.md` 明确：不确定时用空数组，不要自造 `gallery`、`timeline`、`map`、`hero` 等用途。
-- `skills/nepal-memory-book/references/tool-contracts.md` 补全合法 suggestedUses 枚举。
+- app tool schema 暴露合法 suggestedUses 枚举；产品 skill 不再单独维护重复工具契约。
 
 ### 4. Electron 素材页状态徽标文案不自然
 
