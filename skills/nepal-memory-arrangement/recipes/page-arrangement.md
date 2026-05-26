@@ -1,95 +1,55 @@
 # Page Arrangement Recipe
 
-用于把素材和故事设计成一份可作为礼物分享的记忆书方向稿。核心不是产出固定数量页面，而是判断这份礼物为什么值得送、哪些素材应该被偏心保留、读者翻看时的情绪路径是什么，以及哪些机制真正服务这段记忆。
+用于把素材、用户原话和已确认事实编排成一份可作为礼物分享的记忆书方向稿。不要先问“要生成几页”，先问这份礼物要替用户说什么、哪几份素材有私人分量、收礼人翻看时应该经历怎样的情绪路径，以及哪些机制真的能帮这段记忆成立。
 
 页数由礼物承诺、素材密度、读者耐心和停顿需求共同决定。宁可少而有力，不为覆盖素材而凑页。
 
 ## 总流程
 
 1. 先找 `Gift Soul`：这本礼物为什么只适合送给这个人？用户对 TA 的偏心在哪里？翻完后应该留下什么余味？
-2. 写 `Director Read`：用人话说出用户可能想表达什么、哪里值得用力煽情、哪里怕说满、收礼人可能怎样接住这份礼物。只写可从用户事实和素材感受到的，不装懂。
-3. 如果项目有素材但从未做过首批素材开箱，先使用 `nepal-memory-materials` 完成素材初读；如果用户明确要求马上生成，也要把初读压缩进本轮 arrangement。
-4. 做 `Material Reading`：把素材分成 mustUse、supporting、maybeLater、riskyOrUnconfirmed，并写清楚取舍理由。
-5. 做 `Gift Brief`：收礼对象、关系、场合、观看体验、语气、真实性边界；缺失时保持中性，不编造。
-6. 选择 `Creative Treatment`：可以给 2-3 个方向；如果用户方向已清楚，只写 chosen treatment、为什么选它、删掉了什么冲动。
-7. 设计 `Book Rhythm`：入口、真实证据、停顿、互动、回声、收束；先想读者感受，再想页面数量。
-8. 写 `Page Directions`：每页先写读者体验和私人锚点，再写素材、文案、静态/机关、风险和确认问题。
-9. 做 `Editorial Review`：删掉说明感、素材报告感、泛礼物话、主题词堆叠、默认态弱和为了热闹而热闹的机关。
-10. 只有 Gift Direction 和 Editorial Review 都成立后，才进入 Page[] 生产；生产、校验、写入和预览交给 `nepal-memory-production-tools`。
+2. 如果素材还没被认真读过，先使用 `nepal-memory-materials` 做素材初读；如果用户要求马上生成，就把初读压缩进本轮。
+3. 取舍素材：哪些必须用，哪些只是辅助，哪些暂时不用或有事实风险。每个决定都要有理由。
+4. 定方向和节奏：采用哪种读法，开场怎么进，中间哪里停一下，哪里互动，结尾留下些什么。
+5. 写页面草稿：每页先写读者体验，再写素材、文案口吻、静态/机关和需要确认的内容。
+6. 写入前自查：删掉素材报告感、泛礼物话、空煽情和为了热闹而热闹的机关。方向成立后，再把页面生产、校验、写入和预览交给 `nepal-memory-production-tools`。
 
-## arrangement.md 结构
+## arrangement.md 写法
 
-`arrangementMarkdown` 应像编辑案，而不是只有工具记录：
+`arrangementMarkdown` 不是表格，也不是给工具看的审计记录。它应该像一份简短的编辑案：让下一个 agent 一眼知道这本书想送出什么感觉、为什么选这些素材、页面为什么这样排。
+
+不要保留空字段。没有信息就写“未确认”，不要为了完整而填满。推荐用下面这种轻结构：
 
 ```text
 # Gift Book Direction
 
-## Gift Brief
-recipient:
-occasion:
-relationship:
-giftSoul:
-directorRead:
-emotionalPromise:
-tone:
-truthBoundary:
+## 这本书为什么值得送
+写清楚收礼人、关系/场合、Gift Soul、语气，以及哪些事实不能编。
 
-## Material Reading
-mustUse:
-supporting:
-maybeLater:
-riskyOrUnconfirmed:
+## 素材怎么取舍
+写 must use、supporting、暂时不用或有风险的素材。每类只写关键素材和理由，不要列库存。
 
-## Creative Treatments
-optionA:
-optionB:
-optionC:
-chosenTreatment:
-whyChosen:
-whyNotOthers:
+## 准备采用的方向
+写 chosen treatment。只有用户犹豫或方向不明时，才给 2-3 个候选方向。
 
-## Book Rhythm
-pageCount:
-opening:
-quietBeats:
-interactiveBeats:
-turningPoint:
-ending:
-motionBalance:
+## 翻阅节奏
+写开场、停顿页、互动页、结尾余味，以及为什么这个页数刚好。
 
-## Page Directions
-### page_id
-pageRole:
-readerExperience:
-privateAnchor:
-feltReason:
-material:
-copyVoice:
-mechanismOrStatic:
-mechanismPayoff:
-whyItFits:
-initialState:
-revealedState:
-sourceAndTruth:
-risk:
-userConfirmationNeeded:
+## 页面草稿
+### page_id_or_title
+读者体验：
+素材：
+文案口吻：
+静态或机关：
+为什么这样安排：
+需要用户确认：
 
-## Editorial Review
-whatFeelsHuman:
-whatFeelsOnlyForThisPerson:
-whatFeelsEmpathetic:
-whereToBeSentimental:
-whatFeltDryAndWasChanged:
-mechanismDensity:
-quietPageReasoning:
-copyRisks:
-
-## Production QA
-validation:
-semanticSnapshot:
-renderReview:
-interactionRisk:
+## 写入前自查
+这版哪里像是只送给这个人的？
+哪里还干、太满、太像素材报告或机关太吵？
+写入、预览或交互上还有什么风险？
 ```
+
+如果某一页的安排一句话说不清，先不要生成那页。先回到素材、读者体验或真实性边界。
 
 ## Material Reading
 
@@ -144,31 +104,22 @@ Gift Brief 决定整本书的导演方向：
 
 ## Page Direction
 
-每页先回答“读者体验”，再选模板：
+每页先回答“读者体验”，再选模板。不要强制填很多字段；至少说清楚这 6 件事：
 
 ```text
-pageRole:
 readerExperience:
-privateAnchor:
 material:
 copyVoice:
 mechanismOrStatic:
-mechanismPayoff:
 whyItFits:
-initialState:
-revealedState:
-sourceAndTruth:
-risk:
 userConfirmationNeeded:
 ```
 
 - `readerExperience`：翻到这页时，观看者应该停一下、笑一下、想起某个动作、还是进入下一段。
-- `privateAnchor`：这页为什么只有这个收礼人/这段关系适合看到。
-- `feltReason`：这页为什么会让人有一点感觉，而不是只是在展示素材。
 - `copyVoice`：朋友之间、家人之间、恋人之间、中性记录、轻松玩笑、克制旁白。
 - `mechanismOrStatic`：写 templateId，也写为什么不是另一个更花的机关。
-- `mechanismPayoff`：操作前后读者多获得了什么情绪，不只是“能拖动/能展开”。
-- `sourceAndTruth`：说明文案来自用户事实、素材事实、metadata、视觉推断还是 AI 建议。
+- `whyItFits`：这页为什么会让人有一点感觉，而不是只是在展示素材；也要说明静态或机关带来的情绪收益。
+- `userConfirmationNeeded`：哪些文案、关系、地点或情绪需要用户确认。
 - `asset.suggestedUses` 只是素材可能适合的用途提示，不是机关 templateId；页面机关必须来自当前机制目录。
 
 ## 文案写法
@@ -203,9 +154,11 @@ userConfirmationNeeded:
 
 不通过时先自修，再进入写入。
 
-## Production QA
+## 生产交接
 
-生产阶段严格遵守 `nepal-memory-production-tools`。内部记录检查结果，但最终回复按 `nepal-memory-book` 的用户可见语言转成创作语言：这版想送出什么感觉、哪些句子需要用户确认、建议先翻看哪些页。
+进入写入和预览时，切换到 `nepal-memory-production-tools`。这里不展开工具清单，只把已经定下来的方向、页面草稿、待确认事实和自查结果带过去。
+
+最终回复用户时，仍然用创作语言说明：这版想送出什么感觉、哪些句子需要确认、建议先翻看哪些页。
 
 ## 最小 Page 草稿
 

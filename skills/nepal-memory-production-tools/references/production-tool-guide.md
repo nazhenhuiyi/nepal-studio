@@ -85,7 +85,7 @@
 
 当 Gift Direction 已经成立后，按这个顺序走：
 
-1. 把 Page Directions 转成 Page[]。
+1. 把页面草稿转成 Page[]。
 2. `validateBookSemantic({ draftPages })`。
 3. `getPagesSemanticSnapshot({ draftPages })`。
 4. 做 Editorial Review：删掉说明感、素材报告感、泛礼物话和无意义机关。
