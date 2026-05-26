@@ -25,6 +25,9 @@ export default defineConfig({
             emptyOutDir: true,
             rollupOptions: {
               external: ["@openai/codex-sdk"],
+              output: {
+                inlineDynamicImports: true,
+              },
             },
           },
         },

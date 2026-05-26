@@ -7,6 +7,15 @@ const serverInfo = {
   version: "0.1.0",
 };
 
+const projectNotePaths = [
+  "brief.md",
+  "asset-index.md",
+  "arrangement.md",
+  "plan.md",
+];
+
+const originValues = ["user", "ai", "metadata"];
+
 const assetSuggestedUses = [
   "cover",
   "flip",
@@ -131,6 +140,39 @@ const pageTextLayoutNodeSchema = {
   additionalProperties: false,
 };
 
+function fieldSchema(valueSchema) {
+  return {
+    type: "object",
+    properties: {
+      confirmedByUser: { type: "boolean" },
+      origin: {
+        enum: originValues,
+        type: "string",
+      },
+      sourceIds: {
+        type: "array",
+        items: { type: "string" },
+      },
+      value: valueSchema,
+    },
+    required: ["value", "origin", "confirmedByUser"],
+    additionalProperties: false,
+  };
+}
+
+const stringFieldSchema = fieldSchema({ type: "string" });
+const stringArrayFieldSchema = fieldSchema({
+  type: "array",
+  items: { type: "string" },
+});
+const suggestedUsesFieldSchema = fieldSchema({
+  type: "array",
+  items: {
+    enum: assetSuggestedUses,
+    type: "string",
+  },
+});
+
 const tools = [
   {
     name: "getProjectSnapshot",
@@ -147,13 +189,7 @@ const tools = [
             {
               type: "array",
               items: {
-                enum: [
-                  "brief.md",
-                  "memories.md",
-                  "asset-index.md",
-                  "arrangement.md",
-                  "plan.md",
-                ],
+                enum: projectNotePaths,
                 type: "string",
               },
             },
@@ -232,13 +268,7 @@ const tools = [
             properties: {
               content: { type: "string" },
               path: {
-                enum: [
-                  "brief.md",
-                  "memories.md",
-                  "asset-index.md",
-                  "arrangement.md",
-                  "plan.md",
-                ],
+                enum: projectNotePaths,
                 type: "string",
               },
             },
@@ -322,36 +352,12 @@ const tools = [
             type: "object",
             properties: {
               id: { type: "string" },
-              title: { type: "object" },
-              description: { type: "object" },
-              dateHint: { type: "object" },
-              people: { type: "object" },
-              tags: { type: "object" },
-              suggestedUses: {
-                type: "object",
-                description:
-                  "Field<AssetSuggestedUse[]>; value must only contain supported Nepal Studio asset suggested uses.",
-                properties: {
-                  confirmedByUser: { type: "boolean" },
-                  origin: {
-                    enum: ["user", "ai", "metadata"],
-                    type: "string",
-                  },
-                  sourceIds: {
-                    type: "array",
-                    items: { type: "string" },
-                  },
-                  value: {
-                    type: "array",
-                    items: {
-                      enum: assetSuggestedUses,
-                      type: "string",
-                    },
-                  },
-                },
-                required: ["value"],
-                additionalProperties: false,
-              },
+              title: stringFieldSchema,
+              description: stringFieldSchema,
+              dateHint: stringFieldSchema,
+              people: stringArrayFieldSchema,
+              tags: stringArrayFieldSchema,
+              suggestedUses: suggestedUsesFieldSchema,
             },
             required: ["id"],
             additionalProperties: false,

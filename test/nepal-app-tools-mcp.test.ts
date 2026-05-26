@@ -3,7 +3,15 @@ import http from "node:http";
 import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { ASSET_USES, MECHANISM_TEMPLATE_IDS } from "../src/shared/types";
+import { PROJECT_NOTE_PATHS } from "../src/shared/data/project-notes";
+import {
+  ASSET_USES,
+  MECHANISM_TEMPLATE_IDS,
+  ORIGINS,
+  PAGE_TEXT_ALIGNMENTS,
+  PAGE_TEXT_FONT_FAMILIES,
+  PAGE_TEXT_FONT_WEIGHTS,
+} from "../src/shared/types";
 
 type JsonRpcMessage = {
   id?: number;
@@ -11,6 +19,20 @@ type JsonRpcMessage = {
   method?: string;
   params?: unknown;
   result?: unknown;
+};
+
+type JsonSchemaObject = {
+  enum?: readonly unknown[];
+  items?: JsonSchemaObject;
+  oneOf?: JsonSchemaObject[];
+  properties?: Record<string, JsonSchemaObject>;
+  required?: readonly string[];
+  type?: string;
+};
+
+type McpToolInfo = {
+  inputSchema: JsonSchemaObject;
+  name: string;
 };
 
 const childProcesses: ChildProcessWithoutNullStreams[] = [];
@@ -104,7 +126,9 @@ describe("Nepal app tools MCP bridge", () => {
         serverInfo: { name: "nepal_app_tools" },
       },
     });
-    await expect(reader.next()).resolves.toMatchObject({
+    const toolsListMessage = await reader.next();
+
+    expect(toolsListMessage).toMatchObject({
       id: 2,
       result: {
         tools: expect.arrayContaining([
@@ -208,6 +232,56 @@ describe("Nepal app tools MCP bridge", () => {
         ]),
       },
     });
+    const tools = readTools(toolsListMessage);
+    const getProjectSnapshotTool = tools.find(
+      (tool) => tool.name === "getProjectSnapshot"
+    );
+    const applyProjectNotesTool = tools.find(
+      (tool) => tool.name === "applyProjectNotes"
+    );
+    const applyAssetMetadataTool = tools.find(
+      (tool) => tool.name === "applyAssetMetadata"
+    );
+    const applyPageLayoutPatchTool = tools.find(
+      (tool) => tool.name === "applyPageLayoutPatch"
+    );
+    const includeNotesSchema =
+      getProjectSnapshotTool?.inputSchema.properties?.includeNotes;
+    const notesSchema = applyProjectNotesTool?.inputSchema.properties?.notes;
+    const assetUpdateProperties =
+      applyAssetMetadataTool?.inputSchema.properties?.assetUpdates?.items
+        ?.properties;
+    const pageTextStyleProperties =
+      applyPageLayoutPatchTool?.inputSchema.properties?.patches?.items?.properties
+        ?.textNodes?.items?.properties?.style?.properties;
+
+    expect(includeNotesSchema?.oneOf?.[1]?.items?.enum).toEqual(
+      PROJECT_NOTE_PATHS
+    );
+    expect(notesSchema?.items?.properties?.path?.enum).toEqual(
+      PROJECT_NOTE_PATHS
+    );
+    expect(assetUpdateProperties?.title).toMatchObject(
+      fieldSchema({ type: "string" })
+    );
+    expect(assetUpdateProperties?.people).toMatchObject(
+      fieldSchema({ type: "array", items: { type: "string" } })
+    );
+    expect(assetUpdateProperties?.suggestedUses).toMatchObject(
+      fieldSchema({
+        type: "array",
+        items: { enum: ASSET_USES, type: "string" },
+      })
+    );
+    expect(pageTextStyleProperties?.fontFamily?.enum).toEqual(
+      PAGE_TEXT_FONT_FAMILIES
+    );
+    expect(pageTextStyleProperties?.fontWeight?.enum).toEqual(
+      PAGE_TEXT_FONT_WEIGHTS
+    );
+    expect(pageTextStyleProperties?.textAlign?.enum).toEqual(
+      PAGE_TEXT_ALIGNMENTS
+    );
     await expect(reader.next()).resolves.toMatchObject({
       id: 3,
       result: {
@@ -353,6 +427,35 @@ function readRequestBody(request: http.IncomingMessage) {
       resolve(JSON.parse(Buffer.concat(chunks).toString("utf8")));
     });
   });
+}
+
+function readTools(message: JsonRpcMessage) {
+  const result = message.result as
+    | {
+        tools?: McpToolInfo[];
+      }
+    | undefined;
+
+  return result?.tools ?? [];
+}
+
+function fieldSchema(valueSchema: JsonSchemaObject): JsonSchemaObject {
+  return {
+    type: "object",
+    properties: {
+      confirmedByUser: { type: "boolean" },
+      origin: {
+        enum: ORIGINS,
+        type: "string",
+      },
+      sourceIds: {
+        type: "array",
+        items: { type: "string" },
+      },
+      value: valueSchema,
+    },
+    required: ["value", "origin", "confirmedByUser"],
+  };
 }
 
 function createMcpReader(child: ChildProcessWithoutNullStreams) {
