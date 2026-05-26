@@ -19,6 +19,17 @@ const {
 });
 
 describe("chat conversation store", () => {
+  it("defaults missing conversation context to the material intake tab", () => {
+    expect(normalizeWorkspaceConversationContext(null)).toEqual({
+      tab: "Assets",
+      selectionPaths: [],
+      chips: [],
+    });
+    expect(normalizeWorkspaceConversationContext({ tab: "Unknown" }).tab).toBe(
+      "Assets"
+    );
+  });
+
   it("initializes missing conversation files", async () => {
     const { projectDirectory } = await createProjectFixture();
 

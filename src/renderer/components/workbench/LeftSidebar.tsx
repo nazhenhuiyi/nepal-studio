@@ -7,6 +7,7 @@ import {
   MessageSquareQuote,
   Sparkles,
 } from "lucide-react";
+import { useRef } from "react";
 import { useWorkbenchNavigation } from "@/app/WorkbenchContext";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -17,27 +18,27 @@ import {
   projectValidationByPageId,
   validateProjectDocument,
 } from "@shared/validation/project-document";
-import { workspaceTabMetadata, workspaceTabs } from "./workspaceTabs";
+import { workspaceTabs } from "./workspaceTabs";
 import type {
   Page,
   PageStatus,
   WorkspaceTab,
 } from "@shared/types";
+import { CHAT_IMAGE_ATTACHMENT_MIME_TYPES } from "@shared/types/chat";
 import type { PageValidation } from "@shared/types";
 
 export function LeftSidebar() {
   const {
     activeTab,
     isRunning,
+    onAddProjectAssetAttachments,
     onSelectPage,
     onSelectTab,
     onStartDraft,
     projectDocument,
     selectedPageId,
   } = useWorkbenchNavigation();
-  const activeTabMeta = workspaceTabMetadata[activeTab];
-  const isActionPending =
-    activeTabMeta.value === "Assets" || activeTabMeta.value === "Arrangement";
+  const assetInputRef = useRef<HTMLInputElement | null>(null);
   const arrangementPages = [...(projectDocument?.pages ?? [])].sort(
     (a, b) => a.order - b.order
   );
@@ -57,6 +58,22 @@ export function LeftSidebar() {
 
   return (
     <aside className="grid min-h-0 border-r border-border bg-sidebar">
+      <input
+        ref={assetInputRef}
+        type="file"
+        className="hidden"
+        accept={CHAT_IMAGE_ATTACHMENT_MIME_TYPES.join(",")}
+        multiple
+        onChange={(event) => {
+          const files = Array.from(event.currentTarget.files ?? []);
+
+          if (files.length > 0) {
+            onAddProjectAssetAttachments(files);
+          }
+
+          event.currentTarget.value = "";
+        }}
+      />
       <div className="grid min-h-0 p-4">
         <Tabs
           className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)] gap-2"
@@ -77,6 +94,7 @@ export function LeftSidebar() {
           </TabsList>
           {workspaceTabs.map((tab) => {
             const status = tabStatus(tab.value, tab.status, arrangementPages);
+            const isActionPending = tab.value === "Arrangement";
 
             return (
               <TabsContent
@@ -133,7 +151,14 @@ export function LeftSidebar() {
                     className="w-full justify-start"
                     variant={isActionPending ? "outline" : "secondary"}
                     disabled={isRunning || isActionPending}
-                    onClick={onStartDraft}
+                    onClick={() => {
+                      if (tab.value === "Assets") {
+                        assetInputRef.current?.click();
+                        return;
+                      }
+
+                      onStartDraft();
+                    }}
                   >
                     {tabActionIcon(tab.value)}
                     {tab.actionLabel}

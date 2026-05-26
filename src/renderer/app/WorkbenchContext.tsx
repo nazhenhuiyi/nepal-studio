@@ -87,6 +87,7 @@ export function useWorkbenchNavigation() {
   const {
     activeTab,
     isRunning,
+    onAddProjectAssetAttachments,
     onNewConversation,
     onSelectPage,
     onSelectTab,
@@ -97,6 +98,7 @@ export function useWorkbenchNavigation() {
   return {
     activeTab,
     isRunning,
+    onAddProjectAssetAttachments,
     onSelectPage,
     onSelectTab,
     onStartDraft: onNewConversation,
@@ -109,18 +111,22 @@ export function useWorkbenchPreview() {
   const {
     activeTab,
     deleteProjectAsset,
+    onAddProjectAssetAttachments,
     onSelectPage,
     projectContext,
     projectDocument,
+    writeProjectDocument,
   } = useWorkbench();
 
   return {
     activeTab,
     deleteProjectAsset,
+    onAddProjectAssetAttachments,
     onSelectPage,
     projectContext,
     projectDocument,
     selectedPageId: projectContext?.pageId,
+    writeProjectDocument,
   };
 }
 

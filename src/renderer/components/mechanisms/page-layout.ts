@@ -163,11 +163,11 @@ const polaroidTextPlacements = {
     zIndex: 47,
   },
   caption: {
-    height: 44,
+    height: 58,
     rotation: -1.2,
-    width: 168,
+    width: 154,
     x: 239,
-    y: 712,
+    y: 696,
     zIndex: 47,
   },
   date: {

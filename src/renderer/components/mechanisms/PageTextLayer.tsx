@@ -220,7 +220,7 @@ const variantClassNames: Record<PageTextLayerVariant, string> = {
   "polaroid-back-note":
     "rounded-[5px] bg-[#fffdf4]/82 px-3 py-2 text-left text-[1.22rem] font-semibold leading-[1.64] text-[#2d281f] shadow-sm",
   "polaroid-caption":
-    "rounded-[4px] bg-[#fffdf4]/82 px-2 py-1 text-left text-[1.08rem] font-semibold leading-[1.35] text-[#2c241a] shadow-sm",
+    "rounded-[4px] bg-[#fffdf4]/82 px-2 py-1 text-left text-[1.02rem] font-semibold leading-[1.28] text-[#2c241a] shadow-sm [&>span]:line-clamp-2",
   "polaroid-date":
     "rounded-[4px] bg-[#fffdf4]/72 px-2 py-1 text-right text-[0.82rem] font-semibold leading-tight text-[#2459bc] shadow-sm",
   "polaroid-hint":

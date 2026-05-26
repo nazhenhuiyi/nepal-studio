@@ -164,6 +164,7 @@ export function CodexChatPanel({
           </header>
 
           <ChatMessageList
+            conversationId={activeConversationId}
             messages={messages}
             progressEvents={progressEvents}
             isRunning={isRunning}

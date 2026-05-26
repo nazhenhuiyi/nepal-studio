@@ -262,7 +262,7 @@ content: {},
         type: "mechanismSlot",
         slotId: "photoCaption",
       })
-    ).toMatchObject({ height: 44, width: 168, x: 239, y: 712, zIndex: 47 });
+    ).toMatchObject({ height: 58, width: 154, x: 239, y: 696, zIndex: 47 });
     expect(
       resolveCurrentPageTextPlacement(page, {
         type: "mechanismSlot",

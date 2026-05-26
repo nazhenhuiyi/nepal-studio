@@ -31,6 +31,7 @@ import type { WorkbenchContextValue } from "./WorkbenchContext";
 import { WorkbenchProvider } from "./WorkbenchProvider";
 import {
   CHAT_IMAGE_ATTACHMENT_MAX_BYTES,
+  DEFAULT_WORKSPACE_TAB,
   type ChatImageAttachmentMode,
   PROJECT_CHAT_IMAGE_ATTACHMENT_LIMIT,
 } from "@shared/types/chat";
@@ -40,7 +41,8 @@ export function WorkbenchShell() {
     useState<WorkbenchSurface>("Book");
   const [projectContext, setProjectContext] =
     useState<CurrentProjectContext | null>(null);
-  const [activeTab, setActiveTab] = useState<WorkspaceTab>("Memory");
+  const [activeTab, setActiveTab] =
+    useState<WorkspaceTab>(DEFAULT_WORKSPACE_TAB);
   const [chatPanelState, setChatPanelState] = useState<
     NonNullable<ProjectWorkspaceState["chatPanel"]>
   >({});
@@ -727,7 +729,7 @@ function restoreWorkspaceState(
     : undefined;
 
   return {
-    currentTab: workspaceState?.currentTab ?? "Memory",
+    currentTab: workspaceState?.currentTab ?? DEFAULT_WORKSPACE_TAB,
     ...(pageId ? { pageId } : {}),
     ...(workspaceState?.chatPanel ? { chatPanel: workspaceState.chatPanel } : {}),
   };

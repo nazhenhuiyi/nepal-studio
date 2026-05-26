@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useWorkbenchPreview } from "@/app/WorkbenchContext";
 import {
   AlertTriangle,
@@ -7,6 +7,7 @@ import {
   Loader2,
   MessageSquareQuote,
   PenLine,
+  FolderPlus,
   ShieldCheck,
   Target,
   Trash2,
@@ -14,6 +15,8 @@ import {
   X,
 } from "lucide-react";
 import { PageDetailPanel } from "@/components/workbench/PageDetailPanel";
+import { Badge } from "@/components/ui/badge";
+import { Textarea } from "@/components/ui/textarea";
 import {
   BriefRow,
   ColumnTitle,
@@ -61,10 +64,12 @@ import {
   validateProjectDocument,
 } from "@shared/validation/project-document";
 import { projectAssetImageSource } from "@/lib/project-asset-source";
+import { CHAT_IMAGE_ATTACHMENT_MIME_TYPES } from "@shared/types/chat";
 import type {
   Asset,
   CurrentProjectContext,
   DeleteProjectAssetResult,
+  Field,
   NepalProjectDocument,
   Page,
 } from "@shared/types";
@@ -74,10 +79,12 @@ export function PreviewPanel() {
   const {
     activeTab,
     deleteProjectAsset,
+    onAddProjectAssetAttachments,
     onSelectPage,
     projectContext,
     projectDocument,
     selectedPageId,
+    writeProjectDocument,
   } = useWorkbenchPreview();
   const assets = projectDocument?.assets ?? [];
   const pages = projectDocument?.pages ?? [];
@@ -115,9 +122,11 @@ export function PreviewPanel() {
               <AssetsWorkspace
                 assets={assets}
                 deleteProjectAsset={deleteProjectAsset}
+                onAddProjectAssetAttachments={onAddProjectAssetAttachments}
                 projectContext={projectContext}
                 projectDocument={projectDocument}
                 validation={validation}
+                writeProjectDocument={writeProjectDocument}
               />
             ) : null}
 
@@ -180,17 +189,21 @@ function MemoryWorkspace({
 function AssetsWorkspace({
   assets,
   deleteProjectAsset,
+  onAddProjectAssetAttachments,
   projectContext,
   projectDocument,
   validation,
+  writeProjectDocument,
 }: {
   assets: Asset[];
   deleteProjectAsset: (assetId: string) => Promise<DeleteProjectAssetResult>;
+  onAddProjectAssetAttachments: (files: File[]) => void;
   projectContext: CurrentProjectContext | null;
   projectDocument: NepalProjectDocument | null;
   validation: ProjectValidation | null;
+  writeProjectDocument: (document: NepalProjectDocument) => void;
 }) {
-  const nextStep = getAssetNextStep(assets, projectDocument, validation);
+  const nextStep = getAssetNextStep(assets, validation);
 
   return (
     <>
@@ -206,13 +219,14 @@ function AssetsWorkspace({
         <AssetEvidencePanel
           assets={assets}
           deleteProjectAsset={deleteProjectAsset}
+          onAddProjectAssetAttachments={onAddProjectAssetAttachments}
           projectDocument={projectDocument}
           projectRootPath={projectContext?.projectPath}
         />
         <AssetSummaryPanel
           assets={assets}
           projectDocument={projectDocument}
-          validation={validation}
+          writeProjectDocument={writeProjectDocument}
         />
       </div>
     </>
@@ -463,14 +477,17 @@ function ReadinessPanel({
 function AssetEvidencePanel({
   assets,
   deleteProjectAsset,
+  onAddProjectAssetAttachments,
   projectDocument,
   projectRootPath,
 }: {
   assets: Asset[];
   deleteProjectAsset: (assetId: string) => Promise<DeleteProjectAssetResult>;
+  onAddProjectAssetAttachments: (files: File[]) => void;
   projectDocument: NepalProjectDocument | null;
   projectRootPath?: string;
 }) {
+  const inputRef = useRef<HTMLInputElement>(null);
   const [previewAsset, setPreviewAsset] = useState<Asset | null>(null);
   const [deleteCandidate, setDeleteCandidate] = useState<Asset | null>(null);
   const [deletingAssetId, setDeletingAssetId] = useState<string | null>(null);
@@ -508,6 +525,22 @@ function AssetEvidencePanel({
   return (
     <>
       <section className="rounded-lg border border-border bg-card p-5">
+        <input
+          ref={inputRef}
+          type="file"
+          className="hidden"
+          accept={CHAT_IMAGE_ATTACHMENT_MIME_TYPES.join(",")}
+          multiple
+          onChange={(event) => {
+            const files = Array.from(event.currentTarget.files ?? []);
+
+            if (files.length > 0) {
+              onAddProjectAssetAttachments(files);
+            }
+
+            event.currentTarget.value = "";
+          }}
+        />
         <PanelHeader
           icon={<Images className="size-3.5" aria-hidden="true" />}
           title="素材证据"
@@ -538,7 +571,18 @@ function AssetEvidencePanel({
               </div>
             </TooltipProvider>
           ) : (
-            <EmptyLine text="还没有可展示的照片素材，先导入一张真实照片。" />
+            <div className="grid gap-3 rounded-md border border-dashed border-border p-4">
+              <EmptyLine text="还没有可展示的照片素材，先导入一张真实照片。" />
+              <Button
+                className="w-fit"
+                type="button"
+                variant="secondary"
+                onClick={() => inputRef.current?.click()}
+              >
+                <FolderPlus aria-hidden="true" />
+                导入记忆素材
+              </Button>
+            </div>
           )}
 
           <CompactMeta
@@ -1018,15 +1062,16 @@ function formatAssetDeleteError(error: unknown) {
 function AssetSummaryPanel({
   assets,
   projectDocument,
-  validation,
+  writeProjectDocument,
 }: {
   assets: Asset[];
   projectDocument: NepalProjectDocument | null;
-  validation: ProjectValidation | null;
+  writeProjectDocument: (document: NepalProjectDocument) => void;
 }) {
+  const [isReviewDialogOpen, setIsReviewDialogOpen] = useState(false);
   const memoryAssets = getMemoryEvidenceAssets(assets);
   const userAssets = assets.filter((asset) => asset.origin === "user").length;
-  const reviewCount = countReviewFields(projectDocument, validation);
+  const assetReviewItems = getAssetReviewItems(assets);
   const memoryAssetBadge =
     memoryAssets.length < 3
       ? `${memoryAssets.length}/3 线索`
@@ -1043,21 +1088,267 @@ function AssetSummaryPanel({
       <div className="mt-4 grid gap-2 text-sm">
         <StatusLine label="用户来源素材" value={userAssets} />
         <StatusLine label="可引用记忆线索" value={memoryAssets.length} />
-        <StatusLine label="待确认文案" value={reviewCount} />
+        <StatusLine label="待确认文案" value={assetReviewItems.length} />
       </div>
+
+      <div className="mt-4 border-t border-border pt-4">
+        <Button
+          className="w-full"
+          disabled={assetReviewItems.length === 0 || !projectDocument}
+          type="button"
+          variant={assetReviewItems.length > 0 ? "secondary" : "outline"}
+          onClick={() => setIsReviewDialogOpen(true)}
+        >
+          <ShieldCheck aria-hidden="true" />
+          {assetReviewItems.length > 0
+            ? `确认素材文案 ${assetReviewItems.length}`
+            : "素材文案已确认"}
+        </Button>
+      </div>
+
+      <AssetCopyReviewDialog
+        items={assetReviewItems}
+        open={isReviewDialogOpen}
+        projectDocument={projectDocument}
+        onOpenChange={setIsReviewDialogOpen}
+        writeProjectDocument={writeProjectDocument}
+      />
     </section>
   );
 }
 
+type AssetReviewFieldKey = "title" | "description" | "text" | "dateHint";
+
+type AssetReviewItem = {
+  assetId: string;
+  assetLabel: string;
+  fieldKey: AssetReviewFieldKey;
+  fieldLabel: string;
+  id: string;
+  value: string;
+};
+
+const assetReviewFieldLabels: Record<AssetReviewFieldKey, string> = {
+  title: "标题",
+  description: "描述",
+  text: "文字",
+  dateHint: "日期线索",
+};
+
+function getAssetReviewItems(assets: Asset[]): AssetReviewItem[] {
+  return assets.flatMap((asset, assetIndex) => {
+    const assetLabel =
+      fieldText(asset.title) || `素材 ${assetIndex + 1}`;
+
+    return ([
+      "title",
+      "description",
+      "text",
+      "dateHint",
+    ] satisfies AssetReviewFieldKey[])
+      .map((fieldKey) => {
+        const field = assetField(asset, fieldKey);
+
+        if (!field || field.origin !== "ai" || field.confirmedByUser) {
+          return null;
+        }
+
+        return {
+          assetId: asset.id,
+          assetLabel,
+          fieldKey,
+          fieldLabel: assetReviewFieldLabels[fieldKey],
+          id: `${asset.id}:${fieldKey}`,
+          value: field.value,
+        } satisfies AssetReviewItem;
+      })
+      .filter((item): item is AssetReviewItem => Boolean(item));
+  });
+}
+
+function AssetCopyReviewDialog({
+  items,
+  onOpenChange,
+  open,
+  projectDocument,
+  writeProjectDocument,
+}: {
+  items: AssetReviewItem[];
+  onOpenChange: (open: boolean) => void;
+  open: boolean;
+  projectDocument: NepalProjectDocument | null;
+  writeProjectDocument: (document: NepalProjectDocument) => void;
+}) {
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+
+    setDrafts(
+      Object.fromEntries(items.map((item) => [item.id, item.value]))
+    );
+  }, [items, open]);
+
+  function handleConfirmAll() {
+    if (!projectDocument || items.length === 0) {
+      return;
+    }
+
+    const itemsByAssetId = new Map<string, AssetReviewItem[]>();
+
+    items.forEach((item) => {
+      itemsByAssetId.set(item.assetId, [
+        ...(itemsByAssetId.get(item.assetId) ?? []),
+        item,
+      ]);
+    });
+
+    const now = new Date().toISOString();
+    const nextAssets = projectDocument.assets.map((asset) => {
+      const assetItems = itemsByAssetId.get(asset.id);
+
+      if (!assetItems) {
+        return asset;
+      }
+
+      return assetItems.reduce(
+        (currentAsset, item) =>
+          confirmAssetField(
+            currentAsset,
+            item.fieldKey,
+            drafts[item.id] ?? item.value
+          ),
+        {
+          ...asset,
+          updatedAt: now,
+        }
+      );
+    });
+
+    writeProjectDocument({
+      ...projectDocument,
+      assets: nextAssets,
+      updatedAt: now,
+    });
+    onOpenChange(false);
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="grid max-h-[min(820px,calc(100vh-48px))] max-w-[860px] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0">
+        <DialogHeader className="gap-2 border-b border-border px-6 py-5 pr-12">
+          <div className="flex min-w-0 items-start justify-between gap-4">
+            <div className="grid min-w-0 gap-2">
+              <DialogTitle className="text-lg">确认素材文案</DialogTitle>
+              <DialogDescription>
+                逐条检查 AI 整理的素材字段；需要修改就直接改，保存后这些字段会标记为已确认。
+              </DialogDescription>
+            </div>
+            <Badge className="mt-0.5 shrink-0" variant="outline">
+              {items.length} 条
+            </Badge>
+          </div>
+        </DialogHeader>
+
+        {items.length > 0 ? (
+          <div className="grid min-h-0 content-start gap-3 overflow-y-auto px-6 py-4">
+            {items.map((item) => (
+              <label
+                className="grid gap-2 rounded-md border border-border bg-card p-3 shadow-sm"
+                key={item.id}
+              >
+                <span className="flex min-w-0 items-center justify-between gap-3 text-xs">
+                  <span className="truncate font-semibold text-foreground">
+                    {item.assetLabel}
+                  </span>
+                  <span className="shrink-0 rounded-sm bg-background px-2 py-1 text-muted-foreground">
+                    {item.fieldLabel}
+                  </span>
+                </span>
+                <Textarea
+                  className="bg-background leading-6"
+                  rows={reviewTextareaRows(item.fieldKey)}
+                  value={drafts[item.id] ?? item.value}
+                  onChange={(event) =>
+                    setDrafts((currentDrafts) => ({
+                      ...currentDrafts,
+                      [item.id]: event.target.value,
+                    }))
+                  }
+                />
+              </label>
+            ))}
+          </div>
+        ) : (
+          <p className="m-6 rounded-md border border-border bg-muted/30 px-3 py-4 text-sm text-muted-foreground">
+            当前没有需要确认的素材文案。
+          </p>
+        )}
+
+        <DialogFooter className="border-t border-border bg-card/95 px-6 py-4">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+          >
+            取消
+          </Button>
+          <Button
+            disabled={!projectDocument || items.length === 0}
+            type="button"
+            onClick={handleConfirmAll}
+          >
+            <ShieldCheck aria-hidden="true" />
+            保存并确认 {items.length} 条
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function reviewTextareaRows(fieldKey: AssetReviewFieldKey) {
+  return fieldKey === "description" || fieldKey === "text" ? 4 : 2;
+}
+
+function assetField(asset: Asset, key: AssetReviewFieldKey) {
+  return asset[key] as Field<string> | undefined;
+}
+
+function confirmAssetField(
+  asset: Asset,
+  key: AssetReviewFieldKey,
+  value: string
+): Asset {
+  const field = assetField(asset, key);
+
+  if (!field) {
+    return asset;
+  }
+
+  const nextField: Field<string> = {
+    ...field,
+    value,
+    origin: value === field.value ? field.origin : "user",
+    confirmedByUser: true,
+  };
+
+  return {
+    ...asset,
+    [key]: nextField,
+  };
+}
+
 function getAssetNextStep(
   assets: Asset[],
-  projectDocument: NepalProjectDocument | null,
   validation: ProjectValidation | null
 ) {
   const memoryAssets = getMemoryEvidenceAssets(assets);
   const userAssetCount = assets.filter((asset) => asset.origin === "user").length;
   const missingAssetCount = countValidationItems(validation, "missingAssets");
-  const reviewCount = countReviewFields(projectDocument, validation);
+  const reviewCount = getAssetReviewItems(assets).length;
 
   if (assets.length < 5) {
     return {

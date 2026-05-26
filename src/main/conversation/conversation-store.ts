@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { isRecord } from "@shared/data/record";
+import { DEFAULT_WORKSPACE_TAB } from "@shared/types";
 import type {
   ContextChipSummary,
   ConversationContext,
@@ -41,7 +42,7 @@ export function normalizeWorkspaceConversationContext(
   value: unknown
 ): ConversationContext {
   if (!isRecord(value)) {
-    return { tab: "Memory", selectionPaths: [], chips: [] };
+    return { tab: DEFAULT_WORKSPACE_TAB, selectionPaths: [], chips: [] };
   }
 
   return {
@@ -246,7 +247,7 @@ function normalizeWorkspaceTab(value: unknown): ConversationContext["tab"] {
     value === "Assets" ||
     value === "Arrangement"
     ? value
-    : "Memory";
+    : DEFAULT_WORKSPACE_TAB;
 }
 
 function normalizeConversationId(value: unknown) {

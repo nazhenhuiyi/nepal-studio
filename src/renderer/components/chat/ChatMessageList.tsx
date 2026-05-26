@@ -1,3 +1,9 @@
+import {
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { Code2 } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
@@ -6,36 +12,172 @@ import { TaskProgressCard } from "./TaskProgressCard";
 import type { ChatMessage, RunProgressEvent } from "@shared/types/chat";
 
 type ChatMessageListProps = {
+  conversationId: string | null;
   messages: ChatMessage[];
   progressEvents: RunProgressEvent[];
   isRunning: boolean;
 };
 
 export function ChatMessageList({
+  conversationId,
   messages,
   progressEvents,
   isRunning,
 }: ChatMessageListProps) {
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const contentRef = useRef<HTMLDivElement | null>(null);
+  const shouldStickToBottomRef = useRef(true);
+  const isPassiveScrollRef = useRef(false);
+  const userScrollIntentRef = useRef(false);
+  const [scrollMode, setScrollMode] = useState<"active" | "passive">("passive");
+  const [isAtBottom, setIsAtBottom] = useState(true);
+
+  const scrollToBottom = useCallback(() => {
+    const container = scrollContainerRef.current;
+
+    if (!container) {
+      return;
+    }
+
+    isPassiveScrollRef.current = true;
+    container.scrollTop = container.scrollHeight;
+    requestAnimationFrame(() => {
+      const latestContainer = scrollContainerRef.current;
+
+      if (!latestContainer) {
+        isPassiveScrollRef.current = false;
+        return;
+      }
+
+      latestContainer.scrollTop = latestContainer.scrollHeight;
+      requestAnimationFrame(() => {
+        isPassiveScrollRef.current = false;
+        setIsAtBottom(isScrollAtBottom(latestContainer));
+      });
+    });
+  }, []);
+
+  useLayoutEffect(() => {
+    shouldStickToBottomRef.current = true;
+    userScrollIntentRef.current = false;
+    setScrollMode("passive");
+    scrollToBottom();
+  }, [conversationId, scrollToBottom]);
+
+  useLayoutEffect(() => {
+    if (shouldStickToBottomRef.current) {
+      scrollToBottom();
+    }
+  }, [isRunning, messages, progressEvents, scrollToBottom]);
+
+  useLayoutEffect(() => {
+    const container = scrollContainerRef.current;
+    const content = contentRef.current;
+
+    if (!container || !content || typeof ResizeObserver === "undefined") {
+      return;
+    }
+
+    const observer = new ResizeObserver(() => {
+      if (shouldStickToBottomRef.current) {
+        scrollToBottom();
+      }
+    });
+
+    observer.observe(container);
+    observer.observe(content);
+    scrollToBottom();
+    return () => observer.disconnect();
+  }, [scrollToBottom]);
+
+  function markUserScrollIntent() {
+    userScrollIntentRef.current = true;
+  }
+
+  function handleScroll() {
+    const container = scrollContainerRef.current;
+
+    if (!container) {
+      return;
+    }
+
+    const nextIsAtBottom = isScrollAtBottom(container);
+
+    setIsAtBottom(nextIsAtBottom);
+
+    if (isPassiveScrollRef.current) {
+      if (nextIsAtBottom) {
+        shouldStickToBottomRef.current = true;
+        setScrollMode("passive");
+      }
+      return;
+    }
+
+    if (userScrollIntentRef.current) {
+      shouldStickToBottomRef.current = nextIsAtBottom;
+      setScrollMode(nextIsAtBottom ? "passive" : "active");
+      if (nextIsAtBottom) {
+        userScrollIntentRef.current = false;
+      }
+      return;
+    }
+
+    if (nextIsAtBottom) {
+      shouldStickToBottomRef.current = true;
+      setScrollMode("passive");
+    }
+  }
+
   return (
     <div
+      ref={scrollContainerRef}
       className="grid h-full min-h-0 min-w-0 content-start gap-3 overflow-x-hidden overflow-y-auto overscroll-contain px-1 py-1 pr-2"
       aria-live="polite"
+      data-at-bottom={isAtBottom ? "true" : "false"}
+      data-scroll-mode={scrollMode}
+      onKeyDown={(event) => {
+        if (isScrollIntentKey(event.key)) {
+          markUserScrollIntent();
+        }
+      }}
+      onPointerDown={markUserScrollIntent}
+      onScroll={handleScroll}
+      onTouchStart={markUserScrollIntent}
+      onWheel={markUserScrollIntent}
     >
-      {messages.length > 0 ? (
-        messages.map((message) => (
-          <MessageBubble
-            key={message.id}
-            message={message}
-          />
-        ))
-      ) : (
-        <div className="grid min-h-[220px] place-items-center text-sm font-medium text-muted-foreground">
-          从一句想法开始
-        </div>
-      )}
-      {isRunning ? <TaskProgressCard events={progressEvents} /> : null}
+      <div ref={contentRef} className="grid min-w-0 content-start gap-3">
+        {messages.length > 0 ? (
+          messages.map((message) => (
+            <MessageBubble
+              key={message.id}
+              message={message}
+            />
+          ))
+        ) : (
+          <div className="grid min-h-[220px] place-items-center text-sm font-medium text-muted-foreground">
+            从一句想法开始
+          </div>
+        )}
+        {isRunning ? <TaskProgressCard events={progressEvents} /> : null}
+      </div>
     </div>
   );
+}
+
+function isScrollAtBottom(container: HTMLElement) {
+  return container.scrollHeight - container.scrollTop - container.clientHeight <= 24;
+}
+
+function isScrollIntentKey(key: string) {
+  return [
+    "ArrowDown",
+    "ArrowUp",
+    "End",
+    "Home",
+    "PageDown",
+    "PageUp",
+    " ",
+  ].includes(key);
 }
 
 function MessageBubble({

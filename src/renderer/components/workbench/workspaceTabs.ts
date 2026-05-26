@@ -53,7 +53,7 @@ export const workspaceTabMetadata: Record<WorkspaceTab, WorkspaceTabMetadata> = 
 };
 
 export const workspaceTabs = [
-  workspaceTabMetadata.Memory,
   workspaceTabMetadata.Assets,
+  workspaceTabMetadata.Memory,
   workspaceTabMetadata.Arrangement,
 ];

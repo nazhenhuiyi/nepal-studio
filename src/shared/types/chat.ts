@@ -1,7 +1,8 @@
 import type { Asset, AssetFileExif } from "./asset";
 
-export const WORKSPACE_TABS = ["Memory", "Assets", "Arrangement"] as const;
+export const WORKSPACE_TABS = ["Assets", "Memory", "Arrangement"] as const;
 export type WorkspaceTab = (typeof WORKSPACE_TABS)[number];
+export const DEFAULT_WORKSPACE_TAB: WorkspaceTab = "Assets";
 
 export const PROJECT_CHAT_IMAGE_ATTACHMENT_LIMIT = 40;
 export const LIBRARY_REFERENCE_IMAGE_ATTACHMENT_LIMIT = 4;

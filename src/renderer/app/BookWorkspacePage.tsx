@@ -27,6 +27,10 @@ import {
   useWorkbenchChat,
   useWorkbenchProjectSelection,
 } from "./WorkbenchContext";
+import {
+  DEFAULT_WORKSPACE_TAB,
+  type WorkspaceTab,
+} from "@shared/types/chat";
 
 const leftSidebarWidth = 300;
 const resizeHandleWidth = 8;
@@ -168,6 +172,10 @@ export function BookWorkspacePage() {
     commitChatPanelState(chatPanelWidth, nextCollapsed);
   }
 
+  const composerCopy = composerCopyForTab(
+    chatProps.projectContext?.currentTab ?? DEFAULT_WORKSPACE_TAB
+  );
+
   if (!projectContext) {
     return (
       <ProjectSelectionEmptyState
@@ -219,6 +227,8 @@ export function BookWorkspacePage() {
           </div>
           <CodexChatPanel
             {...chatProps}
+            composerFooterHint={composerCopy.footerHint}
+            composerPlaceholder={composerCopy.placeholder}
             showLeftBorder={false}
             onCollapse={() => handleChatPanelCollapsedChange(true)}
           />
@@ -251,6 +261,26 @@ function initialChatPanelWidth(storedWidth: number | undefined) {
 
 function initialChatPanelCollapsed(storedCollapsed: boolean | undefined) {
   return storedCollapsed ?? readLegacyStoredChatPanelCollapsed() ?? false;
+}
+
+function composerCopyForTab(tab: WorkspaceTab) {
+  switch (tab) {
+    case "Assets":
+      return {
+        placeholder: "先给几张照片、聊天截图、票据或地点线索...",
+        footerHint: "文件夹按钮会加入项目素材；图片按钮只作参考。",
+      };
+    case "Memory":
+      return {
+        placeholder: "补充对象、关系、做这本书的原因，或讲一段真实记忆...",
+        footerHint: "图片默认作为参考图；用文件夹按钮才加入记忆素材。",
+      };
+    case "Arrangement":
+      return {
+        placeholder: "素材够用后，可以说：生成 6-8 页编排。",
+        footerHint: "当前对话会带上编排上下文和选中的页面。",
+      };
+  }
 }
 
 function readLegacyStoredChatPanelWidth() {
