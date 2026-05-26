@@ -5,8 +5,10 @@ import { describe, expect, it } from "vitest";
 import {
   applyAssetMetadata,
   applyPageDraft,
+  applyPageLayoutPatch,
   applyProjectNotes,
   getMechanismCatalog,
+  getPageLayoutSnapshot,
   getPagesSemanticSnapshot,
   getProjectSnapshot,
   getSelectedPageVisibleText,
@@ -225,6 +227,281 @@ describe("Nepal app tools", () => {
       ]),
     });
     expect(stored.pages.map((candidate) => candidate.id)).toEqual(["page-1"]);
+  });
+
+  it("returns lightweight page layout snapshots filtered by template and page id", async () => {
+    const fixture = await createAppToolsFixture();
+
+    await writeProjectDocument(fixture.dataDirectory, fixture.projectId, {
+      ...baseDocument(),
+      assets: [asset("asset-photo")],
+      pages: [
+        page({ id: "page-photo", title: "照片页" }),
+        emotionStaticPage({
+          id: "page-emotion",
+          title: "情绪页",
+          textNodes: [
+            {
+              id: "text-mechanismSlot-headline",
+              binding: { type: "mechanismSlot", slotId: "headline" },
+              placement: {
+                height: 48,
+                rotation: 0,
+                width: 260,
+                x: 120,
+                y: 240,
+                zIndex: 55,
+              },
+            },
+          ],
+        }),
+      ],
+    });
+
+    const byTemplate = await getPageLayoutSnapshot(fixture.context, {
+      templateIds: ["emotion-static"],
+    });
+    const byIntersection = await getPageLayoutSnapshot(fixture.context, {
+      pageIds: ["page-photo", "page-emotion"],
+      templateIds: ["polaroid"],
+    });
+
+    expect(byTemplate.pages).toEqual([
+      expect.objectContaining({
+        id: "page-emotion",
+        title: "情绪页",
+        templateId: "emotion-static",
+        contentText: {
+          body: expect.objectContaining({ value: "让这一页停一下。" }),
+          headline: expect.objectContaining({ value: "柔软存档点" }),
+          tinyNote: expect.objectContaining({ value: "soft save" }),
+        },
+        layout: {
+          textNodes: [
+            expect.objectContaining({
+              binding: { type: "mechanismSlot", slotId: "headline" },
+            }),
+          ],
+        },
+      }),
+    ]);
+    expect(byIntersection.pages.map((candidate) => candidate.id)).toEqual([
+      "page-photo",
+    ]);
+    await expect(
+      getPageLayoutSnapshot(fixture.context, { templateIds: ["not-a-template"] })
+    ).rejects.toThrow("Unknown mechanism template id");
+  });
+
+  it("patches page text layout nodes without rewriting notes or unrelated pages", async () => {
+    const fixture = await createAppToolsFixture();
+    const arrangementPath = path.join(
+      fixture.projectDirectory,
+      "notes",
+      "arrangement.md"
+    );
+    const untouchedPage = page({ id: "page-photo", title: "照片页" });
+    const targetPage = emotionStaticPage({
+      id: "page-emotion",
+      title: "情绪页",
+      textNodes: [
+        {
+          id: "text-mechanismSlot-headline",
+          binding: { type: "mechanismSlot", slotId: "headline" },
+          placement: {
+            height: 40,
+            rotation: 0,
+            width: 220,
+            x: 20,
+            y: 20,
+            zIndex: 50,
+          },
+          style: { color: "#111111", fontSize: 20 },
+        },
+        {
+          id: "text-mechanismSlot-headline-stale",
+          binding: { type: "mechanismSlot", slotId: "headline" },
+          placement: {
+            height: 40,
+            rotation: 0,
+            width: 220,
+            x: 24,
+            y: 24,
+            zIndex: 49,
+          },
+          style: { color: "#222222", fontSize: 21 },
+        },
+        {
+          id: "text-pageField-story",
+          binding: { type: "pageField", field: "story" },
+          placement: {
+            height: 40,
+            rotation: 0,
+            width: 220,
+            x: 40,
+            y: 120,
+            zIndex: 20,
+          },
+        },
+      ],
+    });
+
+    await writeProjectDocument(fixture.dataDirectory, fixture.projectId, {
+      ...baseDocument(),
+      assets: [asset("asset-photo")],
+      pages: [untouchedPage, targetPage],
+    });
+    const arrangementBefore = await readFile(arrangementPath, "utf8");
+
+    const result = await applyPageLayoutPatch(fixture.context, {
+      patches: [
+        {
+          pageId: "page-emotion",
+          textNodes: [
+            {
+              id: "text-mechanismSlot-headline",
+              binding: { type: "mechanismSlot", slotId: "headline" },
+              placement: {
+                height: 56,
+                rotation: -1,
+                width: 300,
+                x: 72,
+                y: 306,
+                zIndex: 55,
+              },
+              style: {
+                color: "#3b3024",
+                fontSize: 24,
+                fontWeight: 600,
+                lineHeight: 1.25,
+                textAlign: "center",
+              },
+            },
+            {
+              id: "text-mechanismSlot-body",
+              binding: { type: "mechanismSlot", slotId: "body" },
+              placement: {
+                height: 128,
+                rotation: -0.2,
+                width: 302,
+                x: 318,
+                y: 404,
+                zIndex: 54,
+              },
+              style: {
+                color: "#4c352d",
+                fontSize: 18,
+                lineHeight: 1.52,
+                textAlign: "left",
+              },
+            },
+          ],
+        },
+      ],
+    });
+    const document = await readProjectDocument(
+      fixture.dataDirectory,
+      fixture.projectId
+    );
+    const patchedPage = document.pages.find((candidate) => candidate.id === "page-emotion");
+
+    expect(result.patchedPageIds).toEqual(["page-emotion"]);
+    expect(document.pages.find((candidate) => candidate.id === "page-photo")).toEqual(
+      untouchedPage
+    );
+    expect(patchedPage?.updatedAt).not.toBe(now);
+    expect(
+      patchedPage?.layout?.textNodes?.filter(
+        (node) =>
+          node.binding.type === "mechanismSlot" &&
+          node.binding.slotId === "headline"
+      )
+    ).toHaveLength(1);
+    expect(patchedPage?.layout?.textNodes).toEqual([
+      expect.objectContaining({
+        binding: { type: "mechanismSlot", slotId: "headline" },
+        placement: expect.objectContaining({ x: 72, y: 306 }),
+        style: expect.objectContaining({ color: "#3b3024", fontSize: 24 }),
+      }),
+      expect.objectContaining({
+        binding: { type: "pageField", field: "story" },
+      }),
+      expect.objectContaining({
+        binding: { type: "mechanismSlot", slotId: "body" },
+        placement: expect.objectContaining({ x: 318, y: 404 }),
+      }),
+    ]);
+    await expect(readFile(arrangementPath, "utf8")).resolves.toBe(
+      arrangementBefore
+    );
+  });
+
+  it("rejects invalid page layout patches without writing", async () => {
+    const fixture = await createAppToolsFixture();
+
+    await writeProjectDocument(fixture.dataDirectory, fixture.projectId, {
+      ...baseDocument(),
+      assets: [asset("asset-photo")],
+      pages: [emotionStaticPage({ id: "page-emotion" })],
+    });
+    const before = await readFile(
+      path.join(fixture.projectDirectory, "project.json"),
+      "utf8"
+    );
+    const validNode = {
+      id: "text-mechanismSlot-headline",
+      binding: { type: "mechanismSlot", slotId: "headline" },
+      placement: {
+        height: 56,
+        rotation: 0,
+        width: 300,
+        x: 72,
+        y: 306,
+        zIndex: 55,
+      },
+    };
+
+    await expect(
+      applyPageLayoutPatch(fixture.context, {
+        patches: [{ pageId: "page-missing", textNodes: [validNode] }],
+      })
+    ).rejects.toThrow("Unknown page id");
+    await expect(
+      applyPageLayoutPatch(fixture.context, {
+        patches: [
+          { pageId: "page-emotion", textNodes: [validNode] },
+          { pageId: "page-emotion", textNodes: [validNode] },
+        ],
+      })
+    ).rejects.toThrow("duplicate page ids");
+    await expect(
+      applyPageLayoutPatch(fixture.context, {
+        patches: [
+          {
+            pageId: "page-emotion",
+            textNodes: [validNode, { ...validNode, id: "duplicate-binding" }],
+          },
+        ],
+      })
+    ).rejects.toThrow("duplicate bindings");
+    await expect(
+      applyPageLayoutPatch(fixture.context, {
+        patches: [
+          {
+            pageId: "page-emotion",
+            textNodes: [
+              {
+                ...validNode,
+                style: { color: "warm brown" },
+              },
+            ],
+          },
+        ],
+      })
+    ).rejects.toThrow("Page layout patch is not structurally valid");
+    await expect(
+      readFile(path.join(fixture.projectDirectory, "project.json"), "utf8")
+    ).resolves.toBe(before);
   });
 
   it("updates fixed project notes through app validation context", async () => {
@@ -689,22 +966,32 @@ describe("Nepal app tools", () => {
       renderPagesForReview(
         {
           ...fixture.context,
-          renderPagesForReview: async () => [
-            {
-              imagePath: path.join(fixture.projectDirectory, "runs", "fake.png"),
-              pageId: "page-1",
-              pageTitle: "口袋页",
-              size: { height: 1120, width: 900 },
-              visibleText: ["口袋页"],
-              warnings: [],
-            },
-          ],
+          renderPagesForReview: async (input) => {
+            expect(input.includeThumbnail).toBe(true);
+
+            return [
+              {
+                imagePath: path.join(fixture.projectDirectory, "runs", "fake.png"),
+                pageId: "page-1",
+                pageTitle: "口袋页",
+                size: { height: 1120, width: 900 },
+                thumbnailPath: path.join(
+                  fixture.projectDirectory,
+                  "runs",
+                  "fake.thumbnail.png"
+                ),
+                visibleText: ["口袋页"],
+                warnings: [],
+              },
+            ];
+          },
         },
-        {}
+        { includeThumbnail: true }
       )
     ).resolves.toMatchObject({
       pages: [
         {
+          thumbnailPath: expect.stringContaining("fake.thumbnail.png"),
           warnings: expect.arrayContaining([
             "review.interaction.requiresManualElectronCheck:pocket",
             "review.defaultState.primaryAssetMayBeHidden:pocket",
@@ -838,6 +1125,48 @@ function page({
       },
       templateId,
     },
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+function emotionStaticPage({
+  id = "page-emotion",
+  textNodes = [],
+  title = "柔软存档点",
+}: {
+  id?: string;
+  textNodes?: NonNullable<Page["layout"]>["textNodes"];
+  title?: string;
+} = {}): Page {
+  return {
+    id,
+    order: 1,
+    title: field(title),
+    chapter: field("Checkpoint"),
+    story: field("作为中途停顿的静态页。"),
+    mechanism: {
+      content: {
+        headline: { type: "text", field: field("柔软存档点", "ai", false) },
+        body: { type: "text", field: field("让这一页停一下。", "ai", false) },
+        tinyNote: { type: "text", field: field("soft save", "ai", false) },
+      },
+      id: `${id}-mechanism`,
+      settings: {
+        emotionStaticVariant: "bandaged-heart",
+      },
+      skin: {
+        id: "default",
+      },
+      templateId: "emotion-static",
+    },
+    ...(textNodes.length > 0
+      ? {
+          layout: {
+            textNodes,
+          },
+        }
+      : {}),
     createdAt: now,
     updatedAt: now,
   };

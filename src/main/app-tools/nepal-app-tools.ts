@@ -27,6 +27,8 @@ import type {
   MechanismTemplate,
   MechanismTemplateId,
   Page,
+  PageTextBinding,
+  PageTextLayoutNode,
   ProjectValidation,
 } from "@shared/types";
 import { validateProjectDocument } from "@shared/validation/project-document";
@@ -43,12 +45,14 @@ export type ReviewPageRenderResult = {
     height: number;
     width: number;
   };
+  thumbnailPath?: string;
   visibleText: string[];
   warnings: string[];
 };
 
 export type NepalAppToolsRenderPages = (input: {
   dataDirectory: string;
+  includeThumbnail?: boolean;
   pageIds?: string[];
   projectDirectory: string;
   projectId: string;
@@ -86,12 +90,16 @@ export async function callNepalAppTool(
       return getMechanismCatalog(normalizeArgs(args));
     case "getPagesSemanticSnapshot":
       return getPagesSemanticSnapshot(context, normalizeArgs(args));
+    case "getPageLayoutSnapshot":
+      return getPageLayoutSnapshot(context, normalizeArgs(args));
     case "applyProjectNotes":
       return applyProjectNotes(context, normalizeArgs(args));
     case "validateBookSemantic":
       return validateBookSemantic(context, normalizeArgs(args));
     case "applyPageDraft":
       return applyPageDraft(context, normalizeArgs(args));
+    case "applyPageLayoutPatch":
+      return applyPageLayoutPatch(context, normalizeArgs(args));
     case "applyAssetMetadata":
       return applyAssetMetadata(context, normalizeArgs(args));
     case "renderPagesForReview":
@@ -197,6 +205,40 @@ export async function getPagesSemanticSnapshot(
     ...(args.includeFieldAudit === true
       ? { fieldAudit: semanticFieldAuditRows }
       : {}),
+  };
+}
+
+export async function getPageLayoutSnapshot(
+  context: NepalAppToolsContext,
+  args: Record<string, unknown> = {}
+) {
+  const projectId = resolveProjectId(context, args.projectId);
+  const document = await readProjectDocument(context.dataDirectory, projectId);
+  const pageIds = normalizePageIds(args.pageIds);
+  const templateIds = normalizeMechanismTemplateIds(args.templateIds);
+
+  if (templateIds) {
+    assertKnownMechanismTemplateIds(templateIds);
+  }
+
+  const pages = sortPagesByOrder(document.pages).filter(
+    (page) =>
+      (!pageIds || pageIds.includes(page.id)) &&
+      (!templateIds || templateIds.has(page.mechanism.templateId))
+  );
+
+  return {
+    pages: pages.map((page) => ({
+      id: page.id,
+      order: page.order,
+      title: fieldText(page.title),
+      templateId: page.mechanism.templateId,
+      settings: page.mechanism.settings ?? {},
+      contentText: summarizeMechanismContentText(page),
+      layout: {
+        textNodes: page.layout?.textNodes ?? [],
+      },
+    })),
   };
 }
 
@@ -324,6 +366,75 @@ export async function applyPageDraft(
   };
 }
 
+export async function applyPageLayoutPatch(
+  context: NepalAppToolsContext,
+  args: Record<string, unknown> = {}
+) {
+  const projectId = resolveProjectId(context, args.projectId);
+  const patches = normalizePageLayoutPatches(args.patches);
+  const currentDocument = await readProjectDocument(context.dataDirectory, projectId);
+  const pageById = new Map(currentDocument.pages.map((page) => [page.id, page]));
+  const missingPageIds = patches
+    .map((patch) => patch.pageId)
+    .filter((pageId) => !pageById.has(pageId));
+
+  if (missingPageIds.length > 0) {
+    throw new Error(`Unknown page id: ${missingPageIds.join(", ")}`);
+  }
+
+  const patchByPageId = new Map(patches.map((patch) => [patch.pageId, patch]));
+  const now = new Date().toISOString();
+  const candidateDocument = {
+    ...currentDocument,
+    pages: currentDocument.pages.map((page) => {
+      const patch = patchByPageId.get(page.id);
+
+      if (!patch) {
+        return page;
+      }
+
+      return {
+        ...page,
+        layout: {
+          ...(page.layout ?? {}),
+          textNodes: mergePageTextLayoutNodes(
+            page.layout?.textNodes ?? [],
+            patch.textNodes
+          ),
+        },
+        updatedAt: now,
+      };
+    }),
+    updatedAt: now,
+  };
+  const schemaValidation = validateProjectDocumentSchema(candidateDocument);
+
+  if (!schemaValidation.ok) {
+    throw new TypeError(
+      `Page layout patch is not structurally valid: ${schemaValidation.message}`
+    );
+  }
+
+  const nextDocument = normalizeProjectDocumentForWrite(candidateDocument, projectId);
+
+  const result = await writeProjectDocument(
+    context.dataDirectory,
+    projectId,
+    nextDocument
+  );
+
+  return {
+    patchedPageIds: patches.map((patch) => patch.pageId),
+    document: {
+      updatedAt: result.document.updatedAt,
+    },
+    validation: {
+      globalWarnings: result.validation.globalWarnings,
+      summary: summarizeValidation(result.validation),
+    },
+  };
+}
+
 export async function applyAssetMetadata(
   context: NepalAppToolsContext,
   args: Record<string, unknown> = {}
@@ -411,6 +522,7 @@ export async function renderPagesForReview(
 
   const renderedPages = await context.renderPagesForReview({
     dataDirectory: context.dataDirectory,
+    includeThumbnail: args.includeThumbnail === true,
     pageIds,
     projectDirectory,
     projectId,
@@ -546,6 +658,25 @@ function summarizePage(page: Page, validation: ProjectValidation) {
       .map((ref) => ref.assetId),
     validation: pageValidation,
   };
+}
+
+function summarizeMechanismContentText(page: Page) {
+  return Object.fromEntries(
+    Object.entries(page.mechanism.content).flatMap(([slotId, slot]) =>
+      slot.type === "text"
+        ? [
+            [
+              slotId,
+              {
+                origin: slot.field.origin,
+                confirmedByUser: slot.field.confirmedByUser,
+                value: fieldText(slot.field),
+              },
+            ],
+          ]
+        : []
+    )
+  );
 }
 
 function summarizeValidation(validation: ProjectValidation) {
@@ -890,6 +1021,202 @@ type ProjectNoteUpdate = {
   content: string;
 };
 
+type PageLayoutPatch = {
+  pageId: string;
+  textNodes: PageTextLayoutNode[];
+};
+
+const pageLayoutPatchKeys = new Set(["pageId", "textNodes"]);
+const pageTextLayoutNodeKeys = new Set(["id", "binding", "placement", "style"]);
+
+function normalizePageLayoutPatches(value: unknown): PageLayoutPatch[] {
+  if (!Array.isArray(value)) {
+    throw new TypeError("patches must be an array.");
+  }
+
+  const patches = value.map((entry, index) => normalizePageLayoutPatch(entry, index));
+  const seenPageIds = new Set<string>();
+  const duplicatePageIds = new Set<string>();
+
+  for (const patch of patches) {
+    if (seenPageIds.has(patch.pageId)) {
+      duplicatePageIds.add(patch.pageId);
+    } else {
+      seenPageIds.add(patch.pageId);
+    }
+  }
+
+  if (duplicatePageIds.size > 0) {
+    throw new TypeError(
+      `patches contains duplicate page ids: ${Array.from(duplicatePageIds).join(", ")}`
+    );
+  }
+
+  if (patches.length === 0) {
+    throw new TypeError("applyPageLayoutPatch requires at least one patch.");
+  }
+
+  return patches;
+}
+
+function normalizePageLayoutPatch(value: unknown, index: number): PageLayoutPatch {
+  if (!isRecord(value)) {
+    throw new TypeError(`patches[${index}] must be an object.`);
+  }
+
+  const unknownKeys = Object.keys(value).filter(
+    (key) => !pageLayoutPatchKeys.has(key)
+  );
+
+  if (unknownKeys.length > 0) {
+    throw new TypeError(
+      `patches[${index}] contains unsupported fields: ${unknownKeys.join(", ")}`
+    );
+  }
+
+  const pageId = typeof value.pageId === "string" ? value.pageId.trim() : "";
+
+  if (!pageId) {
+    throw new TypeError(`patches[${index}].pageId is required.`);
+  }
+
+  if (!Array.isArray(value.textNodes)) {
+    throw new TypeError(`patches[${index}].textNodes must be an array.`);
+  }
+
+  if (value.textNodes.length === 0) {
+    throw new TypeError(`patches[${index}].textNodes must not be empty.`);
+  }
+
+  const textNodes = value.textNodes.map((node, nodeIndex) =>
+    normalizePageTextLayoutNode(node, `patches[${index}].textNodes[${nodeIndex}]`)
+  );
+  const seenBindings = new Set<string>();
+  const duplicateBindings = new Set<string>();
+
+  for (const node of textNodes) {
+    const key = textBindingKey(node.binding);
+
+    if (seenBindings.has(key)) {
+      duplicateBindings.add(key);
+    } else {
+      seenBindings.add(key);
+    }
+  }
+
+  if (duplicateBindings.size > 0) {
+    throw new TypeError(
+      `patches[${index}].textNodes contains duplicate bindings: ${Array.from(
+        duplicateBindings
+      ).join(", ")}`
+    );
+  }
+
+  return {
+    pageId,
+    textNodes,
+  };
+}
+
+function normalizePageTextLayoutNode(
+  value: unknown,
+  path: string
+): PageTextLayoutNode {
+  if (!isRecord(value)) {
+    throw new TypeError(`${path} must be an object.`);
+  }
+
+  const unknownKeys = Object.keys(value).filter(
+    (key) => !pageTextLayoutNodeKeys.has(key)
+  );
+
+  if (unknownKeys.length > 0) {
+    throw new TypeError(
+      `${path} contains unsupported fields: ${unknownKeys.join(", ")}`
+    );
+  }
+
+  if (typeof value.id !== "string" || !value.id.trim()) {
+    throw new TypeError(`${path}.id is required.`);
+  }
+
+  const binding = normalizePageTextBinding(value.binding, `${path}.binding`);
+
+  return {
+    ...(value as PageTextLayoutNode),
+    binding,
+  };
+}
+
+function normalizePageTextBinding(value: unknown, path: string): PageTextBinding {
+  if (!isRecord(value)) {
+    throw new TypeError(`${path} must be an object.`);
+  }
+
+  if (value.type === "pageField") {
+    if (value.field !== "title" && value.field !== "story") {
+      throw new TypeError(`${path}.field is invalid.`);
+    }
+
+    return {
+      type: "pageField",
+      field: value.field,
+    };
+  }
+
+  if (value.type === "mechanismSlot") {
+    if (typeof value.slotId !== "string" || !value.slotId.trim()) {
+      throw new TypeError(`${path}.slotId is required.`);
+    }
+
+    return {
+      type: "mechanismSlot",
+      slotId: value.slotId.trim(),
+    };
+  }
+
+  throw new TypeError(`${path}.type is invalid.`);
+}
+
+function mergePageTextLayoutNodes(
+  currentNodes: PageTextLayoutNode[],
+  patchNodes: PageTextLayoutNode[]
+) {
+  const patchByBinding = new Map(
+    patchNodes.map((node) => [textBindingKey(node.binding), node])
+  );
+  const replacedBindings = new Set<string>();
+  const nextNodes: PageTextLayoutNode[] = [];
+
+  for (const node of currentNodes) {
+    const key = textBindingKey(node.binding);
+    const patch = patchByBinding.get(key);
+
+    if (!patch) {
+      nextNodes.push(node);
+      continue;
+    }
+
+    if (!replacedBindings.has(key)) {
+      nextNodes.push(patch);
+      replacedBindings.add(key);
+    }
+  }
+
+  return [
+    ...nextNodes,
+    ...Array.from(patchByBinding.entries())
+      .filter(([key]) => !replacedBindings.has(key))
+      .map(([, node]) => node),
+  ];
+}
+
+function textBindingKey(binding: PageTextBinding) {
+  return binding.type === "pageField"
+    ? `pageField:${binding.field}`
+    : `mechanismSlot:${binding.slotId}`;
+}
+
 function normalizeProjectNoteUpdates(value: unknown): ProjectNoteUpdate[] {
   if (!Array.isArray(value)) {
     throw new TypeError("notes must be an array.");
@@ -965,6 +1292,17 @@ function normalizeMechanismTemplateIds(value: unknown) {
       )
       .map((templateId) => templateId.trim() as MechanismTemplateId)
   );
+}
+
+function assertKnownMechanismTemplateIds(templateIds: Set<MechanismTemplateId>) {
+  const supportedIds = new Set(mechanismTemplates.map((template) => template.id));
+  const missingIds = Array.from(templateIds).filter(
+    (templateId) => !supportedIds.has(templateId)
+  );
+
+  if (missingIds.length > 0) {
+    throw new Error(`Unknown mechanism template id: ${missingIds.join(", ")}`);
+  }
 }
 
 function normalizeAssetMetadataUpdate(

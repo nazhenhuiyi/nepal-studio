@@ -29,6 +29,17 @@ Production 和 Truth 先修；Visible text 是 hard gate；Editorial problem 即
 6. 写入后跑 `getPagesSemanticSnapshot({ pageIds })` 和 `renderPagesForReview({ pageIds })`。
 7. 如果是交互页、模板变更、render warning 或用户要求，做真实 Electron 交互或明确说明未完成。
 
+## Visual-only layout repair fast path
+
+当用户只反馈字号、颜色、文字位置、留白、遮挡、文字层或静态页排版时，先判断是否不需要改文案、素材、template、slot、页序或 notes。满足这个条件时走轻量路径：
+
+1. 调用 `getPageLayoutSnapshot({ pageIds })`；如果用户说的是某类页面，例如“情绪静态页”，用 `getPageLayoutSnapshot({ templateIds: ["emotion-static"] })`。
+2. 调用 `renderPagesForReview({ pageIds, includeThumbnail: true })`，先用缩略图判断大致留白；只有看不清细节时才查看完整 PNG。
+3. 用 `applyPageLayoutPatch({ patches })` 只更新相关页的 `layout.textNodes`。
+4. 写入后只渲染被改的页面；必要时再读 `getSelectedPageVisibleText()` 或完整截图。
+
+这个路径禁止生成整本 `Page[]`、禁止调用 `applyPageDraft()`、禁止更新 `arrangementMarkdown`。如果修复中发现需要改文案、换机关、换素材或重排页序，再退出 fast path，回到完整页面修复流程。
+
 ## Editorial Repair
 
 修“干巴巴”时，不要只换词。优先改结构：

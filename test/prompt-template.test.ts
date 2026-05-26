@@ -59,7 +59,10 @@ describe("codex chat turn prompt", () => {
     expect(prompt).toContain("applyAssetMetadata");
     expect(prompt).toContain("validateBookSemantic");
     expect(prompt).toContain("getPagesSemanticSnapshot");
+    expect(prompt).toContain("getPageLayoutSnapshot");
     expect(prompt).toContain("applyPageDraft");
+    expect(prompt).toContain("applyPageLayoutPatch");
+    expect(prompt).toContain("轻量视觉修复");
     expect(prompt).toContain("按任务读取对应 recipe");
     expect(prompt).not.toContain("GPS 坐标和相机信息是文件元数据事实");
     expect(prompt).not.toContain("capturedAt/gps 或相机信息，把它们当作从文件抽取的未确认技术线索");
@@ -135,6 +138,12 @@ describe("codex chat turn prompt", () => {
     expect(skill).toContain("recipes/asset-intake.md");
     expect(skill).toContain("recipes/page-arrangement.md");
     expect(skill).toContain("recipes/page-review-repair.md");
+    expect(
+      await readFile(
+        path.join(skillDirectory, "recipes", "page-review-repair.md"),
+        "utf8"
+      )
+    ).toContain("Visual-only layout repair fast path");
     expect(skill).toContain("applyProjectNotes()");
     expect(assetRecipe).toContain(
       "getProjectSnapshot({ includeNotes: true, includeAssetMetadata: true })"

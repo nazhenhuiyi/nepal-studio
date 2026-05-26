@@ -57,6 +57,80 @@ const mechanismTemplateIds = [
   "stop-motion-fireworks",
 ];
 
+const pageTextLayoutNodeSchema = {
+  type: "object",
+  properties: {
+    id: { type: "string" },
+    binding: {
+      oneOf: [
+        {
+          type: "object",
+          properties: {
+            field: { enum: ["title", "story"], type: "string" },
+            type: { const: "pageField" },
+          },
+          required: ["type", "field"],
+          additionalProperties: false,
+        },
+        {
+          type: "object",
+          properties: {
+            slotId: { type: "string" },
+            type: { const: "mechanismSlot" },
+          },
+          required: ["type", "slotId"],
+          additionalProperties: false,
+        },
+      ],
+    },
+    placement: {
+      type: "object",
+      properties: {
+        height: { exclusiveMinimum: 0, type: "number" },
+        rotation: { type: "number" },
+        width: { exclusiveMinimum: 0, type: "number" },
+        x: { type: "number" },
+        y: { type: "number" },
+        zIndex: { type: "integer" },
+      },
+      required: ["x", "y", "width", "height", "rotation", "zIndex"],
+      additionalProperties: false,
+    },
+    style: {
+      type: "object",
+      properties: {
+        color: {
+          pattern: "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+          type: "string",
+        },
+        fontFamily: {
+          enum: [
+            "default",
+            "xiaolai",
+            "ma-shan-zheng",
+            "long-cang",
+            "caveat",
+            "kalam",
+            "patrick-hand",
+            "songti",
+            "kaiti",
+            "heiti",
+            "mono",
+          ],
+          type: "string",
+        },
+        fontSize: { maximum: 96, minimum: 8, type: "number" },
+        fontWeight: { enum: [400, 500, 600, 700], type: "integer" },
+        lineHeight: { maximum: 2.4, minimum: 1, type: "number" },
+        textAlign: { enum: ["left", "center", "right"], type: "string" },
+      },
+      additionalProperties: false,
+    },
+  },
+  required: ["id", "binding", "placement"],
+  additionalProperties: false,
+};
+
 const tools = [
   {
     name: "getProjectSnapshot",
@@ -125,6 +199,26 @@ const tools = [
     },
   },
   {
+    name: "getPageLayoutSnapshot",
+    description:
+      "Return lightweight page layout snapshots for visual-only repairs: page ids, titles, template ids, settings, text content, and saved text layout nodes. Supports pageIds and templateIds filters.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        pageIds: { type: "array", items: { type: "string" } },
+        projectId: { type: "string" },
+        templateIds: {
+          type: "array",
+          items: {
+            enum: mechanismTemplateIds,
+            type: "string",
+          },
+        },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
     name: "applyProjectNotes",
     description:
       "Update fixed project notes through Nepal Studio using safe note paths for memory context, asset index, arrangement, or plan drafts.",
@@ -183,6 +277,34 @@ const tools = [
         projectId: { type: "string" },
       },
       required: ["pages"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "applyPageLayoutPatch",
+    description:
+      "Patch saved page text layout nodes for visual-only repairs. Merges text nodes by binding and only updates page.layout.textNodes plus timestamps.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        patches: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              pageId: { type: "string" },
+              textNodes: {
+                type: "array",
+                items: pageTextLayoutNodeSchema,
+              },
+            },
+            required: ["pageId", "textNodes"],
+            additionalProperties: false,
+          },
+        },
+        projectId: { type: "string" },
+      },
+      required: ["patches"],
       additionalProperties: false,
     },
   },
@@ -248,6 +370,7 @@ const tools = [
     inputSchema: {
       type: "object",
       properties: {
+        includeThumbnail: { type: "boolean" },
         pageIds: { type: "array", items: { type: "string" } },
         projectId: { type: "string" },
       },

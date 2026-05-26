@@ -1,4 +1,4 @@
-import { BrowserWindow } from "electron";
+import { BrowserWindow, type NativeImage } from "electron";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -40,6 +40,7 @@ const currentDir = path.dirname(fileURLToPath(import.meta.url));
 const reviewNavigationTimeoutMs = 8_000;
 const reviewReadyTimeoutMs = 12_000;
 const reviewScriptTimeoutMs = 1_000;
+const reviewThumbnailMaxDimension = 360;
 const readReviewRuntimeStateScript = `
 (() => ({
   error:
@@ -86,6 +87,7 @@ export const renderPagesForReviewInElectron: NepalAppToolsRenderPages = async (
 
   for (const page of pages) {
     const rendered = await renderSinglePageForReview({
+      includeThumbnail: input.includeThumbnail === true,
       page,
       projectDirectory: input.projectDirectory,
       projectId: input.projectId,
@@ -129,11 +131,13 @@ export const readVisibleTextForReviewInElectron: NepalAppToolsReadVisibleText =
   };
 
 async function renderSinglePageForReview({
+  includeThumbnail,
   page,
   projectDirectory,
   projectId,
   reviewDirectory,
 }: {
+  includeThumbnail: boolean;
   page: Page;
   projectDirectory: string;
   projectId: string;
@@ -150,15 +154,27 @@ async function renderSinglePageForReview({
     const runtimeResult = await waitForReviewReady(reviewWindow);
     const image = await reviewWindow.webContents.capturePage();
     const imagePath = path.join(reviewDirectory, `${safeFileName(page.id)}.png`);
+    const thumbnailPath = includeThumbnail
+      ? path.join(reviewDirectory, `${safeFileName(page.id)}.thumbnail.png`)
+      : undefined;
 
     assertInsideDirectory(imagePath, reviewDirectory);
     await writeFile(imagePath, image.toPNG());
+
+    if (thumbnailPath) {
+      assertInsideDirectory(thumbnailPath, reviewDirectory);
+      await writeFile(
+        thumbnailPath,
+        resizeReviewThumbnail(image.getSize(), image).toPNG()
+      );
+    }
 
     return {
       imagePath,
       pageId: page.id,
       pageTitle: runtimeResult.pageTitle || fieldText(page.title) || page.id,
       size: runtimeResult.size ?? image.getSize(),
+      ...(thumbnailPath ? { thumbnailPath } : {}),
       visibleText: runtimeResult.visibleText,
     };
   } finally {
@@ -188,6 +204,24 @@ async function loadSinglePageRuntimeResult({
   } finally {
     reviewWindow.destroy();
   }
+}
+
+function resizeReviewThumbnail(
+  size: { height: number; width: number },
+  image: NativeImage
+) {
+  const longEdge = Math.max(size.width, size.height);
+
+  if (longEdge <= reviewThumbnailMaxDimension) {
+    return image;
+  }
+
+  const scale = reviewThumbnailMaxDimension / longEdge;
+
+  return image.resize({
+    height: Math.max(1, Math.round(size.height * scale)),
+    width: Math.max(1, Math.round(size.width * scale)),
+  });
 }
 
 function createReviewWindow() {

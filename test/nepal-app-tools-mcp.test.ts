@@ -165,7 +165,46 @@ describe("Nepal app tools MCP bridge", () => {
               }),
             }),
           }),
-          expect.objectContaining({ name: "renderPagesForReview" }),
+          expect.objectContaining({
+            name: "getPageLayoutSnapshot",
+            inputSchema: expect.objectContaining({
+              properties: expect.objectContaining({
+                templateIds: expect.objectContaining({
+                  items: { enum: MECHANISM_TEMPLATE_IDS, type: "string" },
+                }),
+              }),
+            }),
+          }),
+          expect.objectContaining({
+            name: "applyPageLayoutPatch",
+            inputSchema: expect.objectContaining({
+              properties: expect.objectContaining({
+                patches: expect.objectContaining({
+                  items: expect.objectContaining({
+                    properties: expect.objectContaining({
+                      textNodes: expect.objectContaining({
+                        items: expect.objectContaining({
+                          properties: expect.objectContaining({
+                            binding: expect.any(Object),
+                            placement: expect.any(Object),
+                            style: expect.any(Object),
+                          }),
+                        }),
+                      }),
+                    }),
+                  }),
+                }),
+              }),
+            }),
+          }),
+          expect.objectContaining({
+            name: "renderPagesForReview",
+            inputSchema: expect.objectContaining({
+              properties: expect.objectContaining({
+                includeThumbnail: { type: "boolean" },
+              }),
+            }),
+          }),
         ]),
       },
     });

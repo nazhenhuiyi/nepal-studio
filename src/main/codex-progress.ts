@@ -275,6 +275,11 @@ function describeNepalAppTool(tool: string, status: ProgressStatus) {
       failed: "页面草稿应用失败",
       inProgress: "正在应用页面草稿",
     },
+    applyPageLayoutPatch: {
+      completed: "已调整页面文字布局",
+      failed: "页面文字布局调整失败",
+      inProgress: "正在调整页面文字布局",
+    },
     applyProjectNotes: {
       completed: "已更新项目笔记",
       failed: "项目笔记更新失败",
@@ -294,6 +299,11 @@ function describeNepalAppTool(tool: string, status: ProgressStatus) {
       completed: "已读取内容语义快照",
       failed: "内容语义快照读取失败",
       inProgress: "正在读取内容语义快照",
+    },
+    getPageLayoutSnapshot: {
+      completed: "已读取页面布局快照",
+      failed: "页面布局快照读取失败",
+      inProgress: "正在读取页面布局快照",
     },
     getSelectedPageVisibleText: {
       completed: "已检查可见文字",
