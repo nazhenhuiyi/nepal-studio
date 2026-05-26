@@ -175,6 +175,10 @@ describe("codex chat turn prompt", () => {
       path.join(mainDirectory, "references", "emotional-quality-bar.md"),
       "utf8"
     );
+    const editorialGuide = await readFile(
+      path.join(mainDirectory, "references", "gift-book-editorial.md"),
+      "utf8"
+    );
 
     for (const [skillName, skillDirectory] of skillDirectories) {
       const skillBody = await readFile(
@@ -217,6 +221,10 @@ describe("codex chat turn prompt", () => {
     expect(arrangementRecipe).toContain("Gift Soul");
     expect(arrangementRecipe).toContain("asset.suggestedUses");
     expect(arrangementRecipe).toContain("最终机制必须按当前机制目录确认");
+    expect(arrangementRecipe).toContain("getMechanismCatalog({})");
+    expect(arrangementRecipe).toContain("不要把素材 `suggestedUses` 聚合成 `templateIds`");
+    expect(arrangementRecipe).toContain("关系素材先合并");
+    expect(arrangementRecipe).toContain("第二页给读者的新体验");
     expect(arrangementRecipe).toContain("最小合法 Page 草稿模板");
     expect(arrangementRecipe).toContain("\"createdAt\"");
     expect(arrangementRecipe).toContain("\"updatedAt\"");
@@ -245,6 +253,8 @@ describe("codex chat turn prompt", () => {
     expect(projectJsonContract).not.toContain("\"京都\"");
     expect(qualityBar).toContain("情绪弧线");
     expect(qualityBar).toContain("机关必须服务心理动作");
+    expect(editorialGuide).toContain("不要把素材 `suggestedUses` 聚合成 `getMechanismCatalog.templateIds`");
+    expect(editorialGuide).toContain("呼应素材被拆成多页");
   });
 
   it("keeps skill markdown relative references resolvable", async () => {
