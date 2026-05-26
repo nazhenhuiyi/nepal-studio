@@ -70,7 +70,7 @@ export function CreateProjectDialog({
           <BookPlus className="size-5 text-primary" aria-hidden="true" />
           <DialogTitle className="text-base">新建记忆书</DialogTitle>
           <DialogDescription>
-            创建后会在本机数据目录生成项目文件夹，并从素材入口开始。
+            先取一个名字，之后可以慢慢加入照片、文字和故事线索。
           </DialogDescription>
         </DialogHeader>
 

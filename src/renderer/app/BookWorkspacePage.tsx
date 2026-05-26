@@ -357,23 +357,27 @@ function ProjectSelectionEmptyState({
         <div className="grid gap-2">
           <BookOpenText className="size-6 text-primary" aria-hidden="true" />
           <h2 className="m-0 text-lg font-semibold tracking-normal">
-            选择一个记忆书项目
+            先打开一本记忆书
           </h2>
           <p className="m-0 text-sm leading-6 text-muted-foreground">
-            数据目录：~/.nepal-studio
+            新建一本送人的记忆书，或继续编辑已经保存的那一本。
           </p>
         </div>
 
         <div className="flex items-center gap-2">
           <Button disabled={isLoading} onClick={onCreate}>
             <FileText aria-hidden="true" />
-            新建项目
+            新建记忆书
           </Button>
           <Button variant="outline" disabled={isLoading} onClick={onOpen}>
             <FolderOpen aria-hidden="true" />
-            打开项目
+            打开已有
           </Button>
         </div>
+
+        <p className="m-0 text-xs leading-5 text-muted-foreground">
+          内容保存在本机：~/.nepal-studio
+        </p>
 
         {error ? (
           <p className="m-0 rounded-md border border-destructive/25 bg-destructive/10 px-3 py-2 text-xs leading-5 text-destructive">
