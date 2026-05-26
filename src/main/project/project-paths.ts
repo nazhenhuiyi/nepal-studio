@@ -14,8 +14,9 @@ import { app } from "electron";
 import {
   createInitialProjectDocument,
   DEFAULT_PROJECT_NAME,
-  readProjectDocumentTitle,
+  normalizeProjectName,
 } from "@shared/data/project-document";
+import { isRecord } from "@shared/data/record";
 import {
   assertProjectId,
 } from "@shared/data/project-id";
@@ -23,8 +24,16 @@ import { PROJECT_NOTE_TEMPLATES } from "@shared/data/project-notes";
 import type { ProjectHandle } from "@shared/types";
 
 export const PROJECT_DOCUMENT_FILE_NAME = "project.json";
+export const PROJECT_METADATA_FILE_NAME = "metadata.json";
 export const PROJECT_CODEX_DIRECTORY_NAME = ".codex";
 export const PROJECT_CODEX_SKILLS_LINK_NAME = "skills";
+
+type ProjectMetadata = {
+  schemaVersion: 1;
+  name: string;
+  createdAt: string;
+  updatedAt: string;
+};
 
 export function getNepalDataDirectory() {
   const overrideDirectory = process.env.NEPAL_STUDIO_DATA_DIR?.trim();
@@ -114,8 +123,7 @@ export { assertProjectId, createProjectIdSeed } from "@shared/data/project-id";
 
 export async function ensureProjectScaffold(
   projectDirectory: string,
-  projectName = DEFAULT_PROJECT_NAME,
-  projectId = path.basename(projectDirectory)
+  projectName = DEFAULT_PROJECT_NAME
 ) {
   const now = new Date().toISOString();
 
@@ -126,8 +134,10 @@ export async function ensureProjectScaffold(
 
   await ensureFile(
     path.join(projectDirectory, PROJECT_DOCUMENT_FILE_NAME),
-    `${JSON.stringify(createInitialProjectDocument(projectId, projectName, now), null, 2)}\n`
+    `${JSON.stringify(createInitialProjectDocument(now), null, 2)}\n`
   );
+
+  await ensureProjectMetadata(projectDirectory, projectName, now);
 
   await Promise.all(
     PROJECT_NOTE_TEMPLATES.map(({ path: notePath, content }) =>
@@ -162,6 +172,17 @@ export async function ensureProjectCodexSkillLink(projectDirectory: string) {
       : skillsDirectory;
 
   await ensureDirectorySymlink(skillsLinkPath, projectSkillsTarget);
+}
+
+export async function ensureProjectMetadata(
+  projectDirectory: string,
+  projectName: string,
+  now = new Date().toISOString()
+) {
+  await ensureFile(
+    path.join(projectDirectory, PROJECT_METADATA_FILE_NAME),
+    `${JSON.stringify(createProjectMetadata(projectName, now), null, 2)}\n`
+  );
 }
 
 async function ensureDirectorySymlink(linkPath: string, targetDirectory: string) {
@@ -254,16 +275,93 @@ async function pathExists(filePath: string) {
   );
 }
 
-async function readProjectName(projectDirectory: string) {
-  const projectJsonPath = path.join(projectDirectory, PROJECT_DOCUMENT_FILE_NAME);
-  const content = await readFile(projectJsonPath, "utf8");
-  const title = readProjectDocumentTitle(JSON.parse(content) as unknown);
+export async function readProjectName(projectDirectory: string) {
+  const metadataPath = path.join(projectDirectory, PROJECT_METADATA_FILE_NAME);
+  const metadataName = await readProjectMetadataName(metadataPath);
 
-  return title ?? (path.basename(projectDirectory) || DEFAULT_PROJECT_NAME);
+  if (metadataName) {
+    return metadataName;
+  }
+
+  const legacyTitle = await readLegacyProjectTitle(projectDirectory);
+
+  if (legacyTitle) {
+    const now = new Date().toISOString();
+
+    await ensureFile(
+      metadataPath,
+      `${JSON.stringify(createProjectMetadata(legacyTitle, now), null, 2)}\n`
+    );
+
+    return legacyTitle;
+  }
+
+  return path.basename(projectDirectory) || DEFAULT_PROJECT_NAME;
 }
 
 export function createProjectIdSuffix() {
   return randomUUID().slice(0, 8);
+}
+
+function createProjectMetadata(name: string, now: string): ProjectMetadata {
+  return {
+    schemaVersion: 1,
+    name: normalizeProjectName(name),
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+async function readProjectMetadataName(metadataPath: string) {
+  try {
+    const content = await readFile(metadataPath, "utf8");
+    const metadata = JSON.parse(content) as unknown;
+
+    if (!isRecord(metadata) || metadata.schemaVersion !== 1) {
+      throw new TypeError("Project metadata file is invalid.");
+    }
+
+    return readString(metadata.name) || DEFAULT_PROJECT_NAME;
+  } catch (error) {
+    if (isNodeError(error) && error.code === "ENOENT") {
+      return null;
+    }
+
+    throw error;
+  }
+}
+
+async function readLegacyProjectTitle(projectDirectory: string) {
+  try {
+    const projectJsonPath = path.join(projectDirectory, PROJECT_DOCUMENT_FILE_NAME);
+    const document = JSON.parse(await readFile(projectJsonPath, "utf8")) as unknown;
+
+    if (!isRecord(document) || !isRecord(document.project)) {
+      return null;
+    }
+
+    return readFieldString(document.project.title);
+  } catch (error) {
+    if (isNodeError(error) && error.code === "ENOENT") {
+      return null;
+    }
+
+    throw error;
+  }
+}
+
+function readFieldString(field: unknown) {
+  if (!isRecord(field)) {
+    return null;
+  }
+
+  return readString(field.value);
+}
+
+function readString(value: unknown) {
+  return typeof value === "string" && value.trim()
+    ? value.trim()
+    : null;
 }
 
 function isNodeError(error: unknown): error is NodeJS.ErrnoException {

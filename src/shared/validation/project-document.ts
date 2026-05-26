@@ -234,10 +234,6 @@ export function projectValidationByPageId(validation: ProjectValidation) {
 function collectGlobalWarnings(document: NepalProjectDocument) {
   const warnings: string[] = [];
 
-  if (!document.project) {
-    warnings.push("project.missing");
-  }
-
   document.assets.forEach((asset) => {
     if (isGenericVisibleTitle(fieldText(asset.title))) {
       warnings.push(`asset.${asset.id}.title.generic`);

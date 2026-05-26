@@ -34,7 +34,7 @@
 /Users/zilin/.nepal-studio/projects/arrangement-e2e-202605250339
 ```
 
-项目从上一轮素材录入回归项目复制 14 张已整理素材，然后清空 `pages`，并补充用户确认过的 `brief.md` / `memories.md`：
+项目从上一轮素材录入回归项目复制 14 张已整理素材，然后清空 `pages`，并补充用户确认过的 `brief.md`：
 
 - 2025 年 9 月大阪旅行。
 - 第一晚餐馆举杯。

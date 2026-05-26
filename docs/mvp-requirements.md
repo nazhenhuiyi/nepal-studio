@@ -102,7 +102,6 @@ project.nepal/
     original/
   notes/
     brief.md
-    memories.md
     asset-index.md
     arrangement.md
 ```
@@ -135,8 +134,7 @@ Codex 优先问：
 
 Codex 每轮收集后要更新：
 
-- `notes/brief.md`：项目对象、关系、场景、目标和整体语气。
-- `notes/memories.md`：用户提供的真实记忆片段。
+- `notes/brief.md`：项目对象、关系、动机、真实记忆、用户原话、页面线索、语气边界和待确认问题。
 - `notes/asset-index.md`：素材列表、类型、标签和可能用途。
 
 验收：

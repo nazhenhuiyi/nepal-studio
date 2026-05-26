@@ -73,7 +73,6 @@ project.nepal/
     original/
   notes/
     brief.md
-    memories.md
     asset-index.md
     arrangement.md
 ```

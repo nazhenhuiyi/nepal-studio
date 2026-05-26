@@ -8,7 +8,6 @@ import schema from "../src/shared/schemas/project-document.schema.json";
 import {
   ASSET_TYPES,
   ASSET_USES,
-  BOOK_TONES,
   CANVAS_PAPER_PRESET_IDS,
   EMOTION_STATIC_VARIANT_IDS,
   MECHANISM_TEMPLATE_IDS,
@@ -83,7 +82,6 @@ describe("project document schema", () => {
 
   it("keeps schema enums aligned with shared type constants", () => {
     expect(schema.$defs.origin.enum).toEqual(ORIGINS);
-    expect(schema.$defs.fieldTone.properties.value.enum).toEqual(BOOK_TONES);
     expect(schema.$defs.paperPresetId.enum).toEqual(CANVAS_PAPER_PRESET_IDS);
     expect(schema.$defs.asset.properties.type.enum).toEqual(ASSET_TYPES);
     expect(schema.$defs.fieldAssetUses.properties.value.items.enum).toEqual(

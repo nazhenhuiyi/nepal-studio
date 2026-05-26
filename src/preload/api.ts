@@ -26,6 +26,9 @@ export const nepalApi: NepalDesktopApi = {
   readProject(projectId: string) {
     return ipcRenderer.invoke(projectIpcChannels.readProject, projectId);
   },
+  readProjectNotes(projectId: string) {
+    return ipcRenderer.invoke(projectIpcChannels.readProjectNotes, projectId);
+  },
   writeProject(projectId: string, document: NepalProjectDocument) {
     return ipcRenderer.invoke(
       projectIpcChannels.writeProject,

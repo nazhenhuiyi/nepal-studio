@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -13,6 +13,58 @@ import { updateProjectDocument } from "../src/main/project/update-project";
 const now = "2026-05-17T00:00:00.000Z";
 
 describe("project document IO schema boundaries", () => {
+  it("strips legacy project object on read", async () => {
+    const { dataDirectory, projectDirectory, projectId } =
+      await createProjectFixture();
+    const storedDocument = JSON.parse(
+      await readFile(path.join(projectDirectory, "project.json"), "utf8")
+    );
+    const metadataPath = path.join(projectDirectory, "metadata.json");
+
+    await rm(metadataPath);
+
+    await writeFile(
+      path.join(projectDirectory, "project.json"),
+      `${JSON.stringify(addLegacyProjectBriefFields(storedDocument), null, 2)}\n`,
+      "utf8"
+    );
+
+    const document = await readProjectDocument(dataDirectory, projectId);
+    const migratedDocument = JSON.parse(
+      await readFile(path.join(projectDirectory, "project.json"), "utf8")
+    );
+    const metadata = JSON.parse(await readFile(metadataPath, "utf8"));
+
+    expect(document).not.toHaveProperty("project");
+    expect(migratedDocument).not.toHaveProperty("project");
+    expect(metadata.name).toBe("Project IO Test");
+  });
+
+  it("strips legacy project object on write", async () => {
+    const { dataDirectory, projectDirectory, projectId } =
+      await createProjectFixture();
+    const storedDocument = JSON.parse(
+      await readFile(path.join(projectDirectory, "project.json"), "utf8")
+    );
+    const metadataPath = path.join(projectDirectory, "metadata.json");
+
+    await rm(metadataPath);
+
+    const result = await writeProjectDocument(
+      dataDirectory,
+      projectId,
+      addLegacyProjectBriefFields(storedDocument)
+    );
+    const writtenDocument = JSON.parse(
+      await readFile(path.join(projectDirectory, "project.json"), "utf8")
+    );
+    const metadata = JSON.parse(await readFile(metadataPath, "utf8"));
+
+    expect(result.document).not.toHaveProperty("project");
+    expect(writtenDocument).not.toHaveProperty("project");
+    expect(metadata.name).toBe("Project IO Test");
+  });
+
   it("rejects removed legacy fields on write", async () => {
     const { dataDirectory, projectDirectory, projectId } =
       await createProjectFixture();
@@ -81,7 +133,7 @@ async function createProjectFixture() {
   const projectId = "project-io-test";
   const projectDirectory = path.join(dataDirectory, "projects", projectId);
 
-  await ensureProjectScaffold(projectDirectory, "Project IO Test", projectId);
+  await ensureProjectScaffold(projectDirectory, "Project IO Test");
 
   return { dataDirectory, projectDirectory, projectId };
 }
@@ -128,6 +180,24 @@ content: {
     ],
     createdAt: now,
     updatedAt: now,
+  };
+}
+
+function addLegacyProjectBriefFields(document: Record<string, unknown>) {
+  return {
+    ...document,
+    project: {
+      ...(document.project as Record<string, unknown>),
+      id: "project-io-test",
+      title: field("Project IO Test"),
+      recipient: field("TNT"),
+      occasion: field("大阪旅行"),
+      relationship: field("夫妻"),
+      tone: field("warm"),
+      targetPageCount: 6,
+      creatorGoal: field("想认真做一本礼物书"),
+      styleIntent: field("温柔一点，也可以好笑"),
+    },
   };
 }
 

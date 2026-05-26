@@ -25,6 +25,7 @@ import type {
   NepalProjectDocument,
   Page,
   ProjectHandle,
+  ProjectNotes,
   ProjectWorkspaceState,
 } from "@shared/types";
 import type { WorkbenchContextValue } from "./WorkbenchContext";
@@ -56,6 +57,7 @@ export function WorkbenchShell() {
   const [attachments, setAttachments] = useState<ChatImageAttachment[]>([]);
   const [projectDocument, setProjectDocument] =
     useState<NepalProjectDocument | null>(null);
+  const [projectNotes, setProjectNotes] = useState<ProjectNotes>({});
   const projectDocumentRef = useRef<NepalProjectDocument | null>(null);
   const [workspaceError, setWorkspaceError] = useState<string | null>(null);
   const [isCreateProjectDialogOpen, setIsCreateProjectDialogOpen] =
@@ -81,6 +83,21 @@ export function WorkbenchShell() {
       setProjectDocument(document);
     },
     []
+  );
+
+  const reloadProjectData = useCallback(
+    async (projectId: string) => {
+      const [document, notes] = await Promise.all([
+        window.nepal.readProject(projectId),
+        window.nepal.readProjectNotes(projectId),
+      ]);
+
+      setCurrentProjectDocument(document);
+      setProjectNotes(notes);
+
+      return { document, notes };
+    },
+    [setCurrentProjectDocument]
   );
 
   useEffect(() => {
@@ -126,7 +143,7 @@ export function WorkbenchShell() {
 
   const activateProject = useCallback(
     async (project: ProjectHandle) => {
-      const document = await window.nepal.readProject(project.id);
+      const { document, notes } = await reloadProjectData(project.id);
       const workspaceState = restoreWorkspaceState(
         project.workspaceState,
         document
@@ -139,6 +156,7 @@ export function WorkbenchShell() {
 
       setProjectContext(context);
       setCurrentProjectDocument(document);
+      setProjectNotes(notes);
       setActiveTab(context.currentTab);
       setChatPanelState(workspaceState.chatPanel ?? {});
       setDraft("");
@@ -160,7 +178,7 @@ export function WorkbenchShell() {
         beginDraftConversation();
       }
     },
-    [beginDraftConversation, openConversation, setCurrentProjectDocument]
+    [beginDraftConversation, openConversation, reloadProjectData, setCurrentProjectDocument]
   );
 
   useEffect(() => {
@@ -184,6 +202,7 @@ export function WorkbenchShell() {
         if (isMounted) {
           setProjectContext(null);
           setCurrentProjectDocument(null);
+          setProjectNotes({});
           setConversations([]);
           setMessages([]);
           setActiveConversationId(null);
@@ -225,6 +244,7 @@ export function WorkbenchShell() {
     } catch (error) {
       setProjectContext(null);
       setCurrentProjectDocument(null);
+      setProjectNotes({});
       setConversations([]);
       setMessages([]);
       setActiveConversationId(null);
@@ -372,9 +392,7 @@ export function WorkbenchShell() {
       );
 
       if (result.assets.length > 0) {
-        setCurrentProjectDocument(
-          await window.nepal.readProject(projectContext.projectId)
-        );
+        await reloadProjectData(projectContext.projectId);
       }
     } catch (error) {
       addAssistantMessage(formatError(error, "图片添加失败。"));
@@ -477,7 +495,7 @@ export function WorkbenchShell() {
             }
           : context
       );
-      setCurrentProjectDocument(await window.nepal.readProject(context.projectId));
+      await reloadProjectData(context.projectId);
     } catch (error) {
       setMessages((currentMessages) => [
         ...currentMessages,
@@ -516,7 +534,7 @@ export function WorkbenchShell() {
       return;
     }
 
-    setCurrentProjectDocument(await window.nepal.readProject(projectContext.projectId));
+    await reloadProjectData(projectContext.projectId);
   }
 
   async function handleProjectAssetDelete(assetId: string) {
@@ -530,6 +548,7 @@ export function WorkbenchShell() {
     );
 
     setCurrentProjectDocument(result.document);
+    setProjectNotes(await window.nepal.readProjectNotes(projectContext.projectId));
     return result;
   }
 
@@ -544,9 +563,7 @@ export function WorkbenchShell() {
       await window.nepal.writeProject(projectContext.projectId, document);
     } catch (error) {
       addAssistantMessage(formatError(error, "保存项目设置失败。"));
-      const restoredDocument = await window.nepal.readProject(projectContext.projectId);
-
-      setCurrentProjectDocument(restoredDocument);
+      await reloadProjectData(projectContext.projectId);
     }
   }
 
@@ -594,6 +611,7 @@ export function WorkbenchShell() {
     progressEvents,
     projectContext,
     projectDocument,
+    projectNotes,
     workspaceError,
     onAddAttachments: (files) => void handleAddAttachments(files),
     onAddProjectAssetAttachments: (files) =>
@@ -748,7 +766,7 @@ function areChatPanelStatesEqual(
 function selectionPathsForTab(tab: WorkspaceTab) {
   switch (tab) {
     case "Memory":
-      return ["notes/brief.md", "notes/memories.md"];
+      return ["notes/brief.md"];
     case "Assets":
       return ["notes/asset-index.md", "assets/original"];
     case "Arrangement":

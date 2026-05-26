@@ -305,14 +305,24 @@ async function createEvalFixture(
     "utf8"
   );
   await writeFile(
+    path.join(projectDirectory, "metadata.json"),
+    `${JSON.stringify(
+      {
+        schemaVersion: 1,
+        name: "Eval Project",
+        createdAt: now,
+        updatedAt: now,
+      },
+      null,
+      2
+    )}\n`,
+    "utf8"
+  );
+  await writeFile(
     path.join(projectDirectory, "project.json"),
     `${JSON.stringify(
       {
         schemaVersion: 1,
-        project: {
-          id: "project-1",
-          title: field("Eval Project"),
-        },
         assets: [
           {
             id: "asset-described",

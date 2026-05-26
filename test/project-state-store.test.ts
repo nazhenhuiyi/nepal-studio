@@ -3,6 +3,7 @@ import {
   mkdtemp,
   readFile,
   readlink,
+  rm,
   writeFile,
 } from "node:fs/promises";
 import os from "node:os";
@@ -57,16 +58,11 @@ describe("project state store", () => {
     ).rejects.toThrow("Workspace state is invalid");
   });
 
-  it("uses the project folder name when the document title is blank", async () => {
+  it("uses the project folder name when metadata is unavailable", async () => {
     const { dataDirectory, projectDirectory, projectId } =
       await createProjectFixture();
-    const projectJsonPath = path.join(projectDirectory, "project.json");
-    const document = JSON.parse(await readFile(projectJsonPath, "utf8")) as {
-      project: { title: { value: string } };
-    };
 
-    document.project.title.value = "";
-    await writeFile(projectJsonPath, `${JSON.stringify(document, null, 2)}\n`);
+    await rm(path.join(projectDirectory, "metadata.json"));
     await rememberLastProject(dataDirectory, projectId);
 
     await expect(loadLastProject(dataDirectory)).resolves.toMatchObject({
@@ -74,6 +70,40 @@ describe("project state store", () => {
       name: projectId,
       rootPath: projectDirectory,
     });
+  });
+
+  it("migrates a legacy project title into metadata", async () => {
+    const { dataDirectory, projectDirectory, projectId } =
+      await createProjectFixture();
+    const metadataPath = path.join(projectDirectory, "metadata.json");
+    const projectJsonPath = path.join(projectDirectory, "project.json");
+    const document = JSON.parse(await readFile(projectJsonPath, "utf8"));
+
+    await rm(metadataPath);
+    await writeFile(
+      projectJsonPath,
+      `${JSON.stringify(
+        {
+          ...document,
+          project: {
+            id: projectId,
+            title: field("Legacy Title"),
+          },
+        },
+        null,
+        2
+      )}\n`
+    );
+    await rememberLastProject(dataDirectory, projectId);
+
+    await expect(loadLastProject(dataDirectory)).resolves.toMatchObject({
+      id: projectId,
+      name: "Legacy Title",
+      rootPath: projectDirectory,
+    });
+    await expect(readFile(metadataPath, "utf8")).resolves.toContain(
+      '"name": "Legacy Title"'
+    );
   });
 
   it("links project-local Codex skills into the scaffold", async () => {
@@ -140,7 +170,15 @@ async function createProjectFixture() {
   const projectId = "project-state-test";
   const projectDirectory = path.join(dataDirectory, "projects", projectId);
 
-  await ensureProjectScaffold(projectDirectory, "Project State Test", projectId);
+  await ensureProjectScaffold(projectDirectory, "Project State Test");
 
   return { dataDirectory, projectDirectory, projectId };
+}
+
+function field(value: string) {
+  return {
+    value,
+    origin: "user" as const,
+    confirmedByUser: true,
+  };
 }

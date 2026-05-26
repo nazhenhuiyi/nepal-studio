@@ -1,11 +1,15 @@
 import { dialog, ipcMain } from "electron";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { PROJECT_NOTE_PATHS, type ProjectNotePath } from "@shared/data/project-notes";
 import { projectIpcChannels } from "@shared/ipc/channels";
+import type { ProjectNotes } from "@shared/types";
 import { createProject } from "../project/create-project";
 import {
   assertInsideDirectory,
   assertProjectId,
   ensureProjectsDirectory,
+  getProjectDirectory,
   getNepalDataDirectory,
   getProjectsDirectory,
   readProjectHandle,
@@ -62,6 +66,9 @@ export function registerProjectIpc() {
   ipcMain.handle(projectIpcChannels.readProject, (_event, projectId) =>
     readProjectDocument(getNepalDataDirectory(), projectId)
   );
+  ipcMain.handle(projectIpcChannels.readProjectNotes, (_event, projectId) =>
+    readProjectNotes(getNepalDataDirectory(), projectId)
+  );
   ipcMain.handle(projectIpcChannels.writeProject, async (_event, projectId, document) =>
     (await writeProjectDocument(getNepalDataDirectory(), projectId, document))
       .validation
@@ -96,4 +103,42 @@ async function openProject(dataDirectory: string) {
   assertProjectId(path.basename(projectDirectory));
 
   return readProjectHandle(dataDirectory, projectDirectory);
+}
+
+async function readProjectNotes(
+  dataDirectory: string,
+  projectId: unknown
+): Promise<ProjectNotes> {
+  assertProjectId(projectId);
+
+  const projectDirectory = getProjectDirectory(dataDirectory, projectId);
+
+  const entries = await Promise.all(
+    PROJECT_NOTE_PATHS.map(async (notePath) => [
+      notePath,
+      await readProjectNote(projectDirectory, notePath),
+    ])
+  );
+
+  return Object.fromEntries(entries);
+}
+
+async function readProjectNote(
+  projectDirectory: string,
+  notePath: ProjectNotePath
+) {
+  const targetPath = path.join(projectDirectory, "notes", notePath);
+
+  return readFile(targetPath, "utf8").catch((error: unknown) => {
+    if (
+      typeof error === "object" &&
+      error &&
+      "code" in error &&
+      error.code === "ENOENT"
+    ) {
+      return "";
+    }
+
+    throw error;
+  });
 }

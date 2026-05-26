@@ -1,4 +1,5 @@
 import type { WorkspaceTab } from "./chat";
+import type { ProjectNotePath } from "../data/project-notes";
 import type { NepalProjectDocument } from "./project";
 import type { ProjectValidation } from "./validation";
 
@@ -37,6 +38,8 @@ export type DeleteProjectAssetResult = {
   };
 };
 
+export type ProjectNotes = Partial<Record<ProjectNotePath, string>>;
+
 export type NepalDesktopApi = {
   loadLastProject(): Promise<ProjectHandle | null>;
   createProject(input: CreateProjectInput): Promise<ProjectHandle>;
@@ -46,6 +49,7 @@ export type NepalDesktopApi = {
     workspaceState: ProjectWorkspaceState
   ): Promise<void>;
   readProject(projectId: string): Promise<NepalProjectDocument>;
+  readProjectNotes(projectId: string): Promise<ProjectNotes>;
   writeProject(
     projectId: string,
     document: NepalProjectDocument

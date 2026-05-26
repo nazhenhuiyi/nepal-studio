@@ -152,7 +152,7 @@
 
 - 项目目录路径。
 - 用户目标和风格偏好。
-- `notes/brief.md`、`notes/memories.md`、`notes/asset-index.md`。
+- `notes/brief.md`、`notes/asset-index.md`。
 - 素材清单和关键素材预期用途。
 - 禁止事项，例如不要写正式园区名、不要反向地理编码。
 - 目标页数和期望状态。

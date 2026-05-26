@@ -105,7 +105,7 @@ async function createProjectFixture() {
   const projectId = "chat-store-test";
   const projectDirectory = path.join(dataDirectory, "projects", projectId);
 
-  await ensureProjectScaffold(projectDirectory, "Chat Store Test", projectId);
+  await ensureProjectScaffold(projectDirectory, "Chat Store Test");
 
   return { projectDirectory };
 }

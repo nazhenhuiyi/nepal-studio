@@ -4,6 +4,7 @@ export const projectIpcChannels = {
   openProject: "project:open",
   rememberWorkspaceState: "project:workspace-state:remember",
   readProject: "project:read",
+  readProjectNotes: "project:notes:read",
   writeProject: "project:write",
   deleteProjectAsset: "project:asset:delete",
 } as const;

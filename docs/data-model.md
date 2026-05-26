@@ -11,18 +11,24 @@ AI 访谈、记忆整理、页序推理、机关选择理由、Codex 创作笔�
 P0 只需要四类核心对象：
 
 ```text
-Project  这本书是什么
 Asset    用户或 AI 提供了什么素材
 Page     每一页讲什么、引用哪些素材
 Mechanism 这一页用什么互动机关
 ```
 
-项目文件可以先保存为一个 JSON：
+项目目录里有两类文件：`metadata.json` 保存项目级名称，`project.json` 保存运行时书页数据。对象、关系、动机、真实记忆等创作上下文写在 `notes/*.md`，不进入 `project.json`。
 
 ```ts
+type ProjectMetadata = {
+  schemaVersion: 1
+  name: string
+  createdAt: string
+  updatedAt: string
+}
+
 type NepalProjectDocument = {
   schemaVersion: 1
-  project: BookProject
+  theme?: ProjectTheme
   assets: Asset[]
   pages: Page[]
   createdAt: string
@@ -58,24 +64,6 @@ type Field<T> = {
 - AI 给图片起标题：`asset.title.origin = 'ai'`。
 - 用户接受 AI 标题：`asset.title.confirmedByUser = true`。
 - 用户手动改标题：`asset.title.origin = 'user'`。
-
-## BookProject
-
-```ts
-type BookProject = {
-  id: string
-  title: Field<string>
-  recipient: Field<string>
-  occasion: Field<string>
-  relationship: Field<string>
-  tone: Field<BookTone>
-  targetPageCount: number
-  creatorGoal: Field<string>
-  styleIntent: Field<string>
-}
-
-type BookTone = 'quiet' | 'warm' | 'playful' | 'ritual' | 'private'
-```
 
 ## Asset
 
@@ -313,7 +301,6 @@ project.nepal/
     original/
   notes/
     brief.md
-    memories.md
     plan.md
 ```
 

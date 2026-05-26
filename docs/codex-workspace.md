@@ -22,26 +22,39 @@ Codex 交互内容优先用 Markdown 文件记录，不进入程序运行数据�
 
 ```text
 project.nepal/
+  metadata.json
   project.json
   assets/
     original/
   notes/
     brief.md
-    memories.md
+    asset-index.md
+    arrangement.md
     plan.md
 ```
 
 P0 可以先实现：
 
 ```text
+metadata.json
 project.json
 assets/original/
 notes/brief.md
-notes/memories.md
+notes/asset-index.md
+notes/arrangement.md
 notes/plan.md
 ```
 
 ## 文件职责
+
+### `metadata.json`
+
+项目级元信息文件。
+
+保存：
+
+- 项目名称。
+- 元信息更新时间。
 
 ### `project.json`
 
@@ -49,7 +62,7 @@ notes/plan.md
 
 保存：
 
-- `BookProject`
+- `theme`
 - `Asset[]`
 - `Page[]`
 - `MechanismInstance`
@@ -63,27 +76,16 @@ notes/plan.md
 
 ### `notes/brief.md`
 
-给 Codex 的项目上下文。
+给 Codex 的统一创作底稿。
 
 建议包含：
 
 - 这本书送给谁。
-- 关系是什么。
-- 为什么现在做。
-- 想要什么语气。
-- 不应该碰的边界。
-
-### `notes/memories.md`
-
-用户和 Codex 共同整理的记忆材料，也可以包含 AI 访谈摘要。
-
-适合记录：
-
+- 为什么想送。
 - 用户口述的真实记忆。
-- Codex 问过的关键问题和用户回答摘要。
-- 只有双方懂的话。
-- 重要时间点。
-- 可能适合做页面的片段。
+- 用户原话。
+- 可用于页面的片段。
+- 语气和真实边界。
 - 哪些内容还没确认。
 
 当某条记忆要进入应用结构化数据时，再沉淀为：
@@ -129,7 +131,7 @@ Markdown 是创作上下文，不是最终结构化状态。
 映射关系：
 
 ```text
-notes/memories.md 里的真实记忆
+notes/brief.md 里的真实记忆
 -> Asset(type: 'text', origin: 'user')
 
 notes/plan.md 里的已确认页序

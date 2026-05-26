@@ -241,7 +241,7 @@ describe("global asset library", () => {
     const projectId = "test-project";
     const projectDirectory = path.join(dataDirectory, "projects", projectId);
 
-    await ensureProjectScaffold(projectDirectory, "Test Project", projectId);
+    await ensureProjectScaffold(projectDirectory, "Test Project");
 
     try {
       const generated = await runLibraryTurn(

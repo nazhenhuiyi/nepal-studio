@@ -46,6 +46,7 @@ describe("Nepal app tools", () => {
     const snapshot = await getProjectSnapshot(fixture.context, {});
 
     expect(snapshot.project.id).toBe(fixture.projectId);
+    expect(snapshot.project.title).toBe("App Tools Test");
     expect(snapshot.selectedPageId).toBe("page-1");
     expect(snapshot.assets).toHaveLength(1);
     expect(snapshot.pages[0]).toMatchObject({
@@ -128,12 +129,14 @@ describe("Nepal app tools", () => {
     });
 
     const snapshot = await getProjectSnapshot(fixture.context, {
-      includeNotes: ["brief.md", "memories.md"],
+      includeNotes: ["brief.md"],
     });
 
     expect(snapshot.notes).toEqual([
-      { path: "brief.md", content: "# Memory Context\n\n" },
-      { path: "memories.md", content: "# Memory Notes\n\n" },
+      expect.objectContaining({
+        path: "brief.md",
+        content: expect.stringContaining("# 礼物书创作底稿"),
+      }),
     ]);
   });
 
@@ -516,8 +519,8 @@ describe("Nepal app tools", () => {
     const result = await applyProjectNotes(fixture.context, {
       notes: [
         {
-          path: "memories.md",
-          content: "# Memory Notes\n\n- 用户确认：生日当天一起看海。\n",
+          path: "brief.md",
+          content: "# 礼物书创作底稿\n\n## 真实记忆\n\n- 用户确认：生日当天一起看海。\n",
         },
         {
           path: "plan.md",
@@ -527,7 +530,7 @@ describe("Nepal app tools", () => {
     });
 
     await expect(
-      readFile(path.join(fixture.projectDirectory, "notes", "memories.md"), "utf8")
+      readFile(path.join(fixture.projectDirectory, "notes", "brief.md"), "utf8")
     ).resolves.toContain("生日当天一起看海");
     expect(result.updatedNotes).toEqual(
       expect.arrayContaining([
@@ -544,8 +547,8 @@ describe("Nepal app tools", () => {
 
   it("rejects unsafe project note updates without writing", async () => {
     const fixture = await createAppToolsFixture();
-    const memoriesPath = path.join(fixture.projectDirectory, "notes", "memories.md");
-    const before = await readFile(memoriesPath, "utf8");
+    const briefPath = path.join(fixture.projectDirectory, "notes", "brief.md");
+    const before = await readFile(briefPath, "utf8");
 
     await expect(
       applyProjectNotes(fixture.context, {
@@ -555,20 +558,20 @@ describe("Nepal app tools", () => {
 
     await expect(
       applyProjectNotes(fixture.context, {
-        notes: [{ path: "memories.md", content: "   " }],
+        notes: [{ path: "brief.md", content: "   " }],
       })
     ).rejects.toThrow("must not be blank");
 
     await expect(
       applyProjectNotes(fixture.context, {
         notes: [
-          { path: "memories.md", content: "# One\n\n" },
-          { path: "memories.md", content: "# Two\n\n" },
+          { path: "brief.md", content: "# One\n\n" },
+          { path: "brief.md", content: "# Two\n\n" },
         ],
       })
     ).rejects.toThrow("duplicate paths");
 
-    await expect(readFile(memoriesPath, "utf8")).resolves.toBe(before);
+    await expect(readFile(briefPath, "utf8")).resolves.toBe(before);
   });
 
   it("applies asset metadata updates and optional asset index markdown", async () => {
@@ -1075,7 +1078,7 @@ async function createAppToolsFixture() {
   const projectId = "app-tools-test";
   const projectDirectory = path.join(dataDirectory, "projects", projectId);
 
-  await ensureProjectScaffold(projectDirectory, "App Tools Test", projectId);
+  await ensureProjectScaffold(projectDirectory, "App Tools Test");
 
   const context: NepalAppToolsContext = {
     dataDirectory,

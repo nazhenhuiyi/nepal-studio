@@ -382,7 +382,7 @@ function formatPromptContext(payload: RunTurnPayload, projectDirectory: string) 
     "app_tools:",
     "- nepal_app_tools.getProjectSnapshot: read active project/page/asset/validation context; pass includeNotes for fixed project notes and includeAssetMetadata for asset intake.",
     "- nepal_app_tools.getMechanismCatalog: inspect supported mechanisms, slot contracts, skins, and settings before page planning.",
-    "- nepal_app_tools.applyProjectNotes: update fixed project notes such as brief.md, memories.md, arrangement.md, asset-index.md, and plan.md.",
+    "- nepal_app_tools.applyProjectNotes: update fixed project notes such as brief.md, arrangement.md, asset-index.md, and plan.md. brief.md is the single place for gift brief, confirmed memories, user original lines, page clues, voice, boundaries, and open questions.",
     "- nepal_app_tools.applyAssetMetadata: update project asset metadata and optionally notes/asset-index.md after app validation.",
     "- nepal_app_tools.validateBookSemantic: validate current or draft pages without writing.",
     "- nepal_app_tools.getPagesSemanticSnapshot: inspect current or draft page content, asset bindings, provenance, and semantic content warnings without writing.",

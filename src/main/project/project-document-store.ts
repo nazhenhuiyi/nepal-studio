@@ -1,12 +1,15 @@
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { readProjectDocumentId } from "@shared/data/project-document";
 import { assertProjectId } from "@shared/data/project-id";
 import { isRecord } from "@shared/data/record";
 import type { NepalProjectDocument, ProjectValidation } from "@shared/types";
 import { validateProjectDocument } from "@shared/validation/project-document";
 import { assertProjectDocumentSchema } from "@shared/validation/project-schema";
-import { getProjectDirectory, PROJECT_DOCUMENT_FILE_NAME } from "./project-paths";
+import {
+  ensureProjectMetadata,
+  getProjectDirectory,
+  PROJECT_DOCUMENT_FILE_NAME,
+} from "./project-paths";
 
 export type ProjectDocumentWriteResult = {
   document: NepalProjectDocument;
@@ -29,13 +32,28 @@ export async function readProjectDocument(
   dataDirectory: string,
   projectId: unknown
 ): Promise<NepalProjectDocument> {
+  const documentPath = getProjectDocumentPath(dataDirectory, projectId);
   const document = JSON.parse(
-    await readFile(getProjectDocumentPath(dataDirectory, projectId), "utf8")
+    await readFile(documentPath, "utf8")
   ) as unknown;
+  const legacyProjectTitle = readLegacyProjectTitle(document);
+  const normalizedDocument = normalizeProjectDocumentForSchema(document);
 
-  assertProjectDocumentSchema(document);
+  assertProjectDocumentSchema(normalizedDocument);
 
-  return document;
+  if (legacyProjectTitle) {
+    await ensureProjectMetadata(path.dirname(documentPath), legacyProjectTitle);
+  }
+
+  if (normalizedDocument !== document) {
+    await writeFile(
+      documentPath,
+      `${JSON.stringify(normalizedDocument, null, 2)}\n`,
+      "utf8"
+    );
+  }
+
+  return normalizedDocument;
 }
 
 export async function writeProjectDocument(
@@ -44,11 +62,16 @@ export async function writeProjectDocument(
   document: unknown
 ): Promise<ProjectDocumentWriteResult> {
   assertProjectId(projectId);
-  const normalizedDocument = normalizeProjectDocumentForWrite(
-    document,
-    projectId
-  );
+  const legacyProjectTitle = readLegacyProjectTitle(document);
+  const normalizedDocument = normalizeProjectDocumentForWrite(document);
   const validation = validateProjectDocument(projectId, normalizedDocument);
+
+  if (legacyProjectTitle) {
+    await ensureProjectMetadata(
+      getProjectDirectory(dataDirectory, projectId),
+      legacyProjectTitle
+    );
+  }
 
   await writeFile(
     getProjectDocumentPath(dataDirectory, projectId),
@@ -63,25 +86,50 @@ export async function writeProjectDocument(
 }
 
 export function normalizeProjectDocumentForWrite(
-  document: unknown,
-  projectId: string
+  document: unknown
 ): NepalProjectDocument {
   if (!isRecord(document)) {
     throw new TypeError("Project document is invalid.");
-  }
-
-  const documentProjectId = readProjectDocumentId(document);
-
-  if (documentProjectId && documentProjectId !== projectId) {
-    throw new Error("Project document id does not match the target project.");
   }
 
   const normalizedDocument = {
     ...document,
     updatedAt: document.updatedAt || new Date().toISOString(),
   };
+  const schemaDocument = normalizeProjectDocumentForSchema(normalizedDocument);
 
-  assertProjectDocumentSchema(normalizedDocument);
+  assertProjectDocumentSchema(schemaDocument);
 
-  return normalizedDocument;
+  return schemaDocument;
+}
+
+function normalizeProjectDocumentForSchema(document: unknown) {
+  if (!isRecord(document)) {
+    return document;
+  }
+
+  if (!Object.prototype.hasOwnProperty.call(document, "project")) {
+    return document;
+  }
+
+  const documentWithoutProject = { ...document };
+  delete documentWithoutProject.project;
+
+  return documentWithoutProject;
+}
+
+function readLegacyProjectTitle(document: unknown) {
+  if (!isRecord(document) || !isRecord(document.project)) {
+    return null;
+  }
+
+  const title = document.project.title;
+
+  if (!isRecord(title) || typeof title.value !== "string") {
+    return null;
+  }
+
+  const value = title.value.trim();
+
+  return value || null;
 }

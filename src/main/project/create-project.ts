@@ -21,11 +21,7 @@ export async function createProject(
   );
   const projectDirectory = getProjectDirectory(dataDirectory, projectId);
 
-  await ensureProjectScaffold(
-    projectDirectory,
-    normalizedInput.name,
-    projectId
-  );
+  await ensureProjectScaffold(projectDirectory, normalizedInput.name);
 
   return readProjectHandle(dataDirectory, projectDirectory);
 }

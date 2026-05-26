@@ -165,7 +165,7 @@ Semantic snapshot 最考验数据结构的语义化字段名。字段名应该�
 - asset 字段：`title`、`description`、`tags`、`suggestedUses` 是否区分“素材事实”“使用建议”和“页面文案”。
 - provenance 字段：`origin`、`confirmedByUser` 是否能支持 truth boundary 审查。
 - validation warning path：warning code 中的路径是否能被用户和 agent 理解。
-- notes 文件结构：`brief.md`、`memories.md`、`asset-index.md`、`arrangement.md` 的标题和段落是否能被 snapshot 引用。
+- notes 文件结构：`brief.md`、`asset-index.md`、`arrangement.md` 的标题和段落是否能被 snapshot 引用。
 
 审查标准：
 

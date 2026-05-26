@@ -594,7 +594,7 @@ async function createProjectFixture() {
   const projectId = "chat-runner-test";
   const projectDirectory = path.join(dataDirectory, "projects", projectId);
 
-  await ensureProjectScaffold(projectDirectory, "Chat Runner Test", projectId);
+  await ensureProjectScaffold(projectDirectory, "Chat Runner Test");
 
   return { dataDirectory, projectId, projectDirectory };
 }

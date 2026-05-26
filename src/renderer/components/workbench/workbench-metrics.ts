@@ -2,12 +2,11 @@ import type {
   Asset,
   AssetType,
   AssetSuggestedUse,
-  BookTone,
   CurrentProjectContext,
   Field,
-  MechanismTemplateId,
   NepalProjectDocument,
   PageStatus,
+  ProjectNotes,
   ProjectValidation,
 } from "@shared/types";
 
@@ -16,7 +15,7 @@ export type ReadinessItemId =
   | "creator_motivation"
   | "real_assets"
   | "memory_evidence"
-  | "ending_direction"
+  | "page_clues"
   | "visual_tone"
   | "page_draft";
 
@@ -27,6 +26,23 @@ export type ReadinessItem = {
   prompt: string;
   ready: boolean;
 };
+
+export type BriefSignals = {
+  boundaries: string;
+  memorySummary: string;
+  motivation: string;
+  openQuestions: string;
+  pageIdeas: string;
+  recipientAndRelationship: string;
+  userOriginalLines: string;
+  voiceAndTone: string;
+};
+
+export type BriefSignalOptions = {
+  maxLength?: number | null;
+};
+
+const defaultBriefSignalMaxLength = 96;
 
 export const assetTypeLabels: Record<AssetType, string> = {
   photo: "照片",
@@ -72,14 +88,6 @@ export const pageStatusLabels: Record<PageStatus, string> = {
   "preview-ready": "可预览",
 };
 
-export const toneLabels: Record<BookTone, string> = {
-  quiet: "安静",
-  warm: "温暖",
-  playful: "轻快",
-  ritual: "仪式感",
-  private: "私密",
-};
-
 const memoryAssetTypes = new Set<AssetType>([
   "photo",
   "chat",
@@ -89,49 +97,35 @@ const memoryAssetTypes = new Set<AssetType>([
   "voice-note",
 ]);
 
-const endingSuggestedUses = new Set<AssetSuggestedUse>([
-  "ending",
-  "stop-motion-fireworks",
-]);
-
-const endingTemplateIds = new Set<MechanismTemplateId>([
-  "stop-motion-fireworks",
-]);
-
 export function getReadinessItems(
   projectDocument: NepalProjectDocument | null,
-  projectContext: CurrentProjectContext | null
+  projectContext: CurrentProjectContext | null,
+  projectNotes: ProjectNotes = {}
 ): ReadinessItem[] {
-  const project = projectDocument?.project;
   const assets = projectDocument?.assets ?? [];
   const pages = projectDocument?.pages ?? [];
-  const recipient = fieldText(project?.recipient);
-  const relationship = fieldText(project?.relationship);
-  const occasion = fieldText(project?.occasion);
-  const creatorGoal = fieldText(project?.creatorGoal);
-  const styleIntent = fieldText(project?.styleIntent);
+  const briefSignals = deriveBriefSignals(projectNotes);
   const memoryCount = getMemoryEvidenceAssets(assets).length;
-  const endingCount = countEndingSources(projectDocument);
-  const title =
-    fieldText(project?.title) || projectContext?.projectTitle || "这本记忆书";
+  const memoryNoteCount = countMeaningfulNoteLines(briefSignals.memorySummary);
+  const title = projectContext?.projectTitle || "这本记忆书";
 
   return [
     {
       id: "recipient_relationship",
       label: "对象和关系",
       detail:
-        recipient && relationship
-          ? `${recipient} · ${relationship}`
-          : "还不知道这本书具体写给谁，以及你们之间是什么关系。",
+        briefSignals.recipientAndRelationship ||
+        "brief.md 里还没有写清这本书具体送给谁。",
       prompt: "可以直接说：这本书做给谁？你们是什么关系？",
-      ready: Boolean(recipient && relationship),
+      ready: hasMeaningfulNoteText(briefSignals.recipientAndRelationship),
     },
     {
       id: "creator_motivation",
       label: "制作动机",
-      detail: occasion || creatorGoal || "还缺现在为什么要做这本书。",
+      detail:
+        briefSignals.motivation || "brief.md 里还缺为什么想做这本书。",
       prompt: "补一句：为什么是现在想做这本书？",
-      ready: Boolean(occasion || creatorGoal),
+      ready: hasMeaningfulNoteText(briefSignals.motivation),
     },
     {
       id: "real_assets",
@@ -143,40 +137,60 @@ export function getReadinessItems(
     {
       id: "memory_evidence",
       label: "记忆片段",
-      detail: `${memoryCount}/3 条可引用的真实记忆线索。`,
+      detail: briefSignals.memorySummary
+        ? briefSignals.memorySummary
+        : `${Math.max(memoryCount, memoryNoteCount)}/3 条可引用的真实记忆线索。`,
       prompt: "补一段小事：当时发生了什么、谁在场、为什么你记得？",
-      ready: memoryCount >= 3,
+      ready: memoryCount >= 3 || memoryNoteCount >= 3,
     },
     {
-      id: "ending_direction",
-      label: "结尾方向",
+      id: "page_clues",
+      label: "页面线索",
       detail:
-        endingCount > 0
-          ? `${endingCount} 条结尾或祝福线索。`
-          : `${title} 还缺最后停留的情绪。`,
-      prompt: "如果最后一页只能留一句话，你希望是什么？",
-      ready: endingCount > 0,
+        briefSignals.pageIdeas || `${title} 还缺哪些内容可以直接进入页面。`,
+      prompt: "补一句：哪些记忆、句子或素材最适合进页面？",
+      ready: hasMeaningfulNoteText(briefSignals.pageIdeas),
     },
     {
       id: "visual_tone",
       label: "视觉语气",
       detail:
-        styleIntent || "还缺整体风格，比如校园、夏天、安静、热闹、仪式感。",
+        briefSignals.voiceAndTone ||
+        "brief.md 里还缺它应该怎么说、看起来是什么感觉。",
       prompt: "描述一下你希望它看起来像什么，不用专业词。",
-      ready: Boolean(styleIntent),
+      ready: hasMeaningfulNoteText(briefSignals.voiceAndTone),
     },
     {
       id: "page_draft",
       label: "页面草稿",
       detail: pages.length > 0 ? `${pages.length} 页已经生成配方。` : "还没有把素材编成页面。",
-      prompt: "前面的信息足够后，就可以让 Codex 生成 6-8 页编排。",
+      prompt: "前面的信息足够后，就可以让 Codex 生成一版页面编排。",
       ready: pages.length > 0,
     },
   ];
 }
 
-export function getTargetPageCount(projectDocument: NepalProjectDocument | null) {
-  return projectDocument?.project?.targetPageCount || 6;
+export function deriveBriefSignals(
+  projectNotes: ProjectNotes,
+  options: BriefSignalOptions = {}
+): BriefSignals {
+  const briefMarkdown = projectNotes["brief.md"] ?? "";
+  const maxLength =
+    options.maxLength === undefined
+      ? defaultBriefSignalMaxLength
+      : options.maxLength;
+  const sections = parseBriefSections(briefMarkdown);
+
+  return {
+    boundaries: briefSectionText(sections, "不能乱写", maxLength),
+    memorySummary: briefSectionText(sections, "真实记忆", maxLength),
+    motivation: briefSectionText(sections, "为什么想送", maxLength),
+    openQuestions: briefSectionText(sections, "仍待确认", maxLength),
+    pageIdeas: briefSectionText(sections, "可用于页面", maxLength),
+    recipientAndRelationship: briefSectionText(sections, "送给谁", maxLength),
+    userOriginalLines: briefSectionText(sections, "用户原话", maxLength),
+    voiceAndTone: briefSectionText(sections, "怎么说", maxLength),
+  };
 }
 
 export function fieldText(field?: Field<string>) {
@@ -221,14 +235,6 @@ export function countReviewFields(
       count += 1;
     }
   };
-
-  if (projectDocument.project) {
-    countField(projectDocument.project.recipient);
-    countField(projectDocument.project.occasion);
-    countField(projectDocument.project.relationship);
-    countField(projectDocument.project.creatorGoal);
-    countField(projectDocument.project.styleIntent);
-  }
 
   projectDocument.assets.forEach((asset) => {
     countField(asset.title);
@@ -283,21 +289,116 @@ export function getAssetTypeCounts(assets: Asset[]) {
   return getCountsByKey(assets.map((asset) => asset.type));
 }
 
-function countEndingSources(projectDocument: NepalProjectDocument | null) {
-  if (!projectDocument) {
-    return 0;
+function countMeaningfulNoteLines(markdown = "") {
+  return meaningfulNoteLines(markdown).length;
+}
+
+function meaningfulNoteLines(markdown = "") {
+  return markdown
+    .split(/\r?\n/u)
+    .map((line) => (/^#\s+/u.test(line.trim()) ? "" : cleanNoteText(line)))
+    .filter((line) => hasMeaningfulNoteText(line));
+}
+
+const briefSectionNames = [
+  "送给谁",
+  "为什么想送",
+  "真实记忆",
+  "用户原话",
+  "可用于页面",
+  "怎么说",
+  "不能乱写",
+  "仍待确认",
+] as const;
+
+type BriefSectionName = (typeof briefSectionNames)[number];
+
+function parseBriefSections(markdown: string) {
+  const sections = new Map<BriefSectionName, string[]>();
+  let current: { content: string[]; heading: string } | null = null;
+
+  const flushCurrent = () => {
+    if (!current) {
+      return;
+    }
+
+    const sectionName = briefSectionNames.find(
+      (name) => name === current?.heading
+    );
+
+    if (!sectionName) {
+      return;
+    }
+
+    sections.set(sectionName, [
+      ...(sections.get(sectionName) ?? []),
+      current.content.join("\n"),
+    ]);
+  };
+
+  for (const line of markdown.split(/\r?\n/u)) {
+    const headingMatch = /^##\s+(.+?)\s*$/u.exec(line);
+
+    if (headingMatch) {
+      flushCurrent();
+
+      current = { content: [], heading: headingMatch[1].trim() };
+      continue;
+    }
+
+    if (current) {
+      current.content.push(line);
+    }
   }
 
-  const assetSources = projectDocument.assets.filter((asset) =>
-    arrayFieldValues(asset.suggestedUses).some((use) =>
-      endingSuggestedUses.has(use)
-    )
-  ).length;
-  const pageSources = projectDocument.pages.filter((page) =>
-    endingTemplateIds.has(page.mechanism.templateId)
-  ).length;
+  flushCurrent();
 
-  return assetSources + pageSources;
+  return sections;
+}
+
+function briefSectionText(
+  sections: Map<BriefSectionName, string[]>,
+  sectionName: BriefSectionName,
+  maxLength: number | null = defaultBriefSignalMaxLength
+) {
+  return noteExcerpt((sections.get(sectionName) ?? []).join("\n"), maxLength);
+}
+
+function noteExcerpt(
+  value: string,
+  maxLength: number | null = defaultBriefSignalMaxLength
+) {
+  const lines = meaningfulNoteLines(value);
+  const text =
+    (maxLength === null ? lines.join("\n") : lines.join(" ")) ||
+    cleanNoteText(value);
+
+  if (!hasMeaningfulNoteText(text)) {
+    return "";
+  }
+
+  if (maxLength === null) {
+    return text;
+  }
+
+  return text.length > maxLength ? `${text.slice(0, maxLength - 1)}…` : text;
+}
+
+function hasMeaningfulNoteText(value = "") {
+  const text = cleanNoteText(value);
+
+  return Boolean(text) && !/^(未确认|待确认|暂无|无|none|null)$/iu.test(text);
+}
+
+function cleanNoteText(value = "") {
+  return value
+    .replace(/```[\s\S]*?```/gu, " ")
+    .replace(/<!--[\s\S]*?-->/gu, " ")
+    .replace(/^#+\s+/gmu, "")
+    .replace(/^[\s>*+-]+/gmu, "")
+    .replace(/[`*_~[\]()]/gu, "")
+    .replace(/\s+/gu, " ")
+    .trim();
 }
 
 function getCountsByKey<T extends string>(values: T[]) {

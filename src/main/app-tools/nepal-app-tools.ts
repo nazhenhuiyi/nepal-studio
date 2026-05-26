@@ -9,6 +9,7 @@ import { collectReviewWarnings } from "./review-warnings";
 import {
   assertInsideDirectory,
   getProjectDirectory,
+  readProjectName,
 } from "../project/project-paths";
 import { PROJECT_NOTE_PATHS, type ProjectNotePath } from "@shared/data/project-notes";
 import { emotionStaticVariants } from "@shared/mechanisms/emotion-static";
@@ -117,6 +118,9 @@ export async function getProjectSnapshot(
 ) {
   const projectId = resolveProjectId(context, args.projectId);
   const document = await readProjectDocument(context.dataDirectory, projectId);
+  const projectName = await readProjectName(
+    getProjectDirectory(context.dataDirectory, projectId)
+  );
   const validation = validateProjectDocument(projectId, document);
   const assetIds = normalizeAssetIds(args.assetIds);
   const includeAssetMetadata = args.includeAssetMetadata === true;
@@ -129,11 +133,7 @@ export async function getProjectSnapshot(
   return {
     project: {
       id: projectId,
-      title: fieldText(document.project?.title),
-      targetPageCount: document.project?.targetPageCount ?? 0,
-      relationship: fieldText(document.project?.relationship),
-      creatorGoal: fieldText(document.project?.creatorGoal),
-      styleIntent: fieldText(document.project?.styleIntent),
+      title: projectName,
     },
     selectedPageId,
     assets: document.assets
@@ -187,8 +187,7 @@ export async function getPagesSemanticSnapshot(
     {
       ...document,
       pages,
-    },
-    projectId
+    }
   );
   const validation = validateProjectDocument(projectId, documentToValidate);
   const validationByPageId = new Map(
@@ -299,10 +298,7 @@ export async function validateBookSemantic(
     };
   }
 
-  const normalizedDocument = normalizeProjectDocumentForWrite(
-    documentToValidate,
-    projectId
-  );
+  const normalizedDocument = normalizeProjectDocumentForWrite(documentToValidate);
   const validation = validateProjectDocument(projectId, normalizedDocument);
 
   return {
@@ -335,8 +331,7 @@ export async function applyPageDraft(
       ...currentDocument,
       pages: preparedPages,
       updatedAt: new Date().toISOString(),
-    },
-    projectId
+    }
   );
   const validation = validateProjectDocument(projectId, nextDocument);
 
@@ -415,7 +410,7 @@ export async function applyPageLayoutPatch(
     );
   }
 
-  const nextDocument = normalizeProjectDocumentForWrite(candidateDocument, projectId);
+  const nextDocument = normalizeProjectDocumentForWrite(candidateDocument);
 
   const result = await writeProjectDocument(
     context.dataDirectory,
@@ -480,8 +475,7 @@ export async function applyAssetMetadata(
         };
       }),
       updatedAt: now,
-    },
-    projectId
+    }
   );
   const result = await writeProjectDocument(
     context.dataDirectory,

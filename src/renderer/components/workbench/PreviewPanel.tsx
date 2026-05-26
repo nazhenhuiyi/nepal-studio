@@ -33,13 +33,12 @@ import {
   assetUseLabels,
   countReviewFields,
   countValidationItems,
+  deriveBriefSignals,
   fieldText,
   getAssetUseCounts,
   getMemoryEvidenceAssets,
   getReadinessItems,
-  getTargetPageCount,
   getTopTags,
-  toneLabels,
   type ReadinessItem,
 } from "@/components/workbench/workbench-metrics";
 import { Button } from "@/components/ui/button";
@@ -72,6 +71,7 @@ import type {
   Field,
   NepalProjectDocument,
   Page,
+  ProjectNotes,
 } from "@shared/types";
 import type { PageValidation, ProjectValidation } from "@shared/types";
 
@@ -83,19 +83,24 @@ export function PreviewPanel() {
     onSelectPage,
     projectContext,
     projectDocument,
+    projectNotes,
     selectedPageId,
     writeProjectDocument,
   } = useWorkbenchPreview();
   const assets = projectDocument?.assets ?? [];
   const pages = projectDocument?.pages ?? [];
-  const readinessItems = getReadinessItems(projectDocument, projectContext);
+  const readinessItems = getReadinessItems(
+    projectDocument,
+    projectContext,
+    projectNotes
+  );
   const readyCount = readinessItems.filter((item) => item.ready).length;
   const firstGap = readinessItems.find((item) => !item.ready) ?? null;
   const validation = useMemo(
     () =>
       projectDocument
         ? validateProjectDocument(
-            projectContext?.projectId ?? projectDocument.project?.id ?? "local",
+            projectContext?.projectId ?? "local",
             projectDocument
           )
         : null,
@@ -112,6 +117,7 @@ export function PreviewPanel() {
                 firstGap={firstGap}
                 projectContext={projectContext}
                 projectDocument={projectDocument}
+                projectNotes={projectNotes}
                 readyCount={readyCount}
                 readinessItems={readinessItems}
                 validation={validation}
@@ -152,6 +158,7 @@ function MemoryWorkspace({
   firstGap,
   projectContext,
   projectDocument,
+  projectNotes,
   readyCount,
   readinessItems,
   validation,
@@ -159,6 +166,7 @@ function MemoryWorkspace({
   firstGap: ReadinessItem | null;
   projectContext: CurrentProjectContext | null;
   projectDocument: NepalProjectDocument | null;
+  projectNotes: ProjectNotes;
   readyCount: number;
   readinessItems: ReadinessItem[];
   validation: ProjectValidation | null;
@@ -174,7 +182,7 @@ function MemoryWorkspace({
       <div className="grid grid-cols-[minmax(0,1fr)_320px] gap-4">
         <BriefPanel
           projectContext={projectContext}
-          projectDocument={projectDocument}
+          projectNotes={projectNotes}
         />
         <ReadinessPanel
           items={readinessItems}
@@ -348,7 +356,7 @@ function NextStepPanel({
                 信息已经够用
               </h3>
               <p className="m-0 text-sm leading-6 text-muted-foreground">
-                可以让 Codex 把素材组织成 6-8 页的页面配方，再逐页确认真实性和机关槽位。
+                可以让 Codex 把素材组织成一版页面编排，再逐页确认真实性和机关槽位。
               </p>
             </>
           )}
@@ -378,57 +386,81 @@ function NextStepPanel({
 
 function BriefPanel({
   projectContext,
-  projectDocument,
+  projectNotes,
 }: {
   projectContext: CurrentProjectContext | null;
-  projectDocument: NepalProjectDocument | null;
+  projectNotes: ProjectNotes;
 }) {
-  const project = projectDocument?.project;
-  const title =
-    fieldText(project?.title) || projectContext?.projectTitle || "未命名记忆书";
-  const recipient = fieldText(project?.recipient);
-  const relationship = fieldText(project?.relationship);
-  const occasion = fieldText(project?.occasion);
-  const creatorGoal = fieldText(project?.creatorGoal);
-  const styleIntent = fieldText(project?.styleIntent);
-  const tone = project?.tone.value ? toneLabels[project.tone.value] : "待确认";
+  const briefSignals = deriveBriefSignals(projectNotes, { maxLength: null });
+  const title = projectContext?.projectTitle || "未命名记忆书";
+  const summary =
+    briefSignals.motivation ||
+    briefSignals.recipientAndRelationship ||
+    "先在 brief.md 里留下这份礼物为什么值得做。";
 
   return (
     <section className="rounded-lg border border-border bg-card p-5">
       <PanelHeader
         icon={<PenLine className="size-3.5" aria-hidden="true" />}
         title="制作 Brief"
-        badge={tone}
+        badge="导演便签"
       />
 
       <div className="mt-4 grid gap-4">
         <div className="grid min-w-0 gap-1">
-          <h3 className="m-0 truncate text-base font-semibold tracking-normal">
+          <h3 className="m-0 break-words text-base font-semibold tracking-normal">
             {title}
           </h3>
-          <p className="m-0 line-clamp-2 text-sm leading-6 text-muted-foreground">
-            {creatorGoal || occasion || "先确定为什么要做这本书。"}
+          <p className="m-0 break-words text-sm leading-6 text-muted-foreground">
+            {summary}
           </p>
         </div>
 
         <div className="grid gap-3 border-t border-border pt-4">
           <BriefRow
             icon={<UserRound className="size-3.5" aria-hidden="true" />}
-            label="对象"
-            value={recipient || "待确认"}
-            detail={relationship || "关系还没写清"}
+            label="送给谁"
+            value={briefSignals.recipientAndRelationship || "待补充"}
+            detail="来自导演便签"
           />
           <BriefRow
             icon={<MessageSquareQuote className="size-3.5" aria-hidden="true" />}
-            label="动机"
-            value={occasion || "待确认"}
-            detail={creatorGoal || "还缺一句创作目标"}
+            label="为什么想送"
+            value={briefSignals.motivation || "待补充"}
+            detail="礼物书的心意来源"
+          />
+          <BriefRow
+            icon={<Images className="size-3.5" aria-hidden="true" />}
+            label="真实记忆"
+            value={briefSignals.memorySummary || "待补充"}
+            detail="来自 brief.md"
+          />
+          <BriefRow
+            icon={<MessageSquareQuote className="size-3.5" aria-hidden="true" />}
+            label="用户原话"
+            value={briefSignals.userOriginalLines || "待补充"}
+            detail="尽量保留用户自己的说法"
+          />
+          <BriefRow
+            icon={<Target className="size-3.5" aria-hidden="true" />}
+            label="页面线索"
+            value={briefSignals.pageIdeas || "待补充"}
+            detail="哪些内容可以直接进入页面"
           />
           <BriefRow
             icon={<ShieldCheck className="size-3.5" aria-hidden="true" />}
-            label="感觉"
-            value={styleIntent || "待确认"}
-            detail={`${getTargetPageCount(projectDocument)} 页目标`}
+            label="怎么说"
+            value={briefSignals.voiceAndTone || "待补充"}
+            detail={
+              briefSignals.boundaries ||
+              "语气和边界来自导演便签"
+            }
+          />
+          <BriefRow
+            icon={<AlertTriangle className="size-3.5" aria-hidden="true" />}
+            label="仍待确认"
+            value={briefSignals.openQuestions || "暂无"}
+            detail="送出前需要用户再看一眼"
           />
         </div>
       </div>

@@ -9,9 +9,6 @@
     "schemaVersion": {
       "const": 1
     },
-    "project": {
-      "$ref": "#/$defs/bookProject"
-    },
     "theme": {
       "$ref": "#/$defs/projectTheme"
     },
@@ -87,28 +84,6 @@
         }
       }
     },
-    "fieldTone": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["value", "origin", "confirmedByUser"],
-      "properties": {
-        "value": {
-          "enum": ["quiet", "warm", "playful", "ritual", "private"]
-        },
-        "origin": {
-          "$ref": "#/$defs/origin"
-        },
-        "confirmedByUser": {
-          "type": "boolean"
-        },
-        "sourceIds": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        }
-      }
-    },
     "fieldAssetUses": {
       "type": "object",
       "additionalProperties": false,
@@ -168,51 +143,6 @@
       "properties": {
         "paperPresetId": {
           "$ref": "#/$defs/paperPresetId"
-        }
-      }
-    },
-    "bookProject": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "id",
-        "title",
-        "recipient",
-        "occasion",
-        "relationship",
-        "tone",
-        "targetPageCount",
-        "creatorGoal",
-        "styleIntent"
-      ],
-      "properties": {
-        "id": {
-          "type": "string"
-        },
-        "title": {
-          "$ref": "#/$defs/fieldString"
-        },
-        "recipient": {
-          "$ref": "#/$defs/fieldString"
-        },
-        "occasion": {
-          "$ref": "#/$defs/fieldString"
-        },
-        "relationship": {
-          "$ref": "#/$defs/fieldString"
-        },
-        "tone": {
-          "$ref": "#/$defs/fieldTone"
-        },
-        "targetPageCount": {
-          "type": "integer",
-          "minimum": 1
-        },
-        "creatorGoal": {
-          "$ref": "#/$defs/fieldString"
-        },
-        "styleIntent": {
-          "$ref": "#/$defs/fieldString"
         }
       }
     },

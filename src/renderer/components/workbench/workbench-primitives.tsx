@@ -45,14 +45,18 @@ export function BriefRow({
   detail: string;
 }) {
   return (
-    <div className="grid min-w-0 grid-cols-[76px_minmax(0,1fr)] gap-3 text-sm">
-      <span className="flex items-center gap-2 text-xs text-muted-foreground">
+    <div className="grid min-w-0 grid-cols-[96px_minmax(0,1fr)] items-start gap-3 text-sm">
+      <span className="flex items-center gap-2 pt-1 text-xs text-muted-foreground">
         {icon}
         {label}
       </span>
       <span className="grid min-w-0 gap-1">
-        <span className="truncate font-medium text-foreground">{value}</span>
-        <span className="truncate text-xs text-muted-foreground">{detail}</span>
+        <span className="whitespace-pre-line break-words font-medium leading-6 text-foreground">
+          {value}
+        </span>
+        <span className="whitespace-pre-line break-words text-xs leading-5 text-muted-foreground">
+          {detail}
+        </span>
       </span>
     </div>
   );

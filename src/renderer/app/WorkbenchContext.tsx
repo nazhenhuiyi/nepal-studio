@@ -10,6 +10,7 @@ import type {
   DeleteProjectAssetResult,
   NepalProjectDocument,
   Page,
+  ProjectNotes,
   ProjectWorkspaceState,
   RunProgressEvent,
   WorkspaceTab,
@@ -29,6 +30,7 @@ export type WorkbenchContextValue = {
   progressEvents: RunProgressEvent[];
   projectContext: CurrentProjectContext | null;
   projectDocument: NepalProjectDocument | null;
+  projectNotes: ProjectNotes;
   chatPanelState: NonNullable<ProjectWorkspaceState["chatPanel"]>;
   workspaceError: string | null;
   onAddAttachments: (files: File[]) => void;
@@ -115,6 +117,7 @@ export function useWorkbenchPreview() {
     onSelectPage,
     projectContext,
     projectDocument,
+    projectNotes,
     writeProjectDocument,
   } = useWorkbench();
 
@@ -125,6 +128,7 @@ export function useWorkbenchPreview() {
     onSelectPage,
     projectContext,
     projectDocument,
+    projectNotes,
     selectedPageId: projectContext?.pageId,
     writeProjectDocument,
   };

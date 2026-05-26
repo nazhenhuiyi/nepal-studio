@@ -5,8 +5,6 @@ import {
   createInitialProjectDocument,
   normalizeCreateProjectInput,
   PROJECT_NAME_MAX_LENGTH,
-  readProjectDocumentId,
-  readProjectDocumentTitle,
 } from "../src/shared/data/project-document";
 import {
   assertProjectId,
@@ -28,15 +26,10 @@ describe("shared project data helpers", () => {
     const ajv = new Ajv2020({ allErrors: true });
     addFormats(ajv);
     const validate = ajv.compile(schema);
-    const document = createInitialProjectDocument(
-      "gift-book",
-      "Gift Book",
-      "2026-05-17T00:00:00.000Z"
-    );
+    const document = createInitialProjectDocument("2026-05-17T00:00:00.000Z");
 
     expect(validate(document), JSON.stringify(validate.errors)).toBe(true);
-    expect(document.project?.id).toBe("gift-book");
-    expect(document.project?.title.value).toBe("Gift Book");
+    expect(document).not.toHaveProperty("project");
   });
 
   it("normalizes create-project input at the API boundary", () => {
@@ -49,19 +42,6 @@ describe("shared project data helpers", () => {
       "未命名记忆书"
     );
     expect(normalizeCreateProjectInput(null).name).toBe("未命名记忆书");
-  });
-
-  it("reads stable document identity fields from unknown JSON", () => {
-    const document = createInitialProjectDocument(
-      "memory-book",
-      " Memory Book ",
-      "2026-05-17T00:00:00.000Z"
-    );
-
-    expect(readProjectDocumentId(document)).toBe("memory-book");
-    expect(readProjectDocumentTitle(document)).toBe("Memory Book");
-    expect(readProjectDocumentId({ project: { id: 123 } })).toBeNull();
-    expect(readProjectDocumentTitle({ project: { title: {} } })).toBeNull();
   });
 
   it("keeps project id parsing centralized", () => {

@@ -43,7 +43,7 @@ export function LeftSidebar() {
     (a, b) => a.order - b.order
   );
   const validation = projectDocument
-    ? validateProjectDocument(projectDocument.project?.id ?? "local", projectDocument)
+    ? validateProjectDocument("local", projectDocument)
     : null;
   const validationByPageId = validation
     ? projectValidationByPageId(validation)

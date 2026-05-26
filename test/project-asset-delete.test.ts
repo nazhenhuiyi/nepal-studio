@@ -53,8 +53,8 @@ describe("project asset deletion", () => {
       "utf8"
     );
     await writeFile(
-      path.join(fixture.projectDirectory, "notes", "memories.md"),
-      `# Memory Notes\n\n- ${deleteId} 这一行应被清掉。\n- 这一行保留。\n`,
+      path.join(fixture.projectDirectory, "notes", "brief.md"),
+      `# 礼物书创作底稿\n\n## 真实记忆\n\n- ${deleteId} 这一行应被清掉。\n- 这一行保留。\n`,
       "utf8"
     );
     await writeFile(
@@ -107,8 +107,8 @@ describe("project asset deletion", () => {
       path.join(fixture.projectDirectory, "notes", "asset-index.md"),
       "utf8"
     );
-    const memories = await readFile(
-      path.join(fixture.projectDirectory, "notes", "memories.md"),
+    const brief = await readFile(
+      path.join(fixture.projectDirectory, "notes", "brief.md"),
       "utf8"
     );
     const customNote = await readFile(
@@ -137,7 +137,7 @@ describe("project asset deletion", () => {
       expect.arrayContaining([
         "notes/asset-index.md",
         "notes/custom.md",
-        "notes/memories.md",
+        "notes/brief.md",
       ])
     );
     expect(result.stats).toMatchObject({
@@ -150,8 +150,8 @@ describe("project asset deletion", () => {
     expect(assetIndex).not.toContain(filePath);
     expect(assetIndex).toContain(`${deleteId}-extra`);
     expect(assetIndex).toContain(keepId);
-    expect(memories).not.toContain(deleteId);
-    expect(memories).toContain("这一行保留");
+    expect(brief).not.toContain(deleteId);
+    expect(brief).toContain("这一行保留");
     expect(customNote).not.toContain(deleteId);
     expect(customNote).toContain("自定义笔记保留行");
     await expect(access(path.join(fixture.projectDirectory, filePath))).rejects.toThrow();
@@ -282,7 +282,7 @@ async function createProjectFixture() {
   const projectId = "asset-delete-test";
   const projectDirectory = path.join(dataDirectory, "projects", projectId);
 
-  await ensureProjectScaffold(projectDirectory, "Asset Delete Test", projectId);
+  await ensureProjectScaffold(projectDirectory, "Asset Delete Test");
 
   return { dataDirectory, projectDirectory, projectId };
 }
