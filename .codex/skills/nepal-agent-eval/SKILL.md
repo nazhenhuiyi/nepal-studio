@@ -70,7 +70,7 @@ summary 脚本只标记 `hardGateCandidates`，不直接宣判失败；你需要
 
 - Verdict：是否通过；如果不通过，最主要的阻断原因是什么。
 - Evidence：引用 fixture id、JSONL、项目文件、工具输出或 Electron 观察到的事实。
-- Scores：按真实性、私人感、情绪弧线、机关匹配、默认视觉、交互收益、文案质感、素材使用、可编辑性、工具可靠性打 0-4 分。
+- Scores：按真实性、私人感、情绪弧线、机关匹配、默认视觉、交互收益、文案质感、素材使用、可编辑性、工具可靠性打 0-10 分。
 - Root Causes：分别归因到 system prompt、project skill、app tool、runtime/test harness、产品 UX 或样本输入。
 - Actions：列出下一轮最小改动，优先能被 eval 直接验证的改动。
 
