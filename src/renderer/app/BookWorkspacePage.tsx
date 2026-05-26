@@ -277,7 +277,7 @@ function composerCopyForTab(tab: WorkspaceTab) {
       };
     case "Arrangement":
       return {
-        placeholder: "素材够用后，可以说：生成 6-8 页编排。",
+        placeholder: "素材够用后，可以说：生成一版页面草稿。",
         footerHint: "当前对话会带上编排上下文和选中的页面。",
       };
   }

@@ -175,7 +175,12 @@ function MemoryWorkspace({
     <>
       <NextStepPanel
         firstGap={firstGap}
+        missingAssetCount={countValidationItems(validation, "missingAssets")}
+        missingSlotCount={countValidationItems(validation, "missingSlots")}
+        pageCount={projectDocument?.pages.length ?? 0}
         readyCount={readyCount}
+        reviewCount={countReviewFields(projectDocument, validation)}
+        semanticWarningCount={countSemanticQualityWarnings(validation)}
         totalCount={readinessItems.length}
       />
 
@@ -301,7 +306,7 @@ function ArrangementWorkspace({
           eyebrow="编排下一步"
           title="先生成页面草稿"
           body={pageGap?.detail ?? "还没有把素材编成页面。"}
-          prompt={pageGap?.prompt ?? "素材和记忆够用后，让 Codex 生成 6-8 页编排。"}
+          prompt={pageGap?.prompt ?? "素材和记忆够用后，让 Codex 先排一版页面草稿。"}
         />
       ) : (
         <div className="min-h-[620px]">
@@ -321,14 +326,31 @@ function ArrangementWorkspace({
 
 function NextStepPanel({
   firstGap,
+  missingAssetCount,
+  missingSlotCount,
+  pageCount,
   readyCount,
+  reviewCount,
+  semanticWarningCount,
   totalCount,
 }: {
   firstGap: ReadinessItem | null;
+  missingAssetCount: number;
+  missingSlotCount: number;
+  pageCount: number;
   readyCount: number;
+  reviewCount: number;
+  semanticWarningCount: number;
   totalCount: number;
 }) {
   const progressPercent = Math.round((readyCount / totalCount) * 100);
+  const completeStep = getCompleteMemoryStep({
+    missingAssetCount,
+    missingSlotCount,
+    pageCount,
+    reviewCount,
+    semanticWarningCount,
+  });
 
   return (
     <section className="rounded-lg border border-border bg-card p-5">
@@ -353,10 +375,10 @@ function NextStepPanel({
           ) : (
             <>
               <h3 className="m-0 text-lg font-semibold tracking-normal">
-                信息已经够用
+                {completeStep.title}
               </h3>
               <p className="m-0 text-sm leading-6 text-muted-foreground">
-                可以让 Codex 把素材组织成一版页面编排，再逐页确认真实性和机关槽位。
+                {completeStep.body}
               </p>
             </>
           )}
@@ -384,6 +406,60 @@ function NextStepPanel({
   );
 }
 
+function getCompleteMemoryStep({
+  missingAssetCount,
+  missingSlotCount,
+  pageCount,
+  reviewCount,
+  semanticWarningCount,
+}: {
+  missingAssetCount: number;
+  missingSlotCount: number;
+  pageCount: number;
+  reviewCount: number;
+  semanticWarningCount: number;
+}) {
+  if (missingAssetCount > 0) {
+    return {
+      title: "先修素材引用",
+      body: `还有 ${missingAssetCount} 处页面引用找不到素材。先到编排页换成现有素材，或重新绑定。`,
+    };
+  }
+
+  if (missingSlotCount > 0) {
+    return {
+      title: "补齐机关内容",
+      body: `还有 ${missingSlotCount} 个机关内容没填完整。先补默认画面、揭示文案或必要素材。`,
+    };
+  }
+
+  if (semanticWarningCount > 0) {
+    return {
+      title: "打磨内容质感",
+      body: `还有 ${semanticWarningCount} 个内容质检提醒。重点看文字是否像礼物、机关是否太吵。`,
+    };
+  }
+
+  if (reviewCount > 0) {
+    return {
+      title: "去编排页翻一遍",
+      body: `已有 ${pageCount} 页草稿。先逐页看画面、交互和结尾余味；${reviewCount} 条 AI 整理文字可以在送出前确认。`,
+    };
+  }
+
+  if (pageCount > 0) {
+    return {
+      title: "进入送出前检查",
+      body: "页面草稿已经齐了。到编排页逐页看画面、交互、遮挡和结尾余味。",
+    };
+  }
+
+  return {
+    title: "可以生成页面草稿",
+    body: "素材和底稿已经够用。可以让 Codex 先排一版页面，再逐页确认真实性和机关内容。",
+  };
+}
+
 function BriefPanel({
   projectContext,
   projectNotes,
@@ -393,16 +469,15 @@ function BriefPanel({
 }) {
   const briefSignals = deriveBriefSignals(projectNotes, { maxLength: null });
   const title = projectContext?.projectTitle || "未命名记忆书";
-  const summary =
-    briefSignals.motivation ||
-    briefSignals.recipientAndRelationship ||
-    "先在 brief.md 里留下这份礼物为什么值得做。";
+  const hasBriefContent = Object.values(briefSignals).some(
+    (value) => value.trim().length > 0
+  );
 
   return (
     <section className="rounded-lg border border-border bg-card p-5">
       <PanelHeader
         icon={<PenLine className="size-3.5" aria-hidden="true" />}
-        title="制作 Brief"
+        title="创作底稿"
         badge="导演便签"
       />
 
@@ -411,9 +486,11 @@ function BriefPanel({
           <h3 className="m-0 break-words text-base font-semibold tracking-normal">
             {title}
           </h3>
-          <p className="m-0 break-words text-sm leading-6 text-muted-foreground">
-            {summary}
-          </p>
+          {!hasBriefContent ? (
+            <p className="m-0 break-words text-sm leading-6 text-muted-foreground">
+              先在 brief.md 里留下这份礼物为什么值得做。
+            </p>
+          ) : null}
         </div>
 
         <div className="grid gap-3 border-t border-border pt-4">
@@ -421,19 +498,19 @@ function BriefPanel({
             icon={<UserRound className="size-3.5" aria-hidden="true" />}
             label="送给谁"
             value={briefSignals.recipientAndRelationship || "待补充"}
-            detail="来自导演便签"
+            detail="礼物送给谁，以及彼此是什么关系"
           />
           <BriefRow
             icon={<MessageSquareQuote className="size-3.5" aria-hidden="true" />}
             label="为什么想送"
             value={briefSignals.motivation || "待补充"}
-            detail="礼物书的心意来源"
+            detail="这本礼物书为什么值得做"
           />
           <BriefRow
             icon={<Images className="size-3.5" aria-hidden="true" />}
             label="真实记忆"
             value={briefSignals.memorySummary || "待补充"}
-            detail="来自 brief.md"
+            detail="可以放心引用的真实线索"
           />
           <BriefRow
             icon={<MessageSquareQuote className="size-3.5" aria-hidden="true" />}
@@ -451,10 +528,13 @@ function BriefPanel({
             icon={<ShieldCheck className="size-3.5" aria-hidden="true" />}
             label="怎么说"
             value={briefSignals.voiceAndTone || "待补充"}
-            detail={
-              briefSignals.boundaries ||
-              "语气和边界来自导演便签"
-            }
+            detail="语气、分寸和表达方向"
+          />
+          <BriefRow
+            icon={<ShieldCheck className="size-3.5" aria-hidden="true" />}
+            label="不能乱写"
+            value={briefSignals.boundaries || "待补充"}
+            detail="真实边界，不替用户编故事"
           />
           <BriefRow
             icon={<AlertTriangle className="size-3.5" aria-hidden="true" />}
@@ -497,10 +577,10 @@ function ReadinessPanel({
       </div>
 
       <div className="mt-4 grid gap-1 border-t border-border pt-4 text-xs text-muted-foreground">
-        <StatusLine label="待确认文案" value={reviewCount} />
-        <StatusLine label="缺机关槽位" value={missingSlotCount} />
+        <StatusLine label="待确认文字" value={reviewCount} />
+        <StatusLine label="缺机关内容" value={missingSlotCount} />
         <StatusLine label="素材引用异常" value={missingAssetCount} />
-        <StatusLine label="语义质检问题" value={semanticWarningCount} />
+        <StatusLine label="内容质检问题" value={semanticWarningCount} />
       </div>
     </section>
   );
@@ -1120,7 +1200,7 @@ function AssetSummaryPanel({
       <div className="mt-4 grid gap-2 text-sm">
         <StatusLine label="用户来源素材" value={userAssets} />
         <StatusLine label="可引用记忆线索" value={memoryAssets.length} />
-        <StatusLine label="待确认文案" value={assetReviewItems.length} />
+        <StatusLine label="待确认文字" value={assetReviewItems.length} />
       </div>
 
       <div className="mt-4 border-t border-border pt-4">

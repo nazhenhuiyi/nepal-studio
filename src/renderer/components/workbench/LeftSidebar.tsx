@@ -242,7 +242,7 @@ function ArrangementPageSelector({
         </div>
       ) : (
         <p className="m-0 rounded-md border border-dashed border-border px-3 py-2 text-xs leading-5 text-muted-foreground">
-          生成编排后，每一页会出现在这里。
+          生成页面草稿后，每一页会出现在这里。
         </p>
       )}
     </div>

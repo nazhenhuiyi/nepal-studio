@@ -164,7 +164,7 @@ export function getReadinessItems(
       id: "page_draft",
       label: "页面草稿",
       detail: pages.length > 0 ? `${pages.length} 页已经生成配方。` : "还没有把素材编成页面。",
-      prompt: "前面的信息足够后，就可以让 Codex 生成一版页面编排。",
+      prompt: "信息够用后，可以请 Codex 先排一版页面草稿。",
       ready: pages.length > 0,
     },
   ];
