@@ -204,7 +204,7 @@ const tools = [
   {
     name: "getMechanismCatalog",
     description:
-      "Return supported Nepal Studio mechanism templates, slot contracts, usage guidance, skins, and settings options. templateIds must be mechanism template ids, not asset suggestedUses.",
+      "Return supported Nepal Studio mechanism templates, slot contracts, usage guidance, skins, and settings options. templateIds must be mechanism template ids, not asset suggestedUses or page roles like ending.",
     inputSchema: {
       type: "object",
       properties: {

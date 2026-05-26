@@ -25,7 +25,7 @@
 只在要选页面机制、改 template、填 slot 或修结构时用。
 
 - 纯素材开箱、brief 收敛、分享话术不需要先调它。
-- `asset.suggestedUses` 只是线索，最终 template 必须来自 catalog。
+- `asset.suggestedUses` 只是素材线索，不是 templateId；例如 `ending` 没有独立机制模板，结尾页也要从 catalog 里的静态、翻面、拍立得等模板中选择。素材录入不要把 `ending`、`decoration` 这类编辑角色写进 `suggestedUses`。
 - 创作侧应先说明为什么需要静态页或互动页；本工具只负责确认当前 catalog、slot 和写入约束。
 
 ### validateBookSemantic
@@ -69,7 +69,7 @@
 
 ### applyProjectNotes / applyAssetMetadata
 
-- notes 记录 brief、memories、plan、arrangement、取舍和待确认问题。
+- notes 只记录固定项目笔记：brief.md、asset-index.md、plan.md、arrangement.md，以及取舍和待确认问题。
 - asset metadata 只写素材字段和素材索引。
 - 不要直接手改 `project.json.assets` 或 `project.json.pages`。
 

@@ -13,11 +13,11 @@
    - EXIF 时间优先写入 `dateHint`，也可以作为素材索引里的时间线线索。
    - GPS 坐标可作为地点锚点和路线线索；如果没有可靠地名字段，就保留坐标或中性位置线索，不要凭空写成城市/景点。
    - 视觉推断使用 `origin: "ai"`、`confirmedByUser: false`。
-   - `suggestedUses.value` 只能使用 app tool schema 支持的合法值；不确定时用空数组，不要自造 gallery、timeline、map、hero 等用途。
+   - `suggestedUses.value` 只写真正可能成为页面机制候选的用途；不确定时用空数组，不要自造 gallery、timeline、map、hero 等用途。不要把 `ending`、`decoration` 这类编辑角色写进 `suggestedUses`，它们放到 assetIndexMarkdown 的导演备注里。
 5. 准备 `assetIndexMarkdown`。它不是字段表，而是素材索引加一两句导演备注；每个重要素材只写真正有用的判断：
    - 看到了什么：可见内容、可信元数据、用户已提供事实。
    - 为什么值得留意：它可能承载偏心、玩笑、停顿、纪念感、路线感，还是只是普通补充。
-   - 适合怎么用：适合定调、锚点、停顿、收纳、转折、结尾，还是暂时不要进书。
+   - 适合怎么用：适合定调、锚点、停顿、收纳、转折、结尾，还是暂时不要进书；“结尾/装饰/收束”这类判断只写在备注里，不写进 `suggestedUses`。
    - 哪里别乱写：未确认的人物关系、情绪、私人含义，以及标题或 description 是否会显得像识别报告。
 6. 按 `nepal-memory-production-tools` 写入素材 metadata 和素材索引。
 7. 检查返回的 global warnings；如果出现机械标题，先自修一轮。
