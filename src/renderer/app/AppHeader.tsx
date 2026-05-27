@@ -6,6 +6,7 @@ import {
   Send,
   Settings2,
 } from "lucide-react";
+import type { Ref } from "react";
 import { Button } from "@/components/ui/button";
 
 export type WorkbenchSurface = "Book" | "Library";
@@ -16,7 +17,9 @@ type AppHeaderProps = {
   isProjectLoading: boolean;
   isRunning: boolean;
   projectTitle: string | null;
+  finishedPreviewButtonRef?: Ref<HTMLButtonElement>;
   onCreateProject: () => void;
+  onOpenFinishedPreview: () => void;
   onOpenProject: () => void;
   onSelectSurface: (surface: WorkbenchSurface) => void;
   onStartCollect: () => void;
@@ -27,7 +30,9 @@ export function AppHeader({
   hasProject,
   isProjectLoading,
   isRunning,
+  finishedPreviewButtonRef,
   onCreateProject,
+  onOpenFinishedPreview,
   onOpenProject,
   onSelectSurface,
   onStartCollect,
@@ -76,6 +81,20 @@ export function AppHeader({
       </nav>
 
       <div className="flex min-w-0 items-center justify-end gap-2">
+        <div className="flex items-center rounded-md border border-border bg-background p-0.5 shadow-sm">
+          <Button
+            ref={finishedPreviewButtonRef}
+            variant="ghost"
+            size="sm"
+            type="button"
+            disabled={!hasProject || isProjectLoading}
+            onClick={onOpenFinishedPreview}
+          >
+            <BookOpenText aria-hidden="true" />
+            成品预览
+          </Button>
+        </div>
+
         <div className="flex items-center rounded-md border border-border bg-background p-0.5 shadow-sm">
           <Button variant="ghost" size="sm" type="button">
             <Settings2 aria-hidden="true" />

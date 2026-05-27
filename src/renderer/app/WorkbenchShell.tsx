@@ -10,6 +10,7 @@ import {
 } from "@/app/AppHeader";
 import { BookWorkspacePage } from "@/app/BookWorkspacePage";
 import { CreateProjectDialog } from "@/app/CreateProjectDialog";
+import { BookReaderOverlay } from "@/components/book-reader/BookReaderOverlay";
 import { AssetLibraryPage } from "@/components/library/AssetLibraryPage";
 import { workspaceTabMetadata } from "@/components/workbench/workspaceTabs";
 import { ensureSentMessage } from "@/lib/chatMessages";
@@ -59,7 +60,10 @@ export function WorkbenchShell() {
     useState<NepalProjectDocument | null>(null);
   const [projectNotes, setProjectNotes] = useState<ProjectNotes>({});
   const projectDocumentRef = useRef<NepalProjectDocument | null>(null);
+  const finishedPreviewButtonRef = useRef<HTMLButtonElement>(null);
   const [workspaceError, setWorkspaceError] = useState<string | null>(null);
+  const [finishedBookSnapshot, setFinishedBookSnapshot] =
+    useState<FinishedBookPreviewSnapshot | null>(null);
   const [isCreateProjectDialogOpen, setIsCreateProjectDialogOpen] =
     useState(false);
   const [createProjectError, setCreateProjectError] = useState<string | null>(
@@ -307,6 +311,28 @@ export function WorkbenchShell() {
     setProjectContext((currentContext) =>
       currentContext ? contextForTab(currentContext, tab) : currentContext
     );
+  }
+
+  function handleOpenFinishedBookPreview() {
+    const currentDocument = projectDocumentRef.current;
+
+    if (!projectContext || !currentDocument || isProjectLoading) {
+      return;
+    }
+
+    setFinishedBookSnapshot({
+      document: cloneProjectDocument(currentDocument),
+      openedAt: Date.now(),
+      projectRootPath: projectContext.projectPath,
+      projectTitle: projectContext.projectTitle,
+    });
+  }
+
+  function handleCloseFinishedBookPreview() {
+    setFinishedBookSnapshot(null);
+    window.requestAnimationFrame(() => {
+      finishedPreviewButtonRef.current?.focus();
+    });
   }
 
   const handleSelectPreviewPage = useCallback((pageId: string | undefined) => {
@@ -643,11 +669,13 @@ export function WorkbenchShell() {
     <main className="grid h-screen min-w-[var(--app-min-width)] grid-rows-[52px_1fr] overflow-hidden bg-background text-foreground">
       <AppHeader
         activeSurface={activeSurface}
-        hasProject={Boolean(projectContext)}
+        finishedPreviewButtonRef={finishedPreviewButtonRef}
+        hasProject={Boolean(projectContext && projectDocument)}
         isProjectLoading={isProjectLoading}
         isRunning={isRunning}
         projectTitle={projectContext?.projectTitle ?? null}
         onCreateProject={handleCreateProject}
+        onOpenFinishedPreview={handleOpenFinishedBookPreview}
         onOpenProject={() => void handleOpenProject()}
         onSelectSurface={setActiveSurface}
         onStartCollect={handleNewConversation}
@@ -676,9 +704,26 @@ export function WorkbenchShell() {
         }}
         onSubmit={handleSubmitCreateProject}
       />
+
+      {finishedBookSnapshot ? (
+        <BookReaderOverlay
+          key={finishedBookSnapshot.openedAt}
+          document={finishedBookSnapshot.document}
+          projectRootPath={finishedBookSnapshot.projectRootPath}
+          projectTitle={finishedBookSnapshot.projectTitle}
+          onClose={handleCloseFinishedBookPreview}
+        />
+      ) : null}
     </main>
   );
 }
+
+type FinishedBookPreviewSnapshot = {
+  document: NepalProjectDocument;
+  openedAt: number;
+  projectRootPath: string;
+  projectTitle: string;
+};
 
 function contextForProject(
   project: ProjectHandle,
@@ -693,6 +738,16 @@ function contextForProject(
     ...(pageId ? { pageId } : {}),
     selectionPaths: selectionPathsForTab(tab),
   };
+}
+
+function cloneProjectDocument(
+  document: NepalProjectDocument
+): NepalProjectDocument {
+  if (typeof structuredClone === "function") {
+    return structuredClone(document);
+  }
+
+  return JSON.parse(JSON.stringify(document)) as NepalProjectDocument;
 }
 
 function contextForTab(
