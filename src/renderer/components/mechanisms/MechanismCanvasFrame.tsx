@@ -53,7 +53,10 @@ export const MechanismCanvasFrame = forwardRef<
     }
 
     const updateScale = () => {
-      const availableWidth = viewportElement.getBoundingClientRect().width;
+      const availableWidth =
+        viewportElement.clientWidth ||
+        viewportElement.offsetWidth ||
+        viewportElement.getBoundingClientRect().width;
       const nextScale = Math.min(1, availableWidth / MECHANISM_CANVAS_WIDTH);
       const boundedScale =
         Number.isFinite(nextScale) && nextScale > 0 ? nextScale : 1;
