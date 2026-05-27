@@ -13,6 +13,7 @@ import { PageDecorationLayer } from "@/components/decorations/PageDecorationLaye
 import { PageDoodleLayer } from "@/components/doodles/PageDoodleLayer";
 import type { Page } from "@shared/types";
 import type { CanvasPaperPreset } from "./canvas-paper";
+import paperSurfaceStyles from "@/components/paper/PaperSurface.module.css";
 
 type MechanismCanvasFrameProps = HTMLAttributes<HTMLDivElement> & {
   children: ReactNode;
@@ -99,7 +100,8 @@ export const MechanismCanvasFrame = forwardRef<
           ref={ref}
           {...frameProps}
           className={cn(
-            "paper-surface absolute left-0 top-0 min-h-0 overflow-hidden rounded-lg border border-border bg-[var(--paper)] shadow-sm",
+            paperSurfaceStyles["paper-surface"],
+            "absolute left-0 top-0 min-h-0 overflow-hidden rounded-lg border border-border bg-[var(--paper)] shadow-sm",
             className
           )}
           style={stageStyle}

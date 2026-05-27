@@ -7,8 +7,9 @@ import {
   getCanvasPaperPreset,
   resolveCanvasPaperPreset,
 } from "@/components/mechanisms/canvas-paper";
+import paperSurfaceStyles from "@/components/paper/PaperSurface.module.css";
 import { cn } from "@/lib/utils";
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
 import type { NepalProjectDocument } from "@shared/types";
 import type { BookBodyPage, BookCoverModel } from "./book-reader-model";
 
@@ -42,6 +43,7 @@ export function BookReaderPage({
 type BookReaderCoverProps = {
   cover: BookCoverModel;
   document: NepalProjectDocument;
+  interactive?: boolean;
   onOpen: () => void;
   projectRootPath?: string;
 };
@@ -49,22 +51,31 @@ type BookReaderCoverProps = {
 export function BookReaderClosedCover({
   cover,
   document,
+  interactive = true,
   onOpen,
   projectRootPath,
 }: BookReaderCoverProps) {
+  const interactiveProps = interactive
+    ? {
+        "aria-label": "打开记忆书",
+        onClick: onOpen,
+        onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            onOpen();
+          }
+        },
+        role: "button" as const,
+        tabIndex: 0,
+      }
+    : {
+        "aria-label": cover.title || "记忆书封面",
+      };
+
   return (
     <div
-      aria-label="打开记忆书"
       className="book-reader-closed-book"
-      onClick={onOpen}
-      onKeyDown={(event) => {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          onOpen();
-        }
-      }}
-      role="button"
-      tabIndex={0}
+      {...interactiveProps}
     >
       <div className="book-reader-closed-book__spine" aria-hidden="true" />
       {cover.kind === "project" ? (
@@ -107,7 +118,10 @@ export function BlankReaderPage({
 
   return (
     <BookReaderPageShell
-      className="book-reader-blank-page paper-surface"
+      className={cn(
+        "book-reader-blank-page",
+        paperSurfaceStyles["paper-surface"]
+      )}
       style={paperPreset.variables}
     >
       {empty ? (

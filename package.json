@@ -19,6 +19,7 @@
     "ajv": "^8.17.1",
     "lucide-react": "^0.468.0",
     "motion": "^11.15.0",
+    "page-flip": "^2.0.7",
     "radix-ui": "^1.4.3",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"

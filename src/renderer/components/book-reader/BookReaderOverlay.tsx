@@ -6,28 +6,13 @@ import {
   useRef,
   useState,
   type CSSProperties,
-  type ReactNode,
-  type RefObject,
   type KeyboardEvent,
+  type RefObject,
 } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import {
-  BookOpenText,
-  ChevronLeft,
-  ChevronRight,
-  List,
-  RotateCcw,
-  X,
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { cn } from "@/lib/utils";
+import { ChevronLeft, ChevronRight, List, RotateCcw, X } from "lucide-react";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import type { NepalProjectDocument } from "@shared/types";
 import {
   BlankReaderPage,
@@ -36,21 +21,18 @@ import {
   InsideCoverPage,
 } from "./BookReaderPage";
 import {
-  canGoNext,
-  canGoPrevious,
   createBookReaderModel,
-  getBodyPageSide,
-  getBookReaderSpread,
-  getNextBookReaderPosition,
-  getPreviousBookReaderPosition,
-  getVisibleBodyPageNumbers,
-  positionForCatalogItem,
-  progressLabelForPosition,
-  type BookBodyPage,
   type BookReaderCatalogItem,
-  type BookReaderPosition,
-  type BookReaderSlot,
 } from "./book-reader-model";
+import {
+  BookFlipPage,
+  BookPageFlip,
+  type BookPageFlipHandle,
+  type PageFlipEvent,
+  type PageFlipState,
+} from "./BookPageFlip";
+import { BookCatalogPanel, ReaderIconButton } from "./BookReaderChrome";
+import "./BookReaderOverlay.css";
 
 type BookReaderOverlayProps = {
   document: NepalProjectDocument;
@@ -59,21 +41,9 @@ type BookReaderOverlayProps = {
   projectTitle?: string | null;
 };
 
-type BookTurnEffectKind =
-  | "cover-close"
-  | "cover-open"
-  | "page-next"
-  | "page-previous";
-
-type BookTurnEffect = {
-  fromPosition: BookReaderPosition;
-  id: number;
-  kind: BookTurnEffectKind;
-  toPosition: BookReaderPosition;
+type PageFlipBookState = {
+  page?: unknown;
 };
-
-const BOOK_TURN_DURATION_MS = 920;
-const BOOK_TURN_COVER_CLOSE_COMMIT_MS = BOOK_TURN_DURATION_MS - 40;
 
 export function BookReaderOverlay({
   document,
@@ -87,64 +57,57 @@ export function BookReaderOverlay({
   );
   const rootRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
-  const positionCommitTimeoutRef = useRef<number | null>(null);
+  const flipBookRef = useRef<BookPageFlipHandle | null>(null);
   const scale = useBookReaderScale(viewportRef);
-  const shouldReduceMotion = useReducedMotion();
-  const [position, setPosition] = useState<BookReaderPosition>({
-    kind: "closed",
-  });
+  const shouldReduceMotion = Boolean(useReducedMotion());
+  const [isClosed, setIsClosed] = useState(true);
+  const [hasOpenedBook, setHasOpenedBook] = useState(false);
+  const [currentPageIndex, setCurrentPageIndex] = useState(0);
+  const [pageFlipState, setPageFlipState] = useState<PageFlipState>("read");
   const [isCatalogOpen, setIsCatalogOpen] = useState(false);
   const [sessionKey, setSessionKey] = useState(0);
-  const [hasOpenedBook, setHasOpenedBook] = useState(false);
-  const [turnEffect, setTurnEffect] = useState<BookTurnEffect | null>(null);
-  const [visitedPageNumbers, setVisitedPageNumbers] = useState<Set<number>>(
-    () => new Set()
-  );
   const [resetFeedback, setResetFeedback] = useState(false);
-  const currentSpread =
-    position.kind === "open"
-      ? getBookReaderSpread(model, position.spreadIndex)
-      : null;
-  const renderedSpread = currentSpread ?? getBookReaderSpread(model, 0);
-  const progressLabel = progressLabelForPosition(model, position);
-  const isTurning = turnEffect !== null;
-  const nextEnabled = canGoNext(model, position) && !isTurning;
-  const previousEnabled = canGoPrevious(position) && !isTurning;
-  const mountedPageNumbers = useMemo(() => {
-    const pageNumbers = new Set(visitedPageNumbers);
+  const lastOpenPageIndex = getLastOpenPageIndex(model.bodyPageCount);
+  const progressLabel = isClosed
+    ? "封面"
+    : progressLabelForPageIndex(model.bodyPageCount, currentPageIndex);
+  const isTurning = pageFlipState !== "read";
+  const nextEnabled =
+    isClosed || (!isTurning && currentPageIndex < lastOpenPageIndex);
+  const previousEnabled = !isClosed && !isTurning;
+  const flipPages = useMemo(() => {
+    const pages = [
+      <BookFlipPage key={`inside-cover-${sessionKey}`}>
+        <InsideCoverPage document={document} />
+      </BookFlipPage>,
+      ...model.bodyPages.map((bodyPage) => (
+        <BookFlipPage key={`body-${sessionKey}-${bodyPage.page.id}`}>
+          <BookReaderPage
+            bodyPage={bodyPage}
+            document={document}
+            projectRootPath={projectRootPath}
+          />
+        </BookFlipPage>
+      )),
+    ];
 
-    getVisibleBodyPageNumbers(model, position).forEach((pageNumber) => {
-      pageNumbers.add(pageNumber);
-    });
+    if (shouldAddTrailingBlank(model.bodyPageCount)) {
+      pages.push(
+        <BookFlipPage key={`blank-${sessionKey}`}>
+          <BlankReaderPage
+            document={document}
+            empty={model.bodyPageCount === 0}
+          />
+        </BookFlipPage>
+      );
+    }
 
-    return pageNumbers;
-  }, [model, position, visitedPageNumbers]);
+    return pages;
+  }, [document, model.bodyPageCount, model.bodyPages, projectRootPath, sessionKey]);
 
   useEffect(() => {
     rootRef.current?.focus();
   }, []);
-
-  useEffect(() => {
-    const visiblePageNumbers = getVisibleBodyPageNumbers(model, position);
-
-    if (visiblePageNumbers.length === 0) {
-      return;
-    }
-
-    setVisitedPageNumbers((currentPageNumbers) => {
-      const nextPageNumbers = new Set(currentPageNumbers);
-      let changed = false;
-
-      visiblePageNumbers.forEach((pageNumber) => {
-        if (!nextPageNumbers.has(pageNumber)) {
-          nextPageNumbers.add(pageNumber);
-          changed = true;
-        }
-      });
-
-      return changed ? nextPageNumbers : currentPageNumbers;
-    });
-  }, [model, position]);
 
   useEffect(() => {
     if (!resetFeedback) {
@@ -157,161 +120,114 @@ export function BookReaderOverlay({
   }, [resetFeedback]);
 
   useEffect(() => {
-    if (!turnEffect) {
-      return;
-    }
-
-    const timeout = window.setTimeout(
-      () => setTurnEffect((currentEffect) =>
-        currentEffect?.id === turnEffect.id ? null : currentEffect
-      ),
-      BOOK_TURN_DURATION_MS
+    setCurrentPageIndex((pageIndex) =>
+      clampOpenPageIndex(model.bodyPageCount, pageIndex)
     );
+  }, [model.bodyPageCount]);
 
-    return () => window.clearTimeout(timeout);
-  }, [turnEffect]);
+  const getPageFlip = useCallback(() => flipBookRef.current, []);
 
-  useEffect(
-    () => () => {
-      if (positionCommitTimeoutRef.current !== null) {
-        window.clearTimeout(positionCommitTimeoutRef.current);
-      }
+  const syncPageIndex = useCallback(
+    (pageIndex: number) => {
+      setCurrentPageIndex(clampOpenPageIndex(model.bodyPageCount, pageIndex));
     },
-    []
+    [model.bodyPageCount]
   );
 
-  const clearScheduledPositionCommit = useCallback(() => {
-    if (positionCommitTimeoutRef.current === null) {
-      return;
-    }
+  const handlePageFlipPage = useCallback(
+    (event: PageFlipEvent) => {
+      if (typeof event.data === "number") {
+        syncPageIndex(event.data);
+      }
+    },
+    [syncPageIndex]
+  );
 
-    window.clearTimeout(positionCommitTimeoutRef.current);
-    positionCommitTimeoutRef.current = null;
+  const handlePageFlipBookState = useCallback(
+    (event: PageFlipEvent) => {
+      if (isPageFlipBookState(event.data) && typeof event.data.page === "number") {
+        syncPageIndex(event.data.page);
+      }
+    },
+    [syncPageIndex]
+  );
+
+  const handlePageFlipState = useCallback((event: PageFlipEvent) => {
+    if (isPageFlipState(event.data)) {
+      setPageFlipState(event.data);
+    }
   }, []);
 
-  const schedulePositionCommit = useCallback(
-    (nextPosition: BookReaderPosition, delayMs: number) => {
-      clearScheduledPositionCommit();
-      positionCommitTimeoutRef.current = window.setTimeout(() => {
-        setPosition(nextPosition);
-        positionCommitTimeoutRef.current = null;
-      }, delayMs);
+  const turnToOpenPage = useCallback(
+    (pageIndex: number) => {
+      const nextPageIndex = clampOpenPageIndex(model.bodyPageCount, pageIndex);
+
+      setHasOpenedBook(true);
+      setIsClosed(false);
+      setPageFlipState("read");
+      setCurrentPageIndex(nextPageIndex);
+
+      window.setTimeout(() => {
+        getPageFlip()?.turnToPage(nextPageIndex);
+      }, 0);
     },
-    [clearScheduledPositionCommit]
-  );
-
-  const playTurnEffect = useCallback(
-    (
-      kind: BookTurnEffectKind,
-      fromPosition: BookReaderPosition,
-      toPosition: BookReaderPosition
-    ) => {
-      if (shouldReduceMotion) {
-        return false;
-      }
-
-      setTurnEffect({
-        fromPosition,
-        id: Date.now(),
-        kind,
-        toPosition,
-      });
-
-      return true;
-    },
-    [shouldReduceMotion]
+    [getPageFlip, model.bodyPageCount]
   );
 
   const goNext = useCallback(() => {
-    if (turnEffect || !canGoNext(model, position)) {
+    if (isClosed) {
+      turnToOpenPage(0);
       return;
     }
 
-    const nextPosition = getNextBookReaderPosition(model, position);
-
-    if (position.kind === "closed") {
-      setHasOpenedBook(true);
-      const didAnimate = playTurnEffect("cover-open", position, nextPosition);
-      setPosition(nextPosition);
-
-      if (didAnimate) {
-        return;
-      }
-
+    if (isTurning || currentPageIndex >= lastOpenPageIndex) {
       return;
     }
 
-    const didAnimate = playTurnEffect("page-next", position, nextPosition);
-
-    if (didAnimate) {
-      setPosition(nextPosition);
-      return;
-    }
-
-    setPosition(nextPosition);
-  }, [model, playTurnEffect, position, turnEffect]);
+    getPageFlip()?.flipNext("top");
+  }, [
+    currentPageIndex,
+    getPageFlip,
+    isClosed,
+    isTurning,
+    lastOpenPageIndex,
+    turnToOpenPage,
+  ]);
 
   const goPrevious = useCallback(() => {
-    if (turnEffect || position.kind === "closed") {
+    if (isClosed || isTurning) {
       return;
     }
 
-    if (position.spreadIndex === 0) {
-      const previousPosition = getPreviousBookReaderPosition(position);
-      const didAnimate = playTurnEffect(
-        "cover-close",
-        position,
-        previousPosition
-      );
-
-      if (didAnimate) {
-        schedulePositionCommit(
-          previousPosition,
-          BOOK_TURN_COVER_CLOSE_COMMIT_MS
-        );
-        return;
-      }
-    } else {
-      const previousPosition = getPreviousBookReaderPosition(position);
-      const didAnimate = playTurnEffect(
-        "page-previous",
-        position,
-        previousPosition
-      );
-
-      if (didAnimate) {
-        setPosition(previousPosition);
-        return;
-      }
+    if (currentPageIndex <= 0) {
+      setIsClosed(true);
+      setPageFlipState("read");
+      return;
     }
 
-    setPosition(getPreviousBookReaderPosition(position));
-  }, [playTurnEffect, position, schedulePositionCommit, turnEffect]);
+    getPageFlip()?.flipPrev("top");
+  }, [currentPageIndex, getPageFlip, isClosed, isTurning]);
 
-  const jumpToCatalogItem = useCallback((item: BookReaderCatalogItem) => {
-    setTurnEffect(null);
-    clearScheduledPositionCommit();
+  const jumpToCatalogItem = useCallback(
+    (item: BookReaderCatalogItem) => {
+      setIsCatalogOpen(false);
 
-    const nextPosition = positionForCatalogItem(item);
+      if (item.kind === "cover") {
+        setIsClosed(true);
+        setPageFlipState("read");
+        return;
+      }
 
-    if (nextPosition.kind === "open") {
-      setHasOpenedBook(true);
-    }
-
-    setPosition(nextPosition);
-    setIsCatalogOpen(false);
-  }, [clearScheduledPositionCommit]);
+      turnToOpenPage(pageIndexForCatalogItem(item));
+    },
+    [turnToOpenPage]
+  );
 
   const resetReaderSession = useCallback(() => {
-    setTurnEffect(null);
-    clearScheduledPositionCommit();
-
     setSessionKey((currentSessionKey) => currentSessionKey + 1);
-    setVisitedPageNumbers(
-      new Set(getVisibleBodyPageNumbers(model, position))
-    );
     setResetFeedback(true);
-  }, [clearScheduledPositionCommit, model, position]);
+    window.setTimeout(() => getPageFlip()?.update(), 0);
+  }, [getPageFlip]);
 
   useEffect(() => {
     const handleGlobalKeyDown = (event: globalThis.KeyboardEvent) => {
@@ -322,29 +238,13 @@ export function BookReaderOverlay({
       if (event.key === "Escape") {
         event.preventDefault();
         onClose();
-        return;
-      }
-
-      if (event.key === "ArrowRight") {
-        event.preventDefault();
-        if (!turnEffect) {
-          goNext();
-        }
-        return;
-      }
-
-      if (event.key === "ArrowLeft") {
-        event.preventDefault();
-        if (!turnEffect) {
-          goPrevious();
-        }
       }
     };
 
     window.addEventListener("keydown", handleGlobalKeyDown);
 
     return () => window.removeEventListener("keydown", handleGlobalKeyDown);
-  }, [goNext, goPrevious, onClose, turnEffect]);
+  }, [onClose]);
 
   const handleRootKeyDown = useCallback(
     (event: KeyboardEvent<HTMLDivElement>) => {
@@ -398,12 +298,8 @@ export function BookReaderOverlay({
 
         <div ref={viewportRef} className="book-reader-viewport">
           <div
-            aria-hidden={position.kind !== "closed" ? true : undefined}
-            className={cn(
-              "book-reader-stage-motion",
-              position.kind !== "closed" && "book-reader-stage-motion--hidden",
-              shouldReduceMotion && "book-reader-stage-motion--reduced"
-            )}
+            aria-hidden={!isClosed ? true : undefined}
+            className={bookStageMotionClassName(!isClosed, shouldReduceMotion)}
           >
             <div
               className="book-reader-stage book-reader-stage--closed"
@@ -412,64 +308,39 @@ export function BookReaderOverlay({
               <BookReaderClosedCover
                 cover={model.cover}
                 document={document}
+                interactive={false}
                 onOpen={goNext}
                 projectRootPath={projectRootPath}
-              />
-              <BookHotzone
-                ariaLabel="打开记忆书"
-                className="book-reader-hotzone--right"
-                disabled={!nextEnabled}
-                onClick={goNext}
               />
             </div>
           </div>
 
           {hasOpenedBook ? (
             <div
-              aria-hidden={position.kind === "closed" ? true : undefined}
-              className={cn(
-                "book-reader-stage-motion",
-                position.kind === "closed" && "book-reader-stage-motion--hidden",
-                shouldReduceMotion && "book-reader-stage-motion--reduced"
-              )}
+              aria-hidden={isClosed ? true : undefined}
+              className={bookStageMotionClassName(isClosed, shouldReduceMotion)}
             >
               <div
-                className="book-reader-stage book-reader-stage--spread"
+                className="book-reader-stage book-reader-stage--pageflip"
                 style={bookStageStyle(scale)}
               >
-                <BookSpread
-                  bodyPages={model.bodyPages}
-                  document={document}
-                  projectRootPath={projectRootPath}
-                  sessionKey={sessionKey}
-                  spread={renderedSpread}
-                  visitedPageNumbers={mountedPageNumbers}
-                />
-                <BookHotzone
-                  ariaLabel="上一页"
-                  className="book-reader-hotzone--left"
-                  disabled={!previousEnabled}
-                  onClick={goPrevious}
-                />
-                <BookHotzone
-                  ariaLabel="下一页"
-                  className="book-reader-hotzone--right"
-                  disabled={!nextEnabled}
-                  onClick={goNext}
-                />
+                <BookPageFlip
+                  ref={flipBookRef}
+                  className="book-reader-pageflip"
+                  drawShadow={!shouldReduceMotion}
+                  flippingTime={shouldReduceMotion ? 1 : 920}
+                  maxShadowOpacity={0.48}
+                  onChangeState={handlePageFlipState}
+                  onFlip={handlePageFlipPage}
+                  onInit={handlePageFlipBookState}
+                  onUpdate={handlePageFlipBookState}
+                  startZIndex={20}
+                  style={{}}
+                >
+                  {flipPages}
+                </BookPageFlip>
               </div>
             </div>
-          ) : null}
-
-          {turnEffect ? (
-            <BookTurnEffectLayer
-              key={turnEffect.id}
-              document={document}
-              effect={turnEffect}
-              model={model}
-              projectRootPath={projectRootPath}
-              scale={scale}
-            />
           ) : null}
         </div>
 
@@ -481,7 +352,11 @@ export function BookReaderOverlay({
           >
             <ChevronLeft aria-hidden="true" />
           </ReaderIconButton>
-          <ReaderIconButton disabled={!nextEnabled} label="下一页" onClick={goNext}>
+          <ReaderIconButton
+            disabled={!nextEnabled}
+            label="下一页"
+            onClick={goNext}
+          >
             <ChevronRight aria-hidden="true" />
           </ReaderIconButton>
         </div>
@@ -512,421 +387,6 @@ export function BookReaderOverlay({
   );
 
   return createPortal(overlay, documentBody());
-}
-
-function BookSpread({
-  bodyPages,
-  document,
-  projectRootPath,
-  sessionKey,
-  spread,
-  visitedPageNumbers,
-}: {
-  bodyPages: BookBodyPage[];
-  document: NepalProjectDocument;
-  projectRootPath?: string;
-  sessionKey: number;
-  spread: ReturnType<typeof getBookReaderSpread>;
-  visitedPageNumbers: Set<number>;
-}) {
-  const bodyPageByNumber = useMemo(
-    () =>
-      new Map(
-        bodyPages.map((bodyPage) => [bodyPage.pageNumber, bodyPage] as const)
-      ),
-    [bodyPages]
-  );
-
-  return (
-    <div className="book-reader-spread">
-      <div className="book-reader-page-slot book-reader-page-slot--left">
-        {spread.left.kind === "inside-cover" ? (
-          <InsideCoverPage document={document} />
-        ) : spread.left.kind === "blank" ? (
-          <BlankReaderPage
-            document={document}
-            empty={spread.left.reason === "empty-body"}
-          />
-        ) : null}
-      </div>
-      <div className="book-reader-page-slot book-reader-page-slot--right">
-        {spread.right.kind === "blank" ? (
-          <BlankReaderPage
-            document={document}
-            empty={spread.right.reason === "empty-body"}
-          />
-        ) : null}
-      </div>
-
-      {[...visitedPageNumbers].map((pageNumber) => {
-        const activeSide = getBodyPageSide(spread, pageNumber);
-        const bodyPage = bodyPageByNumber.get(pageNumber);
-
-        if (!bodyPage) {
-          return null;
-        }
-
-        return (
-          <div
-            key={`${sessionKey}-${bodyPage.page.id}`}
-            className={cn(
-              "book-reader-mounted-page",
-              activeSide === "left" && "book-reader-mounted-page--left",
-              activeSide === "right" && "book-reader-mounted-page--right"
-            )}
-            aria-hidden={activeSide ? undefined : true}
-          >
-            <BookReaderPage
-              bodyPage={bodyPage}
-              document={document}
-              projectRootPath={projectRootPath}
-            />
-          </div>
-        );
-      })}
-      <div className="book-reader-gutter" aria-hidden="true" />
-    </div>
-  );
-}
-
-function BookTurnEffectLayer({
-  document,
-  effect,
-  model,
-  projectRootPath,
-  scale,
-}: {
-  document: NepalProjectDocument;
-  effect: BookTurnEffect;
-  model: ReturnType<typeof createBookReaderModel>;
-  projectRootPath?: string;
-  scale: number;
-}) {
-  if (effect.kind === "cover-open" || effect.kind === "cover-close") {
-    const isOpening = effect.kind === "cover-open";
-
-    return (
-      <motion.div
-        aria-hidden="true"
-        className="book-reader-turn-layer book-reader-turn-layer--spread"
-        style={bookStageStyle(scale)}
-        initial={{ opacity: 1 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: 0.12 }}
-      >
-        <motion.div
-          className="book-reader-turn-sheet book-reader-turn-sheet--cover"
-          initial={{
-            rotateY: isOpening ? 0 : -158,
-            x: isOpening ? 0 : -720,
-          }}
-          animate={{
-            rotateY: isOpening ? -158 : 0,
-            x: isOpening ? -720 : 0,
-          }}
-          exit={{ opacity: 0 }}
-          transition={{
-            duration: BOOK_TURN_DURATION_MS / 1000,
-            ease: [0.2, 0.72, 0.18, 1],
-          }}
-        >
-          <BookReaderClosedCover
-            cover={model.cover}
-            document={document}
-            onOpen={() => undefined}
-            projectRootPath={projectRootPath}
-          />
-          <div className="book-reader-turn-cover-inside" />
-          <div className="book-reader-turn-sheet__shadow" />
-        </motion.div>
-      </motion.div>
-    );
-  }
-
-  const isNext = effect.kind === "page-next";
-  const fromSpread =
-    effect.fromPosition.kind === "open"
-      ? getBookReaderSpread(model, effect.fromPosition.spreadIndex)
-      : getBookReaderSpread(model, 0);
-  const toSpread =
-    effect.toPosition.kind === "open"
-      ? getBookReaderSpread(model, effect.toPosition.spreadIndex)
-      : getBookReaderSpread(model, 0);
-  const frontSlot = isNext ? fromSpread.right : fromSpread.left;
-  const backSlot = isNext ? toSpread.left : toSpread.right;
-  const staticSlot = isNext ? fromSpread.left : fromSpread.right;
-
-  return (
-    <motion.div
-      aria-hidden="true"
-      className="book-reader-turn-layer book-reader-turn-layer--spread"
-      style={bookStageStyle(scale)}
-      initial={{ opacity: 1 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.12 }}
-    >
-      <BookTurnStaticSide
-        document={document}
-        projectRootPath={projectRootPath}
-        side={isNext ? "left" : "right"}
-        slot={staticSlot}
-      />
-      <motion.div
-        className={cn(
-          "book-reader-turn-sheet",
-          "book-reader-turn-sheet--paper",
-          isNext
-            ? "book-reader-turn-sheet--next"
-            : "book-reader-turn-sheet--previous"
-        )}
-        initial={{ rotateY: 0 }}
-        animate={{ rotateY: isNext ? -178 : 178 }}
-        exit={{ opacity: 0 }}
-        transition={{
-          duration: BOOK_TURN_DURATION_MS / 1000,
-          ease: [0.18, 0.72, 0.22, 1],
-        }}
-      >
-        <BookTurnPageFace
-          document={document}
-          projectRootPath={projectRootPath}
-          side={isNext ? "right" : "left"}
-          slot={frontSlot}
-          variant="front"
-        />
-        <BookTurnPageFace
-          document={document}
-          projectRootPath={projectRootPath}
-          side={isNext ? "left" : "right"}
-          slot={backSlot}
-          variant="back"
-        />
-        <motion.div
-          className="book-reader-turn-sheet__shadow"
-          initial={{ opacity: isNext ? 0.28 : 0.5 }}
-          animate={{ opacity: isNext ? [0.28, 0.62, 0.36] : [0.5, 0.66, 0.24] }}
-          transition={{
-            duration: BOOK_TURN_DURATION_MS / 1000,
-            ease: "easeInOut",
-            times: [0, 0.5, 1],
-          }}
-        />
-      </motion.div>
-    </motion.div>
-  );
-}
-
-function BookTurnStaticSide({
-  document,
-  projectRootPath,
-  side,
-  slot,
-}: {
-  document: NepalProjectDocument;
-  projectRootPath?: string;
-  side: "left" | "right";
-  slot: BookReaderSlot;
-}) {
-  return (
-    <motion.div
-      className={cn(
-        "book-reader-turn-static-side",
-        side === "left"
-          ? "book-reader-turn-static-side--left"
-          : "book-reader-turn-static-side--right"
-      )}
-      initial={{ opacity: 1 }}
-      animate={{ opacity: [1, 1, 0] }}
-      transition={{
-        duration: BOOK_TURN_DURATION_MS / 1000,
-        ease: "easeInOut",
-        times: [0, 0.22, 0.44],
-      }}
-    >
-      <BookTurnSlotPreview
-        document={document}
-        projectRootPath={projectRootPath}
-        slot={slot}
-      />
-    </motion.div>
-  );
-}
-
-function BookTurnPageFace({
-  document,
-  projectRootPath,
-  side,
-  slot,
-  variant,
-}: {
-  document: NepalProjectDocument;
-  projectRootPath?: string;
-  side: "left" | "right";
-  slot: BookReaderSlot;
-  variant: "back" | "front";
-}) {
-  const opacityKeyframes =
-    variant === "front" ? [1, 1, 0, 0] : [0, 0, 1, 1];
-
-  return (
-    <motion.div
-      className={cn(
-        "book-reader-turn-face",
-        variant === "front"
-          ? "book-reader-turn-face--front"
-          : "book-reader-turn-face--back",
-        side === "left"
-          ? "book-reader-turn-face--left"
-          : "book-reader-turn-face--right"
-      )}
-      initial={{ opacity: opacityKeyframes[0] }}
-      animate={{ opacity: opacityKeyframes }}
-      transition={{
-        duration: BOOK_TURN_DURATION_MS / 1000,
-        ease: "linear",
-        times: [0, 0.48, 0.52, 1],
-      }}
-    >
-      <BookTurnSlotPreview
-        document={document}
-        projectRootPath={projectRootPath}
-        slot={slot}
-      />
-      <div className="book-reader-turn-paper-highlight" />
-    </motion.div>
-  );
-}
-
-function BookTurnSlotPreview({
-  document,
-  projectRootPath,
-  slot,
-}: {
-  document: NepalProjectDocument;
-  projectRootPath?: string;
-  slot: BookReaderSlot;
-}) {
-  if (slot.kind === "inside-cover") {
-    return <InsideCoverPage document={document} />;
-  }
-
-  if (slot.kind === "blank") {
-    return (
-      <BlankReaderPage
-        document={document}
-        empty={slot.reason === "empty-body"}
-      />
-    );
-  }
-
-  return (
-    <BookReaderPage
-      bodyPage={slot.bodyPage}
-      document={document}
-      projectRootPath={projectRootPath}
-    />
-  );
-}
-
-function BookCatalogPanel({
-  items,
-  onJump,
-}: {
-  items: BookReaderCatalogItem[];
-  onJump: (item: BookReaderCatalogItem) => void;
-}) {
-  return (
-    <motion.aside
-      aria-label="目录"
-      className="book-reader-catalog"
-      initial={{ opacity: 0, x: -24 }}
-      animate={{ opacity: 1, x: 0 }}
-      exit={{ opacity: 0, x: -24 }}
-      transition={{ duration: 0.16, ease: "easeOut" }}
-    >
-      <div className="book-reader-catalog__header">
-        <BookOpenText aria-hidden="true" />
-        <span>目录</span>
-      </div>
-      <div className="book-reader-catalog__list">
-        {items.map((item) => (
-          <button
-            key={item.id}
-            className="book-reader-catalog__item"
-            type="button"
-            onClick={() => onJump(item)}
-          >
-            <span className="book-reader-catalog__page">
-              {item.kind === "cover" ? "封面" : `第 ${item.pageNumber} 页`}
-            </span>
-            <span className="book-reader-catalog__title">{item.title}</span>
-            {item.kind === "body" ? (
-              <span className="book-reader-catalog__tag">
-                {item.templateLabel}
-              </span>
-            ) : null}
-          </button>
-        ))}
-      </div>
-    </motion.aside>
-  );
-}
-
-function ReaderIconButton({
-  children,
-  className,
-  disabled,
-  label,
-  onClick,
-}: {
-  children: ReactNode;
-  className?: string;
-  disabled?: boolean;
-  label: string;
-  onClick: () => void;
-}) {
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Button
-          aria-label={label}
-          className={cn("book-reader-icon-button", className)}
-          disabled={disabled}
-          size="icon-lg"
-          type="button"
-          variant="ghost"
-          onClick={onClick}
-        >
-          {children}
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent side="bottom">{label}</TooltipContent>
-    </Tooltip>
-  );
-}
-
-function BookHotzone({
-  ariaLabel,
-  className,
-  disabled,
-  onClick,
-}: {
-  ariaLabel: string;
-  className: string;
-  disabled: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      aria-label={ariaLabel}
-      className={cn("book-reader-hotzone", className)}
-      disabled={disabled}
-      type="button"
-      onClick={onClick}
-    />
-  );
 }
 
 function useBookReaderScale(viewportRef: RefObject<HTMLDivElement>) {
@@ -977,6 +437,91 @@ function bookStageStyle(scale: number): CSSProperties {
   return {
     "--book-reader-scale": String(scale),
   } as CSSProperties;
+}
+
+function bookStageMotionClassName(hidden: boolean, reducedMotion: boolean) {
+  return [
+    "book-reader-stage-motion",
+    hidden ? "book-reader-stage-motion--hidden" : "",
+    reducedMotion ? "book-reader-stage-motion--reduced" : "",
+  ].join(" ");
+}
+
+function shouldAddTrailingBlank(bodyPageCount: number) {
+  return bodyPageCount % 2 === 0;
+}
+
+function getOpenPageCount(bodyPageCount: number) {
+  return 1 + bodyPageCount + (shouldAddTrailingBlank(bodyPageCount) ? 1 : 0);
+}
+
+function getLastOpenPageIndex(bodyPageCount: number) {
+  return Math.max(0, getOpenPageCount(bodyPageCount) - 2);
+}
+
+function clampOpenPageIndex(bodyPageCount: number, pageIndex: number) {
+  if (!Number.isFinite(pageIndex)) {
+    return 0;
+  }
+
+  return Math.max(
+    0,
+    Math.min(getLastOpenPageIndex(bodyPageCount), Math.floor(pageIndex))
+  );
+}
+
+function visibleBodyPageNumbersForPageIndex(
+  bodyPageCount: number,
+  pageIndex: number
+) {
+  const leftPageIndex = clampOpenPageIndex(bodyPageCount, pageIndex);
+  const rightPageIndex = leftPageIndex + 1;
+
+  return [leftPageIndex, rightPageIndex].filter(
+    (visiblePageIndex) =>
+      visiblePageIndex >= 1 && visiblePageIndex <= bodyPageCount
+  );
+}
+
+function progressLabelForPageIndex(bodyPageCount: number, pageIndex: number) {
+  if (bodyPageCount === 0) {
+    return "还没有正文页";
+  }
+
+  const visiblePageNumbers = visibleBodyPageNumbersForPageIndex(
+    bodyPageCount,
+    pageIndex
+  );
+
+  if (visiblePageNumbers.length === 0) {
+    return "还没有正文页";
+  }
+
+  const firstPageNumber = visiblePageNumbers[0];
+  const lastPageNumber = visiblePageNumbers[visiblePageNumbers.length - 1];
+  const pageRange =
+    firstPageNumber === lastPageNumber
+      ? `${firstPageNumber}`
+      : `${firstPageNumber}-${lastPageNumber}`;
+
+  return `${pageRange} / ${bodyPageCount}`;
+}
+
+function pageIndexForCatalogItem(item: Extract<BookReaderCatalogItem, { kind: "body" }>) {
+  return item.pageNumber;
+}
+
+function isPageFlipBookState(value: unknown): value is PageFlipBookState {
+  return typeof value === "object" && value !== null;
+}
+
+function isPageFlipState(value: unknown): value is PageFlipState {
+  return (
+    value === "fold_corner" ||
+    value === "flipping" ||
+    value === "read" ||
+    value === "user_fold"
+  );
 }
 
 function trapFocus(
