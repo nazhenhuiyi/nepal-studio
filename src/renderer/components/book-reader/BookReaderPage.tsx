@@ -77,7 +77,6 @@ export function BookReaderClosedCover({
       className="book-reader-closed-book"
       {...interactiveProps}
     >
-      <div className="book-reader-closed-book__spine" aria-hidden="true" />
       {cover.kind === "project" ? (
         <MechanismPreview
           assets={document.assets}
