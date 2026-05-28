@@ -4,6 +4,7 @@ import type {
   CreateProjectInput,
   NepalDesktopApi,
   NepalProjectDocument,
+  PublishProjectInput,
 } from "@shared/types";
 
 export const nepalApi: NepalDesktopApi = {
@@ -42,5 +43,8 @@ export const nepalApi: NepalDesktopApi = {
       projectId,
       assetId
     );
+  },
+  publishProject(input: PublishProjectInput) {
+    return ipcRenderer.invoke(projectIpcChannels.publishProject, input);
   },
 };

@@ -40,6 +40,25 @@ export type DeleteProjectAssetResult = {
 
 export type ProjectNotes = Partial<Record<ProjectNotePath, string>>;
 
+export type PublishedBookPayload = {
+  schemaVersion: 1;
+  document: NepalProjectDocument;
+  exportedAt: string;
+  projectTitle: string;
+};
+
+export type PublishProjectInput = {
+  projectId: string;
+  projectTitle: string;
+  document: NepalProjectDocument;
+};
+
+export type PublishProjectResult = {
+  outputPath: string;
+  indexPath: string;
+  warnings: string[];
+};
+
 export type NepalDesktopApi = {
   loadLastProject(): Promise<ProjectHandle | null>;
   createProject(input: CreateProjectInput): Promise<ProjectHandle>;
@@ -58,4 +77,5 @@ export type NepalDesktopApi = {
     projectId: string,
     assetId: string
   ): Promise<DeleteProjectAssetResult>;
+  publishProject(input: PublishProjectInput): Promise<PublishProjectResult>;
 };

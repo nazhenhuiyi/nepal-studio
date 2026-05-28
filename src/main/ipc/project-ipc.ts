@@ -1,9 +1,10 @@
-import { dialog, ipcMain } from "electron";
+import { dialog, ipcMain, shell } from "electron";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { PROJECT_NOTE_PATHS, type ProjectNotePath } from "@shared/data/project-notes";
 import { projectIpcChannels } from "@shared/ipc/channels";
-import type { ProjectNotes } from "@shared/types";
+import type { ProjectNotes, PublishProjectInput } from "@shared/types";
 import { createProject } from "../project/create-project";
 import {
   assertInsideDirectory,
@@ -25,6 +26,12 @@ import {
   writeProjectDocument,
 } from "../project/project-document-store";
 import { deleteProjectAsset } from "../project/delete-project-asset";
+import {
+  createPublishFolderName,
+  publishProjectPackage,
+} from "../project/publish-project";
+
+const currentDir = path.dirname(fileURLToPath(import.meta.url));
 
 export function registerProjectIpc() {
   ipcMain.handle(projectIpcChannels.loadLastProject, () =>
@@ -78,6 +85,45 @@ export function registerProjectIpc() {
     (_event, projectId, assetId) =>
       deleteProjectAsset(getNepalDataDirectory(), projectId, assetId)
   );
+  ipcMain.handle(projectIpcChannels.publishProject, async (_event, input) => {
+    const publishInput = input as PublishProjectInput;
+    const dataDirectory = getNepalDataDirectory();
+
+    assertProjectId(publishInput.projectId);
+
+    const projectDirectory = getProjectDirectory(
+      dataDirectory,
+      publishInput.projectId
+    );
+    const result = await dialog.showSaveDialog({
+      title: "发布记忆书",
+      buttonLabel: "导出",
+      defaultPath: path.join(
+        path.dirname(projectDirectory),
+        createPublishFolderName(publishInput.projectTitle)
+      ),
+      properties: ["createDirectory"],
+    });
+
+    if (result.canceled || !result.filePath) {
+      throw new Error("发布已取消。");
+    }
+
+    const publishResult = await publishProjectPackage({
+      input: publishInput,
+      outputPath: result.filePath,
+      projectDirectory,
+      rendererDistPath: getRendererDistPath(),
+    });
+
+    shell.showItemInFolder(publishResult.indexPath);
+
+    return publishResult;
+  });
+}
+
+function getRendererDistPath() {
+  return path.resolve(currentDir, "../../dist/renderer");
 }
 
 async function openProject(dataDirectory: string) {

@@ -7,6 +7,7 @@ export const projectIpcChannels = {
   readProjectNotes: "project:notes:read",
   writeProject: "project:write",
   deleteProjectAsset: "project:asset:delete",
+  publishProject: "project:publish",
 } as const;
 
 export const chatIpcChannels = {

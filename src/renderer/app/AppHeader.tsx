@@ -5,6 +5,7 @@ import {
   Images,
   Send,
   Settings2,
+  Upload,
 } from "lucide-react";
 import type { Ref } from "react";
 import { Button } from "@/components/ui/button";
@@ -14,6 +15,7 @@ export type WorkbenchSurface = "Book" | "Library";
 type AppHeaderProps = {
   activeSurface: WorkbenchSurface;
   hasProject: boolean;
+  isPublishing: boolean;
   isProjectLoading: boolean;
   isRunning: boolean;
   projectTitle: string | null;
@@ -21,6 +23,7 @@ type AppHeaderProps = {
   onCreateProject: () => void;
   onOpenFinishedPreview: () => void;
   onOpenProject: () => void;
+  onPublishProject: () => void;
   onSelectSurface: (surface: WorkbenchSurface) => void;
   onStartCollect: () => void;
 };
@@ -28,12 +31,14 @@ type AppHeaderProps = {
 export function AppHeader({
   activeSurface,
   hasProject,
+  isPublishing,
   isProjectLoading,
   isRunning,
   finishedPreviewButtonRef,
   onCreateProject,
   onOpenFinishedPreview,
   onOpenProject,
+  onPublishProject,
   onSelectSurface,
   onStartCollect,
   projectTitle,
@@ -92,6 +97,16 @@ export function AppHeader({
           >
             <BookOpenText aria-hidden="true" />
             成品预览
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            type="button"
+            disabled={!hasProject || isProjectLoading || isPublishing}
+            onClick={onPublishProject}
+          >
+            <Upload aria-hidden="true" />
+            {isPublishing ? "发布中" : "发布"}
           </Button>
         </div>
 

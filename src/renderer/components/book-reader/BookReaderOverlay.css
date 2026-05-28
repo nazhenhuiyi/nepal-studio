@@ -19,11 +19,13 @@
 }
 
 .book-reader-viewport {
+  --book-reader-stage-offset-y: clamp(-42px, -3vh, -22px);
+
   position: absolute;
   inset: 0;
   display: grid;
   place-items: center;
-  padding: 72px 88px 92px;
+  padding: 72px 88px 118px;
   pointer-events: none;
 }
 
@@ -38,6 +40,7 @@
 
 .book-reader-stage-motion {
   grid-area: 1 / 1;
+  transform: translateY(var(--book-reader-stage-offset-y));
   transform-style: preserve-3d;
   transition:
     opacity 220ms ease,
@@ -50,12 +53,13 @@
   visibility: hidden;
   opacity: 0;
   pointer-events: none;
-  transform: translateY(10px) rotateY(-3deg);
+  transform: translateY(calc(var(--book-reader-stage-offset-y) + 10px))
+    rotateY(-3deg);
 }
 
 .book-reader-stage-motion--reduced {
   transition-duration: 80ms;
-  transform: none;
+  transform: translateY(var(--book-reader-stage-offset-y));
 }
 
 .book-reader-stage--closed {

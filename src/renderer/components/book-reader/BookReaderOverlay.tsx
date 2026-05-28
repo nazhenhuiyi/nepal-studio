@@ -36,9 +36,10 @@ import "./BookReaderOverlay.css";
 
 type BookReaderOverlayProps = {
   document: NepalProjectDocument;
-  onClose: () => void;
+  onClose?: () => void;
   projectRootPath?: string;
   projectTitle?: string | null;
+  surface?: "preview" | "published";
 };
 
 type PageFlipBookState = {
@@ -50,6 +51,7 @@ export function BookReaderOverlay({
   onClose,
   projectRootPath,
   projectTitle,
+  surface = "preview",
 }: BookReaderOverlayProps) {
   const model = useMemo(
     () => createBookReaderModel({ document, projectTitle }),
@@ -236,6 +238,10 @@ export function BookReaderOverlay({
       }
 
       if (event.key === "Escape") {
+        if (!onClose) {
+          return;
+        }
+
         event.preventDefault();
         onClose();
       }
@@ -263,14 +269,14 @@ export function BookReaderOverlay({
     <TooltipProvider>
       <motion.div
         ref={rootRef}
-        aria-label="成品记忆书预览"
-        aria-modal="true"
+        aria-label={surface === "published" ? "记忆书" : "成品记忆书预览"}
+        aria-modal={surface === "preview" ? true : undefined}
         className="book-reader-overlay"
         initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         onKeyDown={handleRootKeyDown}
-        role="dialog"
+        role={surface === "published" ? "main" : "dialog"}
         tabIndex={-1}
       >
         <div className="book-reader-controls book-reader-controls--top">
@@ -287,9 +293,11 @@ export function BookReaderOverlay({
           >
             <RotateCcw aria-hidden="true" />
           </ReaderIconButton>
-          <ReaderIconButton label="关闭成品预览" onClick={onClose}>
-            <X aria-hidden="true" />
-          </ReaderIconButton>
+          {onClose ? (
+            <ReaderIconButton label="关闭成品预览" onClick={onClose}>
+              <X aria-hidden="true" />
+            </ReaderIconButton>
+          ) : null}
         </div>
 
         <div className="book-reader-progress" aria-live="polite">

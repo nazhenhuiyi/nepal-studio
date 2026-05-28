@@ -71,6 +71,7 @@ export function WorkbenchShell() {
   );
   const [isBootstrapping, setIsBootstrapping] = useState(false);
   const [isProjectLoading, setIsProjectLoading] = useState(true);
+  const [isPublishing, setIsPublishing] = useState(false);
   const [isRunning, setIsRunning] = useState(false);
   const [isSavingAttachments, setIsSavingAttachments] = useState(false);
   const isSubmittingRef = useRef(false);
@@ -333,6 +334,42 @@ export function WorkbenchShell() {
     window.requestAnimationFrame(() => {
       finishedPreviewButtonRef.current?.focus();
     });
+  }
+
+  async function handlePublishProject() {
+    const currentDocument = projectDocumentRef.current;
+
+    if (!projectContext || !currentDocument || isProjectLoading || isPublishing) {
+      return;
+    }
+
+    setIsPublishing(true);
+
+    try {
+      const result = await window.nepal.publishProject({
+        document: cloneProjectDocument(currentDocument),
+        projectId: projectContext.projectId,
+        projectTitle: projectContext.projectTitle,
+      });
+      const warningCopy =
+        result.warnings.length > 0
+          ? `\n\n发布完成，但有 ${result.warnings.length} 条提示：\n${result.warnings
+              .map((warning) => `- ${warning}`)
+              .join("\n")}`
+          : "";
+
+      addAssistantMessage(
+        `已发布静态记忆书包：\n${result.indexPath}${warningCopy}`
+      );
+    } catch (error) {
+      const message = formatError(error, "发布记忆书失败。");
+
+      if (message !== "发布已取消。") {
+        addAssistantMessage(message);
+      }
+    } finally {
+      setIsPublishing(false);
+    }
   }
 
   const handleSelectPreviewPage = useCallback((pageId: string | undefined) => {
@@ -671,12 +708,14 @@ export function WorkbenchShell() {
         activeSurface={activeSurface}
         finishedPreviewButtonRef={finishedPreviewButtonRef}
         hasProject={Boolean(projectContext && projectDocument)}
+        isPublishing={isPublishing}
         isProjectLoading={isProjectLoading}
         isRunning={isRunning}
         projectTitle={projectContext?.projectTitle ?? null}
         onCreateProject={handleCreateProject}
         onOpenFinishedPreview={handleOpenFinishedBookPreview}
         onOpenProject={() => void handleOpenProject()}
+        onPublishProject={() => void handlePublishProject()}
         onSelectSurface={setActiveSurface}
         onStartCollect={handleNewConversation}
       />
