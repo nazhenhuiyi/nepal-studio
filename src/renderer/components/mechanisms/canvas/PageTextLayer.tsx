@@ -70,6 +70,9 @@ export type PageTextLayerVariant =
   | "piano-hint"
   | "piano-song-title"
   | "piano-title"
+  | "starry-tunnel-caption"
+  | "starry-tunnel-hint"
+  | "starry-tunnel-title"
   | "pocket-card-note"
   | "pocket-hint"
   | "pocket-label"
@@ -211,6 +214,12 @@ const variantClassNames: Record<PageTextLayerVariant, string> = {
     "text-center text-[1.35rem] font-bold leading-tight text-[#fff1be] drop-shadow-[0_2px_4px_rgba(0,0,0,0.32)]",
   "piano-title":
     "text-center text-[1.9rem] font-bold leading-tight text-[#2e332d] drop-shadow-[0_1px_0_rgba(255,255,255,0.76)]",
+  "starry-tunnel-caption":
+    "text-center text-[1.25rem] font-semibold leading-[1.42] text-[#f5e7d0] drop-shadow-[0_2px_6px_rgba(0,0,0,0.62)]",
+  "starry-tunnel-hint":
+    "rounded-full border border-[#f5e7d0]/18 bg-[#081224]/52 px-3 py-1 text-center text-[0.86rem] font-semibold leading-5 text-[#d8c5a6] shadow-[0_8px_18px_rgba(0,0,0,0.24)]",
+  "starry-tunnel-title":
+    "text-center text-[1.7rem] font-bold leading-tight text-[#f7ead1] drop-shadow-[0_3px_8px_rgba(0,0,0,0.68)]",
   "pocket-card-note":
     "px-2 py-1 text-left text-[0.9rem] font-semibold leading-[1.36] text-[#2f251c] drop-shadow-[0_1px_0_rgba(255,255,255,0.5)]",
   "pocket-hint":

@@ -75,6 +75,7 @@ export const assetUseLabels: Record<AssetSuggestedUse, string> = {
   "light-reveal": "光照揭示",
   "film-projector": "老式放映机",
   piano: "钢琴页",
+  "starry-tunnel": "星空隧道书",
   "emotion-static": "情绪静态",
   "stop-motion-fireworks": "逐帧烟花",
   ending: "结尾",

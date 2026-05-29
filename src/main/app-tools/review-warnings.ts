@@ -19,6 +19,7 @@ const activatedReviewStateTemplateIds = new Set([
   "open-window",
   "pocket",
   "pull-tab",
+  "starry-tunnel",
 ]);
 
 export function collectReviewWarnings(

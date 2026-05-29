@@ -32,6 +32,7 @@ export const ASSET_SUGGESTED_USES = [
   "light-reveal",
   "film-projector",
   "piano",
+  "starry-tunnel",
   "emotion-static",
   "stop-motion-fireworks",
   "ending",

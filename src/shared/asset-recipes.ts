@@ -44,7 +44,7 @@ export const assetRecipes: AssetRecipe[] = [
     description: "把人物照片变成可叠放、收纳或登场的透明纸偶角色。",
     inputAssetTypes: ["photo", "other"],
     outputCapability: "paper-doll",
-    recommendedTemplateIds: ["pull-tab", "pocket", "open-window"],
+    recommendedTemplateIds: ["pull-tab", "pocket", "open-window", "starry-tunnel"],
     output: transparentPngOutput(),
     promptTemplate: [
       "Transform the uploaded portrait into a cute standalone handmade paper doll for a digital memory book.",
@@ -61,7 +61,7 @@ export const assetRecipes: AssetRecipe[] = [
     description: "把人物照片做成边缘清楚、方便页面摆放的剪纸形态。",
     inputAssetTypes: ["photo", "other"],
     outputCapability: "paper-cut-silhouette",
-    recommendedTemplateIds: ["pull-tab", "pocket", "open-window"],
+    recommendedTemplateIds: ["pull-tab", "pocket", "open-window", "starry-tunnel"],
     output: transparentPngOutput(),
     promptTemplate: [
       "Turn the uploaded portrait into a charming standalone layered paper-cut character for a handmade memory book.",
@@ -78,7 +78,7 @@ export const assetRecipes: AssetRecipe[] = [
     description: "把人物照片动画化，保留识别特征，适合做页面里的主角素材。",
     inputAssetTypes: ["photo", "other"],
     outputCapability: "portrait-character",
-    recommendedTemplateIds: ["pull-tab", "pocket", "open-window"],
+    recommendedTemplateIds: ["pull-tab", "pocket", "open-window", "starry-tunnel"],
     output: transparentPngOutput(),
     promptTemplate: [
       "Create a cute animated character version of the uploaded portrait for a warm handmade memory book.",
@@ -95,7 +95,7 @@ export const assetRecipes: AssetRecipe[] = [
     description: "把照片变成温柔插画、纸艺或动漫化场景，可被不同页面裁切或遮罩使用。",
     inputAssetTypes: ["photo", "place", "other"],
     outputCapability: "background-scene",
-    recommendedTemplateIds: ["open-window"],
+    recommendedTemplateIds: ["open-window", "starry-tunnel"],
     output: opaquePngOutput(),
     promptTemplate: [
       "Reimagine the uploaded image as a standalone stylized scene for a handmade memory book.",

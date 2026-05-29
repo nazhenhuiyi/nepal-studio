@@ -17,6 +17,7 @@ import { PullTabMechanism } from "../renderers/PullTabMechanism";
 import { RetroGachaponMechanism } from "../renderers/RetroGachaponMechanism";
 import { ScratchCardMechanism } from "../renderers/ScratchCardMechanism";
 import { LuckyWheelMechanism } from "../renderers/LuckyWheelMechanism";
+import { StarryTunnelMechanism } from "../renderers/StarryTunnelMechanism";
 import { StopMotionFireworksMechanism } from "../renderers/StopMotionFireworksMechanism";
 import { WishBottleMechanism } from "../renderers/WishBottleMechanism";
 import type { MechanismRendererProps } from "./mechanism-renderer-types";
@@ -46,6 +47,7 @@ export const mechanismPreviewCapabilityByTemplateId = {
   "like-button": { renderer: "specialized", label: "专属画布预览" },
   "calendar-tear": { renderer: "specialized", label: "专属画布预览" },
   "pull-tab": { renderer: "specialized", label: "专属画布预览" },
+  "starry-tunnel": { renderer: "specialized", label: "专属画布预览" },
   "wish-bottle": { renderer: "specialized", label: "专属画布预览" },
   "stop-motion-fireworks": {
     renderer: "specialized",
@@ -73,6 +75,7 @@ const specializedMechanismRenderers: Partial<
   "like-button": LikeButtonMechanism,
   "calendar-tear": CalendarTearMechanism,
   "pull-tab": PullTabMechanism,
+  "starry-tunnel": StarryTunnelMechanism,
   "wish-bottle": WishBottleMechanism,
   "stop-motion-fireworks": StopMotionFireworksMechanism,
 };

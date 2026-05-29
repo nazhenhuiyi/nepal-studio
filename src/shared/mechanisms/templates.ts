@@ -830,6 +830,97 @@ export const mechanismTemplates: MechanismTemplate[] = [
     difficulty: 2,
   },
   {
+    id: "starry-tunnel",
+    name: "星空隧道书",
+    aiDescription:
+      "用深夜星空、柔和纸质蒙层和前景两个人物剪纸做成立体书式的安静陪伴页。",
+    bestFor: ["夜晚", "两人", "陪伴", "结尾前停顿"],
+    directorGuidance: {
+      pageRole:
+        "把关系里的安静陪伴做成立体书场景：两个人坐在前景，看向更深处的星空。",
+      interactionPromise:
+        "默认星星轻轻闪烁，点击后出现一小段流星雨，像把夜空短暂点亮。",
+      selectionHeuristic:
+        "适合结尾前的情绪停顿、两个人一起看夜色、从热闹收回到安静的陪伴。",
+      avoidWhen:
+        "不要承载真实证据展示、长文或多素材回顾；如果重点是照片本身，应选拍立得、开窗或放映机。",
+    },
+    aiEditingGuide: guide("用户想要夜空、两个人、安静陪伴或立体书氛围时使用。", [
+      "换星空背景：修改 content.skyImage。",
+      "换左侧人物：修改 content.leftCharacter。",
+      "换右侧人物：修改 content.rightCharacter。",
+      "改标题或短句：修改 content.sceneTitle / content.captionText。",
+      "换纸质蒙层外观：修改 skin.overrides.windowFrame。",
+    ]),
+    contentSlots: [
+      contentAsset("skyImage", "星空背景", "隧道书最里面的星空、夜景或风格化场景。", {
+        acceptedCapabilities: [
+          "background-scene",
+          "comic-panel",
+          "original-photo",
+        ],
+        editBounds: slotEditBounds({
+          height: 552,
+          width: 456,
+          x: 132,
+          y: 158,
+        }),
+        recommendedRecipeIds: ["photo-window-scene"],
+      }),
+      contentAsset("leftCharacter", "左侧剪纸人物", "前景左侧可替换的人物纸偶或剪纸角色。", {
+        acceptedCapabilities: [
+          "paper-doll",
+          "paper-cut-silhouette",
+          "portrait-character",
+          "transparent-cutout",
+        ],
+        editBounds: slotEditBounds({
+          height: 232,
+          rotation: -2,
+          width: 190,
+          x: 150,
+          y: 542,
+        }),
+        recommendedRecipeIds: [
+          "portrait-paper-doll",
+          "portrait-paper-cut",
+          "portrait-cute-character",
+        ],
+      }),
+      contentAsset("rightCharacter", "右侧剪纸人物", "前景右侧可替换的人物纸偶或剪纸角色。", {
+        acceptedCapabilities: [
+          "paper-doll",
+          "paper-cut-silhouette",
+          "portrait-character",
+          "transparent-cutout",
+        ],
+        editBounds: slotEditBounds({
+          height: 242,
+          rotation: 2,
+          width: 192,
+          x: 386,
+          y: 534,
+        }),
+        recommendedRecipeIds: [
+          "portrait-paper-doll",
+          "portrait-paper-cut",
+          "portrait-cute-character",
+        ],
+      }),
+      text("sceneTitle", "星空标题", "夜空前方或页面上方的短标题。"),
+      text("captionText", "星空短句", "页面的主要情绪短句。"),
+      text("meteorHint", "流星提示", "提示用户点击夜空触发流星雨。"),
+    ],
+    skinSlots: [
+      skin("windowFrame", "纸质蒙层", "星空与人物之间的抽象纸张、薄雾或舞台遮罩质感。"),
+    ],
+    decorationSlots: [],
+    skins: [defaultSkin()],
+    interactionMode: "click",
+    animationPattern: "static",
+    difficulty: 2,
+  },
+  {
     id: "emotion-static",
     name: "情绪静态页",
     aiDescription: "作为呼吸页或情绪停顿页，用少量文字和静态视觉留白。",

@@ -41,6 +41,7 @@ export const MECHANISM_TEMPLATE_IDS = [
   "light-reveal",
   "film-projector",
   "piano",
+  "starry-tunnel",
   "emotion-static",
   "stop-motion-fireworks",
 ] as const;

@@ -253,6 +253,30 @@ describe("page mechanism asset helpers", () => {
       type: "text",
     });
     expect(collectMechanismVisualSlots(filmProjectorPage)).toEqual([]);
+
+    const starryTunnelPage = page({
+      content: {},
+      templateId: "starry-tunnel",
+    });
+
+    expect(
+      collectMechanismContentSlots(starryTunnelPage).find(
+        (slot) => slot.id === "leftCharacter"
+      )
+    ).toMatchObject({
+      label: "左侧剪纸人物",
+      role: "content",
+      type: "asset",
+    });
+    expect(
+      collectMechanismVisualSlots(starryTunnelPage).find(
+        (slot) => slot.id === "windowFrame"
+      )
+    ).toMatchObject({
+      label: "纸质蒙层",
+      role: "skin",
+      type: "asset",
+    });
   });
 
   it("defines plug-in asset generation rules for the three pilot mechanism slots", () => {
@@ -311,6 +335,63 @@ describe("page mechanism asset helpers", () => {
         "photo-vintage-card",
         "object-stamp-card",
         "ticket-scrapbook-card",
+      ],
+    });
+    expect(contentAssetSlot("starry-tunnel", "skyImage")).toMatchObject({
+      acceptedCapabilities: [
+        "background-scene",
+        "comic-panel",
+        "original-photo",
+      ],
+      editBounds: {
+        height: 552,
+        width: 456,
+        x: 132,
+        y: 158,
+      },
+      label: "星空背景",
+      recommendedRecipeIds: ["photo-window-scene"],
+    });
+    expect(contentAssetSlot("starry-tunnel", "leftCharacter")).toMatchObject({
+      acceptedCapabilities: [
+        "paper-doll",
+        "paper-cut-silhouette",
+        "portrait-character",
+        "transparent-cutout",
+      ],
+      editBounds: {
+        height: 232,
+        rotation: -2,
+        width: 190,
+        x: 150,
+        y: 542,
+      },
+      label: "左侧剪纸人物",
+      recommendedRecipeIds: [
+        "portrait-paper-doll",
+        "portrait-paper-cut",
+        "portrait-cute-character",
+      ],
+    });
+    expect(contentAssetSlot("starry-tunnel", "rightCharacter")).toMatchObject({
+      acceptedCapabilities: [
+        "paper-doll",
+        "paper-cut-silhouette",
+        "portrait-character",
+        "transparent-cutout",
+      ],
+      editBounds: {
+        height: 242,
+        rotation: 2,
+        width: 192,
+        x: 386,
+        y: 534,
+      },
+      label: "右侧剪纸人物",
+      recommendedRecipeIds: [
+        "portrait-paper-doll",
+        "portrait-paper-cut",
+        "portrait-cute-character",
       ],
     });
   });
