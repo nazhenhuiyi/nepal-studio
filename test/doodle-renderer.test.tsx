@@ -1,6 +1,6 @@
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { MechanismPreview } from "../src/renderer/components/mechanisms/MechanismPreview";
+import { MechanismPreview } from "../src/renderer/components/mechanisms/preview/MechanismPreview";
 import type {
   Asset,
   Page,

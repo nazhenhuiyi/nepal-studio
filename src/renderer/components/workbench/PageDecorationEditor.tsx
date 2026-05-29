@@ -35,7 +35,7 @@ import {
   deletePageDecoration,
   normalizePlacementRotation,
   upsertPageDecoration,
-} from "@/components/mechanisms/page-layout";
+} from "@/components/mechanisms/canvas/page-layout";
 import type {
   Page,
   PageDecoration,

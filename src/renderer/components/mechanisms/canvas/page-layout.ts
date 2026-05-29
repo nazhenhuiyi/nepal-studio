@@ -15,7 +15,7 @@ import {
   type EmotionStaticTextSlotId,
 } from "@shared/mechanisms/emotion-static";
 import { clamp } from "@/lib/math";
-import { getAccordionTextPlacement } from "./accordion-skins";
+import { getAccordionTextPlacement } from "../presets/accordion-skins";
 import {
   MECHANISM_CANVAS_HEIGHT,
   MECHANISM_CANVAS_WIDTH,

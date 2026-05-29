@@ -14,36 +14,36 @@ import type {
   PageDecorationAnchor,
   PageTextBinding,
 } from "@shared/types";
-import { MechanismCanvasEditLayer } from "./MechanismCanvasEditLayer";
+import { MechanismCanvasEditLayer } from "../canvas/MechanismCanvasEditLayer";
 import {
   PageTextLayer,
   type PageTextLayerNode,
-} from "./PageTextLayer";
-import { MechanismCanvasFrame } from "./MechanismCanvasFrame";
+} from "../canvas/PageTextLayer";
+import { MechanismCanvasFrame } from "../canvas/MechanismCanvasFrame";
 import {
   hasMechanismSlotDoodle,
   hasPageFieldDoodle,
 } from "@/components/doodles/doodle-utils";
-import type { CanvasPaperPreset } from "./canvas-paper";
-import { fieldText, findAsset } from "./mechanism-data";
+import type { CanvasPaperPreset } from "../canvas/canvas-paper";
+import { fieldText, findAsset } from "../data/mechanism-data";
 import {
   defaultPageTextPlacement,
   resolvePageTextPlacement,
   resolvePageTextStyle,
   type CanvasNodeRef,
-} from "./page-layout";
+} from "../canvas/page-layout";
 import {
   getMechanismPreviewCapability,
   getMechanismRenderer,
-} from "./mechanism-renderer-registry";
+} from "../registry/mechanism-renderer-registry";
 import { resolveProjectAssetSources } from "@/lib/project-asset-source";
 import type {
   MechanismEditController,
   MechanismRendererProps,
   PageCanvasMode,
-} from "./mechanism-renderer-types";
+} from "../registry/mechanism-renderer-types";
 
-export type { MechanismRendererProps, PageCanvasMode } from "./mechanism-renderer-types";
+export type { MechanismRendererProps, PageCanvasMode } from "../registry/mechanism-renderer-types";
 
 type MechanismPreviewProps = {
   activeTapeTool?: ActiveTapeTool | null;

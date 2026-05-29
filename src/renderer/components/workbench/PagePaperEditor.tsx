@@ -3,7 +3,7 @@ import {
   canvasPaperPresets,
   getPagePaperPresetId,
   type CanvasPaperPreset,
-} from "@/components/mechanisms/canvas-paper";
+} from "@/components/mechanisms/canvas/canvas-paper";
 import type {
   CanvasPaperPresetId,
   Page,

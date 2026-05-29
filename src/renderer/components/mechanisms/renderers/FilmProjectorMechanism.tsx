@@ -5,22 +5,22 @@ import { Play } from "lucide-react";
 import { hasMechanismSlotDoodle } from "@/components/doodles/doodle-utils";
 import { cn } from "@/lib/utils";
 import type { Page, PageTextBinding } from "@shared/types";
-import { MechanismCanvasFrame } from "./MechanismCanvasFrame";
-import type { MechanismRendererProps } from "./mechanism-renderer-types";
-import { MechanismCanvasEditLayer } from "./MechanismCanvasEditLayer";
-import { PageTextLayer, type PageTextLayerNode } from "./PageTextLayer";
+import { MechanismCanvasFrame } from "../canvas/MechanismCanvasFrame";
+import type { MechanismRendererProps } from "../registry/mechanism-renderer-types";
+import { MechanismCanvasEditLayer } from "../canvas/MechanismCanvasEditLayer";
+import { PageTextLayer, type PageTextLayerNode } from "../canvas/PageTextLayer";
 import {
   assetImageSource,
   fieldText,
   resolvedMechanismSlots,
   slotAsset,
   slotText,
-} from "./mechanism-data";
+} from "../data/mechanism-data";
 import {
   defaultPageTextPlacement,
   resolvePageTextPlacement,
   resolvePageTextStyle,
-} from "./page-layout";
+} from "../canvas/page-layout";
 
 type PlaybackState = "idle" | "playing";
 

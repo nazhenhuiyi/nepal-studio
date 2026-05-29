@@ -1,21 +1,21 @@
 import { hasMechanismSlotDoodle } from "@/components/doodles/doodle-utils";
 import type { PageTextBinding } from "@shared/types";
-import { MechanismCanvasEditLayer } from "./MechanismCanvasEditLayer";
-import { MechanismCanvasFrame } from "./MechanismCanvasFrame";
+import { MechanismCanvasEditLayer } from "../canvas/MechanismCanvasEditLayer";
+import { MechanismCanvasFrame } from "../canvas/MechanismCanvasFrame";
 import {
   assetImageSource,
   fieldText,
   resolvedMechanismSlots,
   slotAsset,
   slotText,
-} from "./mechanism-data";
-import type { MechanismRendererProps } from "./mechanism-renderer-types";
-import { PageTextLayer, type PageTextLayerNode } from "./PageTextLayer";
+} from "../data/mechanism-data";
+import type { MechanismRendererProps } from "../registry/mechanism-renderer-types";
+import { PageTextLayer, type PageTextLayerNode } from "../canvas/PageTextLayer";
 import {
   defaultPageTextPlacement,
   resolvePageTextPlacement,
   resolvePageTextStyle,
-} from "./page-layout";
+} from "../canvas/page-layout";
 
 export function CoverMechanism({
   assets,

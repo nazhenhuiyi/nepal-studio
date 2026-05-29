@@ -1,12 +1,12 @@
-import { MechanismPreview } from "@/components/mechanisms/MechanismPreview";
+import { MechanismPreview } from "@/components/mechanisms/preview/MechanismPreview";
 import {
   MECHANISM_CANVAS_HEIGHT,
   MECHANISM_CANVAS_WIDTH,
-} from "@/components/mechanisms/MechanismCanvasFrame";
+} from "@/components/mechanisms/canvas/MechanismCanvasFrame";
 import {
   getCanvasPaperPreset,
   resolveCanvasPaperPreset,
-} from "@/components/mechanisms/canvas-paper";
+} from "@/components/mechanisms/canvas/canvas-paper";
 import paperSurfaceStyles from "@/components/paper/PaperSurface.module.css";
 import { cn } from "@/lib/utils";
 import type { CSSProperties, KeyboardEvent, ReactNode } from "react";

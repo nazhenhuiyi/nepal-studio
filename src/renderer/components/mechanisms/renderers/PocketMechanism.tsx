@@ -11,13 +11,13 @@ import {
 import { PageDecorationLayer } from "@/components/decorations/PageDecorationLayer";
 import { cn } from "@/lib/utils";
 import type { Asset, PageTextBinding, SlotValue } from "@shared/types";
-import { MechanismCanvasFrame } from "./MechanismCanvasFrame";
-import type { MechanismRendererProps } from "./mechanism-renderer-types";
-import { MechanismCanvasEditLayer } from "./MechanismCanvasEditLayer";
+import { MechanismCanvasFrame } from "../canvas/MechanismCanvasFrame";
+import type { MechanismRendererProps } from "../registry/mechanism-renderer-types";
+import { MechanismCanvasEditLayer } from "../canvas/MechanismCanvasEditLayer";
 import {
   PageTextLayer,
   type PageTextLayerNode,
-} from "./PageTextLayer";
+} from "../canvas/PageTextLayer";
 import {
   assetDescription,
   assetImageSource,
@@ -26,12 +26,12 @@ import {
   slotAssetGroup,
   slotAssetSource,
   slotText,
-} from "./mechanism-data";
+} from "../data/mechanism-data";
 import {
   defaultPageTextPlacement,
   resolvePageTextPlacement,
   resolvePageTextStyle,
-} from "./page-layout";
+} from "../canvas/page-layout";
 
 type PocketCard = {
   accent: string;

@@ -31,11 +31,11 @@ import { renderSketch, setupCanvasDpi } from "@/lib/sketch/drawing";
 import {
   MECHANISM_CANVAS_HEIGHT,
   MECHANISM_CANVAS_WIDTH,
-} from "@/components/mechanisms/MechanismCanvasFrame";
+} from "@/components/mechanisms/canvas/MechanismCanvasFrame";
 import {
   normalizePlacementRotation,
   resolveCurrentPageTextPlacement,
-} from "@/components/mechanisms/page-layout";
+} from "@/components/mechanisms/canvas/page-layout";
 import { pageDoodleLabel } from "./doodle-utils";
 import { getMechanismTemplate } from "@shared/mechanisms/templates";
 import { deriveSketchState, sketchReducer } from "@shared/sketch/reducer";

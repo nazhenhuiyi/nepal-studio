@@ -11,21 +11,21 @@ import { PageDecorationLayer } from "@/components/decorations/PageDecorationLaye
 import { clamp, interpolate } from "@/lib/math";
 import { cn } from "@/lib/utils";
 import type { PageTextBinding } from "@shared/types";
-import { MechanismCanvasFrame } from "./MechanismCanvasFrame";
-import type { MechanismRendererProps } from "./mechanism-renderer-types";
-import { MechanismCanvasEditLayer } from "./MechanismCanvasEditLayer";
-import { PageTextLayer, type PageTextLayerNode } from "./PageTextLayer";
+import { MechanismCanvasFrame } from "../canvas/MechanismCanvasFrame";
+import type { MechanismRendererProps } from "../registry/mechanism-renderer-types";
+import { MechanismCanvasEditLayer } from "../canvas/MechanismCanvasEditLayer";
+import { PageTextLayer, type PageTextLayerNode } from "../canvas/PageTextLayer";
 import {
   fieldText,
   resolvedMechanismSlots,
   slotAssetSource,
   slotText,
-} from "./mechanism-data";
+} from "../data/mechanism-data";
 import {
   defaultPageTextPlacement,
   resolvePageTextPlacement,
   resolvePageTextStyle,
-} from "./page-layout";
+} from "../canvas/page-layout";
 
 type DragState = {
   pointerId: number;

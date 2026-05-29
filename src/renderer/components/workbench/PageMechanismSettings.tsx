@@ -1,11 +1,11 @@
 import { Check } from "lucide-react";
-import { getAccordionSkinConfig } from "@/components/mechanisms/accordion-skins";
-import { updateEmotionStaticVariantForPage } from "@/components/mechanisms/page-layout";
+import { getAccordionSkinConfig } from "@/components/mechanisms/presets/accordion-skins";
+import { updateEmotionStaticVariantForPage } from "@/components/mechanisms/canvas/page-layout";
 import {
   getPianoSong,
   pianoSongs,
   updatePianoSongForPage,
-} from "@/components/mechanisms/piano-songs";
+} from "@/components/mechanisms/presets/piano-songs";
 import { setMechanismSkin } from "@shared/mechanisms/asset-slots";
 import {
   emotionStaticVariants,

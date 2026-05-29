@@ -12,8 +12,8 @@ import {
   isSameTextBinding,
   textBindingKey,
   textNodeId,
-} from "@/components/mechanisms/page-layout";
-import { normalizePageTextStyle } from "@/components/mechanisms/page-text-style";
+} from "@/components/mechanisms/canvas/page-layout";
+import { normalizePageTextStyle } from "@/components/mechanisms/canvas/page-text-style";
 
 export type PageTextEditorItem = {
   binding: PageTextBinding;

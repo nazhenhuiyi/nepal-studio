@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { MechanismPreview } from "@/components/mechanisms/MechanismPreview";
-import { resolveCanvasPaperPreset } from "@/components/mechanisms/canvas-paper";
-import { fieldText } from "@/components/mechanisms/mechanism-data";
+import { MechanismPreview } from "@/components/mechanisms/preview/MechanismPreview";
+import { resolveCanvasPaperPreset } from "@/components/mechanisms/canvas/canvas-paper";
+import { fieldText } from "@/components/mechanisms/data/mechanism-data";
 import type { NepalProjectDocument, Page } from "@shared/types";
 
 type ReviewState =

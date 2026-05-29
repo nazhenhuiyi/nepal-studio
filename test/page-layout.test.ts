@@ -10,7 +10,7 @@ import {
   scalePlacementFromCorner,
   updateEmotionStaticVariantForPage,
   upsertPageDecoration,
-} from "../src/renderer/components/mechanisms/page-layout";
+} from "../src/renderer/components/mechanisms/canvas/page-layout";
 import { clamp, clamp01, interpolate } from "../src/renderer/lib/math";
 import { getEmotionStaticTextPlacement } from "../src/shared/mechanisms/emotion-static";
 import type { Page, PageDecoration, PageLayoutPlacement } from "../src/shared/types";

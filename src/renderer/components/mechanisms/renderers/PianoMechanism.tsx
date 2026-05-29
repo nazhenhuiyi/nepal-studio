@@ -14,16 +14,16 @@ import {
 } from "@/components/doodles/doodle-utils";
 import { cn } from "@/lib/utils";
 import type { PageTextBinding } from "@shared/types";
-import { MechanismCanvasFrame } from "./MechanismCanvasFrame";
-import type { MechanismRendererProps } from "./mechanism-renderer-types";
-import { MechanismCanvasEditLayer } from "./MechanismCanvasEditLayer";
-import { PageTextLayer, type PageTextLayerNode } from "./PageTextLayer";
-import { fieldText, resolvedMechanismSlots, slotText } from "./mechanism-data";
+import { MechanismCanvasFrame } from "../canvas/MechanismCanvasFrame";
+import type { MechanismRendererProps } from "../registry/mechanism-renderer-types";
+import { MechanismCanvasEditLayer } from "../canvas/MechanismCanvasEditLayer";
+import { PageTextLayer, type PageTextLayerNode } from "../canvas/PageTextLayer";
+import { fieldText, resolvedMechanismSlots, slotText } from "../data/mechanism-data";
 import {
   defaultPageTextPlacement,
   resolvePageTextPlacement,
   resolvePageTextStyle,
-} from "./page-layout";
+} from "../canvas/page-layout";
 import {
   createPianoPlaybackSteps,
   getPianoSong,
@@ -31,7 +31,7 @@ import {
   type PianoNoteId,
   type PianoPlaybackStep,
   type PianoSong,
-} from "./piano-songs";
+} from "../presets/piano-songs";
 
 type PianoKey = {
   frequency: number;

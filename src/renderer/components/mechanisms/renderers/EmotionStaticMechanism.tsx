@@ -4,18 +4,18 @@ import {
   resolveEmotionStaticVariantId,
 } from "@shared/mechanisms/emotion-static";
 import type { PageTextBinding } from "@shared/types";
-import { MechanismCanvasFrame } from "./MechanismCanvasFrame";
-import type { MechanismRendererProps } from "./mechanism-renderer-types";
-import { MechanismCanvasEditLayer } from "./MechanismCanvasEditLayer";
-import { PageTextLayer, type PageTextLayerNode } from "./PageTextLayer";
-import { emotionStaticImageSources } from "./emotion-static-assets";
-import { resolvedMechanismSlots, slotText } from "./mechanism-data";
+import { MechanismCanvasFrame } from "../canvas/MechanismCanvasFrame";
+import type { MechanismRendererProps } from "../registry/mechanism-renderer-types";
+import { MechanismCanvasEditLayer } from "../canvas/MechanismCanvasEditLayer";
+import { PageTextLayer, type PageTextLayerNode } from "../canvas/PageTextLayer";
+import { emotionStaticImageSources } from "../presets/emotion-static-assets";
+import { resolvedMechanismSlots, slotText } from "../data/mechanism-data";
 import {
   defaultEmotionStaticTextStyle,
   defaultPageTextPlacement,
   resolvePageTextPlacement,
   resolvePageTextStyle,
-} from "./page-layout";
+} from "../canvas/page-layout";
 
 export function EmotionStaticMechanism({
   canvasOuterClassName,

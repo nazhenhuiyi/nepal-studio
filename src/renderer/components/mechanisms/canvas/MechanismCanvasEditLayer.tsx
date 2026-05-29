@@ -1,5 +1,5 @@
 import type { Page } from "@shared/types";
-import type { MechanismEditController } from "./mechanism-renderer-types";
+import type { MechanismEditController } from "../registry/mechanism-renderer-types";
 import { PageCanvasEditLayer } from "./PageCanvasEditLayer";
 import type { PageTextLayerNode } from "./PageTextLayer";
 

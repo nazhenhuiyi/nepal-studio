@@ -26,14 +26,14 @@ import {
 } from "@/components/ui/sheet";
 import { PageDoodleEditor } from "@/components/doodles/PageDoodleEditor";
 import type { ActiveTapeTool } from "@/components/decorations/decoration-edit";
-import { MechanismPreview } from "@/components/mechanisms/MechanismPreview";
-import type { PageCanvasMode } from "@/components/mechanisms/mechanism-renderer-types";
+import { MechanismPreview } from "@/components/mechanisms/preview/MechanismPreview";
+import type { PageCanvasMode } from "@/components/mechanisms/registry/mechanism-renderer-types";
 import {
   getCanvasPaperPreset,
   resolveCanvasPaperPreset,
-} from "@/components/mechanisms/canvas-paper";
-import { deletePageDecoration } from "@/components/mechanisms/page-layout";
-import type { CanvasNodeRef } from "@/components/mechanisms/page-layout";
+} from "@/components/mechanisms/canvas/canvas-paper";
+import { deletePageDecoration } from "@/components/mechanisms/canvas/page-layout";
+import type { CanvasNodeRef } from "@/components/mechanisms/canvas/page-layout";
 import {
   PageEditDock,
   type PageEditorSection,

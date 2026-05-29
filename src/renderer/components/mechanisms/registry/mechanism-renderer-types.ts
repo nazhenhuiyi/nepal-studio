@@ -4,8 +4,8 @@ import type {
   Page,
   PageTextBinding,
 } from "@shared/types";
-import type { CanvasPaperPreset } from "./canvas-paper";
-import type { CanvasNodeRef } from "./page-layout";
+import type { CanvasPaperPreset } from "../canvas/canvas-paper";
+import type { CanvasNodeRef } from "../canvas/page-layout";
 
 export type PageCanvasMode = "preview" | "edit";
 

@@ -5,7 +5,7 @@ import {
   isPianoSongId,
   pianoSongs,
   updatePianoSongForPage,
-} from "../src/renderer/components/mechanisms/piano-songs";
+} from "../src/renderer/components/mechanisms/presets/piano-songs";
 import type { Page } from "../src/shared/types";
 
 describe("piano song helpers", () => {

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   getPagePaperPresetId,
   resolveCanvasPaperPreset,
-} from "../src/renderer/components/mechanisms/canvas-paper";
+} from "../src/renderer/components/mechanisms/canvas/canvas-paper";
 import type {
   CanvasPaperPresetId,
   NepalProjectDocument,

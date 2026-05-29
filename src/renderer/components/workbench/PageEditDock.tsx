@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { FileText, PenLine, Stamp, Wallpaper } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { CanvasPaperPreset } from "@/components/mechanisms/canvas-paper";
-import type { CanvasNodeRef } from "@/components/mechanisms/page-layout";
+import type { CanvasPaperPreset } from "@/components/mechanisms/canvas/canvas-paper";
+import type { CanvasNodeRef } from "@/components/mechanisms/canvas/page-layout";
 
 export type PageEditorSection =
   | "decoration"

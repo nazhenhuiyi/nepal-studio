@@ -16,12 +16,12 @@ import type {
   PageTextFontFamily,
   PageTextStyle,
 } from "@shared/types";
-import { textBindingKey } from "@/components/mechanisms/page-layout";
+import { textBindingKey } from "@/components/mechanisms/canvas/page-layout";
 import {
   normalizePageTextStyle,
   pageTextFontOptions,
   styleForPageText,
-} from "@/components/mechanisms/page-text-style";
+} from "@/components/mechanisms/canvas/page-text-style";
 import {
   collectPageTextEditorItems,
   preferredPageTextBinding,
