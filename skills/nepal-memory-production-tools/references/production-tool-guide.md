@@ -57,8 +57,9 @@
 用来做真实页面预览，检查默认态、图片加载、遮挡、截断和明显怪字。
 
 - 失败时不要声称“我看过画面”。
+- 默认调用看合上/初始态；对支持的机关页，可传 `interactionState: "activated"` 获取交互后的稳定态截图。
 - 有 warning 时先判断是硬风险、可接受取舍，还是需要真实 Electron 补查。
-- 交互页、模板变更、用户明确要求实测时，需要真实 Electron 或可靠可见文本补查。
+- `activated` 截图能验证开窗、抽拉、口袋抽卡后的最终画面；模板变更、动效手感、真实点击/拖拽仍需要真实 Electron 补查。
 
 ### getSelectedPageVisibleText
 
@@ -78,9 +79,10 @@
 用于“素材变道具”的确定性半段。图片本身由 Codex 直接调用内置 `image_gen` 工具生成；这两个工具只负责读取 recipe、给出源图路径、复制最终 PNG、登记派生 asset 和可选绑定 slot。
 
 - `prepareAssetVariantRecipe` 不写项目，只返回 prompt、源图路径和目标 slot 信息。
-- `registerGeneratedAssetVariant` 只接收已经保存到项目内的 PNG，例如 `tmp/imagegen/*.png`；不要登记 `$CODEX_HOME/generated_images/...`。
+- `registerGeneratedAssetVariant` 只接收已经保存到项目内 `tmp/imagegen/` 的 PNG，例如 `tmp/imagegen/*.png`；不要登记 `$CODEX_HOME/generated_images/...`，也不要先复制到 `assets/generated/`。
 - 生成图是 `origin: "ai"` 的视觉道具，不是真实素材事实来源。
 - `image_gen` 当前只接收 `prompt` 参数；需要透明图时，先生成 flat chroma-key background，再只用 `nepal-memory-asset-variants/scripts/remove-chroma-key-opencv.py` 得到 alpha PNG，最后登记最终 PNG；不要使用系统 imagegen skill 的脚本。
+- 如果生成素材放入页面后发现文案、页面故事或 template 也要调整，退出素材变体流程，按页面编辑/整本编排流程写入；不要直接手改 `project.json`。
 
 ### getPageLayoutSnapshot / applyPageLayoutPatch
 

@@ -971,10 +971,12 @@ describe("Nepal app tools", () => {
           ...fixture.context,
           renderPagesForReview: async (input) => {
             expect(input.includeThumbnail).toBe(true);
+            expect(input.interactionState).toBe("default");
 
             return [
               {
                 imagePath: path.join(fixture.projectDirectory, "runs", "fake.png"),
+                interactionState: input.interactionState,
                 pageId: "page-1",
                 pageTitle: "口袋页",
                 size: { height: 1120, width: 900 },
@@ -1002,6 +1004,53 @@ describe("Nepal app tools", () => {
         },
       ],
     });
+  });
+
+  it("can render supported mechanisms in their activated interaction state", async () => {
+    const fixture = await createAppToolsFixture();
+
+    await writeProjectDocument(fixture.dataDirectory, fixture.projectId, {
+      ...baseDocument(),
+      assets: [asset("asset-photo")],
+      pages: [page({ templateId: "open-window" })],
+    });
+
+    const result = await renderPagesForReview(
+      {
+        ...fixture.context,
+        renderPagesForReview: async (input) => [
+          {
+            imagePath: path.join(
+              fixture.projectDirectory,
+              "runs",
+              "fake.activated.png"
+            ),
+            interactionState: input.interactionState,
+            pageId: "page-1",
+            pageTitle: "开窗页",
+            size: { height: 1120, width: 900 },
+            visibleText: ["窗内短句"],
+            warnings: [],
+          },
+        ],
+      },
+      { interactionState: "activated", pageIds: ["page-1"] }
+    );
+
+    expect(result).toMatchObject({
+      pages: [
+        {
+          imagePath: expect.stringContaining("fake.activated.png"),
+          interactionState: "activated",
+        },
+      ],
+    });
+    expect(result.pages[0]?.warnings).not.toContain(
+      "review.interaction.requiresManualElectronCheck:open-window"
+    );
+    expect(result.pages[0]?.warnings).not.toContain(
+      "review.defaultState.primaryAssetMayBeHidden:open-window"
+    );
   });
 
   it("warns when a polaroid interaction hint is below the first-screen safe area", () => {

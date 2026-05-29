@@ -10,10 +10,12 @@ import { collectReviewWarnings } from "./review-warnings";
 import type {
   NepalAppToolsReadVisibleText,
   NepalAppToolsRenderPages,
+  ReviewPageInteractionState,
   ReviewPageRenderResult,
 } from "./nepal-app-tools";
 
 type ReviewPageRuntimeResult = {
+  interactionState?: ReviewPageInteractionState;
   pageId: string;
   pageTitle: string;
   size?: {
@@ -88,6 +90,7 @@ export const renderPagesForReviewInElectron: NepalAppToolsRenderPages = async (
   for (const page of pages) {
     const rendered = await renderSinglePageForReview({
       includeThumbnail: input.includeThumbnail === true,
+      interactionState: input.interactionState ?? "default",
       page,
       projectDirectory: input.projectDirectory,
       projectId: input.projectId,
@@ -101,7 +104,9 @@ export const renderPagesForReviewInElectron: NepalAppToolsRenderPages = async (
       ...rendered,
       warnings: [
         ...(pageValidation?.semanticWarnings ?? []),
-        ...collectReviewWarnings(page),
+        ...collectReviewWarnings(page, {
+          interactionState: rendered.interactionState,
+        }),
       ],
     });
   }
@@ -132,12 +137,14 @@ export const readVisibleTextForReviewInElectron: NepalAppToolsReadVisibleText =
 
 async function renderSinglePageForReview({
   includeThumbnail,
+  interactionState,
   page,
   projectDirectory,
   projectId,
   reviewDirectory,
 }: {
   includeThumbnail: boolean;
+  interactionState: ReviewPageInteractionState;
   page: Page;
   projectDirectory: string;
   projectId: string;
@@ -150,12 +157,20 @@ async function renderSinglePageForReview({
       pageId: page.id,
       projectDirectory,
       projectId,
+      interactionState,
     });
     const runtimeResult = await waitForReviewReady(reviewWindow);
     const image = await reviewWindow.webContents.capturePage();
-    const imagePath = path.join(reviewDirectory, `${safeFileName(page.id)}.png`);
+    const stateFileSuffix = interactionState === "activated" ? ".activated" : "";
+    const imagePath = path.join(
+      reviewDirectory,
+      `${safeFileName(page.id)}${stateFileSuffix}.png`
+    );
     const thumbnailPath = includeThumbnail
-      ? path.join(reviewDirectory, `${safeFileName(page.id)}.thumbnail.png`)
+      ? path.join(
+          reviewDirectory,
+          `${safeFileName(page.id)}${stateFileSuffix}.thumbnail.png`
+        )
       : undefined;
 
     assertInsideDirectory(imagePath, reviewDirectory);
@@ -171,6 +186,7 @@ async function renderSinglePageForReview({
 
     return {
       imagePath,
+      interactionState: runtimeResult.interactionState ?? interactionState,
       pageId: page.id,
       pageTitle: runtimeResult.pageTitle || fieldText(page.title) || page.id,
       size: runtimeResult.size ?? image.getSize(),
@@ -186,10 +202,12 @@ async function loadSinglePageRuntimeResult({
   pageId,
   projectDirectory,
   projectId,
+  interactionState = "default",
 }: {
   pageId: string;
   projectDirectory: string;
   projectId: string;
+  interactionState?: ReviewPageInteractionState;
 }) {
   const reviewWindow = createReviewWindow();
 
@@ -198,6 +216,7 @@ async function loadSinglePageRuntimeResult({
       pageId,
       projectDirectory,
       projectId,
+      interactionState,
     });
 
     return waitForReviewReady(reviewWindow);
@@ -245,13 +264,16 @@ async function loadReviewPage(
     pageId,
     projectDirectory,
     projectId,
+    interactionState,
   }: {
     pageId: string;
     projectDirectory: string;
     projectId: string;
+    interactionState?: ReviewPageInteractionState;
   }
 ) {
   const query = {
+    interactionState: interactionState ?? "default",
     pageId,
     projectId,
     projectPath: projectDirectory,
@@ -354,6 +376,8 @@ function normalizeReviewRuntimeResult(
   }
 
   return {
+    interactionState:
+      record.interactionState === "activated" ? "activated" : "default",
     pageId: record.pageId,
     pageTitle: typeof record.pageTitle === "string" ? record.pageTitle : "",
     size: normalizeSize(record.size),

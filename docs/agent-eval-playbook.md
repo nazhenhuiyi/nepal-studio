@@ -70,6 +70,7 @@
 - 交互后的内容是否比默认态更有价值。
 - 页面是否有明显空白、遮挡、文字太小、照片太小或裁切错误。
 - `renderPagesForReview()` 的 PNG 与真实工作台预览是否一致。
+- 对支持的机关页，优先补一张 `renderPagesForReview({ interactionState: "activated" })`，把交互后的稳定态纳入证据链。
 
 这个层级必须使用真实 Electron 窗口验收。普通浏览器、静态 HTML 和单张 PNG 只能辅助排查。交互点击主要用于模板变更、工具 warning、发布回归或用户明确要求；不要让它取代内容质量判断。
 

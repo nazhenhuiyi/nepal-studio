@@ -79,12 +79,15 @@ export function OpenWindowMechanism({
   canvasOuterClassName,
   canvasMode,
   editController,
+  interactionState = "default",
   page,
   paperPreset,
 }: MechanismRendererProps) {
   const [isOpen, setIsOpen] = useState(false);
   const isCanvasEditing = canvasMode === "edit";
-  const progress = isCanvasEditing || isOpen ? openProgress : closedProgress;
+  const isReviewActivated = interactionState === "activated";
+  const progress =
+    isCanvasEditing || isReviewActivated || isOpen ? openProgress : closedProgress;
   const revealTextAriaHidden =
     !isCanvasEditing && progress === closedProgress ? true : undefined;
   const slots = resolvedMechanismSlots(page.mechanism);

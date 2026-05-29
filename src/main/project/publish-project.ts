@@ -137,7 +137,12 @@ export function escapeJsonForHtmlScript(value: string) {
 export function createPublishFolderName(projectTitle: string) {
   const safeTitle = projectTitle
     .trim()
-    .replace(/[<>:"/\\|?*\u0000-\u001f]+/gu, "-")
+    .split("")
+    .map((character) =>
+      (character.codePointAt(0) ?? 0) <= 0x1f ? "-" : character
+    )
+    .join("")
+    .replace(/[<>:"/\\|?*]+/gu, "-")
     .replace(/\s+/gu, " ")
     .replace(/^-+|-+$/gu, "")
     .slice(0, 80)

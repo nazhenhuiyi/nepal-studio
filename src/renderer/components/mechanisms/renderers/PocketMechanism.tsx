@@ -116,6 +116,7 @@ export function PocketMechanism({
   canvasOuterClassName,
   canvasMode,
   editController,
+  interactionState = "default",
   page,
   paperPreset,
 }: MechanismRendererProps) {
@@ -127,19 +128,21 @@ export function PocketMechanism({
   const slots = resolvedMechanismSlots(page.mechanism);
   const cards = createPocketCards(slots, assets);
   const hasCards = cards.length > 0;
+  const effectiveMotionPhase: PocketMotionPhase =
+    interactionState === "activated" && hasCards ? "open" : motionPhase;
   const normalizedActiveIndex = hasCards ? activeIndex % cards.length : 0;
   const activeCard = cards[normalizedActiveIndex] ?? cards[0];
   const cardDetailsVisible =
     hasCards &&
     (isCanvasEditing ||
-      motionPhase === "drawing" ||
-      motionPhase === "open" ||
-      motionPhase === "returning");
+      effectiveMotionPhase === "drawing" ||
+      effectiveMotionPhase === "open" ||
+      effectiveMotionPhase === "returning");
   const pocketIsMoving =
     hasCards &&
     (isCanvasEditing ||
-      motionPhase === "drawing" ||
-      motionPhase === "returning");
+      effectiveMotionPhase === "drawing" ||
+      effectiveMotionPhase === "returning");
 
   const labelText = slotText(slots, "pocketLabel");
   const labelBinding: PageTextBinding = {
@@ -324,7 +327,7 @@ export function PocketMechanism({
                 cardFrameSource={cardFrameSource}
                 compact
                 index={index}
-                style={tuckedCardStyle(index, cards.length, motionPhase)}
+                style={tuckedCardStyle(index, cards.length, effectiveMotionPhase)}
               />
             );
           })}
@@ -336,19 +339,19 @@ export function PocketMechanism({
           animate={resolveActiveCardAnimate(
             normalizedActiveIndex,
             cards.length,
-            isCanvasEditing ? "open" : motionPhase
+            isCanvasEditing ? "open" : effectiveMotionPhase
           )}
           className="pointer-events-none absolute inset-0 z-30"
           data-pocket-layer="active-card"
           initial={false}
           onAnimationComplete={handleActiveCardAnimationComplete}
           style={
-            motionPhase === "closed"
+            effectiveMotionPhase === "closed"
               ? { clipPath: pocketCardStackClipPath }
               : undefined
           }
           transition={resolveActiveCardTransition(
-            isCanvasEditing ? "open" : motionPhase
+            isCanvasEditing ? "open" : effectiveMotionPhase
           )}
         >
           <PocketMemoryCard

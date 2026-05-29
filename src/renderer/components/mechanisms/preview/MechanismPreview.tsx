@@ -38,12 +38,17 @@ import {
 } from "../registry/mechanism-renderer-registry";
 import { resolveProjectAssetSources } from "@/lib/project-asset-source";
 import type {
+  MechanismInteractionState,
   MechanismEditController,
   MechanismRendererProps,
   PageCanvasMode,
 } from "../registry/mechanism-renderer-types";
 
-export type { MechanismRendererProps, PageCanvasMode } from "../registry/mechanism-renderer-types";
+export type {
+  MechanismInteractionState,
+  MechanismRendererProps,
+  PageCanvasMode,
+} from "../registry/mechanism-renderer-types";
 
 type MechanismPreviewProps = {
   activeTapeTool?: ActiveTapeTool | null;
@@ -51,6 +56,7 @@ type MechanismPreviewProps = {
   canvasMode?: PageCanvasMode;
   canvasOuterClassName?: string;
   highlightDecorationAnchor?: PageDecorationAnchor | null;
+  interactionState?: MechanismInteractionState;
   onEditDoodle?: (doodleId: string) => void;
   onEditDecoration?: (decorationId: string) => void;
   onEditSlot?: (slotId: string) => void;
@@ -71,6 +77,7 @@ export function MechanismPreview({
   canvasMode = "preview",
   canvasOuterClassName,
   highlightDecorationAnchor = null,
+  interactionState = "default",
   onEditDoodle,
   onEditDecoration,
   onEditSlot,
@@ -121,6 +128,7 @@ export function MechanismPreview({
             canvasMode={canvasMode}
             canvasOuterClassName={canvasOuterClassName}
             editController={editController}
+            interactionState={interactionState}
             page={effectivePage}
             paperPreset={paperPreset}
           />
@@ -130,6 +138,7 @@ export function MechanismPreview({
             canvasMode={canvasMode}
             canvasOuterClassName={canvasOuterClassName}
             editController={editController}
+            interactionState={interactionState}
             page={effectivePage}
             paperPreset={paperPreset}
           />

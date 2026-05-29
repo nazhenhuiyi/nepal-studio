@@ -226,6 +226,10 @@ describe("Nepal app tools MCP bridge", () => {
             inputSchema: expect.objectContaining({
               properties: expect.objectContaining({
                 includeThumbnail: { type: "boolean" },
+                interactionState: {
+                  type: "string",
+                  enum: ["default", "activated"],
+                },
               }),
             }),
           }),

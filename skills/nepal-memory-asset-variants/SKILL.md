@@ -1,21 +1,22 @@
 ---
 name: nepal-memory-asset-variants
-description: 在 Nepal Studio 记忆书项目中，把用户原始素材通过 Codex 内置 image_gen 工具变成机关友好的派生视觉道具时使用，例如纸偶、剪纸角色、窗后纸剧场、小卡片、邮票卡和票根收藏卡。负责保护事实边界、调用图片生成工具、登记派生 asset，并可绑定到指定机关 slot。
+description: 在 Nepal Studio 记忆书项目中，把用户原始素材通过 Codex 内置 image_gen 工具变成可用于页面和机关的派生视觉素材时使用，例如纸偶、剪纸角色、风格化场景、小卡片、邮票卡和票根收藏卡。负责保护事实边界、调用图片生成工具、登记派生 asset，并可绑定到指定页面 slot。
 ---
 
 # Nepal Memory Asset Variants
 
-这个 skill 只处理“素材变道具”：用户原始素材已经在项目里，当前任务要把它生成一个更适合机关 slot 的视觉变体。
+这个 skill 只处理“素材变道具”：用户原始素材已经在项目里，当前任务要把它生成一个更适合页面使用的视觉变体。
 
 ## 边界
 
 - 图片生成直接使用 Codex 内置 `image_gen` 工具；不要依赖另一个图片生成 skill，也不要在项目代码里自己调用 OpenAI Images API。
 - 当前 `image_gen` 工具只接收 `prompt` 参数；源图应来自本轮已附加的项目图片，尺寸、背景、风格和禁止项都写进 prompt。
-- `image_gen` 的默认输出位置不受项目控制；项目要引用的最终 PNG 必须复制/移动到当前项目内，例如 `tmp/imagegen/`。
+- `image_gen` 的默认输出位置不受项目控制；项目要引用的最终 PNG 必须复制/移动到当前项目内的 `tmp/imagegen/`。
 - 生成图是视觉道具，不是真实证据。页面事实、日期、地点、人名和故事判断仍然只引用原始 `sourceAssetId`。
 - 不要把生成图写进 `assets/original/`，不要把它伪装成用户上传素材。
-- 不要直接手改 `project.json`。准备、登记和绑定都走 `nepal_app_tools`。
+- 不要直接手改 `project.json`。准备、登记和绑定都走 `nepal_app_tools`；如果生成后发现页面文案也要改，切到页面编辑/生产工具流程写入。
 - 正式文字不要生成进图片里；日期、标题、人名和标注仍由 Nepal Studio 的可编辑文本层承载。
+- recipe 是通用视觉变体建议，不等于生成某个机关的零件。target slot 只决定登记后放到哪里，不能反过来把该 slot 的外观、硬件或交互结构写进图片 prompt。除透明 cutout 类 recipe 外，默认生成可被页面裁切、遮罩、移动或揭示的完整视觉素材。
 
 ## 工作流
 
@@ -31,6 +32,7 @@ description: 在 Nepal Studio 记忆书项目中，把用户原始素材通过 C
 4. 保存 `image_gen` 输出：
    - `image_gen` 生成后，选择最合适的一张输出。
    - 将选中的输出复制/移动到当前项目内，例如 `tmp/imagegen/<short-name>.png`。
+   - 不要复制到 `assets/generated/`；登记工具会负责把最终文件复制到规范的 `assets/generated/<sourceAssetId>/...`。
    - 不要把项目 asset 指向 `$CODEX_HOME/generated_images/...`。
 5. 如果 recipe 要透明背景，借鉴默认 image generation 工作流做 chroma-key 后处理：
    - prompt 中要求主体在 perfectly flat solid chroma-key background 上生成，默认使用 `#00ff00`；主体里不要出现该颜色。
@@ -50,19 +52,19 @@ description: 在 Nepal Studio 记忆书项目中，把用户原始素材通过 C
 6. 调用 `nepal_app_tools.registerGeneratedAssetVariant`：
    - `sourceAssetId`
    - `recipeId`
-   - `generatedFilePath`，使用项目内相对路径
+   - `generatedFilePath`，使用 `tmp/imagegen/...` 项目内相对路径
    - `prompt`，使用实际用于生成的 prompt
    - `model` 可写 `codex-image_gen`
    - 有目标 slot 时传同一个 `target`
-7. 如绑定到页面，调用 `renderPagesForReview` 检查默认态图片加载、遮挡和明显异常；交互风险高时按生产工具规则补做真实交互检查。
+7. 如绑定到页面，先调用 `renderPagesForReview` 检查默认态图片加载、遮挡和明显异常；如果目标是 `open-window`、`pull-tab` 或 `pocket`，再用 `interactionState: "activated"` 渲染交互后的稳定态，确认生成素材真的露出。
 
 ## Recipe 意图
 
-- `portrait-paper-doll`：人物照变成抽拉机关里的透明纸偶。
+- `portrait-paper-doll`：人物照变成透明纸偶角色。
 - `portrait-paper-cut`：人物照变成边缘清楚的剪纸角色。
 - `portrait-cute-character`：人物照动画化为可爱角色。
-- `photo-window-scene`：照片变成窗后纸剧场或动漫化场景。
-- `photo-vintage-card`：照片变成口袋可抽出的小卡片。
+- `photo-window-scene`：照片变成通用风格化场景或背景；可被不同页面裁切、遮罩或揭示，不生成窗框、窗扇、铰链、按钮、口袋、抽拉片等页面硬件。
+- `photo-vintage-card`：照片变成复古小卡片。
 - `object-stamp-card`：物件或照片变成纪念邮票卡。
 - `ticket-scrapbook-card`：票根或纸质纪念物变成收藏卡。
 

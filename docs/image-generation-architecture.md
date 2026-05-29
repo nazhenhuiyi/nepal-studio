@@ -6,7 +6,7 @@
 
 Nepal Studio 现在有两类图片生成需求：
 
-- 项目内“素材变道具”：把用户原始素材变成纸偶、剪纸角色、窗后场景、小卡片等机关友好的派生素材。
+- 项目内“素材变道具”：把用户原始素材变成纸偶、剪纸角色、风格化场景、小卡片等可用于页面和机关的派生素材。
 - 全局素材库生成：根据用户描述或参考图生成可复用的背景、贴纸、纹理、机关零件等素材库图片。
 
 前者已经明确改成由 Codex 直接使用内置 `image_gen` 工具完成图片生成，项目代码只负责准备 recipe、登记最终 PNG 和可选绑定机关 slot。
@@ -118,6 +118,13 @@ prepareAssetVariantRecipe
 -> 可选 OpenCV chroma-key 抠图
 -> registerGeneratedAssetVariant
 ```
+
+当前约束：
+
+- `image_gen` 输出先进入项目 `tmp/imagegen/`；`registerGeneratedAssetVariant` 再复制到规范的 `assets/generated/<sourceAssetId>/...`。不要把临时图直接放到 `assets/generated/` 根目录。
+- recipe prompt 描述的是通用视觉变体，不是“生成某个机关的零件”。例如 `photo-window-scene` 应生成可被不同页面裁切、遮罩、摆放或揭示的完整场景，不生成窗框、窗扇、铰链、口袋、抽拉片或按钮。
+- 绑定到 `open-window`、`pull-tab` 或 `pocket` 后，优先用 `renderPagesForReview({ interactionState: "activated" })` 生成交互后稳定态截图，让 agent 看到素材实际露出后的页面，而不是依赖 Computer Use 人工点击作为常规证据。
+- 素材变体流程只负责生成、登记和可选绑定 asset。生成后若发现页面文案或结构需要调整，应切到页面编辑/整本编排工具，不直接手改 `project.json`。
 
 全局素材库迁移时可以复用这个思想，但不要复用项目 asset 的字段和 slot 绑定逻辑。素材库生成的是全局可复用素材；项目素材变体生成的是某个记忆书项目里由原始素材派生的视觉道具。
 

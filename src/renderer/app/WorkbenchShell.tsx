@@ -631,11 +631,11 @@ export function WorkbenchShell() {
       ? {
           ...contextForChat(projectContext, "Arrangement"),
           pageId: input.target.pageId,
-          selectionPaths: ["project.json", "assets/original", "assets/generated"],
+          selectionPaths: ["project.json", "assets/original", "tmp/imagegen"],
         }
       : {
           ...contextForChat(projectContext, "Assets"),
-          selectionPaths: ["notes/asset-index.md", "assets/original", "assets/generated"],
+          selectionPaths: ["notes/asset-index.md", "assets/original", "tmp/imagegen"],
         };
 
     await submitCodexTurn({
@@ -928,7 +928,7 @@ function buildAssetVariantCodexRequest(
 ) {
   return [
     "请使用 nepal-memory-asset-variants skill，把项目素材生成机关友好的派生道具。",
-    "源图已经作为本轮图片附件提供；具体生成、保存、透明抠图和登记流程以该 skill 为准。",
+    "源图已经作为本轮图片附件提供；具体生成、保存、透明抠图和登记流程以该 skill 为准。recipe 是通用视觉变体建议，不要因为 target 是某个 slot 就把该 slot 的外观或硬件生成进图片。",
     "",
     "输入：",
     `- sourceAssetId: ${input.sourceAssetId}`,
@@ -938,6 +938,8 @@ function buildAssetVariantCodexRequest(
       : "- target: 无，只创建派生素材，不绑定机关",
     "",
     "边界：不要在 Electron 或 Node 里直接调用 OpenAI Images API；生成图只作为视觉道具，不作为事实来源。",
+    "保存：image_gen 输出必须先复制或移动到项目内 tmp/imagegen/，registerGeneratedAssetVariant 的 generatedFilePath 只能传 tmp/imagegen/...；不要直接写 assets/generated。",
+    "页面：不要为了生成素材顺手直接改 project.json；如确实需要改页面文案或结构，必须使用 app tools 的页面写入流程。",
   ].join("\n");
 }
 

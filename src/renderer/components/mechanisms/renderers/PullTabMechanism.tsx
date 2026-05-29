@@ -74,6 +74,7 @@ export function PullTabMechanism({
   canvasOuterClassName,
   canvasMode,
   editController,
+  interactionState = "default",
   page,
   paperPreset,
 }: MechanismRendererProps) {
@@ -110,7 +111,9 @@ export function PullTabMechanism({
   const guideSource = slotAssetSource(assets, slots, "guideStrip");
   const bowSource = slotAssetSource(assets, slots, "ribbonBow");
 
-  const boundedProgress = clamp(progress, 0, 1);
+  const effectiveProgress =
+    interactionState === "activated" ? openProgress : progress;
+  const boundedProgress = clamp(effectiveProgress, 0, 1);
   const cardOffsetY = interpolate(
     cardClosedTop - cardOpenTop,
     0,

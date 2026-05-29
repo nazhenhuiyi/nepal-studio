@@ -340,6 +340,7 @@ function resolveGeneratedVariantSourcePath(
   projectDirectory: string,
   generatedFilePath: string
 ) {
+  const imagegenTempDirectory = path.join(projectDirectory, "tmp", "imagegen");
   const absolutePath = path.isAbsolute(generatedFilePath)
     ? path.resolve(generatedFilePath)
     : path.join(
@@ -352,7 +353,17 @@ function resolveGeneratedVariantSourcePath(
     throw new Error("生成后的机关素材必须是 PNG 文件。");
   }
 
+  assertGeneratedVariantTempPath(absolutePath, imagegenTempDirectory);
+
   return absolutePath;
+}
+
+function assertGeneratedVariantTempPath(filePath: string, directory: string) {
+  try {
+    assertInsideDirectory(filePath, directory);
+  } catch {
+    throw new Error("生成后的机关素材必须先保存到 tmp/imagegen/ 再登记。");
+  }
 }
 
 function createVariantAsset({

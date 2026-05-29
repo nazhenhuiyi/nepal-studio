@@ -396,7 +396,7 @@ const tools = [
   {
     name: "registerGeneratedAssetVariant",
     description:
-      "Register an already generated PNG as a derived project asset, copy it into assets/generated, and optionally bind it into a target mechanism slot. Use this after Codex creates the image with the image_gen tool and saves the final PNG inside the active project.",
+      "Register an already generated PNG as a derived project asset, copy it into assets/generated, and optionally bind it into a target mechanism slot. Use this after Codex creates the image with the image_gen tool and saves the final PNG inside the active project tmp/imagegen directory.",
     inputSchema: {
       type: "object",
       properties: {
@@ -423,11 +423,15 @@ const tools = [
   {
     name: "renderPagesForReview",
     description:
-      "Render real Nepal Studio page previews in Electron and return local PNG paths, dimensions, visible text, and warnings.",
+      "Render real Nepal Studio page previews in Electron and return local PNG paths, dimensions, visible text, and warnings. Pass interactionState='activated' to render supported mechanisms after their reveal/open/draw interaction.",
     inputSchema: {
       type: "object",
       properties: {
         includeThumbnail: { type: "boolean" },
+        interactionState: {
+          type: "string",
+          enum: ["default", "activated"],
+        },
         pageIds: { type: "array", items: { type: "string" } },
         projectId: { type: "string" },
       },

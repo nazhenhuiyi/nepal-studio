@@ -44,6 +44,7 @@ import {
 
 export type ReviewPageRenderResult = {
   imagePath: string;
+  interactionState?: ReviewPageInteractionState;
   pageId: string;
   pageTitle: string;
   size: {
@@ -55,9 +56,12 @@ export type ReviewPageRenderResult = {
   warnings: string[];
 };
 
+export type ReviewPageInteractionState = "activated" | "default";
+
 export type NepalAppToolsRenderPages = (input: {
   dataDirectory: string;
   includeThumbnail?: boolean;
+  interactionState?: ReviewPageInteractionState;
   pageIds?: string[];
   projectDirectory: string;
   projectId: string;
@@ -555,6 +559,7 @@ export async function renderPagesForReview(
   const renderedPages = await context.renderPagesForReview({
     dataDirectory: context.dataDirectory,
     includeThumbnail: args.includeThumbnail === true,
+    interactionState: normalizeReviewInteractionState(args.interactionState),
     pageIds,
     projectDirectory,
     projectId,
@@ -577,7 +582,11 @@ export async function renderPagesForReview(
         warnings: uniqueStrings([
           ...renderedPage.warnings,
           ...(pageValidation?.semanticWarnings ?? []),
-          ...(page ? collectReviewWarnings(page) : []),
+          ...(page
+            ? collectReviewWarnings(page, {
+                interactionState: renderedPage.interactionState,
+              })
+            : []),
         ]),
       };
     }),
@@ -978,6 +987,12 @@ function normalizePageIds(value: unknown) {
   return value.filter((pageId): pageId is string =>
     typeof pageId === "string" && pageId.trim().length > 0
   );
+}
+
+function normalizeReviewInteractionState(
+  value: unknown
+): ReviewPageInteractionState {
+  return value === "activated" ? "activated" : "default";
 }
 
 const notePathSet = new Set<string>(PROJECT_NOTE_PATHS);

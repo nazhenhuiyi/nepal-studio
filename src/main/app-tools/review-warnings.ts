@@ -1,5 +1,6 @@
 import type { Page } from "@shared/types";
 import { getMechanismTemplate } from "@shared/mechanisms/templates";
+import type { ReviewPageInteractionState } from "./nepal-app-tools";
 
 const primaryAssetHiddenByDefaultTemplateIds = new Set([
   "accordion",
@@ -14,19 +15,46 @@ const primaryAssetHiddenByDefaultTemplateIds = new Set([
   "wish-bottle",
 ]);
 
-export function collectReviewWarnings(page: Page) {
+const activatedReviewStateTemplateIds = new Set([
+  "open-window",
+  "pocket",
+  "pull-tab",
+]);
+
+export function collectReviewWarnings(
+  page: Page,
+  {
+    interactionState = "default",
+  }: { interactionState?: ReviewPageInteractionState } = {}
+) {
   const warnings: string[] = [];
   const template = getMechanismTemplate(page.mechanism.templateId);
+  const hasActivatedReviewState =
+    interactionState === "activated" &&
+    activatedReviewStateTemplateIds.has(page.mechanism.templateId);
 
-  if (template && template.interactionMode !== "none") {
+  if (template && template.interactionMode !== "none" && !hasActivatedReviewState) {
     warnings.push(
       `review.interaction.requiresManualElectronCheck:${page.mechanism.templateId}`
     );
   }
 
-  if (primaryAssetHiddenByDefaultTemplateIds.has(page.mechanism.templateId)) {
+  if (
+    primaryAssetHiddenByDefaultTemplateIds.has(page.mechanism.templateId) &&
+    !hasActivatedReviewState
+  ) {
     warnings.push(
       `review.defaultState.primaryAssetMayBeHidden:${page.mechanism.templateId}`
+    );
+  }
+
+  if (
+    interactionState === "activated" &&
+    template?.interactionMode !== "none" &&
+    !hasActivatedReviewState
+  ) {
+    warnings.push(
+      `review.interactionState.unsupported:${page.mechanism.templateId}`
     );
   }
 

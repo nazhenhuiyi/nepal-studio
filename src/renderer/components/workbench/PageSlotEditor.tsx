@@ -65,26 +65,44 @@ export function PageSlotEditor({
     slotKey,
   ]);
   const [selectedSlotId, setSelectedSlotId] = useState(() => slots[0]?.id ?? "");
-  const selectedSlot =
-    slots.find((slot) => slot.id === selectedSlotId) ?? slots[0] ?? null;
-  const recipes = selectedSlot
-    ? selectedSlot.recommendedRecipeIds
-        ?.map((recipeId) => getAssetRecipe(recipeId))
-        .filter((recipe): recipe is AssetRecipe => Boolean(recipe)) ?? []
-    : [];
-  const sourceAssets = selectedSlot
-    ? projectDocument.assets.filter((asset) =>
-        canUseAsRecipeSource(asset, recipes, projectRootPath)
-      )
-    : [];
-  const compatibleAssets = selectedSlot
-    ? projectDocument.assets.filter((asset) =>
-        isAssetCompatibleWithSlot(asset, selectedSlot, projectRootPath)
-      )
-    : [];
-  const currentAssetIds = selectedSlot
-    ? projectAssetIdsForSlotValue(page.mechanism.content[selectedSlot.id])
-    : [];
+  const selectedSlot = useMemo(
+    () => slots.find((slot) => slot.id === selectedSlotId) ?? slots[0] ?? null,
+    [selectedSlotId, slots]
+  );
+  const recipes = useMemo(
+    () =>
+      selectedSlot
+        ? selectedSlot.recommendedRecipeIds
+            ?.map((recipeId) => getAssetRecipe(recipeId))
+            .filter((recipe): recipe is AssetRecipe => Boolean(recipe)) ?? []
+        : [],
+    [selectedSlot]
+  );
+  const sourceAssets = useMemo(
+    () =>
+      selectedSlot
+        ? projectDocument.assets.filter((asset) =>
+            canUseAsRecipeSource(asset, recipes, projectRootPath)
+          )
+        : [],
+    [projectDocument.assets, projectRootPath, recipes, selectedSlot]
+  );
+  const compatibleAssets = useMemo(
+    () =>
+      selectedSlot
+        ? projectDocument.assets.filter((asset) =>
+            isAssetCompatibleWithSlot(asset, selectedSlot, projectRootPath)
+          )
+        : [],
+    [projectDocument.assets, projectRootPath, selectedSlot]
+  );
+  const currentAssetIds = useMemo(
+    () =>
+      selectedSlot
+        ? projectAssetIdsForSlotValue(page.mechanism.content[selectedSlot.id])
+        : [],
+    [page.mechanism.content, selectedSlot]
+  );
   const [selectedSourceAssetId, setSelectedSourceAssetId] = useState(
     () => sourceAssets[0]?.id ?? ""
   );
@@ -95,13 +113,13 @@ export function PageSlotEditor({
     setSelectedSlotId((currentId) =>
       slotIds.includes(currentId) ? currentId : slotIds[0] ?? ""
     );
-  }, [page.id, page.mechanism.templateId, slotKey]);
+  }, [page.id, page.mechanism.templateId, slotIds, slotKey]);
 
   useEffect(() => {
     if (preferredSlotId && slotIds.includes(preferredSlotId)) {
       setSelectedSlotId(preferredSlotId);
     }
-  }, [preferredSlotId, slotKey]);
+  }, [preferredSlotId, slotIds, slotKey]);
 
   useEffect(() => {
     setSelectedSourceAssetId((currentId) =>
@@ -215,7 +233,7 @@ export function PageSlotEditor({
                   让 Codex 生成并放入
                 </h5>
                 <p className="m-0 text-xs leading-5 text-muted-foreground">
-                  选择一张原始素材，Codex 会用图片生成工具把它做成适合这个位置的机关道具。
+                  选择一张原始素材，Codex 会用图片生成工具把它做成可用于页面的视觉变体。
                 </p>
               </div>
 

@@ -8,11 +8,13 @@ import type { CanvasPaperPreset } from "../canvas/canvas-paper";
 import type { CanvasNodeRef } from "../canvas/page-layout";
 
 export type PageCanvasMode = "preview" | "edit";
+export type MechanismInteractionState = "activated" | "default";
 
 export type MechanismRenderProps = {
   assets: Asset[];
   canvasMode: PageCanvasMode;
   canvasOuterClassName?: string;
+  interactionState?: MechanismInteractionState;
   page: Page;
   paperPreset?: CanvasPaperPreset;
 };

@@ -68,6 +68,49 @@ describe("project asset variants", () => {
     });
   });
 
+  it("prepares scene recipes as style-transfer backgrounds without technical metadata", async () => {
+    const fixture = await createProjectFixture({
+      document: baseDocument({
+        assets: [
+          sourceAsset("source-photo", {
+            description:
+              "晚上室内餐厅里，一位女生双手捧着一杯啤酒，镜头贴近，表情很安静。文件元数据记录拍摄于 2025-09-21 19:38（日本时间），坐标约 34.720095, 135.483485。",
+          }),
+        ],
+        pages: [
+          page({
+            id: "page-window",
+            templateId: "open-window",
+            content: {},
+          }),
+        ],
+      }),
+    });
+
+    const result = await prepareProjectAssetVariantRecipe(
+      fixture.dataDirectory,
+      fixture.projectId,
+      {
+        recipeId: "photo-window-scene",
+        sourceAssetId: "source-photo",
+        target: { pageId: "page-window", slotId: "windowImage" },
+      }
+    );
+
+    expect(result.recipe.prompt).toContain("standalone stylized scene");
+    expect(result.recipe.prompt).toContain("complete rectangular visual");
+    expect(result.recipe.prompt).toContain("different page layouts");
+    expect(result.recipe.prompt).toContain("Do not include page-specific hardware");
+    expect(result.recipe.prompt).not.toContain("seen through a small window");
+    expect(result.recipe.prompt).not.toContain("opening window doors");
+    expect(result.recipe.prompt).not.toContain("文件元数据");
+    expect(result.recipe.prompt).not.toContain("2025-09-21");
+    expect(result.recipe.prompt).not.toContain("34.720095");
+    expect(result.recipe.prompt).not.toContain("720095");
+    expect(result.recipe.prompt).not.toContain("135.483485");
+    expect(result.recipe.prompt).not.toContain("483485");
+  });
+
   it("registers a generated PNG and binds it to a single pilot slot", async () => {
     const fixture = await createProjectFixture({
       document: baseDocument({
@@ -199,6 +242,29 @@ describe("project asset variants", () => {
     ).rejects.toThrow();
   });
 
+  it("rejects generated PNGs outside tmp/imagegen before writing project data", async () => {
+    const fixture = await createProjectFixture({
+      document: baseDocument({
+        assets: [sourceAsset("source-photo")],
+        pages: [],
+      }),
+    });
+    await writeGeneratedPng(fixture.projectDirectory, "assets/generated/card.png");
+    const before = await readProjectDocument(fixture.dataDirectory, fixture.projectId);
+
+    await expect(
+      registerProjectAssetVariantFromFile(fixture.dataDirectory, fixture.projectId, {
+        generatedFilePath: "assets/generated/card.png",
+        recipeId: "photo-vintage-card",
+        sourceAssetId: "source-photo",
+      })
+    ).rejects.toThrow("tmp/imagegen");
+
+    await expect(
+      readProjectDocument(fixture.dataDirectory, fixture.projectId)
+    ).resolves.toEqual(before);
+  });
+
   it("rejects unsupported source files before preparing a recipe", async () => {
     const fixture = await createProjectFixture({
       document: baseDocument({
@@ -272,9 +338,11 @@ function baseDocument({
 function sourceAsset(
   id: string,
   {
+    description,
     filePath = "assets/original/source-photo/source.png",
     mimeType = "image/png",
   }: {
+    description?: string;
     filePath?: string;
     mimeType?: string;
   } = {}
@@ -284,6 +352,7 @@ function sourceAsset(
     type: "photo",
     origin: "user",
     title: field(`素材 ${id}`),
+    ...(description ? { description: field(description) } : {}),
     file: {
       path: filePath,
       mimeType,

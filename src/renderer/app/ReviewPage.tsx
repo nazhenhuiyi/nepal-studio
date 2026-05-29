@@ -16,6 +16,7 @@ type ReviewState =
     };
 
 type ReviewRuntimeResult = {
+  interactionState: ReviewInteractionState;
   pageId: string;
   pageTitle: string;
   size: {
@@ -24,6 +25,8 @@ type ReviewRuntimeResult = {
   };
   visibleText: string[];
 };
+
+type ReviewInteractionState = "activated" | "default";
 
 declare global {
   interface Window {
@@ -42,6 +45,7 @@ export function ReviewPage() {
   const projectId = params.get("projectId")?.trim() ?? "";
   const pageId = params.get("pageId")?.trim() ?? "";
   const projectPath = params.get("projectPath")?.trim() ?? "";
+  const interactionState = reviewInteractionStateFromParams(params);
   const [state, setState] = useState<ReviewState>({
     message: "",
     status: "loading",
@@ -51,7 +55,7 @@ export function ReviewPage() {
     window.__NEPAL_REVIEW_ERROR__ = undefined;
     window.__NEPAL_REVIEW_READY__ = false;
     window.__NEPAL_REVIEW_RESULT__ = undefined;
-  }, [pageId, projectId]);
+  }, [interactionState, pageId, projectId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -126,6 +130,7 @@ export function ReviewPage() {
       window.__NEPAL_REVIEW_ERROR__ = undefined;
       window.__NEPAL_REVIEW_RESULT__ = {
         pageId: readyState.page.id,
+        interactionState,
         pageTitle: fieldText(readyState.page.title) || readyState.page.id,
         size: readCanvasSize(reviewRootRef.current),
         visibleText: collectVisibleText(reviewRootRef.current),
@@ -138,7 +143,7 @@ export function ReviewPage() {
     return () => {
       cancelled = true;
     };
-  }, [pageId, state]);
+  }, [interactionState, pageId, state]);
 
   if (state.status === "loading") {
     return (
@@ -172,6 +177,7 @@ export function ReviewPage() {
         <MechanismPreview
           assets={readyState.document.assets}
           canvasMode="preview"
+          interactionState={interactionState}
           page={readyState.page}
           paperPreset={resolveCanvasPaperPreset(
             readyState.page,
@@ -182,6 +188,14 @@ export function ReviewPage() {
       </div>
     </main>
   );
+}
+
+function reviewInteractionStateFromParams(
+  params: URLSearchParams
+): ReviewInteractionState {
+  return params.get("interactionState") === "activated"
+    ? "activated"
+    : "default";
 }
 
 async function waitForStableReviewFrame(root: HTMLElement | null) {
