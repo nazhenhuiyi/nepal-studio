@@ -12,6 +12,7 @@ import {
   MECHANISM_CANVAS_WIDTH,
   MechanismCanvasFrame,
 } from "../canvas/MechanismCanvasFrame";
+import { MechanismSlotOverlay } from "../canvas/MechanismSlotOverlay";
 import type { MechanismRendererProps } from "../registry/mechanism-renderer-types";
 import { MechanismCanvasEditLayer } from "../canvas/MechanismCanvasEditLayer";
 import {
@@ -312,6 +313,7 @@ export function OpenWindowMechanism({
         <PageTextLayer layerName="open-window-reveal" nodes={revealTextNodes} />
       </motion.div>
 
+      <MechanismSlotOverlay editController={editController} page={page} />
       <MechanismCanvasEditLayer
         editController={editController}
         page={page}

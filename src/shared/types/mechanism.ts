@@ -1,4 +1,5 @@
-import type { AssetType } from "./asset";
+import type { AssetCapability, AssetType } from "./asset";
+import type { AssetRecipeId } from "../asset-recipes";
 import type { Field } from "./field";
 import type { BuiltinMechanismAssetId } from "../mechanisms/builtin-assets";
 
@@ -101,13 +102,23 @@ export type MechanismDirectorGuidance = {
 };
 
 export type MechanismSlotRole = "content" | "skin" | "decoration";
+export type MechanismSlotEditBounds = {
+  height: number;
+  rotation: number;
+  width: number;
+  x: number;
+  y: number;
+};
 
 type MechanismSlotBase = {
   aiRules: string[];
+  acceptedCapabilities?: AssetCapability[];
+  editBounds?: MechanismSlotEditBounds;
   id: string;
   label: string;
   provenanceRequirement: "user" | "ai" | "any";
   purpose: string;
+  recommendedRecipeIds?: AssetRecipeId[];
   required: boolean;
 };
 

@@ -370,6 +370,57 @@ const tools = [
     },
   },
   {
+    name: "prepareAssetVariantRecipe",
+    description:
+      "Prepare a project asset variant recipe for Codex image generation. Returns the source image path, rendered prompt, output constraints, and target slot info. This tool does not call image models or write project data.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        projectId: { type: "string" },
+        recipeId: { type: "string" },
+        sourceAssetId: { type: "string" },
+        target: {
+          type: "object",
+          properties: {
+            pageId: { type: "string" },
+            slotId: { type: "string" },
+          },
+          required: ["pageId", "slotId"],
+          additionalProperties: false,
+        },
+      },
+      required: ["sourceAssetId", "recipeId"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "registerGeneratedAssetVariant",
+    description:
+      "Register an already generated PNG as a derived project asset, copy it into assets/generated, and optionally bind it into a target mechanism slot. Use this after Codex creates the image with the image_gen tool and saves the final PNG inside the active project.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        generatedFilePath: { type: "string" },
+        model: { type: "string" },
+        projectId: { type: "string" },
+        prompt: { type: "string" },
+        recipeId: { type: "string" },
+        sourceAssetId: { type: "string" },
+        target: {
+          type: "object",
+          properties: {
+            pageId: { type: "string" },
+            slotId: { type: "string" },
+          },
+          required: ["pageId", "slotId"],
+          additionalProperties: false,
+        },
+      },
+      required: ["sourceAssetId", "recipeId", "generatedFilePath"],
+      additionalProperties: false,
+    },
+  },
+  {
     name: "renderPagesForReview",
     description:
       "Render real Nepal Studio page previews in Electron and return local PNG paths, dimensions, visible text, and warnings.",

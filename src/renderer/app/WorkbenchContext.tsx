@@ -15,6 +15,16 @@ import type {
   RunProgressEvent,
   WorkspaceTab,
 } from "@shared/types";
+import type { AssetRecipeId } from "@shared/asset-recipes";
+
+export type RequestProjectAssetVariantInput = {
+  sourceAssetId: string;
+  recipeId: AssetRecipeId;
+  target?: {
+    pageId: string;
+    slotId: string;
+  };
+};
 
 export type WorkbenchContextValue = {
   activeConversationId: string | null;
@@ -49,6 +59,9 @@ export type WorkbenchContextValue = {
   onSelectTab: (tab: WorkspaceTab) => void;
   onSend: () => void;
   deleteProjectAsset: (assetId: string) => Promise<DeleteProjectAssetResult>;
+  requestProjectAssetVariant: (
+    input: RequestProjectAssetVariantInput
+  ) => Promise<void>;
   writePage: (page: Page) => void;
   writeProjectDocument: (document: NepalProjectDocument) => void;
 };
@@ -184,11 +197,13 @@ export function useWorkbenchChat() {
 
 export function useWorkbenchDocumentWriter() {
   const {
+    requestProjectAssetVariant,
     writePage,
     writeProjectDocument,
   } = useWorkbench();
 
   return {
+    requestProjectAssetVariant,
     writePage,
     writeProjectDocument,
   };

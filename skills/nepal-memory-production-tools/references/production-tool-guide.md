@@ -73,6 +73,15 @@
 - asset metadata 只写素材字段和素材索引。
 - 不要直接手改 `project.json.assets` 或 `project.json.pages`。
 
+### prepareAssetVariantRecipe / registerGeneratedAssetVariant
+
+用于“素材变道具”的确定性半段。图片本身由 Codex 直接调用内置 `image_gen` 工具生成；这两个工具只负责读取 recipe、给出源图路径、复制最终 PNG、登记派生 asset 和可选绑定 slot。
+
+- `prepareAssetVariantRecipe` 不写项目，只返回 prompt、源图路径和目标 slot 信息。
+- `registerGeneratedAssetVariant` 只接收已经保存到项目内的 PNG，例如 `tmp/imagegen/*.png`；不要登记 `$CODEX_HOME/generated_images/...`。
+- 生成图是 `origin: "ai"` 的视觉道具，不是真实素材事实来源。
+- `image_gen` 当前只接收 `prompt` 参数；需要透明图时，先生成 flat chroma-key background，再只用 `nepal-memory-asset-variants/scripts/remove-chroma-key-opencv.py` 得到 alpha PNG，最后登记最终 PNG；不要使用系统 imagegen skill 的脚本。
+
 ### getPageLayoutSnapshot / applyPageLayoutPatch
 
 只用于纯视觉 layout 修复，例如字号、颜色、文字位置、留白、遮挡和层级。

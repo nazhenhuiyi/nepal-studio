@@ -39,6 +39,8 @@
 - `people`：Field string array。不要凭照片识别人名或关系；未知时用空数组并保持 AI 未确认。
 - `tags`：Field string array。可包含中性主题标签；涉及私人经历的标签保持未确认。
 - `suggestedUses`：Field string array，素材建议用途，不等同于 `mechanism.templateId`。具体合法值以当前 app schema 为准；页面机关必须来自当前机制目录。素材录入阶段不要用它承载“结尾/装饰/收束”这类编辑角色，这些判断写到 asset-index.md 或 arrangement.md。
+- `capabilities`：可选，描述素材可作为哪类视觉道具使用，例如 `original-photo`、`paper-doll`、`photo-card`、`background-scene`。
+- `derivation`：可选，仅用于 AI 派生素材，记录 `sourceAssetIds`、`recipeId`、生成模型/工具、prompt、输出能力和创建时间。派生素材不替代原始素材作为事实来源。
 - `createdAt`、`updatedAt`：ISO 时间戳。
 
 最小图片素材示例：

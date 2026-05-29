@@ -203,11 +203,71 @@
         "suggestedUses": {
           "$ref": "#/$defs/fieldAssetUses"
         },
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/assetCapability"
+          }
+        },
+        "derivation": {
+          "$ref": "#/$defs/assetDerivation"
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time"
         },
         "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "assetCapability": {
+      "enum": [
+        "original-photo",
+        "transparent-cutout",
+        "portrait-character",
+        "paper-doll",
+        "paper-cut-silhouette",
+        "stamp",
+        "comic-panel",
+        "photo-card",
+        "label-card",
+        "background-scene",
+        "mechanism-skin"
+      ]
+    },
+    "assetDerivation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sourceAssetIds",
+        "recipeId",
+        "model",
+        "prompt",
+        "outputCapability",
+        "createdAt"
+      ],
+      "properties": {
+        "sourceAssetIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "recipeId": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string"
+        },
+        "prompt": {
+          "type": "string"
+        },
+        "outputCapability": {
+          "$ref": "#/$defs/assetCapability"
+        },
+        "createdAt": {
           "type": "string",
           "format": "date-time"
         }

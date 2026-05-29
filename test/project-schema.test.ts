@@ -6,6 +6,7 @@ import { isBuiltinMechanismAssetId } from "../src/shared/mechanisms/builtin-asse
 import { mechanismTemplates } from "../src/shared/mechanisms/templates";
 import schema from "../src/shared/schemas/project-document.schema.json";
 import {
+  ASSET_CAPABILITIES,
   ASSET_TYPES,
   ASSET_USES,
   CANVAS_PAPER_PRESET_IDS,
@@ -82,6 +83,7 @@ describe("project document schema", () => {
 
   it("keeps schema enums aligned with shared type constants", () => {
     expect(schema.$defs.origin.enum).toEqual(ORIGINS);
+    expect(schema.$defs.assetCapability.enum).toEqual(ASSET_CAPABILITIES);
     expect(schema.$defs.paperPresetId.enum).toEqual(CANVAS_PAPER_PRESET_IDS);
     expect(schema.$defs.asset.properties.type.enum).toEqual(ASSET_TYPES);
     expect(schema.$defs.fieldAssetUses.properties.value.items.enum).toEqual(
@@ -141,6 +143,49 @@ describe("project document schema", () => {
             sourceIds: ["asset-with-metadata"],
           },
           suggestedUses: field(["decoration"]),
+          createdAt: now,
+          updatedAt: now,
+        },
+      ],
+      pages: [],
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    expect(validate(project), JSON.stringify(validate.errors)).toBe(true);
+  });
+
+  it("accepts optional AI derivation metadata on project assets", () => {
+    const ajv = new Ajv2020({ allErrors: true });
+    addFormats(ajv);
+    const validate = ajv.compile(schema);
+    const now = "2026-05-17T00:00:00.000Z";
+    const project = {
+      schemaVersion: 1,
+      assets: [
+        {
+          id: "asset-generated-paper-doll",
+          type: "other",
+          origin: "ai",
+          title: field("剪纸小人"),
+          description: field("由原始照片生成的机关道具。"),
+          file: {
+            path: "assets/generated/source-photo/asset-generated-paper-doll.png",
+            mimeType: "image/png",
+            sizeBytes: 1024,
+          },
+          people: field([]),
+          tags: field(["AI变体", "paper-doll"]),
+          suggestedUses: field(["pull-tab"]),
+          capabilities: ["paper-doll", "transparent-cutout"],
+          derivation: {
+            sourceAssetIds: ["source-photo"],
+            recipeId: "portrait-paper-doll",
+            model: "codex-image_gen",
+            prompt: "Make a paper doll.",
+            outputCapability: "paper-doll",
+            createdAt: now,
+          },
           createdAt: now,
           updatedAt: now,
         },

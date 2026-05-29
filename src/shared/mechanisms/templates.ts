@@ -1,12 +1,15 @@
 import type {
+  AssetCapability,
   AssetSlotValue,
   MechanismAssetSlot,
+  MechanismSlotEditBounds,
   MechanismSkinDefinition,
   MechanismTemplate,
   MechanismTemplateId,
   MechanismTextSlot,
   MechanismVisualSlot,
 } from "../types";
+import type { AssetRecipeId } from "../asset-recipes";
 import type { BuiltinMechanismAssetId } from "./builtin-assets";
 
 type TextSlotInput = {
@@ -21,10 +24,13 @@ type AssetSlotInput = {
   id: string;
   label: string;
   purpose: string;
+  acceptedCapabilities?: AssetCapability[];
+  editBounds?: MechanismSlotEditBounds;
   required?: boolean;
   minItems?: number;
   maxItems?: number;
   provenanceRequirement?: MechanismAssetSlot["provenanceRequirement"];
+  recommendedRecipeIds?: AssetRecipeId[];
 };
 
 const contentRules = [
@@ -143,9 +149,26 @@ export const mechanismTemplates: MechanismTemplate[] = [
       "换口袋样式：修改 skin.id 或 skin.overrides.pocketFront。",
     ]),
     contentSlots: [
-      contentAssetGroup("pocketItems", "口袋素材", "放进口袋里的真实记忆素材，顺序就是卡片抽出顺序。", {
+      contentAssetGroup("pocketItems", "口袋里的小卡片", "放进口袋里的真实素材或由真实素材派生的小卡片，顺序就是卡片抽出顺序。", {
+        acceptedCapabilities: [
+          "photo-card",
+          "stamp",
+          "transparent-cutout",
+          "original-photo",
+        ],
+        editBounds: slotEditBounds({
+          height: 448,
+          width: 352,
+          x: 184,
+          y: 374,
+        }),
         maxItems: 5,
         minItems: 1,
+        recommendedRecipeIds: [
+          "photo-vintage-card",
+          "object-stamp-card",
+          "ticket-scrapbook-card",
+        ],
       }),
       text("pocketLabel", "口袋标签", "口袋正面的短标签，例如地点、日期或事件名。"),
       text("cardNote", "抽出卡片文字", "抽出卡片后显示的一句话。"),
@@ -230,7 +253,26 @@ export const mechanismTemplates: MechanismTemplate[] = [
     ]),
     contentSlots: [
       text("pullHint", "抽拉提示", "提示用户拖动抽拉机关。"),
-      contentAsset("pullCard", "隐藏卡片", "被抽出来的真实内容素材或角色卡片。"),
+      contentAsset("pullCard", "拉出后出现的角色", "被抽出来的真实内容素材、角色纸偶或剪纸卡片。", {
+        acceptedCapabilities: [
+          "paper-doll",
+          "paper-cut-silhouette",
+          "portrait-character",
+          "transparent-cutout",
+          "photo-card",
+        ],
+        editBounds: slotEditBounds({
+          height: 214,
+          width: 154,
+          x: 284,
+          y: 110,
+        }),
+        recommendedRecipeIds: [
+          "portrait-paper-doll",
+          "portrait-paper-cut",
+          "portrait-cute-character",
+        ],
+      }),
       text("pullCardText", "卡片竖排文字", "隐藏卡片上显示的竖排短句。"),
     ],
     skinSlots: [
@@ -654,7 +696,22 @@ export const mechanismTemplates: MechanismTemplate[] = [
       "换窗户外观：修改 skin.id 或 skin.overrides.windowFrame。",
     ]),
     contentSlots: [
-      contentAsset("windowImage", "展开后图片", "窗户打开后露出的真实图片。", { required: true }),
+      contentAsset("windowImage", "窗后画面", "窗户打开后露出的真实图片或由真实图片派生的纸剧场场景。", {
+        acceptedCapabilities: [
+          "background-scene",
+          "comic-panel",
+          "photo-card",
+          "original-photo",
+        ],
+        editBounds: slotEditBounds({
+          height: 354,
+          width: 354,
+          x: 184,
+          y: 318,
+        }),
+        recommendedRecipeIds: ["photo-window-scene"],
+        required: true,
+      }),
       text("windowTitle", "窗上标题", "窗框上方的短标题。"),
       text("leftDoorText", "左窗扇文字", "左窗扇上的短字。"),
       text("rightDoorText", "右窗扇文字", "右窗扇上的短字。"),
@@ -890,14 +947,17 @@ function contentAsset(
 ): MechanismAssetSlot {
   return {
     acceptedAssetTypes: ["photo", "ticket", "chat", "text", "place", "other"],
+    acceptedCapabilities: options.acceptedCapabilities,
     aiRules: [
       "优先绑定用户真实素材或用户确认过的素材。",
       "不要把背景、皮肤零件或装饰贴纸绑定到此槽位。",
     ],
+    editBounds: options.editBounds,
     id,
     label,
     provenanceRequirement: options.provenanceRequirement ?? "any",
     purpose,
+    recommendedRecipeIds: options.recommendedRecipeIds,
     required: options.required ?? false,
     role: "content",
     type: "asset",
@@ -912,16 +972,19 @@ function contentAssetGroup(
 ): MechanismAssetSlot {
   return {
     acceptedAssetTypes: ["photo", "ticket", "chat", "text", "place", "other"],
+    acceptedCapabilities: options.acceptedCapabilities,
     aiRules: [
       "数组顺序就是页面展示或互动出现的顺序。",
       "只放真实内容素材，不放皮肤、背景或装饰零件。",
     ],
+    editBounds: options.editBounds,
     id,
     label,
     maxItems: options.maxItems,
     minItems: options.minItems,
     provenanceRequirement: options.provenanceRequirement ?? "any",
     purpose,
+    recommendedRecipeIds: options.recommendedRecipeIds,
     required: options.required ?? false,
     role: "content",
     type: "assetGroup",
@@ -1005,5 +1068,14 @@ function builtin(id: BuiltinMechanismAssetId): AssetSlotValue {
       },
     },
     type: "asset",
+  };
+}
+
+function slotEditBounds(
+  bounds: Omit<MechanismSlotEditBounds, "rotation"> & { rotation?: number }
+): MechanismSlotEditBounds {
+  return {
+    ...bounds,
+    rotation: bounds.rotation ?? 0,
   };
 }

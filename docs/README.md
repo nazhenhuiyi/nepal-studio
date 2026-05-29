@@ -11,6 +11,7 @@
 - [数据模型草案](./data-model.md)
 - [Codex 工作区](./codex-workspace.md)
 - [素材生成与抠图经验](./asset-generation-and-cutout.md)
+- [图片生成架构记录](./image-generation-architecture.md)
 - [Agent 效果优化方法论草稿](./agent-effect-optimization.md)
 - [Nepal Studio Agent Eval Playbook](./agent-eval-playbook.md)
 - [Agent Eval 语义内容 Snapshot 计划](./agent-eval-semantic-content-snapshot-plan.md)

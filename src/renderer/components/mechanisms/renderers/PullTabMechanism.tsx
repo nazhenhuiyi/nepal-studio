@@ -10,6 +10,7 @@ import { PageDecorationLayer } from "@/components/decorations/PageDecorationLaye
 import { clamp, interpolate } from "@/lib/math";
 import { cn } from "@/lib/utils";
 import { MechanismCanvasFrame } from "../canvas/MechanismCanvasFrame";
+import { MechanismSlotOverlay } from "../canvas/MechanismSlotOverlay";
 import type { MechanismRendererProps } from "../registry/mechanism-renderer-types";
 import { MechanismCanvasEditLayer } from "../canvas/MechanismCanvasEditLayer";
 import { PageTextLayer, type PageTextLayerNode } from "../canvas/PageTextLayer";
@@ -341,6 +342,7 @@ export function PullTabMechanism({
       </motion.button>
 
       <PageTextLayer layerName="pull-tab" nodes={hintTextNodes} />
+      <MechanismSlotOverlay editController={editController} page={page} />
 
       <MechanismCanvasEditLayer
         editController={editController}

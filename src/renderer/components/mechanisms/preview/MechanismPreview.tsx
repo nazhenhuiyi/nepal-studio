@@ -53,6 +53,7 @@ type MechanismPreviewProps = {
   highlightDecorationAnchor?: PageDecorationAnchor | null;
   onEditDoodle?: (doodleId: string) => void;
   onEditDecoration?: (decorationId: string) => void;
+  onEditSlot?: (slotId: string) => void;
   onEditText?: (binding: PageTextBinding) => void;
   onPageChange?: (page: Page) => void;
   onDeleteDecoration?: (decorationId: string) => void;
@@ -72,6 +73,7 @@ export function MechanismPreview({
   highlightDecorationAnchor = null,
   onEditDoodle,
   onEditDecoration,
+  onEditSlot,
   onEditText,
   onPageChange,
   onDeleteDecoration,
@@ -98,6 +100,7 @@ export function MechanismPreview({
     onDraftPageChange: setDraftPage,
     onEditDecoration,
     onEditDoodle,
+    onEditSlot,
     onEditText,
     onSelectCanvasNode,
     onTapeToolCommit,

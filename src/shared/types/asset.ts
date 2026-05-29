@@ -40,6 +40,21 @@ export const ASSET_SUGGESTED_USES = [
 export const ASSET_USES = ASSET_SUGGESTED_USES;
 export type AssetSuggestedUse = (typeof ASSET_SUGGESTED_USES)[number];
 
+export const ASSET_CAPABILITIES = [
+  "original-photo",
+  "transparent-cutout",
+  "portrait-character",
+  "paper-doll",
+  "paper-cut-silhouette",
+  "stamp",
+  "comic-panel",
+  "photo-card",
+  "label-card",
+  "background-scene",
+  "mechanism-skin",
+] as const;
+export type AssetCapability = (typeof ASSET_CAPABILITIES)[number];
+
 export type AssetFile = {
   path: string;
   mimeType: string;
@@ -63,6 +78,15 @@ export type AssetFileGps = {
   altitudeMeters?: number;
 };
 
+export type AssetDerivation = {
+  sourceAssetIds: string[];
+  recipeId: string;
+  model: string;
+  prompt: string;
+  outputCapability: AssetCapability;
+  createdAt: string;
+};
+
 export type Asset = {
   id: string;
   type: AssetType;
@@ -75,6 +99,8 @@ export type Asset = {
   people: Field<string[]>;
   tags: Field<string[]>;
   suggestedUses: Field<AssetSuggestedUse[]>;
+  capabilities?: AssetCapability[];
+  derivation?: AssetDerivation;
   createdAt: string;
   updatedAt: string;
 };

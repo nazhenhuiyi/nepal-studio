@@ -12,6 +12,7 @@ import { PageDecorationLayer } from "@/components/decorations/PageDecorationLaye
 import { cn } from "@/lib/utils";
 import type { Asset, PageTextBinding, SlotValue } from "@shared/types";
 import { MechanismCanvasFrame } from "../canvas/MechanismCanvasFrame";
+import { MechanismSlotOverlay } from "../canvas/MechanismSlotOverlay";
 import type { MechanismRendererProps } from "../registry/mechanism-renderer-types";
 import { MechanismCanvasEditLayer } from "../canvas/MechanismCanvasEditLayer";
 import {
@@ -409,6 +410,7 @@ export function PocketMechanism({
       </motion.div>
 
       <PageTextLayer layerName="pocket" nodes={stageTextNodes} />
+      <MechanismSlotOverlay editController={editController} page={page} />
 
       <MechanismCanvasEditLayer
         editController={editController}

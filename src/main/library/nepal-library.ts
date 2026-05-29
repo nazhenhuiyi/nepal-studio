@@ -905,6 +905,23 @@ async function editImageWithOpenAI({
   });
 }
 
+function parseOpenAIError(responseText: string, status: number) {
+  try {
+    const parsed = JSON.parse(responseText) as {
+      error?: { message?: string };
+    };
+    const message = parsed.error?.message;
+
+    if (message?.trim()) {
+      return message.trim();
+    }
+  } catch {
+    // Fall through to generic message.
+  }
+
+  return `图片生成失败（HTTP ${status}）。`;
+}
+
 const libraryPlannerOutputSchema = {
   type: "object",
   properties: {
@@ -1360,23 +1377,6 @@ function buildLibraryReply(reply: string, createdCount: number) {
   }
 
   return `${reply}\n\n已生成 ${createdCount} 个素材，已经放进全局素材库。`;
-}
-
-function parseOpenAIError(responseText: string, status: number) {
-  try {
-    const parsed = JSON.parse(responseText) as {
-      error?: { message?: string };
-    };
-    const message = parsed.error?.message;
-
-    if (message?.trim()) {
-      return message.trim();
-    }
-  } catch {
-    // Fall through to generic message.
-  }
-
-  return `图片生成失败（HTTP ${status}）。`;
 }
 
 function normalizeLibraryReferenceAttachmentRelativePath(value: unknown) {

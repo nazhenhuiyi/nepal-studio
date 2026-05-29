@@ -23,6 +23,7 @@ import type {
   WorkspaceTab,
 } from "@shared/types/chat";
 import type {
+  Asset,
   NepalProjectDocument,
   Page,
   ProjectHandle,
@@ -615,6 +616,35 @@ export function WorkbenchShell() {
     return result;
   }
 
+  async function handleRequestProjectAssetVariant(
+    input: Parameters<WorkbenchContextValue["requestProjectAssetVariant"]>[0]
+  ) {
+    if (!projectContext) {
+      throw new Error("请先打开一本记忆书。");
+    }
+
+    const sourceAttachment = projectAssetAttachmentForImageGeneration(
+      projectDocumentRef.current,
+      input.sourceAssetId
+    );
+    const variantContext: CurrentProjectContext = input.target
+      ? {
+          ...contextForChat(projectContext, "Arrangement"),
+          pageId: input.target.pageId,
+          selectionPaths: ["project.json", "assets/original", "assets/generated"],
+        }
+      : {
+          ...contextForChat(projectContext, "Assets"),
+          selectionPaths: ["notes/asset-index.md", "assets/original", "assets/generated"],
+        };
+
+    await submitCodexTurn({
+      context: variantContext,
+      sentAttachments: [sourceAttachment],
+      userRequest: buildAssetVariantCodexRequest(input),
+    });
+  }
+
   async function handleProjectDocumentChange(document: NepalProjectDocument) {
     if (!projectContext) {
       return;
@@ -697,6 +727,7 @@ export function WorkbenchShell() {
     onSelectTab: handleSelectTab,
     onSend: () => void handleSend(),
     deleteProjectAsset: handleProjectAssetDelete,
+    requestProjectAssetVariant: handleRequestProjectAssetVariant,
     writePage: handlePageChange,
     writeProjectDocument: (document) =>
       void handleProjectDocumentChange(document),
@@ -890,6 +921,55 @@ function stripAttachmentPreviewUrls(attachments: ChatImageAttachment[]) {
     path,
     ...(exif ? { exif } : {}),
   }));
+}
+
+function buildAssetVariantCodexRequest(
+  input: Parameters<WorkbenchContextValue["requestProjectAssetVariant"]>[0]
+) {
+  return [
+    "请使用 nepal-memory-asset-variants skill，把项目素材生成机关友好的派生道具。",
+    "源图已经作为本轮图片附件提供；具体生成、保存、透明抠图和登记流程以该 skill 为准。",
+    "",
+    "输入：",
+    `- sourceAssetId: ${input.sourceAssetId}`,
+    `- recipeId: ${input.recipeId}`,
+    input.target
+      ? `- target: pageId=${input.target.pageId}, slotId=${input.target.slotId}`
+      : "- target: 无，只创建派生素材，不绑定机关",
+    "",
+    "边界：不要在 Electron 或 Node 里直接调用 OpenAI Images API；生成图只作为视觉道具，不作为事实来源。",
+  ].join("\n");
+}
+
+function projectAssetAttachmentForImageGeneration(
+  projectDocument: NepalProjectDocument | null,
+  sourceAssetId: string
+): ChatImageAttachment {
+  const sourceAsset = projectDocument?.assets.find(
+    (asset) => asset.id === sourceAssetId
+  );
+
+  if (!sourceAsset?.file) {
+    throw new Error("找不到用于生成的源图片素材。");
+  }
+
+  return {
+    id: `asset-variant-source-${sourceAsset.id}`,
+    type: "image",
+    mode: "project-asset",
+    assetId: sourceAsset.id,
+    name: assetAttachmentName(sourceAsset),
+    mimeType: sourceAsset.file.mimeType,
+    size: sourceAsset.file.sizeBytes ?? 0,
+    path: sourceAsset.file.path,
+    ...(sourceAsset.file.exif ? { exif: sourceAsset.file.exif } : {}),
+  };
+}
+
+function assetAttachmentName(asset: Asset) {
+  const pathName = asset.file?.path.split("/").pop();
+
+  return pathName || `${asset.id}.png`;
 }
 
 function mergeProgressEvent(

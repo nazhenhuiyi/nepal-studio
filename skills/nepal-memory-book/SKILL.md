@@ -51,6 +51,7 @@ description: 在 Nepal Studio 记忆书项目中作为独立的主入口和总�
 - **增量补素材**：已有页面后用户继续上传或补故事。先读取并使用 `nepal-memory-materials`；如果用户要求立刻应用到页面，再读取 `nepal-memory-page-editor` 或 `nepal-memory-arrangement`。
 - **第一页序草稿或重排整本书**：用户明确要生成页面、重排、换一版节奏或选择机关。读取并使用 `nepal-memory-arrangement`。如果 Gift Soul 还说不清，先收敛方向，不急着生产页面。
 - **已有页面编辑**：用户要改文案、换素材、改 template/slot、修结构检查、description 外露、遮挡、重复、字号、颜色、位置或留白。读取并使用 `nepal-memory-page-editor`。
+- **素材变机关道具**：用户要把照片/票根/物件变成纸偶、剪纸、窗后场景、小卡片、邮票卡等派生视觉素材。读取并使用 `nepal-memory-asset-variants`。
 - **分享前检查和话术**：用户准备送出、分享、问“能不能发给 TA 看”、要封面标题或发送文案。读取并使用 `nepal-memory-share`。
 - **生产工具和验收问题**：用户问工具调用、写入、validation、render、fallback 或预览失败。读取并使用 `nepal-memory-production-tools`。
 
@@ -61,6 +62,7 @@ description: 在 Nepal Studio 记忆书项目中作为独立的主入口和总�
 - `nepal-memory-materials` 默认不生成页面；它整理素材、做初读和判断新材料进入方式。
 - `nepal-memory-arrangement` 是唯一默认负责整本方向和完整页面草稿的 skill。
 - `nepal-memory-page-editor` 只改已有页面或受影响页面；纯字号、颜色、位置、留白、遮挡等视觉修复必须走 layout fast path。
+- `nepal-memory-asset-variants` 只把真实素材派生成视觉道具；生成图不作为事实来源。
 - `nepal-memory-share` 默认做礼物视角检查和分享话术；发现硬风险时回到页面编辑或整本编排。
 - `nepal-memory-production-tools` 只解释和执行生产工具，不负责礼物方向。
 

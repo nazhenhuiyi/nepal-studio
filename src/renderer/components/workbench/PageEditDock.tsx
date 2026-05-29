@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { FileText, PenLine, Stamp, Wallpaper } from "lucide-react";
+import { FileText, PenLine, Plug, Stamp, Wallpaper } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { CanvasPaperPreset } from "@/components/mechanisms/canvas/canvas-paper";
 import type { CanvasNodeRef } from "@/components/mechanisms/canvas/page-layout";
@@ -9,6 +9,7 @@ export type PageEditorSection =
   | "doodle"
   | "mechanism"
   | "paper"
+  | "slot"
   | "text";
 
 export function PageEditDock({
@@ -17,10 +18,12 @@ export function PageEditDock({
   paperPreset,
   selectedCanvasNode,
   showMechanismSettings,
+  showSlotEditor,
   onOpenDecoration,
   onOpenDoodle,
   onOpenMechanism,
   onOpenPaper,
+  onOpenSlot,
   onOpenText,
 }: {
   activeEditor: PageEditorSection | null;
@@ -28,10 +31,12 @@ export function PageEditDock({
   paperPreset: CanvasPaperPreset;
   selectedCanvasNode: CanvasNodeRef | null;
   showMechanismSettings: boolean;
+  showSlotEditor: boolean;
   onOpenDecoration: () => void;
   onOpenDoodle: () => void;
   onOpenMechanism: () => void;
   onOpenPaper: () => void;
+  onOpenSlot: () => void;
   onOpenText: () => void;
 }) {
   const selectedLabel =
@@ -64,6 +69,14 @@ export function PageEditDock({
           label="装饰"
           onClick={onOpenDecoration}
         />
+        {showSlotEditor ? (
+          <DockButton
+            active={activeEditor === "slot"}
+            icon={<Plug className="size-3.5" aria-hidden="true" />}
+            label="插槽"
+            onClick={onOpenSlot}
+          />
+        ) : null}
         <DockButton
           active={activeEditor === "paper"}
           icon={

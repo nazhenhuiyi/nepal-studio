@@ -38,7 +38,7 @@ describe("page mechanism asset helpers", () => {
         (slot) => slot.id === "pocketItems"
       )
     ).toMatchObject({
-      label: "口袋素材",
+      label: "口袋里的小卡片",
       role: "content",
       type: "assetGroup",
     });
@@ -253,6 +253,66 @@ describe("page mechanism asset helpers", () => {
       type: "text",
     });
     expect(collectMechanismVisualSlots(filmProjectorPage)).toEqual([]);
+  });
+
+  it("defines plug-in asset generation rules for the three pilot mechanism slots", () => {
+    expect(contentAssetSlot("pull-tab", "pullCard")).toMatchObject({
+      acceptedCapabilities: [
+        "paper-doll",
+        "paper-cut-silhouette",
+        "portrait-character",
+        "transparent-cutout",
+        "photo-card",
+      ],
+      editBounds: {
+        height: 214,
+        width: 154,
+        x: 284,
+        y: 110,
+      },
+      label: "拉出后出现的角色",
+      recommendedRecipeIds: [
+        "portrait-paper-doll",
+        "portrait-paper-cut",
+        "portrait-cute-character",
+      ],
+    });
+    expect(contentAssetSlot("open-window", "windowImage")).toMatchObject({
+      acceptedCapabilities: [
+        "background-scene",
+        "comic-panel",
+        "photo-card",
+        "original-photo",
+      ],
+      editBounds: {
+        height: 354,
+        width: 354,
+        x: 184,
+        y: 318,
+      },
+      label: "窗后画面",
+      recommendedRecipeIds: ["photo-window-scene"],
+    });
+    expect(contentAssetSlot("pocket", "pocketItems")).toMatchObject({
+      acceptedCapabilities: [
+        "photo-card",
+        "stamp",
+        "transparent-cutout",
+        "original-photo",
+      ],
+      editBounds: {
+        height: 448,
+        width: 352,
+        x: 184,
+        y: 374,
+      },
+      label: "口袋里的小卡片",
+      recommendedRecipeIds: [
+        "photo-vintage-card",
+        "object-stamp-card",
+        "ticket-scrapbook-card",
+      ],
+    });
   });
 
   it("replaces a single content asset without touching skin selection", () => {

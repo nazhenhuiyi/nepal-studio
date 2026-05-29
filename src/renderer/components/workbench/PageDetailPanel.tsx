@@ -41,6 +41,7 @@ import {
 import { PageDecorationEditor } from "@/components/workbench/PageDecorationEditor";
 import { PageMechanismSettings } from "@/components/workbench/PageMechanismSettings";
 import { PagePaperEditor } from "@/components/workbench/PagePaperEditor";
+import { PageSlotEditor } from "@/components/workbench/PageSlotEditor";
 import { PageTextEditor } from "@/components/workbench/PageTextEditor";
 import { describeSemanticWarnings } from "@/components/workbench/semantic-warning-copy";
 import { EmptyLine } from "@/components/workbench/workbench-primitives";
@@ -49,6 +50,7 @@ import {
   pageStatusLabels,
 } from "@/components/workbench/workbench-metrics";
 import { collectPageAssetRefs } from "@shared/mechanisms/asset-slots";
+import { isMechanismAssetSlot } from "@shared/mechanisms/asset-slots";
 import { getMechanismTemplate } from "@shared/mechanisms/templates";
 import type {
   NepalProjectDocument,
@@ -71,7 +73,7 @@ export function PageDetailPanel({
   projectDocument: NepalProjectDocument | null;
   projectRootPath?: string;
 }) {
-  const { writePage } = useWorkbenchDocumentWriter();
+  const { requestProjectAssetVariant, writePage } = useWorkbenchDocumentWriter();
   const assets = projectDocument?.assets ?? [];
   const template = page ? getMechanismTemplate(page.mechanism.templateId) : undefined;
   const missingSlotsForPage = pageValidation?.missingSlots.length ?? 0;
@@ -88,6 +90,7 @@ export function PageDetailPanel({
   const [requestedDoodleId, setRequestedDoodleId] = useState("");
   const [requestedTextBinding, setRequestedTextBinding] =
     useState<PageTextBinding | null>(null);
+  const [requestedSlotId, setRequestedSlotId] = useState("");
   const [highlightDecorationAnchor, setHighlightDecorationAnchor] =
     useState<PageDecorationAnchor | null>(null);
   const [selectedCanvasNode, setSelectedCanvasNode] =
@@ -102,6 +105,11 @@ export function PageDetailPanel({
       page.mechanism.templateId === "emotion-static" ||
       (template?.skins.length ?? 0) > 1
     : false;
+  const hasPilotSlots = Boolean(
+    template?.contentSlots.some(
+      (slot) => isMechanismAssetSlot(slot) && slot.recommendedRecipeIds?.length
+    )
+  );
   const pageStatus = pageValidation?.computedStatus ?? "draft";
 
   useEffect(() => {
@@ -110,6 +118,7 @@ export function PageDetailPanel({
     setRequestedDoodleId("");
     setHighlightDecorationAnchor(null);
     setRequestedTextBinding(null);
+    setRequestedSlotId("");
     setSelectedCanvasNode(null);
     setActiveTapeTool(null);
     setViewMode("preview");
@@ -157,6 +166,13 @@ export function PageDetailPanel({
     setViewMode("edit");
     setActiveEditor("mechanism");
     setHighlightDecorationAnchor(null);
+  }
+
+  function openSlotEditor(slotId?: string) {
+    setViewMode("edit");
+    setActiveEditor("slot");
+    setHighlightDecorationAnchor(null);
+    setRequestedSlotId(slotId ?? "");
   }
 
   function handleEditorOpenChange(open: boolean) {
@@ -216,10 +232,12 @@ export function PageDetailPanel({
                 paperPreset={paperPreset}
                 selectedCanvasNode={selectedCanvasNode}
                 showMechanismSettings={hasMechanismSettings}
+                showSlotEditor={hasPilotSlots}
                 onOpenDecoration={openDecorationEditor}
                 onOpenDoodle={openDoodleEditor}
                 onOpenMechanism={openMechanismEditor}
                 onOpenPaper={openPaperEditor}
+                onOpenSlot={openSlotEditor}
                 onOpenText={openTextEditor}
               />
             ) : null}
@@ -324,6 +342,7 @@ export function PageDetailPanel({
           onDeleteDecoration={deleteDecoration}
           onEditDecoration={openDecorationEditor}
           onEditDoodle={openDoodleEditor}
+          onEditSlot={openSlotEditor}
           onEditText={openTextEditor}
           onPageChange={canEditCanvas ? writePage : undefined}
           onSelectCanvasNode={handleSelectCanvasNode}
@@ -388,6 +407,16 @@ export function PageDetailPanel({
                 onPageChange={writePage}
               />
             ) : null}
+            {activeEditor === "slot" ? (
+              <PageSlotEditor
+                page={page}
+                preferredSlotId={requestedSlotId}
+                projectDocument={projectDocument}
+                projectRootPath={projectRootPath}
+                onGenerateVariant={requestProjectAssetVariant}
+                onPageChange={writePage}
+              />
+            ) : null}
             {activeEditor === "mechanism" ? (
               <PageMechanismSettings
                 page={page}
@@ -419,6 +448,10 @@ function getPageEditorTitle(
 
   if (activeEditor === "paper") {
     return "页面纸张";
+  }
+
+  if (activeEditor === "slot") {
+    return "机关插槽";
   }
 
   if (activeEditor === "mechanism" && page?.mechanism.templateId === "piano") {

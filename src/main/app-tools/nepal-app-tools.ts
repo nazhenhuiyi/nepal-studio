@@ -5,6 +5,10 @@ import {
   readProjectDocument,
   writeProjectDocument,
 } from "../project/project-document-store";
+import {
+  prepareProjectAssetVariantRecipe,
+  registerProjectAssetVariantFromFile,
+} from "../project/project-asset-variants";
 import { collectReviewWarnings } from "./review-warnings";
 import {
   assertInsideDirectory,
@@ -103,6 +107,10 @@ export async function callNepalAppTool(
       return applyPageLayoutPatch(context, normalizeArgs(args));
     case "applyAssetMetadata":
       return applyAssetMetadata(context, normalizeArgs(args));
+    case "prepareAssetVariantRecipe":
+      return prepareAssetVariantRecipe(context, normalizeArgs(args));
+    case "registerGeneratedAssetVariant":
+      return registerGeneratedAssetVariant(context, normalizeArgs(args));
     case "renderPagesForReview":
       return renderPagesForReview(context, normalizeArgs(args));
     case "getSelectedPageVisibleText":
@@ -502,6 +510,36 @@ export async function applyAssetMetadata(
   };
 }
 
+export async function prepareAssetVariantRecipe(
+  context: NepalAppToolsContext,
+  args: Record<string, unknown> = {}
+) {
+  const projectId = resolveProjectId(context, args.projectId);
+
+  return prepareProjectAssetVariantRecipe(context.dataDirectory, projectId, args);
+}
+
+export async function registerGeneratedAssetVariant(
+  context: NepalAppToolsContext,
+  args: Record<string, unknown> = {}
+) {
+  const projectId = resolveProjectId(context, args.projectId);
+  const result = await registerProjectAssetVariantFromFile(
+    context.dataDirectory,
+    projectId,
+    args
+  );
+
+  return {
+    asset: summarizeAsset(result.asset, { includeAssetMetadata: true }),
+    copiedTo: result.copiedTo,
+    validation: {
+      globalWarnings: result.validation.globalWarnings,
+      summary: summarizeValidation(result.validation),
+    },
+  };
+}
+
 export async function renderPagesForReview(
   context: NepalAppToolsContext,
   args: Record<string, unknown> = {}
@@ -832,6 +870,13 @@ function summarizeMechanismSlot(slot: MechanismSlot) {
     ...("acceptedAssetTypes" in slot && slot.acceptedAssetTypes?.length
       ? { acceptedAssetTypes: slot.acceptedAssetTypes }
       : {}),
+    ...(slot.acceptedCapabilities?.length
+      ? { acceptedCapabilities: slot.acceptedCapabilities }
+      : {}),
+    ...(slot.recommendedRecipeIds?.length
+      ? { recommendedRecipeIds: slot.recommendedRecipeIds }
+      : {}),
+    ...(slot.editBounds ? { editBounds: slot.editBounds } : {}),
     ...(slot.type === "assetGroup" && slot.minItems !== undefined
       ? { minItems: slot.minItems }
       : {}),

@@ -379,6 +379,7 @@ function formatPromptContext(payload: RunTurnPayload, projectDirectory: string) 
     `current_tab: ${payload.context.currentTab}`,
     `page_id: ${payload.context.pageId ?? "none"}`,
     "app_tools: nepal_app_tools is available for project state, notes/assets/pages writes, validation, layout repair, and preview evidence. " +
+      "For generated asset variants, use app tools only to prepare recipes and register files after image_gen creates the image. " +
       "Follow the active Nepal memory skill for workflow and tool semantics.",
     "selected_paths:",
     formatSelectedPathsForPrompt(payload.context.selectionPaths),

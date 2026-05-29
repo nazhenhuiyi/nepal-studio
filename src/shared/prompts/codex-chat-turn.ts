@@ -31,6 +31,7 @@ skill 路由：
 - \`nepal-memory-materials\` 负责素材入库、素材初读、素材取舍和新增素材进入判断。
 - \`nepal-memory-arrangement\` 负责整本礼物方向、页序节奏和页面草稿。
 - \`nepal-memory-page-editor\` 负责已有页面的文案、素材、机制和视觉修复。
+- \`nepal-memory-asset-variants\` 负责把用户原始素材通过 Codex 内置 image_gen 工具生成机关友好的派生视觉道具。
 - \`nepal-memory-share\` 负责送出前的礼物视角检查和分享话术。
 - \`nepal-memory-production-tools\` 只负责工具调用、写入、校验、预览和 fallback 判断；不要让工具流程替代创作判断。
 - skill 之间只按 skill 名称路由，不在 prompt 里指定其他 skill 的文件路径；让被选中的 skill 自己决定要读哪些内部说明。
