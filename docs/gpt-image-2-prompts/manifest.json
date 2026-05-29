@@ -1,0 +1,109 @@
+{
+  "collected_at": "2026-05-29",
+  "collection_method": "X search via Computer Use",
+  "query": "\"GPT Image 2\" prompt",
+  "notes": "Prompts are reconstructed templates based on visible X examples. Source excerpts are intentionally short; use source_url to inspect original posts.",
+  "entries": [
+    {
+      "id": "x-ciri-paper-collage",
+      "category": "editorial-paper-collage",
+      "author": "@Ciri_ai",
+      "source_url": "https://x.com/Ciri_ai/status/2059861530087498033",
+      "status_id": "2059861530087498033",
+      "image_files": [
+        "images/x-ciri-paper-collage.jpg"
+      ],
+      "media_urls": [
+        "https://pbs.twimg.com/media/HJYZIuXaoAAANQQ?format=jpg&name=orig"
+      ],
+      "observed_engagement": {
+        "likes": 80,
+        "bookmarks": 32,
+        "views": "3.2K"
+      },
+      "source_excerpt": "minimalistic illustration in the style of a magazine collage",
+      "template_ref": "Editorial Paper Collage"
+    },
+    {
+      "id": "x-ciri-sketchbook-chaos",
+      "category": "sketchbook-character-study",
+      "author": "@Ciri_ai",
+      "source_url": "https://x.com/Ciri_ai/status/2060211436232786357",
+      "status_id": "2060211436232786357",
+      "image_files": [
+        "images/x-ciri-sketchbook-chaos.jpg"
+      ],
+      "media_urls": [
+        "https://pbs.twimg.com/media/HJdXW5fbgAABmZZ?format=jpg&name=orig"
+      ],
+      "observed_engagement": {
+        "likes": 61,
+        "bookmarks": 14,
+        "views": "1.7K"
+      },
+      "source_excerpt": "filled an entire sketchbook page",
+      "template_ref": "Sketchbook Character Study"
+    },
+    {
+      "id": "x-naiknelofar-fashion-collage",
+      "category": "multi-pose-fashion-lookbook",
+      "author": "@Naiknelofar788",
+      "source_url": "https://x.com/Naiknelofar788/status/2060257875289682108",
+      "status_id": "2060257875289682108",
+      "image_files": [
+        "images/x-naiknelofar-fashion-collage.jpg"
+      ],
+      "media_urls": [
+        "https://pbs.twimg.com/media/HJeBnQNawAAfzPc?format=jpg&name=orig"
+      ],
+      "observed_engagement": {
+        "likes": 58,
+        "bookmarks": 29
+      },
+      "source_excerpt": "5 different poses inside a warm sunlit aesthetic apartment",
+      "template_ref": "Multi-Pose Fashion Lookbook"
+    },
+    {
+      "id": "x-kashberg-papercraft-couple",
+      "category": "papercraft-diorama",
+      "author": "@Kashberg_0",
+      "source_url": "https://x.com/Kashberg_0/status/2059854784883265677",
+      "status_id": "2059854784883265677",
+      "image_files": [
+        "images/x-kashberg-papercraft-couple.jpg"
+      ],
+      "media_urls": [
+        "https://pbs.twimg.com/media/HJYTATabAAAEtA2?format=jpg&name=orig"
+      ],
+      "observed_engagement": {
+        "likes": 137,
+        "bookmarks": 95,
+        "views": "6.5K"
+      },
+      "source_excerpt": "soft, handcrafted paper-cut layered illustration style",
+      "template_ref": "Papercraft Diorama"
+    },
+    {
+      "id": "x-kashberg-3d-character",
+      "category": "stylized-3d-character-render",
+      "author": "@Kashberg_0",
+      "source_url": "https://x.com/Kashberg_0/status/2058945807668457983",
+      "status_id": "2058945807668457983",
+      "image_files": [
+        "images/x-kashberg-3d-character-01.jpg",
+        "images/x-kashberg-3d-character-02.jpg"
+      ],
+      "media_urls": [
+        "https://pbs.twimg.com/media/HJLYSkIbIAAGRFh?format=jpg&name=orig",
+        "https://pbs.twimg.com/media/HJLYSgkbsAAe_wW?format=jpg&name=orig"
+      ],
+      "observed_engagement": {
+        "likes": 538,
+        "bookmarks": 555,
+        "views": "35K"
+      },
+      "source_excerpt": "Stylized 3D cartoon character",
+      "template_ref": "Stylized 3D Character Render"
+    }
+  ]
+}
