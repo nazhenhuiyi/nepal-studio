@@ -315,6 +315,16 @@ function describeNepalAppTool(tool: string, status: ProgressStatus) {
       failed: "页面预览渲染失败",
       inProgress: "正在渲染页面预览",
     },
+    registerGeneratedProjectAsset: {
+      completed: "已登记生成素材",
+      failed: "生成素材登记失败",
+      inProgress: "正在登记生成素材",
+    },
+    registerGeneratedProjectAssets: {
+      completed: "已批量登记生成素材",
+      failed: "批量生成素材登记失败",
+      inProgress: "正在批量登记生成素材",
+    },
     validateBookSemantic: {
       completed: "已完成语义检查",
       failed: "语义检查失败",

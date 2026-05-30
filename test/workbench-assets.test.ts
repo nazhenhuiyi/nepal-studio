@@ -56,9 +56,13 @@ describe("workbench asset helpers", () => {
 
     expect(prompt).toContain("不要再调用 prepareProjectAssetGeneration");
     expect(prompt).toContain("图片生成 prompt");
-    expect(prompt).toContain("registerGeneratedProjectAsset 返回的 asset id");
+    expect(prompt).toContain("登记 metadata（不含 prompt）");
+    expect(prompt).toContain("按 skill 选择 registerGeneratedProjectAsset 或 registerGeneratedProjectAssets");
+    expect(prompt).toContain("作为 prompt 字段传入");
     expect(prompt).toContain("do not require a transparent background");
-    expect(prompt).toContain("未拿到 registerGeneratedProjectAsset 返回的 asset id 前，不要说已经加入当前项目素材库");
+    expect(prompt).toContain("未拿到登记工具返回的 asset id 前，不要说已经加入当前项目素材库");
+    expect(prompt).not.toContain('"prompt"');
+    expect(prompt.match(/Create the requested AI-derived visual asset/gu)).toHaveLength(1);
   });
 
   it("tells Codex to poll long commands and wait for variant registration", () => {

@@ -1947,9 +1947,6 @@ function generationRequestText({
     requestParts.push(
       `生成类型：${selectedRecipe.label}。${selectedRecipe.description}`
     );
-    requestParts.push(
-      `输出要求：${assetCapabilityLabels[selectedRecipe.outputCapability]}，主体边缘干净、留白充足，适合后续抠图或贴到页面上；不要强制透明背景。`
-    );
   }
 
   if (trimmedDraft) {

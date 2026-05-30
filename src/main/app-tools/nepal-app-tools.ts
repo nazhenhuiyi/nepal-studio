@@ -11,6 +11,7 @@ import {
 } from "../project/project-asset-variants";
 import {
   prepareProjectAssetGeneration,
+  registerGeneratedProjectAssetsFromFiles,
   registerGeneratedProjectAssetFromFile,
 } from "../project/project-asset-generation";
 import { collectReviewWarnings } from "./review-warnings";
@@ -123,6 +124,8 @@ export async function callNepalAppTool(
       return prepareGeneratedProjectAsset(context, normalizeArgs(args));
     case "registerGeneratedProjectAsset":
       return registerGeneratedProjectAsset(context, normalizeArgs(args));
+    case "registerGeneratedProjectAssets":
+      return registerGeneratedProjectAssets(context, normalizeArgs(args));
     case "renderPagesForReview":
       return renderPagesForReview(context, normalizeArgs(args));
     case "getSelectedPageVisibleText":
@@ -574,6 +577,29 @@ export async function registerGeneratedProjectAsset(
 
   return {
     asset: summarizeAsset(result.asset, { includeAssetMetadata: true }),
+    copiedTo: result.copiedTo,
+    validation: {
+      globalWarnings: result.validation.globalWarnings,
+      summary: summarizeValidation(result.validation),
+    },
+  };
+}
+
+export async function registerGeneratedProjectAssets(
+  context: NepalAppToolsContext,
+  args: Record<string, unknown> = {}
+) {
+  const projectId = resolveProjectId(context, args.projectId);
+  const result = await registerGeneratedProjectAssetsFromFiles(
+    context.dataDirectory,
+    projectId,
+    args
+  );
+
+  return {
+    assets: result.assets.map((asset) =>
+      summarizeAsset(asset, { includeAssetMetadata: true })
+    ),
     copiedTo: result.copiedTo,
     validation: {
       globalWarnings: result.validation.globalWarnings,

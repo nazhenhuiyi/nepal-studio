@@ -24,6 +24,8 @@ type JsonRpcMessage = {
 type JsonSchemaObject = {
   enum?: readonly unknown[];
   items?: JsonSchemaObject;
+  maxItems?: number;
+  minItems?: number;
   oneOf?: JsonSchemaObject[];
   properties?: Record<string, JsonSchemaObject>;
   required?: readonly string[];
@@ -231,6 +233,20 @@ describe("Nepal app tools MCP bridge", () => {
                   enum: ["default", "activated"],
                 },
               }),
+            }),
+          }),
+          expect.objectContaining({
+            name: "registerGeneratedProjectAssets",
+            inputSchema: expect.objectContaining({
+              properties: expect.objectContaining({
+                generatedFilePaths: expect.objectContaining({
+                  items: { type: "string" },
+                  maxItems: 20,
+                  minItems: 1,
+                  type: "array",
+                }),
+              }),
+              required: ["userRequest", "generatedFilePaths"],
             }),
           }),
         ]),

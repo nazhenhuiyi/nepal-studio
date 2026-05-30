@@ -11,6 +11,7 @@ import { describe, expect, it } from "vitest";
 import { deleteProjectAsset } from "../src/main/project/delete-project-asset";
 import {
   prepareProjectAssetGeneration,
+  registerGeneratedProjectAssetsFromFiles,
   registerGeneratedProjectAssetFromFile,
 } from "../src/main/project/project-asset-generation";
 import {
@@ -160,6 +161,120 @@ describe("project asset generation", () => {
     await expect(
       access(path.join(fixture.projectDirectory, generatedPath))
     ).rejects.toThrow();
+  });
+
+  it("registers split batch project assets in one project write", async () => {
+    const fixture = await createProjectFixture({
+      document: baseDocument({
+        assets: [sourceAsset("source-photo")],
+      }),
+    });
+    await writeGeneratedImage(fixture.projectDirectory, "tmp/imagegen/magnet-01.png");
+    await writeGeneratedImage(fixture.projectDirectory, "tmp/imagegen/magnet-02.png");
+    await writeGeneratedImage(fixture.projectDirectory, "tmp/imagegen/magnet-03.png");
+
+    const result = await registerGeneratedProjectAssetsFromFiles(
+      fixture.dataDirectory,
+      fixture.projectId,
+      {
+        generatedFilePaths: [
+          "tmp/imagegen/magnet-01.png",
+          "tmp/imagegen/magnet-02.png",
+          "tmp/imagegen/magnet-03.png",
+        ],
+        outputCapability: "magnet-card",
+        prompt: "A clean sheet of three handmade birthday magnet units.",
+        sourceAssetIds: ["source-photo"],
+        tags: ["生日", "冰箱贴"],
+        title: "生日头像冰箱贴",
+        userRequest: "生成 3 个生日冰箱贴并切分成单元",
+      }
+    );
+    const storedDocument = await readProjectDocument(
+      fixture.dataDirectory,
+      fixture.projectId
+    );
+    const generatedAssets = storedDocument.assets.filter(
+      (asset) => asset.origin === "ai"
+    );
+
+    expect(result.assets).toHaveLength(3);
+    expect(result.copiedTo).toHaveLength(3);
+    expect(generatedAssets.map((asset) => asset.title.value)).toEqual([
+      "生日头像冰箱贴 1",
+      "生日头像冰箱贴 2",
+      "生日头像冰箱贴 3",
+    ]);
+    expect(new Set(generatedAssets.map((asset) => asset.id)).size).toBe(3);
+    expect(
+      generatedAssets.map((asset) => asset.derivation?.sourceAssetIds)
+    ).toEqual([["source-photo"], ["source-photo"], ["source-photo"]]);
+    expect(generatedAssets.map((asset) => asset.capabilities)).toEqual([
+      ["magnet-card"],
+      ["magnet-card"],
+      ["magnet-card"],
+    ]);
+
+    for (const copiedTo of result.copiedTo) {
+      expect(copiedTo).toMatch(/^assets\/generated\/project\/.+\.png$/u);
+      await expect(
+        readFile(path.join(fixture.projectDirectory, copiedTo))
+      ).resolves.toEqual(Buffer.from("generated-png"));
+    }
+  });
+
+  it("rejects oversized batch registration without writing project assets", async () => {
+    const fixture = await createProjectFixture({
+      document: baseDocument(),
+    });
+
+    await expect(
+      registerGeneratedProjectAssetsFromFiles(
+        fixture.dataDirectory,
+        fixture.projectId,
+        {
+          generatedFilePaths: Array.from(
+            { length: 21 },
+            (_, index) => `tmp/imagegen/magnet-${index + 1}.png`
+          ),
+          prompt: "A large batch of handmade magnets.",
+          title: "批量冰箱贴",
+          userRequest: "生成很多冰箱贴",
+        }
+      )
+    ).rejects.toThrow("一次最多登记 20 个素材");
+
+    await expect(
+      readProjectDocument(fixture.dataDirectory, fixture.projectId)
+    ).resolves.toMatchObject({
+      assets: [],
+    });
+  });
+
+  it("rejects malformed batch paths without dropping units", async () => {
+    const fixture = await createProjectFixture({
+      document: baseDocument(),
+    });
+    await writeGeneratedImage(fixture.projectDirectory, "tmp/imagegen/magnet-01.png");
+
+    await expect(
+      registerGeneratedProjectAssetsFromFiles(
+        fixture.dataDirectory,
+        fixture.projectId,
+        {
+          generatedFilePaths: ["tmp/imagegen/magnet-01.png", ""],
+          prompt: "Two handmade magnet units.",
+          title: "批量冰箱贴",
+          userRequest: "生成 2 个冰箱贴",
+        }
+      )
+    ).rejects.toThrow("generatedFilePaths[1] 必须是非空字符串");
+
+    await expect(
+      readProjectDocument(fixture.dataDirectory, fixture.projectId)
+    ).resolves.toMatchObject({
+      assets: [],
+    });
   });
 });
 

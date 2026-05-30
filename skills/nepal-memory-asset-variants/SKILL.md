@@ -19,7 +19,7 @@ description: 在 Nepal Studio 记忆书项目中，把用户原始素材或用�
 - 不要把生成图写进 `assets/original/`，不要把它伪装成用户上传素材。
 - 用户只上传为“参考图”的图片不能自动变成真实素材证据；它们只能影响风格、形状、材质或配色。
 - 如果保存、去背或文件检查命令返回 `process running with session ID`，必须继续 poll 到命令退出；不能停在半路就结束。
-- 未拿到 `registerGeneratedAssetVariant` 或 `registerGeneratedProjectAsset` 的返回结果前，不能说素材已经进入当前项目素材库。
+- 未拿到 `registerGeneratedAssetVariant`、`registerGeneratedProjectAsset` 或 `registerGeneratedProjectAssets` 的返回结果前，不能说素材已经进入当前项目素材库。
 - 不要直接手改 `project.json`。准备、登记和绑定都走 `nepal_app_tools`；如果生成后发现页面文案也要改，切到页面编辑/生产工具流程写入。
 - 正式文字不要生成进图片里；日期、标题、人名和标注仍由 Nepal Studio 的可编辑文本层承载。
 - recipe 是通用视觉变体建议，不等于生成某个机关的零件。target slot 只决定登记后放到哪里，不能反过来把该 slot 的外观、硬件或交互结构写进图片 prompt。贴纸、邮票、邮戳和冰箱贴优先生成边缘清楚、留白充足、适合后续抠图的视觉素材；不要期待 image_gen 直接生成可靠透明底。
@@ -72,14 +72,20 @@ description: 在 Nepal Studio 记忆书项目中，把用户原始素材或用�
 2. 只有在没有最终 prompt/metadata plan、需要工具帮忙推断输出能力和素材信息时，才调用 `nepal_app_tools.prepareProjectAssetGeneration`。
 3. 直接调用内置 `image_gen` 工具生成图片；不要在 Electron、Node 或项目代码里调用 OpenAI Images API。
 4. 对贴纸、邮票、邮戳、冰箱贴等独立小物，prompt 应要求主体在简单浅色或纯色背景上、外轮廓清楚、留白充足，方便后续抠图；不要强制透明背景。
-5. 将最终图片保存到当前项目 `tmp/imagegen/<short-name>.<png|jpg|webp>`。
-6. 调用 `nepal_app_tools.registerGeneratedProjectAsset`：
+5. 如果用户要“多个 / N 个 / 一组 / 切分成一个个单元”：
+   - 可以先让 `image_gen` 生成规则 sheet 作为中间图，但不能把整张 sheet 当最终素材登记。
+   - 用连通区域、规则网格或人工裁切把 sheet 切成 N 个独立 PNG，保存为 `tmp/imagegen/<short-name>-01.png`、`tmp/imagegen/<short-name>-02.png` 等。
+   - 检查实际切出的数量、每张主体完整性、边缘和留白；数量不对时继续修正，不能声称完成。
+   - 调用 `registerGeneratedProjectAssets` 一次性登记所有单元，拿到 N 个 asset id 后，才能说生成了 N 个可单独使用的素材；不要手动循环登记 N 次。
+6. 将最终图片保存到当前项目 `tmp/imagegen/<short-name>.<png|jpg|webp>`；批量单元则保存每个单元自己的文件。
+7. 单图调用 `nepal_app_tools.registerGeneratedProjectAsset`，批量单元调用 `nepal_app_tools.registerGeneratedProjectAssets`：
    - `generatedFilePath` 使用项目内 `tmp/imagegen/...` 相对路径
+   - 批量时使用 `generatedFilePaths`，传入所有单元文件路径
    - 传入实际用于 image_gen 的 `prompt`
    - 传入同一组 `sourceAssetIds`、`outputCapability` 和 metadata 字段
    - `model` 可写 `codex-image_gen`
-7. 确认登记工具返回了新 asset id 后，才能回复用户“已经进入当前项目素材库”。
-8. 登记后的素材是 `origin: "ai"` 的项目视觉资产，可用于装饰、页面背景或后续编排；它不是私人记忆事实来源。
+8. 确认登记工具返回了新 asset id；批量时确认返回数量与用户要求一致后，才能回复用户“已经进入当前项目素材库”。
+9. 登记后的素材是 `origin: "ai"` 的项目视觉资产，可用于装饰、页面背景或后续编排；它不是私人记忆事实来源。
 
 ## Recipe 意图
 

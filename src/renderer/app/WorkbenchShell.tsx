@@ -819,7 +819,7 @@ export function WorkbenchShell() {
     }
 
     setProjectAssetGenerationWarning(
-      "图片可能已经生成，但还没有登记进入项目素材库。请检查右侧 Codex 是否完成 registerGeneratedProjectAsset 或 registerGeneratedAssetVariant。"
+      "图片可能已经生成，但还没有登记进入项目素材库。请检查右侧 Codex 是否完成 registerGeneratedProjectAsset、registerGeneratedProjectAssets 或 registerGeneratedAssetVariant。"
     );
   }
 
@@ -1100,7 +1100,7 @@ export function buildProjectAssetGenerationCodexRequest(
   input: Parameters<WorkbenchContextValue["requestProjectAssetGeneration"]>[0]
 ) {
   const imagePrompt = buildProjectAssetImagePrompt(input);
-  const metadataPlan = buildProjectAssetGenerationMetadataPlan(input, imagePrompt);
+  const metadataPlan = buildProjectAssetGenerationMetadataPlan(input);
 
   return [
     "请使用 nepal-memory-asset-variants skill 的“项目生成素材”流程，为当前记忆书生成一个 AI 派生视觉素材。",
@@ -1109,11 +1109,11 @@ export function buildProjectAssetGenerationCodexRequest(
     "图片生成 prompt：",
     imagePrompt,
     "",
-    "登记 metadata：",
+    "登记 metadata（不含 prompt）：",
     metadataPlan,
     "",
-    "流程：直接调用 image_gen；把最终文件保存到当前项目 tmp/imagegen/；调用 registerGeneratedProjectAsset 登记。",
-    "保存和登记细节以 skill 为准。未拿到 registerGeneratedProjectAsset 返回的 asset id 前，不要说已经加入当前项目素材库。",
+    "流程：直接调用 image_gen；把最终文件保存到当前项目 tmp/imagegen/；按 skill 判断单张或批量登记。",
+    "登记：按 skill 选择 registerGeneratedProjectAsset 或 registerGeneratedProjectAssets；登记时把上面的图片生成 prompt 原文作为 prompt 字段传入。未拿到登记工具返回的 asset id 前，不要说已经加入当前项目素材库。",
   ].join("\n");
 }
 
@@ -1133,7 +1133,7 @@ function buildProjectAssetImagePrompt(
     .join(" ");
 
   return [
-    "Create one reusable AI-derived visual asset for a handmade digital memory book.",
+    "Create the requested AI-derived visual asset or asset set for a handmade digital memory book.",
     `User request: ${input.userRequest}`,
     input.title ? `Asset title intent: ${input.title}.` : "",
     sourceGuidance ||
@@ -1147,8 +1147,7 @@ function buildProjectAssetImagePrompt(
 }
 
 function buildProjectAssetGenerationMetadataPlan(
-  input: Parameters<WorkbenchContextValue["requestProjectAssetGeneration"]>[0],
-  prompt: string
+  input: Parameters<WorkbenchContextValue["requestProjectAssetGeneration"]>[0]
 ) {
   const outputCapability = input.outputCapability ?? inferProjectAssetCapability(input);
   const metadata = {
@@ -1156,9 +1155,8 @@ function buildProjectAssetGenerationMetadataPlan(
     sourceAssetIds: input.sourceAssetIds ?? [],
     referenceFiles:
       input.referenceFiles?.map((file) => file.name || "image") ?? [],
-    title: input.title || "由 registerGeneratedProjectAsset 推断",
+    title: input.title || "由登记工具推断",
     outputCapability,
-    prompt,
   };
 
   return JSON.stringify(metadata, null, 2);

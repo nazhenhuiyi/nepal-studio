@@ -85,14 +85,15 @@
 - 如果保存、去背或检查命令返回 `process running with session ID`，继续 poll 到命令退出；没拿到 register 返回的新 asset 前，不要宣称已入库。
 - 如果生成素材放入页面后发现文案、页面故事或 template 也要调整，退出素材变体流程，按页面编辑/整本编排流程写入；不要直接手改 `project.json`。
 
-### prepareProjectAssetGeneration / registerGeneratedProjectAsset
+### prepareProjectAssetGeneration / registerGeneratedProjectAsset / registerGeneratedProjectAssets
 
 用于素材页“生成项目素材”。图片仍由 Codex 内置 `image_gen` 生成；工具只负责必要时辅助规划，以及把 `tmp/imagegen/` 里的最终图片登记为当前项目素材。
 
-- 如果应用消息已经给出最终 `image_gen` prompt 和 metadata plan，跳过 `prepareProjectAssetGeneration`，直接生成并调用 `registerGeneratedProjectAsset`。
+- 如果应用消息已经给出最终 `image_gen` prompt 和 metadata plan，跳过 `prepareProjectAssetGeneration`；单张生成调用 `registerGeneratedProjectAsset`，多个切分单元调用 `registerGeneratedProjectAssets`。
 - `prepareProjectAssetGeneration` 不写项目，只在缺少最终 prompt/metadata plan 时返回 prompt、输出能力、项目源图路径和素材 metadata plan。
-- `registerGeneratedProjectAsset` 只接收 `tmp/imagegen/` 下的 PNG/JPG/WebP。
+- `registerGeneratedProjectAsset` 只接收 `tmp/imagegen/` 下的单张 PNG/JPG/WebP；批量单元使用 `registerGeneratedProjectAssets`，一次传入所有 `generatedFilePaths`。
 - 贴纸、邮票、邮戳、冰箱贴优先生成干净边缘、留白充足、适合后续抠图的小物；不要强制透明背景。
+- 用户要多个小物时，整张 sheet 只是中间图；必须切成单独 PNG，并调用 `registerGeneratedProjectAssets` 一次性登记所有单元。没有拿到对应数量的 asset id 前，不要说完成了多个素材。
 - 生成素材默认是 `origin: "ai"`、`type: "decoration"` 的视觉资产。它可以进入页面装饰或编排，但不能当真实照片、聊天、票据或私人事实。
 - 参考图只影响风格、配色、材质或形状；只有明确传入 `sourceAssetIds` 时，derivation 才记录项目素材来源。
 - 如果保存或检查命令返回 `process running with session ID`，继续 poll 到命令退出；没拿到 register 返回的新 asset 前，不要宣称已进入当前项目素材库。

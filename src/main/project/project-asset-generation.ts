@@ -168,6 +168,113 @@ export async function registerGeneratedProjectAssetFromFile(
   }
 }
 
+export async function registerGeneratedProjectAssetsFromFiles(
+  dataDirectory: string,
+  projectId: unknown,
+  input: unknown
+) {
+  const normalizedProjectId = normalizeProjectId(projectId);
+  const normalizedInput = normalizeRegisterGenerationBatchInput(input);
+  const projectDirectory = getProjectDirectory(dataDirectory, normalizedProjectId);
+  const sourceFiles = await Promise.all(
+    normalizedInput.generatedFilePaths.map(async (generatedFilePath) => {
+      const sourcePath = resolveGeneratedProjectAssetSourcePath(
+        projectDirectory,
+        generatedFilePath
+      );
+      const extension = path.extname(sourcePath).toLowerCase();
+      const mimeType = generatedImageMimeTypes.get(extension);
+
+      if (!mimeType) {
+        throw new Error("生成后的项目素材必须是 PNG、JPG 或 WebP 文件。");
+      }
+
+      if (normalizedInput.transparentBackground && mimeType !== "image/png") {
+        throw new Error("透明背景项目素材必须登记为 PNG 文件。");
+      }
+
+      return {
+        extension,
+        fileStats: await stat(sourcePath),
+        mimeType,
+        sourcePath,
+      };
+    })
+  );
+  const document = await readProjectDocument(dataDirectory, normalizedProjectId);
+  const sourceAssets = resolveSourceAssets(document, normalizedInput.sourceAssetIds);
+  const basePlan = buildGenerationPlan(normalizedInput, sourceAssets);
+  const now = new Date().toISOString();
+  const model = normalizedInput.model || DEFAULT_GENERATED_ASSET_MODEL;
+  const entries = sourceFiles.map((sourceFile, index) => {
+    const plan = batchUnitPlan(basePlan, index, sourceFiles.length);
+    const assetId = createGeneratedProjectAssetId(plan.title, plan.recipeId, now);
+    const targetExtension =
+      sourceFile.extension === ".jpeg" ? ".jpg" : sourceFile.extension;
+    const relativePath = path.posix.join(
+      "assets",
+      "generated",
+      "project",
+      `${assetId}${targetExtension}`
+    );
+    const targetPath = path.join(projectDirectory, ...relativePath.split("/"));
+    const asset = createGeneratedProjectAsset({
+      assetId,
+      filePath: relativePath,
+      fileSize: sourceFile.fileStats.size,
+      mimeType: sourceFile.mimeType,
+      model,
+      now,
+      plan,
+    });
+
+    assertInsideDirectory(targetPath, projectDirectory);
+
+    return {
+      asset,
+      copiedTo: relativePath,
+      sourcePath: sourceFile.sourcePath,
+      targetPath,
+    };
+  });
+  const copiedTargetPaths: string[] = [];
+
+  try {
+    for (const entry of entries) {
+      await mkdir(path.dirname(entry.targetPath), { recursive: true });
+      await copyFile(entry.sourcePath, entry.targetPath);
+      copiedTargetPaths.push(entry.targetPath);
+    }
+
+    const latestDocument = await readProjectDocument(
+      dataDirectory,
+      normalizedProjectId
+    );
+
+    resolveSourceAssets(latestDocument, normalizedInput.sourceAssetIds);
+
+    const result = await writeProjectDocument(dataDirectory, normalizedProjectId, {
+      ...latestDocument,
+      assets: [...latestDocument.assets, ...entries.map((entry) => entry.asset)],
+      updatedAt: now,
+    });
+
+    return {
+      assets: entries.map((entry) => entry.asset),
+      copiedTo: entries.map((entry) => entry.copiedTo),
+      validation: result.validation,
+    };
+  } catch (error) {
+    await Promise.all(
+      copiedTargetPaths.map((targetPath) =>
+        rm(targetPath, { force: true }).catch(() => undefined)
+      )
+    );
+
+    throw error;
+  }
+}
+
 type ProjectAssetGenerationInput = {
   assetType?: AssetType;
   description?: string;
@@ -184,6 +291,11 @@ type ProjectAssetGenerationInput = {
 
 type RegisterProjectAssetGenerationInput = ProjectAssetGenerationInput & {
   generatedFilePath: string;
+  model?: string;
+};
+
+type RegisterProjectAssetGenerationBatchInput = ProjectAssetGenerationInput & {
+  generatedFilePaths: string[];
   model?: string;
 };
 
@@ -272,6 +384,31 @@ function normalizeRegisterGenerationInput(
   };
 }
 
+function normalizeRegisterGenerationBatchInput(
+  input: unknown
+): RegisterProjectAssetGenerationBatchInput {
+  const normalizedInput = normalizeGenerationInput(input);
+
+  if (!isRecord(input)) {
+    throw new TypeError("Project asset generation input must be an object.");
+  }
+
+  const generatedFilePaths = normalizeGeneratedFilePaths(input.generatedFilePaths);
+  const model = normalizeString(input.model, 240);
+
+  if (generatedFilePaths.length === 0) {
+    throw new TypeError(
+      "registerGeneratedProjectAssets requires generatedFilePaths."
+    );
+  }
+
+  return {
+    ...normalizedInput,
+    generatedFilePaths,
+    ...(model ? { model } : {}),
+  };
+}
+
 function normalizeGenerationPlanFields(
   input: Record<string, unknown>
 ): Partial<ProjectAssetGenerationInput> {
@@ -296,6 +433,24 @@ function normalizeGenerationPlanFields(
     ...(tags.length > 0 ? { tags } : {}),
     ...(title ? { title } : {}),
     ...(transparentBackground !== undefined ? { transparentBackground } : {}),
+  };
+}
+
+function batchUnitPlan(
+  plan: ProjectAssetGenerationPlan,
+  index: number,
+  total: number
+): ProjectAssetGenerationPlan {
+  if (total <= 1) {
+    return plan;
+  }
+
+  const suffix = String(index + 1).padStart(String(total).length, "0");
+
+  return {
+    ...plan,
+    description: `${plan.description}（第 ${index + 1}/${total} 个）`,
+    title: `${plan.title} ${suffix}`,
   };
 }
 
@@ -637,6 +792,40 @@ function normalizeStringArray(value: unknown, limit: number) {
       .map((item) => item.trim().slice(0, 120))
       .filter(Boolean)
   ).slice(0, limit);
+}
+
+function normalizeGeneratedFilePaths(value: unknown) {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+
+  if (value.length > 20) {
+    throw new TypeError("registerGeneratedProjectAssets 一次最多登记 20 个素材。");
+  }
+
+  return value.map((item, index) => {
+    if (typeof item !== "string") {
+      throw new TypeError(
+        `registerGeneratedProjectAssets generatedFilePaths[${index}] 必须是非空字符串。`
+      );
+    }
+
+    const trimmed = item.trim();
+
+    if (!trimmed) {
+      throw new TypeError(
+        `registerGeneratedProjectAssets generatedFilePaths[${index}] 必须是非空字符串。`
+      );
+    }
+
+    if (trimmed.length > 2_000) {
+      throw new TypeError(
+        `registerGeneratedProjectAssets generatedFilePaths[${index}] 路径过长。`
+      );
+    }
+
+    return trimmed;
+  });
 }
 
 function normalizeProjectId(value: unknown) {

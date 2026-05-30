@@ -500,6 +500,40 @@ const tools = [
     },
   },
   {
+    name: "registerGeneratedProjectAssets",
+    description:
+      "Register multiple already generated project asset unit images in one operation, copy them into assets/generated, and keep shared derivation metadata. Use this after Codex creates a batch or sheet with image_gen, splits it into individual PNG/JPG/WebP files inside the active project tmp/imagegen directory, and needs all units added as separate AI-derived project assets.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        assetType: { enum: assetTypes, type: "string" },
+        description: { type: "string" },
+        generatedFilePaths: {
+          type: "array",
+          items: { type: "string" },
+          minItems: 1,
+          maxItems: 20,
+        },
+        model: { type: "string" },
+        outputCapability: { enum: assetCapabilities, type: "string" },
+        projectId: { type: "string" },
+        prompt: { type: "string" },
+        recipeId: { type: "string" },
+        sourceAssetIds: { type: "array", items: { type: "string" } },
+        suggestedUses: {
+          type: "array",
+          items: { enum: assetSuggestedUses, type: "string" },
+        },
+        tags: { type: "array", items: { type: "string" } },
+        title: { type: "string" },
+        transparentBackground: { type: "boolean" },
+        userRequest: { type: "string" },
+      },
+      required: ["userRequest", "generatedFilePaths"],
+      additionalProperties: false,
+    },
+  },
+  {
     name: "registerGeneratedAssetVariant",
     description:
       "Register an already generated PNG as a derived project asset, copy it into assets/generated, and optionally bind it into a target mechanism slot. Use this after Codex creates the image with the image_gen tool and saves the final PNG inside the active project tmp/imagegen directory.",
