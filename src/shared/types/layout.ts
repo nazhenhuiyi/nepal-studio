@@ -1,3 +1,4 @@
+import type { AssetRef } from "./mechanism";
 import type { CanvasPaperPresetId } from "./project";
 
 export type PageTextBinding =
@@ -32,6 +33,7 @@ export type PageDecorationKind = (typeof PAGE_DECORATION_KINDS)[number];
 
 export type PageDecoration = {
   anchor?: PageDecorationAnchor;
+  assetRef?: AssetRef;
   id: string;
   kind: PageDecorationKind;
   variantId: string;

@@ -14,6 +14,9 @@ export type PageTextLayerVariant =
   | "accordion-title"
   | "title"
   | "body"
+  | "birthday-cake-hint"
+  | "birthday-cake-title"
+  | "birthday-cake-wish"
   | "cover-hint"
   | "cover-subtitle"
   | "cover-title"
@@ -105,6 +108,12 @@ const variantClassNames: Record<PageTextLayerVariant, string> = {
   "accordion-title":
     "text-center text-[1.55rem] font-bold leading-tight text-[#2f281f] drop-shadow-[0_1px_0_rgba(255,255,255,0.72)]",
   body: "text-center text-sm leading-6 text-muted-foreground",
+  "birthday-cake-hint":
+    "rounded-full border border-[#f08aa0]/26 bg-[#fff8de]/76 px-3 py-1 text-center text-[0.82rem] font-bold leading-5 text-[#9c3c4d] shadow-[0_5px_10px_rgba(87,60,24,0.08)]",
+  "birthday-cake-title":
+    "grid place-items-center text-center text-[1.92rem] font-bold leading-tight text-[#783a45] drop-shadow-[0_1px_0_rgba(255,249,224,0.78)]",
+  "birthday-cake-wish":
+    "grid place-items-center rounded-[8px] border border-[#f2b2a4]/36 bg-[#fff8df]/76 px-5 py-3 text-center text-[1.18rem] font-bold leading-[1.42] text-[#63352d] shadow-[0_10px_18px_rgba(118,73,38,0.1)]",
   "cover-hint":
     "rounded-full border border-white/28 bg-[#15100c]/62 px-3 py-1 text-center text-[0.88rem] font-semibold leading-5 text-[#fff8df] shadow-[0_8px_18px_rgba(0,0,0,0.24)] backdrop-blur-[2px]",
   "cover-subtitle":

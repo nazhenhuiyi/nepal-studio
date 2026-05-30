@@ -127,6 +127,77 @@ describe("doodle renderer smoke", () => {
     expect(html).toContain('data-page-decoration-kind="sticker"');
   });
 
+  it("renders generated birthday asset decorations on page and mechanism anchors", () => {
+    const generatedAsset = createImageAsset(
+      "asset-birthday-magnet",
+      "assets/generated/source-photo/birthday-magnet.png"
+    );
+    const cases = [
+      {
+        anchor: { type: "page" } as const,
+        id: "birthday-page-magnet",
+        layer: "page",
+        page: createPageWithDoodle(),
+      },
+      {
+        anchor: {
+          type: "mechanismPart",
+          partId: "polaroid-paper",
+          side: "front",
+        } as const,
+        id: "birthday-polaroid-magnet",
+        layer: "mechanismPart:polaroid-paper::front",
+        page: createPolaroidPage(),
+      },
+      {
+        anchor: { type: "mechanismPart", partId: "pull-tab-card" } as const,
+        id: "birthday-pull-tab-magnet",
+        layer: "mechanismPart:pull-tab-card::",
+        page: createPullTabPageWithCardText(),
+      },
+    ];
+
+    for (const item of cases) {
+      const html = renderToString(
+        <MechanismPreview
+          assets={[generatedAsset]}
+          canvasMode="edit"
+          page={withDecorations(item.page, [
+            createDecoration(
+              item.id,
+              "sticker",
+              "asset-birthday-magnet",
+              item.anchor,
+              {
+                assetRef: {
+                  assetId: "asset-birthday-magnet",
+                  source: "project",
+                },
+                placement: {
+                  height: 174,
+                  rotation: -6,
+                  width: 142,
+                  x: 420,
+                  y: 620,
+                  zIndex: 11,
+                },
+                title: "生日冰箱贴",
+              }
+            ),
+          ])}
+          projectRootPath="/Users/example/nepal-project"
+        />
+      );
+
+      expect(html).toContain(`data-decoration-layer="${item.layer}"`);
+      expect(html).toContain(`data-page-decoration="${item.id}"`);
+      expect(html).toContain("nepal-local://asset?");
+      expect(html).toContain(
+        "path=%2FUsers%2Fexample%2Fnepal-project%2Fassets%2Fgenerated%2Fsource-photo%2Fbirthday-magnet.png"
+      );
+    }
+  });
+
   it("renders tape decorations with the selected torn-edge mask", () => {
     const html = renderToString(
       <MechanismPreview
@@ -878,6 +949,32 @@ describe("doodle renderer smoke", () => {
     expect(html).toContain("今天也有被温柔接住");
     expect(html).toContain("留在这里");
   });
+
+  it("renders birthday cake default and activated text states", () => {
+    const page = withDecorations(createBirthdayCakePage(), [
+      createDecoration(
+        "birthday-cake-sticker",
+        "sticker",
+        "sticker-01",
+        { type: "mechanismPart", partId: "birthday-cake-base" }
+      ),
+    ]);
+    const defaultHtml = renderToString(
+      <MechanismPreview assets={[]} page={page} />
+    );
+    const activatedHtml = renderToString(
+      <MechanismPreview assets={[]} interactionState="activated" page={page} />
+    );
+
+    expect(defaultHtml).toContain("今天给你点一支蜡烛");
+    expect(defaultHtml).toContain("点一下蜡烛");
+    expect(defaultHtml).not.toContain("祝你新的一岁亮晶晶");
+    expect(activatedHtml).toContain("今天给你点一支蜡烛");
+    expect(activatedHtml).toContain("祝你新的一岁亮晶晶");
+    expect(activatedHtml).toContain(
+      'data-decoration-layer="mechanismPart:birthday-cake-base::"'
+    );
+  });
 });
 
 function createPageWithDoodle(): Page {
@@ -1288,6 +1385,49 @@ function createScratchCardPage(): Page {
           type: "text",
           field: {
             value: "今日兑奖",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+      },
+    },
+  };
+}
+
+function createBirthdayCakePage(): Page {
+  return {
+    ...createPageWithDoodle(),
+    doodles: [],
+    title: {
+      value: "生日快乐",
+      origin: "ai",
+      confirmedByUser: false,
+    },
+    mechanism: {
+      id: "mechanism-birthday-cake",
+      templateId: "birthday-cake",
+      skin: { id: "default" },
+      content: {
+        cakeTitle: {
+          type: "text",
+          field: {
+            value: "今天给你点一支蜡烛",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        wishText: {
+          type: "text",
+          field: {
+            value: "祝你新的一岁亮晶晶",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        cakeHint: {
+          type: "text",
+          field: {
+            value: "点一下蜡烛",
             origin: "ai",
             confirmedByUser: false,
           },

@@ -47,6 +47,9 @@ export const BUILTIN_MECHANISM_ASSET_IDS = [
   "wish-bottle-front",
   "wish-bottle-cork",
   "wish-bottle-scroll-paper",
+  "birthday-cake-paper-page",
+  "birthday-cake-base",
+  "birthday-cake-flame",
 ] as const;
 
 export type BuiltinMechanismAssetId =

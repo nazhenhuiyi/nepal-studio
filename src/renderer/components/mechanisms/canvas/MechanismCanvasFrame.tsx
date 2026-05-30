@@ -111,7 +111,10 @@ export const MechanismCanvasFrame = forwardRef<
         >
           {children}
           <PageDecorationLayer page={page} />
-          <PageDoodleLayer doodles={page.doodles} />
+          <PageDoodleLayer
+            doodles={page.doodles}
+            filterDoodle={(doodle) => doodle.binding.type !== "mechanismSlot"}
+          />
         </div>
       </div>
     </section>

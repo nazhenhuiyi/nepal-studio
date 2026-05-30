@@ -167,6 +167,17 @@ function stripPageAssetReferences(page: Page, assetId: string, updatedAt: string
     }
   }
 
+  const nextDecorations = (page.layout?.decorations ?? []).filter(
+    (decoration) =>
+      decoration.assetRef?.source !== "project" ||
+      decoration.assetRef.assetId !== assetId
+  );
+  const removedDecorations =
+    (page.layout?.decorations ?? []).length - nextDecorations.length;
+
+  removed += removedDecorations;
+  changed ||= removedDecorations > 0;
+
   const hadOverrides = Boolean(page.mechanism.skin.overrides);
   const hasOverrides = Object.keys(nextOverrides).length > 0;
 
@@ -174,9 +185,17 @@ function stripPageAssetReferences(page: Page, assetId: string, updatedAt: string
     return { page, removed };
   }
 
+  const nextLayout = compactPageLayout({
+    ...page.layout,
+    ...(page.layout?.decorations || removedDecorations > 0
+      ? { decorations: nextDecorations }
+      : {}),
+  });
+
   return {
     page: {
       ...page,
+      ...(nextLayout ? { layout: nextLayout } : { layout: undefined }),
       mechanism: {
         ...page.mechanism,
         content: nextContent,
@@ -188,6 +207,22 @@ function stripPageAssetReferences(page: Page, assetId: string, updatedAt: string
       updatedAt,
     },
     removed,
+  };
+}
+
+function compactPageLayout(layout: Page["layout"]): Page["layout"] {
+  if (
+    !layout?.paperPresetId &&
+    !layout?.textNodes?.length &&
+    !layout?.decorations?.length
+  ) {
+    return undefined;
+  }
+
+  return {
+    ...layout,
+    decorations: layout.decorations?.length ? layout.decorations : undefined,
+    textNodes: layout.textNodes?.length ? layout.textNodes : undefined,
   };
 }
 

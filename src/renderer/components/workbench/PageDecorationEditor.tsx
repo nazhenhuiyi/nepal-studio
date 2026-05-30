@@ -3,14 +3,17 @@ import {
   useState,
 } from "react";
 import {
+  Loader2,
   Layers3,
   Plus,
   Stamp,
+  Sparkles,
   Sticker,
   Ticket,
   Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { projectAssetImageSource } from "@/lib/project-asset-source";
 import { clamp } from "@/lib/math";
 import { cn } from "@/lib/utils";
 import type { ActiveTapeTool } from "@/components/decorations/decoration-edit";
@@ -36,7 +39,14 @@ import {
   normalizePlacementRotation,
   upsertPageDecoration,
 } from "@/components/mechanisms/canvas/page-layout";
+import {
+  getAssetRecipe,
+  type AssetRecipe,
+  type AssetRecipeId,
+} from "@shared/asset-recipes";
 import type {
+  Asset,
+  NepalProjectDocument,
   Page,
   PageDecoration,
   PageDecorationAnchor,
@@ -48,10 +58,22 @@ type PageDecorationEditorProps = {
   activeTapeTool?: ActiveTapeTool | null;
   onHighlightAnchor?: (anchor: PageDecorationAnchor | null) => void;
   onPageChange?: (page: Page) => void;
+  onGenerateVariant?: (input: {
+    decorationTarget: {
+      anchor?: PageDecorationAnchor;
+      kind: Exclude<PageDecorationKind, "tape">;
+      pageId: string;
+      placement: PageLayoutPlacement;
+    };
+    recipeId: AssetRecipe["id"];
+    sourceAssetId: string;
+  }) => Promise<unknown>;
   onStartTapeTool?: (tool: ActiveTapeTool) => void;
   onStopTapeTool?: () => void;
   page: Page;
   preferredDecorationId?: string;
+  projectDocument?: NepalProjectDocument | null;
+  projectRootPath?: string;
 };
 
 const decorationKindTabs = [
@@ -66,15 +88,24 @@ const decorationKindTabs = [
 }>;
 
 const emptyDecorations: PageDecoration[] = [];
+const birthdayRecipeIds = [
+  "birthday-portrait-sticker",
+  "birthday-portrait-stamp",
+  "birthday-postmark",
+  "birthday-fridge-magnet",
+] satisfies AssetRecipeId[];
 
 export function PageDecorationEditor({
   activeTapeTool = null,
   onHighlightAnchor,
+  onGenerateVariant,
   onPageChange,
   onStartTapeTool,
   onStopTapeTool,
   page,
   preferredDecorationId,
+  projectDocument = null,
+  projectRootPath,
 }: PageDecorationEditorProps) {
   const decorations = page.layout?.decorations ?? emptyDecorations;
   const [selectedDecorationId, setSelectedDecorationId] = useState(
@@ -264,6 +295,13 @@ export function PageDecorationEditor({
 
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1.1fr)_minmax(220px,0.9fr)] overflow-hidden">
         <div className="min-h-0 overflow-y-auto border-r border-border p-5">
+          <BirthdayAssetGenerator
+            targetAnchor={anchorControlResolvedAnchor}
+            onGenerateVariant={onGenerateVariant}
+            page={page}
+            projectDocument={projectDocument}
+            projectRootPath={projectRootPath}
+          />
           <DecorationAssetBrowser
             activeKind={activeKind}
             activeTapeTool={activeTapeTool}
@@ -289,10 +327,12 @@ export function PageDecorationEditor({
                 <div className="grid gap-2">
                   {decorations.map((decoration) => (
                     <DecorationListItem
+                      assets={projectDocument?.assets ?? []}
                       decoration={decoration}
                       isActive={decoration.id === activeDecoration?.id}
                       key={decoration.id}
                       page={page}
+                      projectRootPath={projectRootPath}
                       onDelete={() => removeDecoration(decoration.id)}
                       onSelect={() => setSelectedDecorationId(decoration.id)}
                     />
@@ -463,6 +503,136 @@ export function PageDecorationEditor({
           </div>
         </aside>
       </div>
+    </section>
+  );
+}
+
+function BirthdayAssetGenerator({
+  onGenerateVariant,
+  page,
+  projectDocument,
+  projectRootPath,
+  targetAnchor,
+}: {
+  onGenerateVariant?: PageDecorationEditorProps["onGenerateVariant"];
+  page: Page;
+  projectDocument?: NepalProjectDocument | null;
+  projectRootPath?: string;
+  targetAnchor: PageDecorationAnchor;
+}) {
+  const recipes = birthdayRecipeIds
+    .map((recipeId) => getAssetRecipe(recipeId))
+    .filter((recipe): recipe is AssetRecipe => Boolean(recipe));
+  const sourceAssets = (projectDocument?.assets ?? []).filter((asset) =>
+    canUseAsBirthdayDecorationSource(asset, recipes, projectRootPath)
+  );
+  const [selectedSourceAssetId, setSelectedSourceAssetId] = useState(
+    () => sourceAssets[0]?.id ?? ""
+  );
+  const [generatingRecipeId, setGeneratingRecipeId] = useState("");
+  const [errorMessage, setErrorMessage] = useState("");
+
+  useEffect(() => {
+    setSelectedSourceAssetId((currentId) =>
+      sourceAssets.some((asset) => asset.id === currentId)
+        ? currentId
+        : sourceAssets[0]?.id ?? ""
+    );
+  }, [sourceAssets]);
+
+  if (!onGenerateVariant) {
+    return null;
+  }
+
+  async function generateBirthdayDecoration(recipe: AssetRecipe) {
+    if (!selectedSourceAssetId || !recipe.recommendedDecorationKind) {
+      return;
+    }
+
+    const kind = normalizeGeneratedDecorationKind(recipe.recommendedDecorationKind);
+    const size = defaultGeneratedDecorationSize(kind, recipe.id);
+
+    setGeneratingRecipeId(recipe.id);
+    setErrorMessage("");
+
+    try {
+      await onGenerateVariant?.({
+        decorationTarget: {
+          anchor: targetAnchor,
+          kind,
+          pageId: page.id,
+          placement: centeredPlacement(page, targetAnchor, {
+            ...size,
+            zIndex: nextDecorationZIndex(page.layout?.decorations ?? []),
+          }),
+        },
+        recipeId: recipe.id,
+        sourceAssetId: selectedSourceAssetId,
+      });
+    } catch (error) {
+      setErrorMessage(formatErrorMessage(error));
+    } finally {
+      setGeneratingRecipeId("");
+    }
+  }
+
+  return (
+    <section className="mb-5 grid gap-3 rounded-lg border border-primary/20 bg-primary/5 p-3">
+      <div className="grid gap-1">
+        <h5 className="m-0 flex items-center gap-1.5 text-sm font-semibold tracking-normal">
+          <Sparkles className="size-3.5 text-primary" aria-hidden="true" />
+          生日手作小物
+        </h5>
+        <p className="m-0 text-xs leading-5 text-muted-foreground">
+          用头像生成生日贴纸、邮票、邮戳或冰箱贴，并贴到当前页面。
+        </p>
+      </div>
+
+      <label className="grid gap-1 text-xs text-muted-foreground">
+        原始头像/照片
+        <select
+          className="h-9 rounded-md border border-input bg-background px-2 text-xs text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
+          disabled={sourceAssets.length === 0 || Boolean(generatingRecipeId)}
+          value={selectedSourceAssetId}
+          onChange={(event) => setSelectedSourceAssetId(event.target.value)}
+        >
+          {sourceAssets.length > 0 ? (
+            sourceAssets.map((asset) => (
+              <option key={asset.id} value={asset.id}>
+                {assetLabel(asset)}
+              </option>
+            ))
+          ) : (
+            <option value="">没有可生成的图片素材</option>
+          )}
+        </select>
+      </label>
+
+      <div className="grid grid-cols-2 gap-2">
+        {recipes.map((recipe) => (
+          <Button
+            key={recipe.id}
+            disabled={!selectedSourceAssetId || Boolean(generatingRecipeId)}
+            size="sm"
+            type="button"
+            variant="secondary"
+            onClick={() => void generateBirthdayDecoration(recipe)}
+          >
+            {generatingRecipeId === recipe.id ? (
+              <Loader2 className="animate-spin" aria-hidden="true" />
+            ) : (
+              <Sparkles aria-hidden="true" />
+            )}
+            {recipe.label.replace(/^生日头像/u, "")}
+          </Button>
+        ))}
+      </div>
+
+      {errorMessage ? (
+        <p className="m-0 rounded-md border border-destructive/25 bg-destructive/10 px-3 py-2 text-xs leading-5 text-destructive">
+          {errorMessage}
+        </p>
+      ) : null}
     </section>
   );
 }
@@ -697,19 +867,29 @@ function DecorationAssetPreview({
 }
 
 function DecorationListItem({
+  assets,
   decoration,
   isActive,
   page,
+  projectRootPath,
   onDelete,
   onSelect,
 }: {
+  assets: Asset[];
   decoration: PageDecoration;
   isActive: boolean;
   page: Page;
+  projectRootPath?: string;
   onDelete: () => void;
   onSelect: () => void;
 }) {
   const asset = getDecorationAsset(decoration.kind, decoration.variantId);
+  const assetRef = decoration.assetRef;
+  const projectAsset =
+    assetRef?.source === "project"
+      ? assets.find((candidate) => candidate.id === assetRef.assetId)
+      : undefined;
+  const projectAssetSource = projectAssetImageSource(projectAsset, projectRootPath);
 
   return (
     <div
@@ -723,13 +903,24 @@ function DecorationListItem({
         type="button"
         onClick={onSelect}
       >
-        <DecorationAssetPreview
-          compact
-          asset={asset ?? decorationAssetsByKind.sticker[0]}
-        />
+        {projectAssetSource ? (
+          <span className="grid h-10 place-items-center rounded bg-muted/35">
+            <img
+              alt=""
+              className="max-h-9 max-w-full object-contain"
+              draggable={false}
+              src={projectAssetSource}
+            />
+          </span>
+        ) : (
+          <DecorationAssetPreview
+            compact
+            asset={asset ?? decorationAssetsByKind.sticker[0]}
+          />
+        )}
         <div className="grid min-w-0 gap-0.5">
           <span className="truncate text-xs font-medium text-foreground">
-            {decoration.title || asset?.title || decoration.kind}
+            {decoration.title || fieldText(projectAsset?.title) || asset?.title || decoration.kind}
           </span>
           <span className="truncate text-[0.6875rem] text-muted-foreground">
             {decorationAnchorLabel(page, decoration.anchor)}
@@ -776,6 +967,59 @@ function NumberField({
       />
     </label>
   );
+}
+
+function canUseAsBirthdayDecorationSource(
+  asset: Asset,
+  recipes: AssetRecipe[],
+  projectRootPath?: string
+) {
+  return (
+    asset.origin !== "ai" &&
+    Boolean(projectAssetImageSource(asset, projectRootPath)) &&
+    recipes.some((recipe) => recipe.inputAssetTypes.includes(asset.type))
+  );
+}
+
+function normalizeGeneratedDecorationKind(
+  kind: PageDecorationKind
+): Exclude<PageDecorationKind, "tape"> {
+  return kind === "postmark" || kind === "postage-stamp" ? kind : "sticker";
+}
+
+function defaultGeneratedDecorationSize(
+  kind: Exclude<PageDecorationKind, "tape">,
+  recipeId: string
+) {
+  if (kind === "postmark") {
+    return { height: 128, width: 128 };
+  }
+
+  if (kind === "postage-stamp") {
+    return { height: 144, width: 116 };
+  }
+
+  if (recipeId === "birthday-fridge-magnet") {
+    return { height: 174, width: 142 };
+  }
+
+  return { height: 132, width: 132 };
+}
+
+function assetLabel(asset: Asset) {
+  return fieldText(asset.title) || fieldText(asset.description) || asset.id;
+}
+
+function fieldText(field?: { value: string }) {
+  return typeof field?.value === "string" ? field.value.trim() : "";
+}
+
+function formatErrorMessage(error: unknown) {
+  if (error instanceof Error && error.message.trim()) {
+    return error.message.trim();
+  }
+
+  return "生成生日小物失败。";
 }
 
 function centeredPlacement(

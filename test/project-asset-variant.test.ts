@@ -111,6 +111,58 @@ describe("project asset variants", () => {
     expect(result.recipe.prompt).not.toContain("483485");
   });
 
+  it("prepares birthday handmade object recipes with decoration metadata", async () => {
+    const fixture = await createProjectFixture({
+      document: baseDocument({
+        assets: [sourceAsset("source-photo")],
+        pages: [],
+      }),
+    });
+    const cases = [
+      {
+        decorationKind: "sticker",
+        outputCapability: "transparent-cutout",
+        promptText: "birthday sticker",
+        recipeId: "birthday-portrait-sticker",
+      },
+      {
+        decorationKind: "postage-stamp",
+        outputCapability: "stamp",
+        promptText: "stamp-style",
+        recipeId: "birthday-portrait-stamp",
+      },
+      {
+        decorationKind: "postmark",
+        outputCapability: "stamp",
+        promptText: "birthday postmark",
+        recipeId: "birthday-postmark",
+      },
+      {
+        decorationKind: "sticker",
+        outputCapability: "magnet-card",
+        promptText: "fridge magnet",
+        recipeId: "birthday-fridge-magnet",
+      },
+    ] as const;
+
+    for (const item of cases) {
+      const result = await prepareProjectAssetVariantRecipe(
+        fixture.dataDirectory,
+        fixture.projectId,
+        {
+          recipeId: item.recipeId,
+          sourceAssetId: "source-photo",
+        }
+      );
+
+      expect(result.recipe.outputCapability).toBe(item.outputCapability);
+      expect(result.recipe.output.transparentBackground).toBe(true);
+      expect(result.recipe.recommendedDecorationKind).toBe(item.decorationKind);
+      expect(result.recipe.prompt).toContain(item.promptText);
+      expect(result.recipe.prompt).toContain("transparent background");
+    }
+  });
+
   it("registers a generated PNG and binds it to a single pilot slot", async () => {
     const fixture = await createProjectFixture({
       document: baseDocument({
@@ -170,6 +222,83 @@ describe("project asset variants", () => {
     await expect(
       readFile(path.join(fixture.projectDirectory, result.asset.file!.path))
     ).resolves.toEqual(Buffer.from("generated-png"));
+  });
+
+  it("registers birthday generated assets as custom page decorations", async () => {
+    const fixture = await createProjectFixture({
+      document: baseDocument({
+        assets: [sourceAsset("source-photo")],
+        pages: [
+          page({
+            id: "page-cover",
+            templateId: "cover",
+            content: {},
+          }),
+        ],
+      }),
+    });
+    await writeGeneratedPng(
+      fixture.projectDirectory,
+      "tmp/imagegen/birthday-magnet.png"
+    );
+
+    const result = await registerProjectAssetVariantFromFile(
+      fixture.dataDirectory,
+      fixture.projectId,
+      {
+        decorationTarget: {
+          kind: "sticker",
+          pageId: "page-cover",
+          placement: {
+            height: 174,
+            rotation: -6,
+            width: 142,
+            x: 420,
+            y: 620,
+            zIndex: 88,
+          },
+        },
+        generatedFilePath: "tmp/imagegen/birthday-magnet.png",
+        model: "codex-image_gen",
+        prompt: "Birthday magnet prompt",
+        recipeId: "birthday-fridge-magnet",
+        sourceAssetId: "source-photo",
+      }
+    );
+    const storedDocument = await readProjectDocument(
+      fixture.dataDirectory,
+      fixture.projectId
+    );
+    const storedPage = storedDocument.pages[0]!;
+    const decoration = storedPage.layout?.decorations?.[0];
+
+    expect(result.asset.capabilities).toEqual([
+      "magnet-card",
+      "transparent-cutout",
+    ]);
+    expect(result.asset.suggestedUses.value).toEqual(["decoration", "pocket"]);
+    expect(result.asset.derivation).toMatchObject({
+      outputCapability: "magnet-card",
+      prompt: "Birthday magnet prompt",
+      recipeId: "birthday-fridge-magnet",
+      sourceAssetIds: ["source-photo"],
+    });
+    expect(decoration).toMatchObject({
+      assetRef: {
+        assetId: result.asset.id,
+        source: "project",
+      },
+      kind: "sticker",
+      placement: {
+        height: 174,
+        rotation: -6,
+        width: 142,
+        x: 420,
+        y: 620,
+        zIndex: 88,
+      },
+      variantId: result.asset.id,
+    });
   });
 
   it("appends a generated card to a pilot asset group slot", async () => {

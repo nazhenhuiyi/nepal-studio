@@ -73,6 +73,7 @@ describe("page canvas layout helpers", () => {
   it("adds, moves, and deletes page decorations without losing anchors", () => {
     const decoration: PageDecoration = {
       anchor: { type: "mechanismPart", partId: "pocket-card" },
+      assetRef: { source: "project", assetId: "asset-birthday-sticker" },
       createdAt: "2026-05-17T00:00:00.000Z",
       id: "decoration-1",
       kind: "sticker",
@@ -116,6 +117,7 @@ describe("page canvas layout helpers", () => {
     });
     expect(movedDecoration?.placement).toEqual(movedPlacement);
     expect(movedDecoration?.anchor).toEqual(decoration.anchor);
+    expect(movedDecoration?.assetRef).toEqual(decoration.assetRef);
     expect(movedDecoration?.updatedAt).toBe("2026-05-17T00:00:02.000Z");
     expect(
       deletePageDecoration(

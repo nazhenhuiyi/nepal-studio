@@ -2,6 +2,9 @@ import appleFrameImage from "@/assets/mechanisms/emotion-static/apple-frame.png"
 import bandagedHeartImage from "@/assets/mechanisms/emotion-static/bandaged-heart.png";
 import blueNightWaveImage from "@/assets/mechanisms/emotion-static/blue-night-wave.png";
 import butterflyHeartImage from "@/assets/mechanisms/emotion-static/butterfly-heart.png";
+import birthdayCakeWishImage from "@/assets/mechanisms/emotion-static/birthday-cake-wish.svg";
+import birthdayLetterPaperImage from "@/assets/mechanisms/emotion-static/birthday-letter-paper.svg";
+import birthdayMarkerStarsImage from "@/assets/mechanisms/emotion-static/birthday-marker-stars.svg";
 import hourglassFlowerImage from "@/assets/mechanisms/emotion-static/hourglass-flower.png";
 import kitchenSupperWindowImage from "@/assets/mechanisms/emotion-static/kitchen-supper-window.png";
 import mountainLakeDawnImage from "@/assets/mechanisms/emotion-static/mountain-lake-dawn.png";
@@ -27,4 +30,7 @@ export const emotionStaticImageSources: Record<EmotionStaticVariantId, string> =
   "kitchen-supper-window": kitchenSupperWindowImage,
   "wind-flower-moon": windFlowerMoonImage,
   "snow-moon-letter": snowMoonLetterImage,
+  "birthday-cake-wish": birthdayCakeWishImage,
+  "birthday-marker-stars": birthdayMarkerStarsImage,
+  "birthday-letter-paper": birthdayLetterPaperImage,
 };

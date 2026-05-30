@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { DecorationAnchorHighlightProvider } from "@/components/decorations/DecorationAnchorHighlightProvider";
+import { DecorationAssetProvider } from "@/components/decorations/DecorationAssetContext";
 import { DecorationEditProvider } from "@/components/decorations/DecorationEditProvider";
 import type {
   ActiveTapeTool,
@@ -118,33 +119,35 @@ export function MechanismPreview({
   }, [page.doodles, page.id, page.layout, page.updatedAt]);
 
   return (
-    <DecorationAnchorHighlightProvider anchor={highlightDecorationAnchor}>
-      <DecorationEditProvider
-        value={decorationEditValueFromController(editController, effectivePage)}
-      >
-        {Renderer ? (
-          <Renderer
-            assets={resolvedAssets}
-            canvasMode={canvasMode}
-            canvasOuterClassName={canvasOuterClassName}
-            editController={editController}
-            interactionState={interactionState}
-            page={effectivePage}
-            paperPreset={paperPreset}
-          />
-        ) : (
-          <GenericMechanismPreview
-            assets={resolvedAssets}
-            canvasMode={canvasMode}
-            canvasOuterClassName={canvasOuterClassName}
-            editController={editController}
-            interactionState={interactionState}
-            page={effectivePage}
-            paperPreset={paperPreset}
-          />
-        )}
-      </DecorationEditProvider>
-    </DecorationAnchorHighlightProvider>
+    <DecorationAssetProvider assets={resolvedAssets}>
+      <DecorationAnchorHighlightProvider anchor={highlightDecorationAnchor}>
+        <DecorationEditProvider
+          value={decorationEditValueFromController(editController, effectivePage)}
+        >
+          {Renderer ? (
+            <Renderer
+              assets={resolvedAssets}
+              canvasMode={canvasMode}
+              canvasOuterClassName={canvasOuterClassName}
+              editController={editController}
+              interactionState={interactionState}
+              page={effectivePage}
+              paperPreset={paperPreset}
+            />
+          ) : (
+            <GenericMechanismPreview
+              assets={resolvedAssets}
+              canvasMode={canvasMode}
+              canvasOuterClassName={canvasOuterClassName}
+              editController={editController}
+              interactionState={interactionState}
+              page={effectivePage}
+              paperPreset={paperPreset}
+            />
+          )}
+        </DecorationEditProvider>
+      </DecorationAnchorHighlightProvider>
+    </DecorationAssetProvider>
   );
 }
 

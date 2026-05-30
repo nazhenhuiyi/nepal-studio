@@ -45,6 +45,7 @@ const capabilityLabels: Record<AssetCapability, string> = {
   "comic-panel": "漫画格",
   "photo-card": "照片卡",
   "label-card": "标注卡",
+  "magnet-card": "冰箱贴",
   "background-scene": "场景",
   "mechanism-skin": "机关皮肤",
 };

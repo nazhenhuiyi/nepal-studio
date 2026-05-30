@@ -3,6 +3,7 @@ import type {
   AssetCapability,
   AssetType,
 } from "./types/asset";
+import type { PageDecorationKind } from "./types/layout";
 import type { MechanismTemplateId } from "./types/mechanism";
 
 export const ASSET_RECIPE_IDS = [
@@ -13,6 +14,10 @@ export const ASSET_RECIPE_IDS = [
   "photo-vintage-card",
   "object-stamp-card",
   "ticket-scrapbook-card",
+  "birthday-portrait-sticker",
+  "birthday-portrait-stamp",
+  "birthday-postmark",
+  "birthday-fridge-magnet",
 ] as const;
 export type AssetRecipeId = (typeof ASSET_RECIPE_IDS)[number];
 
@@ -32,6 +37,7 @@ export type AssetRecipe = {
   description: string;
   inputAssetTypes: AssetType[];
   outputCapability: AssetCapability;
+  recommendedDecorationKind?: PageDecorationKind;
   recommendedTemplateIds: MechanismTemplateId[];
   output: AssetRecipeOutput;
   promptTemplate: string;
@@ -153,6 +159,88 @@ export const assetRecipes: AssetRecipe[] = [
       "Turn the uploaded ticket or paper keepsake into a tidy scrapbook collection card for a handmade memory book.",
       "Preserve the visual feeling of the ticket while simplifying it into a handmade memory card with paper texture and a quiet border.",
       "Do not create new readable text, dates, names, venues, logos, or prices; the app will overlay editable labels later.",
+      "Source title: {{sourceTitle}}.",
+      "Source notes: {{sourceDescription}}.",
+    ].join(" "),
+  },
+  {
+    id: "birthday-portrait-sticker",
+    label: "生日头像贴纸",
+    description: "把头像做成手作生日贴纸，可贴在封面、拍立得或祝福页上。",
+    inputAssetTypes: ["photo", "other"],
+    outputCapability: "transparent-cutout",
+    recommendedDecorationKind: "sticker",
+    recommendedTemplateIds: [
+      "cover",
+      "emotion-static",
+      "polaroid",
+      "scratch-card",
+      "pull-tab",
+    ],
+    output: transparentPngOutput(),
+    promptTemplate: [
+      "Transform the uploaded portrait into a cute handmade birthday sticker for a digital memory book.",
+      "Preserve recognizable hairstyle, face shape, glasses, and outfit cues while simplifying into warm marker-doodle art.",
+      "Add birthday accents such as a tiny party hat, candle, star confetti, bow, or cake crumb, but keep the person as the clear subject.",
+      "Use tactile paper texture, clean sticker contour, soft hand-colored marker strokes, generous padding, and a transparent background.",
+      "Do not add readable text, dates, logos, watermarks, extra people, page hardware, or fake memory details.",
+      "Source title: {{sourceTitle}}.",
+      "Source notes: {{sourceDescription}}.",
+    ].join(" "),
+  },
+  {
+    id: "birthday-portrait-stamp",
+    label: "生日头像邮票",
+    description: "把头像做成生日纪念邮票风小物，适合贴到页面角落。",
+    inputAssetTypes: ["photo", "other"],
+    outputCapability: "stamp",
+    recommendedDecorationKind: "postage-stamp",
+    recommendedTemplateIds: ["cover", "emotion-static", "pocket", "polaroid"],
+    output: transparentPngOutput(),
+    promptTemplate: [
+      "Turn the uploaded portrait into a personal birthday commemorative stamp-style decoration for a handmade memory book.",
+      "Keep the person recognizable in a small central portrait, with a playful perforated paper edge, soft ink texture, and marker-doodle birthday accents.",
+      "Make it clearly fictional and decorative, not an official postage stamp or usable document.",
+      "Use transparent background with clean paper edges and enough padding for page placement.",
+      "Do not include readable postage values, official marks, real barcodes, long text, dates, logos, watermarks, or extra people.",
+      "Source title: {{sourceTitle}}.",
+      "Source notes: {{sourceDescription}}.",
+    ].join(" "),
+  },
+  {
+    id: "birthday-postmark",
+    label: "生日纪念邮戳",
+    description: "把头像或生日元素做成手作纪念邮戳，不伪装真实凭证。",
+    inputAssetTypes: ["photo", "other"],
+    outputCapability: "stamp",
+    recommendedDecorationKind: "postmark",
+    recommendedTemplateIds: ["cover", "emotion-static", "polaroid", "pocket"],
+    output: transparentPngOutput(),
+    promptTemplate: [
+      "Create a fictional birthday postmark decoration inspired by the uploaded portrait or object for a handmade memory book.",
+      "Use a round or oval stamped-ink shape, soft uneven edges, tiny cake/candle/star motifs, and an optional simplified portrait silhouette.",
+      "Keep it decorative and personal-feeling, clearly not an official postal cancellation.",
+      "Use transparent background, single-color or two-color ink, clean edges, and readable shape at small size.",
+      "Do not add official symbols, real locations, real postal values, barcodes, long readable text, dates, logos, watermarks, or fake facts.",
+      "Source title: {{sourceTitle}}.",
+      "Source notes: {{sourceDescription}}.",
+    ].join(" "),
+  },
+  {
+    id: "birthday-fridge-magnet",
+    label: "生日头像冰箱贴",
+    description: "把头像做成手绘相框冰箱贴，适合作为生日小物主角。",
+    inputAssetTypes: ["photo", "other"],
+    outputCapability: "magnet-card",
+    recommendedDecorationKind: "sticker",
+    recommendedTemplateIds: ["cover", "emotion-static", "pull-tab", "polaroid"],
+    output: transparentPngOutput(),
+    promptTemplate: [
+      "Transform the uploaded portrait into a cute handmade birthday fridge magnet for a digital memory book decoration.",
+      "Use a small chunky hand-painted frame, colorful marker doodles, hearts, stars, candle or cake accents, and a playful tactile clay or plastic magnet feel.",
+      "Preserve recognizable facial and hairstyle cues in the portrait inside the frame, but keep it illustrated and giftable.",
+      "Use transparent background, clean silhouette, gentle shadow baked only under the magnet, and generous padding.",
+      "Do not include readable text, dates, logos, watermarks, official marks, extra people, or invented memory details.",
       "Source title: {{sourceTitle}}.",
       "Source notes: {{sourceDescription}}.",
     ].join(" "),

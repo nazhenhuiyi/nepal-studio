@@ -10,6 +10,9 @@ import type {
   DeleteProjectAssetResult,
   NepalProjectDocument,
   Page,
+  PageDecorationAnchor,
+  PageDecorationKind,
+  PageLayoutPlacement,
   ProjectNotes,
   ProjectWorkspaceState,
   RunProgressEvent,
@@ -20,6 +23,12 @@ import type { AssetRecipeId } from "@shared/asset-recipes";
 export type RequestProjectAssetVariantInput = {
   sourceAssetId: string;
   recipeId: AssetRecipeId;
+  decorationTarget?: {
+    anchor?: PageDecorationAnchor;
+    kind: Exclude<PageDecorationKind, "tape">;
+    pageId: string;
+    placement?: PageLayoutPlacement;
+  };
   target?: {
     pageId: string;
     slotId: string;

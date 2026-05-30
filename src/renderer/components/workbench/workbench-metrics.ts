@@ -78,6 +78,7 @@ export const assetUseLabels: Record<AssetSuggestedUse, string> = {
   "starry-tunnel": "星空隧道书",
   "emotion-static": "情绪静态",
   "stop-motion-fireworks": "逐帧烟花",
+  "birthday-cake": "生日蛋糕页",
   ending: "结尾",
   decoration: "装饰",
 };
@@ -106,8 +107,11 @@ export function getReadinessItems(
   const assets = projectDocument?.assets ?? [];
   const pages = projectDocument?.pages ?? [];
   const briefSignals = deriveBriefSignals(projectNotes);
+  const fullBriefSignals = deriveBriefSignals(projectNotes, { maxLength: null });
   const memoryCount = getMemoryEvidenceAssets(assets).length;
-  const memoryNoteCount = countMeaningfulNoteLines(briefSignals.memorySummary);
+  const memoryNoteCount = countMeaningfulNoteLines(
+    fullBriefSignals.memorySummary
+  );
   const title = projectContext?.projectTitle || "这本记忆书";
 
   return [

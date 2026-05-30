@@ -17,6 +17,9 @@ export const EMOTION_STATIC_VARIANT_IDS = [
   "kitchen-supper-window",
   "wind-flower-moon",
   "snow-moon-letter",
+  "birthday-cake-wish",
+  "birthday-marker-stars",
+  "birthday-letter-paper",
 ] as const;
 export type EmotionStaticVariantId =
   (typeof EMOTION_STATIC_VARIANT_IDS)[number];
@@ -37,6 +40,7 @@ export const MECHANISM_TEMPLATE_IDS = [
   "calendar-tear",
   "love-letter-mailbox",
   "wish-bottle",
+  "birthday-cake",
   "open-window",
   "light-reveal",
   "film-projector",

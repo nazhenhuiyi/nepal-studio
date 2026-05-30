@@ -8,7 +8,9 @@ import {
 import { PenLine, RotateCw, Trash2 } from "lucide-react";
 import { clamp } from "@/lib/math";
 import { cn } from "@/lib/utils";
-import type { Page, PageDecoration, PageDecorationAnchor } from "@shared/types";
+import { projectAssetImageSource } from "@/lib/project-asset-source";
+import type { Asset, Page, PageDecoration, PageDecorationAnchor } from "@shared/types";
+import { useDecorationAssets } from "./DecorationAssetContext";
 import {
   useDecorationEditContext,
   type ActiveTapeTool,
@@ -26,6 +28,7 @@ import {
 
 type PageDecorationLayerProps = {
   anchor?: PageDecorationAnchor;
+  assets?: Asset[];
   className?: string;
   page: Page;
 };
@@ -41,10 +44,13 @@ type TapeStyle = CSSProperties & {
 
 export function PageDecorationLayer({
   anchor,
+  assets,
   className,
   page,
 }: PageDecorationLayerProps) {
   const layerRef = useRef<HTMLDivElement>(null);
+  const contextAssets = useDecorationAssets();
+  const resolvedAssets = assets ?? contextAssets;
   const resolvedAnchor = anchor ?? { type: "page" as const };
   const editContext = useDecorationEditContext();
   const highlightedAnchor = useDecorationAnchorHighlight();
@@ -86,7 +92,11 @@ export function PageDecorationLayer({
     >
       {isHighlighted ? <DecorationAnchorHighlight /> : null}
       {decorations.map((decoration) => (
-        <RenderedDecoration decoration={decoration} key={decoration.id} />
+        <RenderedDecoration
+          assets={resolvedAssets}
+          decoration={decoration}
+          key={decoration.id}
+        />
       ))}
       {canEditLocalDecorations ? (
         <LocalDecorationEditOverlay
@@ -110,8 +120,14 @@ function DecorationAnchorHighlight() {
   );
 }
 
-function RenderedDecoration({ decoration }: { decoration: PageDecoration }) {
-  const asset = getDecorationAsset(decoration.kind, decoration.variantId);
+function RenderedDecoration({
+  assets,
+  decoration,
+}: {
+  assets: Asset[];
+  decoration: PageDecoration;
+}) {
+  const asset = getResolvedDecorationAsset(decoration, assets);
 
   if (!asset) {
     return null;
@@ -170,6 +186,33 @@ function RenderedDecoration({ decoration }: { decoration: PageDecoration }) {
       style={style}
     />
   );
+}
+
+function getResolvedDecorationAsset(
+  decoration: PageDecoration,
+  assets: Asset[]
+) {
+  const assetRef = decoration.assetRef;
+
+  if (assetRef?.source === "project") {
+    const projectAsset = assets.find(
+      (asset) => asset.id === assetRef.assetId
+    );
+    const source = projectAssetImageSource(projectAsset);
+
+    if (source) {
+      return {
+        source,
+        title: decoration.title || fieldText(projectAsset?.title),
+      };
+    }
+  }
+
+  return getDecorationAsset(decoration.kind, decoration.variantId);
+}
+
+function fieldText(field?: { value: string }) {
+  return typeof field?.value === "string" ? field.value.trim() : "";
 }
 
 type LocalPoint = {

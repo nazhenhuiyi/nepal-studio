@@ -108,6 +108,7 @@
               "calendar-tear",
               "love-letter-mailbox",
               "wish-bottle",
+              "birthday-cake",
               "open-window",
               "light-reveal",
               "film-projector",
@@ -234,6 +235,7 @@
         "comic-panel",
         "photo-card",
         "label-card",
+        "magnet-card",
         "background-scene",
         "mechanism-skin"
       ]
@@ -438,6 +440,9 @@
       "properties": {
         "anchor": {
           "$ref": "#/$defs/pageDecorationAnchor"
+        },
+        "assetRef": {
+          "$ref": "#/$defs/assetRef"
         },
         "id": {
           "type": "string"
@@ -910,6 +915,7 @@
             "calendar-tear",
             "love-letter-mailbox",
             "wish-bottle",
+            "birthday-cake",
             "open-window",
             "light-reveal",
             "film-projector",
@@ -955,7 +961,10 @@
             "seasonal-meal-grid",
             "kitchen-supper-window",
             "wind-flower-moon",
-            "snow-moon-letter"
+            "snow-moon-letter",
+            "birthday-cake-wish",
+            "birthday-marker-stars",
+            "birthday-letter-paper"
           ]
         },
         "songId": {

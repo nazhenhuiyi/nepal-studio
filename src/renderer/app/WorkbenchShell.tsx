@@ -627,10 +627,11 @@ export function WorkbenchShell() {
       projectDocumentRef.current,
       input.sourceAssetId
     );
-    const variantContext: CurrentProjectContext = input.target
+    const targetPageId = input.target?.pageId ?? input.decorationTarget?.pageId;
+    const variantContext: CurrentProjectContext = targetPageId
       ? {
           ...contextForChat(projectContext, "Arrangement"),
-          pageId: input.target.pageId,
+          pageId: targetPageId,
           selectionPaths: ["project.json", "assets/original", "tmp/imagegen"],
         }
       : {
@@ -936,10 +937,22 @@ function buildAssetVariantCodexRequest(
     input.target
       ? `- target: pageId=${input.target.pageId}, slotId=${input.target.slotId}`
       : "- target: 无，只创建派生素材，不绑定机关",
+    input.decorationTarget
+      ? [
+          `- decorationTarget: pageId=${input.decorationTarget.pageId}, kind=${input.decorationTarget.kind}`,
+          input.decorationTarget.anchor
+            ? `- decorationAnchor: ${JSON.stringify(input.decorationTarget.anchor)}`
+            : "- decorationAnchor: 整页",
+          input.decorationTarget.placement
+            ? `- decorationPlacement: ${JSON.stringify(input.decorationTarget.placement)}`
+            : "- decorationPlacement: 使用登记工具默认位置",
+        ].join("\n")
+      : "- decorationTarget: 无",
     "",
     "边界：不要在 Electron 或 Node 里直接调用 OpenAI Images API；生成图只作为视觉道具，不作为事实来源。",
     "保存：image_gen 输出必须先复制或移动到项目内 tmp/imagegen/，registerGeneratedAssetVariant 的 generatedFilePath 只能传 tmp/imagegen/...；不要直接写 assets/generated。",
-    "页面：不要为了生成素材顺手直接改 project.json；如确实需要改页面文案或结构，必须使用 app tools 的页面写入流程。",
+    "页面：如果传入 decorationTarget，请在 registerGeneratedAssetVariant 时一并传入，让登记工具把生成素材作为页面装饰贴上；不要手改 project.json。",
+    "如确实需要额外改页面文案或结构，必须使用 app tools 的页面写入流程。",
   ].join("\n");
 }
 

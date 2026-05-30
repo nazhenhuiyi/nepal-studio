@@ -56,6 +56,7 @@ description: 在 Nepal Studio 记忆书项目中，把用户原始素材通过 C
    - `prompt`，使用实际用于生成的 prompt
    - `model` 可写 `codex-image_gen`
    - 有目标 slot 时传同一个 `target`
+   - 有页面装饰目标时传 `decorationTarget`，让登记工具把生成素材作为装饰贴到目标页或机关锚点；不要手改 `project.json`
 7. 如绑定到页面，先调用 `renderPagesForReview` 检查默认态图片加载、遮挡和明显异常；如果目标是 `open-window`、`pull-tab` 或 `pocket`，再用 `interactionState: "activated"` 渲染交互后的稳定态，确认生成素材真的露出。
 
 ## Recipe 意图
@@ -67,6 +68,10 @@ description: 在 Nepal Studio 记忆书项目中，把用户原始素材通过 C
 - `photo-vintage-card`：照片变成复古小卡片。
 - `object-stamp-card`：物件或照片变成纪念邮票卡。
 - `ticket-scrapbook-card`：票根或纸质纪念物变成收藏卡。
+- `birthday-portrait-sticker`：头像变成手作生日贴纸，适合作为页面装饰。
+- `birthday-portrait-stamp`：头像变成虚构生日纪念邮票，不能像真实邮资。
+- `birthday-postmark`：头像或生日元素变成虚构纪念邮戳，不写真实地点、日期或官方标识。
+- `birthday-fridge-magnet`：头像变成手绘生日冰箱贴/小相框，适合作为生日场景主角装饰。
 
 ## 回复用户
 

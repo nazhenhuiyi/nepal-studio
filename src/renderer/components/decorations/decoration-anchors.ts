@@ -85,6 +85,9 @@ const anchorsByTemplateId: Record<string, DecorationAnchorOption[]> = {
     part("accordion-fold-4", "风琴第 5 折", 116, 360),
     part("accordion-pull-tab", "风琴拉片", 188, 116),
   ],
+  "birthday-cake": [
+    part("birthday-cake-base", "生日蛋糕", 520, 430),
+  ],
   "fortune-draw": [
     part("fortune-stick", "抽出的签条", 72, 520),
     part("fortune-box-front", "签筒正面", 548, 286),

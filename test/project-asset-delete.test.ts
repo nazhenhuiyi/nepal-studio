@@ -21,6 +21,7 @@ import type {
   GeneratedLibraryAsset,
   NepalProjectDocument,
   Page,
+  PageDecoration,
   SlotValue,
 } from "../src/shared/types";
 
@@ -88,6 +89,25 @@ describe("project asset deletion", () => {
         }),
       ],
     });
+    const documentWithDecoration = await readProjectDocument(
+      fixture.dataDirectory,
+      fixture.projectId
+    );
+
+    await writeProjectDocument(fixture.dataDirectory, fixture.projectId, {
+      ...documentWithDecoration,
+      pages: [
+        {
+          ...documentWithDecoration.pages[0]!,
+          layout: {
+            decorations: [
+              pageDecoration("decoration-delete", deleteId),
+              pageDecoration("decoration-keep", keepId),
+            ],
+          },
+        },
+      ],
+    });
 
     const result = await deleteProjectAsset(
       fixture.dataDirectory,
@@ -132,6 +152,9 @@ describe("project asset deletion", () => {
       { assetId: keepId, source: "project" },
     ]);
     expect(storedPage.mechanism.skin.overrides).toBeUndefined();
+    expect(storedPage.layout?.decorations?.map((decoration) => decoration.id)).toEqual([
+      "decoration-keep",
+    ]);
     expect(result.deletedFilePaths).toEqual([filePath]);
     expect(result.updatedNotePaths).toEqual(
       expect.arrayContaining([
@@ -142,7 +165,7 @@ describe("project asset deletion", () => {
     );
     expect(result.stats).toMatchObject({
       removedAssets: 1,
-      removedPageReferences: 3,
+      removedPageReferences: 4,
       removedSourceIds: 3,
       unlinkedLibraryAsset: false,
     });
@@ -378,6 +401,29 @@ function assetGroupSlot(assetIds: string[]): SlotValue {
         source: "project",
       },
     })),
+  };
+}
+
+function pageDecoration(id: string, assetId: string): PageDecoration {
+  return {
+    assetRef: {
+      assetId,
+      source: "project",
+    },
+    createdAt: now,
+    id,
+    kind: "sticker",
+    placement: {
+      height: 120,
+      rotation: -4,
+      width: 120,
+      x: 300,
+      y: 620,
+      zIndex: 80,
+    },
+    title: id,
+    updatedAt: now,
+    variantId: assetId,
   };
 }
 

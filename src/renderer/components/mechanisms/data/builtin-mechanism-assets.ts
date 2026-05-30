@@ -1,4 +1,7 @@
 import accordionPaperPageImage from "@/assets/mechanisms/accordion/paper-page.png";
+import birthdayCakeBaseImage from "@/assets/mechanisms/birthday-cake/cake-base.svg";
+import birthdayCakeFlameImage from "@/assets/mechanisms/birthday-cake/candle-flame.svg";
+import birthdayCakePaperPageImage from "@/assets/mechanisms/birthday-cake/paper-page.svg";
 import fortuneBoxBackImage from "@/assets/mechanisms/fortune-draw/fortune-box-back.png";
 import fortuneBoxFrontImage from "@/assets/mechanisms/fortune-draw/fortune-box-front.png";
 import fortuneBoxLidImage from "@/assets/mechanisms/fortune-draw/fortune-box-lid.png";
@@ -53,6 +56,9 @@ export const builtinMechanismAssetSources: Record<
   string
 > = {
   "accordion-paper-page": accordionPaperPageImage,
+  "birthday-cake-base": birthdayCakeBaseImage,
+  "birthday-cake-flame": birthdayCakeFlameImage,
+  "birthday-cake-paper-page": birthdayCakePaperPageImage,
   "fireworks-film-timeline": filmTimelineImage,
   "fireworks-final-seal": finalSealImage,
   "fireworks-fuse-strip": fuseStripImage,

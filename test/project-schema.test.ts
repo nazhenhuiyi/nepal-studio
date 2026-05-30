@@ -399,6 +399,31 @@ content: {
                 createdAt: now,
                 updatedAt: now,
               },
+              {
+                id: "decoration-generated-birthday",
+                kind: "sticker",
+                variantId: "asset-generated-birthday-magnet",
+                assetRef: {
+                  source: "project",
+                  assetId: "asset-generated-birthday-magnet",
+                },
+                anchor: {
+                  type: "mechanismPart",
+                  partId: "polaroid-paper",
+                  side: "front",
+                },
+                placement: {
+                  x: 420,
+                  y: 620,
+                  width: 142,
+                  height: 174,
+                  rotation: -6,
+                  zIndex: 11,
+                },
+                title: "生日冰箱贴",
+                createdAt: now,
+                updatedAt: now,
+              },
             ],
             paperPresetId: "aged",
             textNodes: [

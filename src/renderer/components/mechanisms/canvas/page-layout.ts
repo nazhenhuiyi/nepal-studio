@@ -433,6 +433,33 @@ const wishBottleTextPlacements = {
   },
 } satisfies Record<string, PageLayoutPlacement>;
 
+const birthdayCakeTextPlacements = {
+  hint: {
+    height: 38,
+    rotation: -1,
+    width: 276,
+    x: 222,
+    y: 808,
+    zIndex: 82,
+  },
+  title: {
+    height: 78,
+    rotation: -1.2,
+    width: 420,
+    x: 150,
+    y: 142,
+    zIndex: 72,
+  },
+  wishText: {
+    height: 112,
+    rotation: -0.8,
+    width: 390,
+    x: 165,
+    y: 630,
+    zIndex: 84,
+  },
+} satisfies Record<string, PageLayoutPlacement>;
+
 const pocketTextPlacements = {
   cardNote: {
     height: 62,
@@ -745,6 +772,14 @@ export function defaultPageTextPlacement(
 
     if (wishBottlePlacement) {
       return clonePlacement(wishBottlePlacement);
+    }
+  }
+
+  if (page.mechanism.templateId === "birthday-cake") {
+    const birthdayCakePlacement = defaultBirthdayCakeTextPlacement(binding);
+
+    if (birthdayCakePlacement) {
+      return clonePlacement(birthdayCakePlacement);
     }
   }
 
@@ -1401,6 +1436,26 @@ function defaultWishBottleTextPlacement(binding: PageTextBinding) {
 
   if (binding.slotId === "signature") {
     return wishBottleTextPlacements.signature;
+  }
+
+  return null;
+}
+
+function defaultBirthdayCakeTextPlacement(binding: PageTextBinding) {
+  if (binding.type !== "mechanismSlot") {
+    return null;
+  }
+
+  if (binding.slotId === "cakeTitle") {
+    return birthdayCakeTextPlacements.title;
+  }
+
+  if (binding.slotId === "wishText") {
+    return birthdayCakeTextPlacements.wishText;
+  }
+
+  if (binding.slotId === "cakeHint") {
+    return birthdayCakeTextPlacements.hint;
   }
 
   return null;

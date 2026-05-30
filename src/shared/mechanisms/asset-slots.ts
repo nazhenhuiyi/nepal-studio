@@ -366,6 +366,9 @@ export function collectPageAssetRefs(page: Page): AssetRef[] {
   const refs = [
     ...collectSlotAssetRefs(Object.values(page.mechanism.content)),
     ...collectSlotAssetRefs(Object.values(page.mechanism.skin.overrides ?? {})),
+    ...(page.layout?.decorations ?? [])
+      .map((decoration) => decoration.assetRef)
+      .filter((ref): ref is AssetRef => Boolean(ref)),
     ...collectFieldSourceIds([
       page.title,
       page.chapter,

@@ -277,6 +277,41 @@ describe("page mechanism asset helpers", () => {
       role: "skin",
       type: "asset",
     });
+
+    const birthdayCakePage = page({
+      content: {},
+      templateId: "birthday-cake",
+    });
+
+    expect(
+      collectMechanismContentSlots(birthdayCakePage).find(
+        (slot) => slot.id === "cakeTitle"
+      )
+    ).toMatchObject({
+      label: "蛋糕标题",
+      required: false,
+      role: "content",
+      type: "text",
+    });
+    expect(
+      collectMechanismContentSlots(birthdayCakePage).find(
+        (slot) => slot.id === "wishText"
+      )
+    ).toMatchObject({
+      label: "祝福短句",
+      required: true,
+      role: "content",
+      type: "text",
+    });
+    expect(
+      collectMechanismVisualSlots(birthdayCakePage).find(
+        (slot) => slot.id === "cakeBase"
+      )
+    ).toMatchObject({
+      label: "手绘蛋糕",
+      role: "skin",
+      type: "asset",
+    });
   });
 
   it("defines plug-in asset generation rules for the three pilot mechanism slots", () => {
@@ -489,27 +524,54 @@ describe("page mechanism asset helpers", () => {
   });
 
   it("derives page asset refs from content, skin overrides, and field sources", () => {
-    const sourcePage = page({
-      content: {
-        pocketItems: assetGroupSlotValue(["asset-memory", "asset-ticket"]),
-        pocketLabel: {
-          type: "text",
-          field: { ...field("口袋"), sourceIds: ["asset-label-source"] },
+    const sourcePage = {
+      ...page({
+        content: {
+          pocketItems: assetGroupSlotValue(["asset-memory", "asset-ticket"]),
+          pocketLabel: {
+            type: "text",
+            field: { ...field("口袋"), sourceIds: ["asset-label-source"] },
+          },
         },
-      },
-      skin: {
-        id: "default",
-        overrides: {
-          pocketFront: assetSlotValue("asset-pocket-front"),
+        skin: {
+          id: "default",
+          overrides: {
+            pocketFront: assetSlotValue("asset-pocket-front"),
+          },
         },
+        templateId: "pocket",
+      }),
+      layout: {
+        decorations: [
+          {
+            assetRef: {
+              assetId: "asset-birthday-magnet",
+              source: "project" as const,
+            },
+            createdAt: now,
+            id: "decoration-birthday-magnet",
+            kind: "sticker" as const,
+            placement: {
+              height: 174,
+              rotation: -6,
+              width: 142,
+              x: 420,
+              y: 620,
+              zIndex: 11,
+            },
+            title: "生日冰箱贴",
+            updatedAt: now,
+            variantId: "asset-birthday-magnet",
+          },
+        ],
       },
-      templateId: "pocket",
-    });
+    };
 
     expect(collectPageAssetRefs(sourcePage)).toEqual([
       { source: "project", assetId: "asset-memory" },
       { source: "project", assetId: "asset-ticket" },
       { source: "project", assetId: "asset-pocket-front" },
+      { source: "project", assetId: "asset-birthday-magnet" },
       { source: "project", assetId: "asset-label-source" },
     ]);
   });

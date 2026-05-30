@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="160" viewBox="0 0 120 160">
+  <filter id="glow" x="-80%" y="-80%" width="260%" height="260%">
+    <feGaussianBlur stdDeviation="10" result="blur"/>
+    <feColorMatrix in="blur" type="matrix" values="1 0 0 0 1 0 0.62 0 0 0.46 0 0 0.1 0 0 0 0 0 .62 0"/>
+    <feMerge>
+      <feMergeNode/>
+      <feMergeNode in="SourceGraphic"/>
+    </feMerge>
+  </filter>
+  <g filter="url(#glow)">
+    <path d="M61 15c28 31 42 57 28 88-11 26-48 34-68 8C-2 82 28 52 61 15z" fill="#ff7da0" stroke="#8f3f58" stroke-width="6"/>
+    <path d="M61 54c15 17 21 31 13 48-7 14-28 15-37 2-11-17 5-34 24-50z" fill="#ffe76d"/>
+  </g>
+</svg>

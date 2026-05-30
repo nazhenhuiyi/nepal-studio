@@ -1,6 +1,7 @@
 import type { ComponentType } from "react";
 import type { MechanismTemplateId } from "@shared/types";
 import { AccordionMechanism } from "../renderers/AccordionMechanism";
+import { BirthdayCakeMechanism } from "../renderers/BirthdayCakeMechanism";
 import { CalendarTearMechanism } from "../renderers/CalendarTearMechanism";
 import { CoverMechanism } from "../renderers/CoverMechanism";
 import { EmotionStaticMechanism } from "../renderers/EmotionStaticMechanism";
@@ -29,6 +30,7 @@ type MechanismPreviewCapability = {
 
 export const mechanismPreviewCapabilityByTemplateId = {
   accordion: { renderer: "specialized", label: "专属画布预览" },
+  "birthday-cake": { renderer: "specialized", label: "专属画布预览" },
   cover: { renderer: "specialized", label: "专属画布预览" },
   "emotion-static": { renderer: "specialized", label: "专属画布预览" },
   envelope: { renderer: "generic", label: "通用画布预览" },
@@ -59,6 +61,7 @@ const specializedMechanismRenderers: Partial<
   Record<MechanismTemplateId, ComponentType<MechanismRendererProps>>
 > = {
   accordion: AccordionMechanism,
+  "birthday-cake": BirthdayCakeMechanism,
   cover: CoverMechanism,
   "emotion-static": EmotionStaticMechanism,
   "film-projector": FilmProjectorMechanism,

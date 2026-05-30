@@ -393,10 +393,13 @@ export function PageDetailPanel({
                 activeTapeTool={activeTapeTool}
                 preferredDecorationId={requestedDecorationId}
                 onHighlightAnchor={setHighlightDecorationAnchor}
+                onGenerateVariant={requestProjectAssetVariant}
                 onPageChange={writePage}
                 onStartTapeTool={setActiveTapeTool}
                 onStopTapeTool={() => setActiveTapeTool(null)}
                 page={page}
+                projectDocument={projectDocument}
+                projectRootPath={projectRootPath}
               />
             ) : null}
             {activeEditor === "paper" ? (

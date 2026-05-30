@@ -26,6 +26,7 @@ const textLimits = {
 };
 
 export function LikeButtonMechanism({
+  assets,
   canvasOuterClassName,
   canvasMode,
   editController,

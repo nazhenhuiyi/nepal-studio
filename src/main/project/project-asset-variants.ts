@@ -20,6 +20,10 @@ import type {
   MechanismAssetSlot,
   NepalProjectDocument,
   Page,
+  PageDecoration,
+  PageDecorationAnchor,
+  PageDecorationKind,
+  PageLayoutPlacement,
 } from "@shared/types";
 import {
   createTimestampedId,
@@ -68,6 +72,7 @@ export async function prepareProjectAssetVariantRecipe(
       outputCapability: recipe.outputCapability,
       output: recipe.output,
       prompt: renderAssetRecipePrompt(recipe, sourceAsset),
+      recommendedDecorationKind: recipe.recommendedDecorationKind,
       recommendedTemplateIds: recipe.recommendedTemplateIds,
     },
     sourceAsset: {
@@ -152,7 +157,9 @@ export async function registerProjectAssetVariantFromFile(
     const latestContext = resolveVariantContext(latestDocument, normalizedInput);
     const nextDocument = attachVariantToDocument({
       asset: variantAsset,
+      decorationTarget: normalizedInput.decorationTarget ?? null,
       document: latestDocument,
+      recipe,
       target: latestContext.target,
       updatedAt: now,
     });
@@ -186,9 +193,17 @@ type VariantInput = {
 };
 
 type RegisterVariantInput = VariantInput & {
+  decorationTarget?: DecorationTarget;
   generatedFilePath: string;
   model?: string;
   prompt?: string;
+};
+
+type DecorationTarget = {
+  anchor?: PageDecorationAnchor;
+  kind: Exclude<PageDecorationKind, "tape">;
+  pageId: string;
+  placement?: PageLayoutPlacement;
 };
 
 type ProjectAssetVariantRecipePreparation = {
@@ -199,6 +214,7 @@ type ProjectAssetVariantRecipePreparation = {
     outputCapability: AssetCapability;
     output: AssetRecipe["output"];
     prompt: string;
+    recommendedDecorationKind?: AssetRecipe["recommendedDecorationKind"];
     recommendedTemplateIds: AssetRecipe["recommendedTemplateIds"];
   };
   sourceAsset: {
@@ -248,6 +264,7 @@ function normalizeRegisterVariantInput(input: unknown): RegisterVariantInput {
   }
 
   const generatedFilePath = normalizeRequiredString(input.generatedFilePath);
+  const decorationTarget = normalizeDecorationTarget(input.decorationTarget);
   const model = normalizeOptionalString(input.model);
   const prompt = normalizeOptionalString(input.prompt, 30_000);
 
@@ -257,6 +274,7 @@ function normalizeRegisterVariantInput(input: unknown): RegisterVariantInput {
 
   return {
     ...normalizedInput,
+    ...(decorationTarget ? { decorationTarget } : {}),
     generatedFilePath,
     ...(model ? { model } : {}),
     ...(prompt ? { prompt } : {}),
@@ -435,28 +453,110 @@ function createVariantAsset({
 
 function attachVariantToDocument({
   asset,
+  decorationTarget,
   document,
+  recipe,
   target,
   updatedAt,
 }: {
   asset: Asset;
+  decorationTarget: DecorationTarget | null;
   document: NepalProjectDocument;
+  recipe: AssetRecipe;
   target: ReturnType<typeof resolveTargetSlot> | null;
   updatedAt: string;
 }) {
-  const documentWithAsset: NepalProjectDocument = {
+  let nextDocument: NepalProjectDocument = {
     ...document,
     assets: [...document.assets, asset],
     updatedAt,
   };
 
-  if (!target) {
-    return documentWithAsset;
+  if (target) {
+    const nextPage = bindAssetToSlot(target.page, target.slot, asset.id, updatedAt);
+
+    nextDocument = replacePageInProjectDocument(nextDocument, nextPage, updatedAt);
   }
 
-  const nextPage = bindAssetToSlot(target.page, target.slot, asset.id, updatedAt);
+  if (decorationTarget) {
+    const page = nextDocument.pages.find(
+      (candidate) => candidate.id === decorationTarget.pageId
+    );
 
-  return replacePageInProjectDocument(documentWithAsset, nextPage, updatedAt);
+    if (!page) {
+      throw new Error("找不到要贴上生成装饰的页面。");
+    }
+
+    nextDocument = replacePageInProjectDocument(
+      nextDocument,
+      addAssetDecorationToPage({
+        asset,
+        page,
+        recipe,
+        target: decorationTarget,
+        updatedAt,
+      }),
+      updatedAt
+    );
+  }
+
+  return nextDocument;
+}
+
+function addAssetDecorationToPage({
+  asset,
+  page,
+  recipe,
+  target,
+  updatedAt,
+}: {
+  asset: Asset;
+  page: Page;
+  recipe: AssetRecipe;
+  target: DecorationTarget;
+  updatedAt: string;
+}): Page {
+  const decoration: PageDecoration = {
+    ...(target.anchor ? { anchor: target.anchor } : {}),
+    assetRef: { assetId: asset.id, source: "project" },
+    createdAt: updatedAt,
+    id: createTimestampedId("decoration"),
+    kind: target.kind,
+    placement:
+      target.placement ??
+      defaultDecorationPlacement(recipe.recommendedDecorationKind ?? target.kind),
+    title: fieldText(asset.title) || recipe.label,
+    updatedAt,
+    variantId: asset.id,
+  };
+
+  return {
+    ...page,
+    layout: {
+      ...(page.layout ?? {}),
+      decorations: [...(page.layout?.decorations ?? []), decoration],
+    },
+    updatedAt,
+  };
+}
+
+function defaultDecorationPlacement(kind: PageDecorationKind): PageLayoutPlacement {
+  const sizeByKind = {
+    postmark: { height: 128, width: 128 },
+    "postage-stamp": { height: 144, width: 116 },
+    sticker: { height: 150, width: 150 },
+    tape: { height: 46, width: 240 },
+  } satisfies Record<PageDecorationKind, { height: number; width: number }>;
+  const size = sizeByKind[kind];
+
+  return {
+    height: size.height,
+    rotation: kind === "postmark" ? -8 : -4,
+    width: size.width,
+    x: Math.round((720 - size.width) / 2),
+    y: 604,
+    zIndex: 60,
+  };
 }
 
 function bindAssetToSlot(
@@ -505,6 +605,14 @@ function suggestedUsesForCapability(
     return ["open-window"];
   }
 
+  if (capability === "magnet-card" || capability === "stamp") {
+    return ["decoration", "pocket"];
+  }
+
+  if (capability === "transparent-cutout") {
+    return ["decoration", "pull-tab", "pocket"];
+  }
+
   return ["pocket"];
 }
 
@@ -535,6 +643,110 @@ function normalizeTarget(value: unknown) {
   const slotId = normalizeId(value.slotId);
 
   return pageId && slotId ? { pageId, slotId } : null;
+}
+
+function normalizeDecorationTarget(value: unknown): DecorationTarget | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  const pageId = normalizeId(value.pageId);
+  const kind = normalizeDecorationKind(value.kind);
+  const anchor = normalizeDecorationAnchor(value.anchor);
+  const placement = normalizePlacement(value.placement);
+
+  if (!pageId || !kind) {
+    return null;
+  }
+
+  return {
+    ...(anchor ? { anchor } : {}),
+    kind,
+    pageId,
+    ...(placement ? { placement } : {}),
+  };
+}
+
+function normalizeDecorationKind(
+  value: unknown
+): Exclude<PageDecorationKind, "tape"> | null {
+  return value === "postmark" ||
+    value === "postage-stamp" ||
+    value === "sticker"
+    ? value
+    : null;
+}
+
+function normalizeDecorationAnchor(
+  value: unknown
+): PageDecorationAnchor | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  if (value.type === "page") {
+    return { type: "page" };
+  }
+
+  if (value.type !== "mechanismPart") {
+    return null;
+  }
+
+  const partId = normalizeId(value.partId);
+  const itemId = normalizeId(value.itemId);
+  const side = value.side === "front" || value.side === "back" ? value.side : null;
+
+  if (!partId) {
+    return null;
+  }
+
+  return {
+    type: "mechanismPart",
+    partId,
+    ...(itemId ? { itemId } : {}),
+    ...(side ? { side } : {}),
+  };
+}
+
+function normalizePlacement(value: unknown): PageLayoutPlacement | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  const placement = {
+    height: normalizeFiniteNumber(value.height),
+    rotation: normalizeFiniteNumber(value.rotation),
+    width: normalizeFiniteNumber(value.width),
+    x: normalizeFiniteNumber(value.x),
+    y: normalizeFiniteNumber(value.y),
+    zIndex: normalizeFiniteNumber(value.zIndex),
+  };
+
+  if (
+    placement.height === null ||
+    placement.rotation === null ||
+    placement.width === null ||
+    placement.x === null ||
+    placement.y === null ||
+    placement.zIndex === null ||
+    placement.height <= 0 ||
+    placement.width <= 0
+  ) {
+    return null;
+  }
+
+  return {
+    height: placement.height,
+    rotation: placement.rotation,
+    width: placement.width,
+    x: placement.x,
+    y: placement.y,
+    zIndex: Math.round(placement.zIndex),
+  };
+}
+
+function normalizeFiniteNumber(value: unknown) {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
 function normalizeId(value: unknown) {

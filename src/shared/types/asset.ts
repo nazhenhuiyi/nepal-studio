@@ -28,6 +28,7 @@ export const ASSET_SUGGESTED_USES = [
   "calendar-tear",
   "love-letter-mailbox",
   "wish-bottle",
+  "birthday-cake",
   "open-window",
   "light-reveal",
   "film-projector",
@@ -51,6 +52,7 @@ export const ASSET_CAPABILITIES = [
   "comic-panel",
   "photo-card",
   "label-card",
+  "magnet-card",
   "background-scene",
   "mechanism-skin",
 ] as const;
