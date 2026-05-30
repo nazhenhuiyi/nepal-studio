@@ -3,6 +3,7 @@ import {
   useContext,
 } from "react";
 import type {
+  AssetCapability,
   ChatImageAttachment,
   ChatMessage,
   ConversationSummary,
@@ -33,6 +34,15 @@ export type RequestProjectAssetVariantInput = {
     pageId: string;
     slotId: string;
   };
+};
+
+export type RequestProjectAssetGenerationInput = {
+  outputCapability?: AssetCapability;
+  referenceFiles?: File[];
+  sourceAssetIds?: string[];
+  title?: string;
+  transparentBackground?: boolean;
+  userRequest: string;
 };
 
 export type WorkbenchContextValue = {
@@ -70,6 +80,9 @@ export type WorkbenchContextValue = {
   deleteProjectAsset: (assetId: string) => Promise<DeleteProjectAssetResult>;
   requestProjectAssetVariant: (
     input: RequestProjectAssetVariantInput
+  ) => Promise<void>;
+  requestProjectAssetGeneration: (
+    input: RequestProjectAssetGenerationInput
   ) => Promise<void>;
   writePage: (page: Page) => void;
   writeProjectDocument: (document: NepalProjectDocument) => void;
@@ -140,6 +153,10 @@ export function useWorkbenchPreview() {
     projectContext,
     projectDocument,
     projectNotes,
+    requestProjectAssetGeneration,
+    requestProjectAssetVariant,
+    isRunning,
+    isSavingAttachments,
     writeProjectDocument,
   } = useWorkbench();
 
@@ -151,6 +168,10 @@ export function useWorkbenchPreview() {
     projectContext,
     projectDocument,
     projectNotes,
+    requestProjectAssetGeneration,
+    requestProjectAssetVariant,
+    isRunning,
+    isSavingAttachments,
     selectedPageId: projectContext?.pageId,
     writeProjectDocument,
   };

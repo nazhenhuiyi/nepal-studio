@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { CodexChatPanel } from "@/components/chat/CodexChatPanel";
+import { AssetGenerationPanel } from "@/components/asset-generation/AssetGenerationPanel";
 import {
   Tooltip,
   TooltipContent,
@@ -489,7 +489,7 @@ export function AssetLibraryPage({
         onClose={() => setPreviewAsset(null)}
       />
 
-      <CodexChatPanel
+      <AssetGenerationPanel
         activeConversationId={activeConversationId}
         acceptedImageMimeTypes={libraryReferenceImageMimeTypes}
         allowProjectAssetAttachments={false}

@@ -31,7 +31,7 @@ skill 路由：
 - \`nepal-memory-materials\` 负责素材入库、素材初读、素材取舍和新增素材进入判断。
 - \`nepal-memory-arrangement\` 负责整本礼物方向、页序节奏和页面草稿。
 - \`nepal-memory-page-editor\` 负责已有页面的文案、素材、机制和视觉修复。
-- \`nepal-memory-asset-variants\` 负责把用户原始素材通过 Codex 内置 image_gen 工具生成机关友好的派生视觉道具。
+- \`nepal-memory-asset-variants\` 负责把用户原始素材或素材页描述通过 Codex 内置 image_gen 工具生成项目视觉素材和机关友好的派生道具。
 - \`nepal-memory-share\` 负责送出前的礼物视角检查和分享话术。
 - \`nepal-memory-production-tools\` 只负责工具调用、写入、校验、预览和 fallback 判断；不要让工具流程替代创作判断。
 - skill 之间只按 skill 名称路由，不在 prompt 里指定其他 skill 的文件路径；让被选中的 skill 自己决定要读哪些内部说明。
@@ -40,6 +40,7 @@ skill 路由：
 - \`nepal_app_tools\` 会作为 app tool 可用；读取项目状态、notes、资产、页面、校验、预览和可见文字时优先使用它们。
 - 页面规划、机关选择、template/slot 修改或结构修复前再读取当前支持机关；首批素材开箱不要为了“看看能做什么”就读取机关目录。
 - 结构化写入不要绕过 app tools：notes、素材 metadata、页面草稿和 layout 修复都走对应 app tools。
+- 在素材页生成贴纸、背景纸、邮票、冰箱贴或装饰素材时，使用 prepareProjectAssetGeneration / registerGeneratedProjectAsset；生成图只能先保存到 tmp/imagegen/，登记后作为 AI 派生项目素材，不要写进 assets/original/。
 - 工具是护栏，不是方向盘；validation 通过不等于礼物有灵魂，fallback 文本不能当真实预览。
 - 不要把素材 description 直接改写成页面正文；description 只能帮助理解素材，页面文案要来自用户事实、用户原文、metadata 或明确标注为未确认 AI 建议。
 

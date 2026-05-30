@@ -1,11 +1,14 @@
 ---
 name: nepal-memory-asset-variants
-description: 在 Nepal Studio 记忆书项目中，把用户原始素材通过 Codex 内置 image_gen 工具变成可用于页面和机关的派生视觉素材时使用，例如纸偶、剪纸角色、风格化场景、小卡片、邮票卡和票根收藏卡。负责保护事实边界、调用图片生成工具、登记派生 asset，并可绑定到指定页面 slot。
+description: 在 Nepal Studio 记忆书项目中，把用户原始素材或用户描述通过 Codex 内置 image_gen 工具变成可用于页面和机关的派生视觉素材时使用，例如纸偶、剪纸角色、风格化场景、小卡片、邮票卡、生日贴纸和装饰素材。负责保护事实边界、调用图片生成工具、登记派生 asset，并可绑定到指定页面 slot。
 ---
 
 # Nepal Memory Asset Variants
 
-这个 skill 只处理“素材变道具”：用户原始素材已经在项目里，当前任务要把它生成一个更适合页面使用的视觉变体。
+这个 skill 处理两类项目内视觉生成：
+
+- “素材变道具”：用户原始素材已经在项目里，当前任务要把它生成一个更适合页面使用的视觉变体。
+- “项目生成素材”：用户在素材页用描述或参考图生成装饰图、背景纸、贴纸、邮票、冰箱贴等视觉资产，结果直接进入当前项目素材。
 
 ## 边界
 
@@ -14,11 +17,12 @@ description: 在 Nepal Studio 记忆书项目中，把用户原始素材通过 C
 - `image_gen` 的默认输出位置不受项目控制；项目要引用的最终 PNG 必须复制/移动到当前项目内的 `tmp/imagegen/`。
 - 生成图是视觉道具，不是真实证据。页面事实、日期、地点、人名和故事判断仍然只引用原始 `sourceAssetId`。
 - 不要把生成图写进 `assets/original/`，不要把它伪装成用户上传素材。
+- 用户只上传为“参考图”的图片不能自动变成真实素材证据；它们只能影响风格、形状、材质或配色。
 - 不要直接手改 `project.json`。准备、登记和绑定都走 `nepal_app_tools`；如果生成后发现页面文案也要改，切到页面编辑/生产工具流程写入。
 - 正式文字不要生成进图片里；日期、标题、人名和标注仍由 Nepal Studio 的可编辑文本层承载。
 - recipe 是通用视觉变体建议，不等于生成某个机关的零件。target slot 只决定登记后放到哪里，不能反过来把该 slot 的外观、硬件或交互结构写进图片 prompt。除透明 cutout 类 recipe 外，默认生成可被页面裁切、遮罩、移动或揭示的完整视觉素材。
 
-## 工作流
+## 素材变体工作流
 
 1. 调用 `nepal_app_tools.prepareAssetVariantRecipe`：
    - 传入 `sourceAssetId`
@@ -58,6 +62,22 @@ description: 在 Nepal Studio 记忆书项目中，把用户原始素材通过 C
    - 有目标 slot 时传同一个 `target`
    - 有页面装饰目标时传 `decorationTarget`，让登记工具把生成素材作为装饰贴到目标页或机关锚点；不要手改 `project.json`
 7. 如绑定到页面，先调用 `renderPagesForReview` 检查默认态图片加载、遮挡和明显异常；如果目标是 `open-window`、`pull-tab` 或 `pocket`，再用 `interactionState: "activated"` 渲染交互后的稳定态，确认生成素材真的露出。
+
+## 项目生成素材工作流
+
+1. 调用 `nepal_app_tools.prepareProjectAssetGeneration`：
+   - 传入用户需求 `userRequest`
+   - 如果用户选择了项目原始图片，传 `sourceAssetIds`
+   - 可传 `title`、`description`、`tags`、`suggestedUses`、`outputCapability`、`transparentBackground` 或最终英文 `prompt`
+2. 读取返回的 prompt、输出能力、透明背景要求和 metadata plan；确认本轮消息里已经附加了参考图或项目源图。
+3. 直接调用内置 `image_gen` 工具生成图片；不要在 Electron、Node 或项目代码里调用 OpenAI Images API。
+4. 将最终图片保存到当前项目 `tmp/imagegen/<short-name>.<png|jpg|webp>`。透明背景素材必须是 PNG。
+5. 调用 `nepal_app_tools.registerGeneratedProjectAsset`：
+   - `generatedFilePath` 使用项目内 `tmp/imagegen/...` 相对路径
+   - 传入 prepare 返回或实际使用的 `prompt`
+   - 传入同一组 `sourceAssetIds` 和 metadata 字段
+   - `model` 可写 `codex-image_gen`
+6. 登记后的素材是 `origin: "ai"` 的项目视觉资产，可用于装饰、页面背景或后续编排；它不是私人记忆事实来源。
 
 ## Recipe 意图
 

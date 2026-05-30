@@ -9,6 +9,10 @@ import {
   prepareProjectAssetVariantRecipe,
   registerProjectAssetVariantFromFile,
 } from "../project/project-asset-variants";
+import {
+  prepareProjectAssetGeneration,
+  registerGeneratedProjectAssetFromFile,
+} from "../project/project-asset-generation";
 import { collectReviewWarnings } from "./review-warnings";
 import {
   assertInsideDirectory,
@@ -115,6 +119,10 @@ export async function callNepalAppTool(
       return prepareAssetVariantRecipe(context, normalizeArgs(args));
     case "registerGeneratedAssetVariant":
       return registerGeneratedAssetVariant(context, normalizeArgs(args));
+    case "prepareProjectAssetGeneration":
+      return prepareGeneratedProjectAsset(context, normalizeArgs(args));
+    case "registerGeneratedProjectAsset":
+      return registerGeneratedProjectAsset(context, normalizeArgs(args));
     case "renderPagesForReview":
       return renderPagesForReview(context, normalizeArgs(args));
     case "getSelectedPageVisibleText":
@@ -529,6 +537,36 @@ export async function registerGeneratedAssetVariant(
 ) {
   const projectId = resolveProjectId(context, args.projectId);
   const result = await registerProjectAssetVariantFromFile(
+    context.dataDirectory,
+    projectId,
+    args
+  );
+
+  return {
+    asset: summarizeAsset(result.asset, { includeAssetMetadata: true }),
+    copiedTo: result.copiedTo,
+    validation: {
+      globalWarnings: result.validation.globalWarnings,
+      summary: summarizeValidation(result.validation),
+    },
+  };
+}
+
+export async function prepareGeneratedProjectAsset(
+  context: NepalAppToolsContext,
+  args: Record<string, unknown> = {}
+) {
+  const projectId = resolveProjectId(context, args.projectId);
+
+  return prepareProjectAssetGeneration(context.dataDirectory, projectId, args);
+}
+
+export async function registerGeneratedProjectAsset(
+  context: NepalAppToolsContext,
+  args: Record<string, unknown> = {}
+) {
+  const projectId = resolveProjectId(context, args.projectId);
+  const result = await registerGeneratedProjectAssetFromFile(
     context.dataDirectory,
     projectId,
     args

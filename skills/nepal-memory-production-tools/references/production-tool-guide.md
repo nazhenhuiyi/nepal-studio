@@ -84,6 +84,15 @@
 - `image_gen` 当前只接收 `prompt` 参数；需要透明图时，先生成 flat chroma-key background，再只用 `nepal-memory-asset-variants/scripts/remove-chroma-key-opencv.py` 得到 alpha PNG，最后登记最终 PNG；不要使用系统 imagegen skill 的脚本。
 - 如果生成素材放入页面后发现文案、页面故事或 template 也要调整，退出素材变体流程，按页面编辑/整本编排流程写入；不要直接手改 `project.json`。
 
+### prepareProjectAssetGeneration / registerGeneratedProjectAsset
+
+用于素材页“生成项目素材”。图片仍由 Codex 内置 `image_gen` 生成；工具只负责准备 prompt/metadata plan，以及把 `tmp/imagegen/` 里的最终图片登记为当前项目素材。
+
+- `prepareProjectAssetGeneration` 不写项目，只返回 prompt、输出能力、透明背景要求、项目源图路径和素材 metadata plan。
+- `registerGeneratedProjectAsset` 只接收 `tmp/imagegen/` 下的 PNG/JPG/WebP；透明背景素材必须是 PNG。
+- 生成素材默认是 `origin: "ai"`、`type: "decoration"` 的视觉资产。它可以进入页面装饰或编排，但不能当真实照片、聊天、票据或私人事实。
+- 参考图只影响风格、配色、材质或形状；只有明确传入 `sourceAssetIds` 时，derivation 才记录项目素材来源。
+
 ### getPageLayoutSnapshot / applyPageLayoutPatch
 
 只用于纯视觉 layout 修复，例如字号、颜色、文字位置、留白、遮挡和层级。

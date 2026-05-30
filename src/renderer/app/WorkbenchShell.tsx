@@ -646,6 +646,77 @@ export function WorkbenchShell() {
     });
   }
 
+  async function handleRequestProjectAssetGeneration(
+    input: Parameters<WorkbenchContextValue["requestProjectAssetGeneration"]>[0]
+  ) {
+    if (!projectContext) {
+      throw new Error("请先打开一本记忆书。");
+    }
+
+    const sourceAttachments = (input.sourceAssetIds ?? []).map((sourceAssetId) =>
+      projectAssetAttachmentForImageGeneration(
+        projectDocumentRef.current,
+        sourceAssetId
+      )
+    );
+    const referenceAttachments = input.referenceFiles?.length
+      ? await saveReferenceFilesForGeneration(input.referenceFiles)
+      : [];
+    const generationContext: CurrentProjectContext = {
+      ...contextForChat(projectContext, "Assets"),
+      selectionPaths: [
+        "notes/asset-index.md",
+        "assets/original",
+        "assets/references/chat",
+        "tmp/imagegen",
+      ],
+    };
+
+    await submitCodexTurn({
+      context: generationContext,
+      sentAttachments: [...sourceAttachments, ...referenceAttachments],
+      userRequest: buildProjectAssetGenerationCodexRequest(input),
+    });
+  }
+
+  async function saveReferenceFilesForGeneration(files: File[]) {
+    if (!projectContext || files.length === 0) {
+      return [];
+    }
+
+    setIsSavingAttachments(true);
+
+    try {
+      const selectedFiles = files.slice(0, PROJECT_CHAT_IMAGE_ATTACHMENT_LIMIT);
+      const oversizedFile = selectedFiles.find(
+        (file) => file.size > CHAT_IMAGE_ATTACHMENT_MAX_BYTES
+      );
+
+      if (oversizedFile) {
+        throw new Error(
+          `单张图片不能超过 ${Math.round(CHAT_IMAGE_ATTACHMENT_MAX_BYTES / 1024 / 1024)}MB。`
+        );
+      }
+
+      const result = await window.nepalChat.saveImageAttachments(
+        projectContext.projectId,
+        await Promise.all(
+          selectedFiles.map(async (file) => ({
+            name: file.name || "image.png",
+            mimeType: file.type,
+            size: file.size,
+            content: await file.arrayBuffer(),
+          }))
+        ),
+        "reference"
+      );
+
+      return result.attachments;
+    } finally {
+      setIsSavingAttachments(false);
+    }
+  }
+
   async function handleProjectDocumentChange(document: NepalProjectDocument) {
     if (!projectContext) {
       return;
@@ -729,6 +800,7 @@ export function WorkbenchShell() {
     onSend: () => void handleSend(),
     deleteProjectAsset: handleProjectAssetDelete,
     requestProjectAssetVariant: handleRequestProjectAssetVariant,
+    requestProjectAssetGeneration: handleRequestProjectAssetGeneration,
     writePage: handlePageChange,
     writeProjectDocument: (document) =>
       void handleProjectDocumentChange(document),
@@ -953,6 +1025,36 @@ function buildAssetVariantCodexRequest(
     "保存：image_gen 输出必须先复制或移动到项目内 tmp/imagegen/，registerGeneratedAssetVariant 的 generatedFilePath 只能传 tmp/imagegen/...；不要直接写 assets/generated。",
     "页面：如果传入 decorationTarget，请在 registerGeneratedAssetVariant 时一并传入，让登记工具把生成素材作为页面装饰贴上；不要手改 project.json。",
     "如确实需要额外改页面文案或结构，必须使用 app tools 的页面写入流程。",
+  ].join("\n");
+}
+
+function buildProjectAssetGenerationCodexRequest(
+  input: Parameters<WorkbenchContextValue["requestProjectAssetGeneration"]>[0]
+) {
+  return [
+    "请使用 nepal-memory-asset-variants skill 的“项目生成素材”流程，为当前记忆书生成一个 AI 派生视觉素材。",
+    "本轮附图里，project-asset 是用户选择的项目源素材，reference 是只用于风格/形状/材质参考的聊天参考图。",
+    "",
+    "输入：",
+    `- userRequest: ${input.userRequest}`,
+    input.sourceAssetIds?.length
+      ? `- sourceAssetIds: ${input.sourceAssetIds.join(", ")}`
+      : "- sourceAssetIds: 无",
+    input.referenceFiles?.length
+      ? `- referenceFiles: ${input.referenceFiles.map((file) => file.name || "image").join(", ")}`
+      : "- referenceFiles: 无",
+    input.title ? `- title: ${input.title}` : "- title: 由生成计划决定",
+    input.outputCapability
+      ? `- outputCapability: ${input.outputCapability}`
+      : "- outputCapability: 根据用户需求判断",
+    typeof input.transparentBackground === "boolean"
+      ? `- transparentBackground: ${input.transparentBackground}`
+      : "- transparentBackground: 根据用户需求判断",
+    "",
+    "流程：先调用 prepareProjectAssetGeneration，拿到 prompt、输出约束和素材 metadata plan；再用 image_gen 生成图片；把最终文件保存到当前项目 tmp/imagegen/；最后调用 registerGeneratedProjectAsset 登记为项目素材。",
+    "边界：不要在 Electron 或 Node 里直接调用 OpenAI Images API；不要把生成图写进 assets/original；不要把参考图登记成真实记忆证据。",
+    "保存：registerGeneratedProjectAsset 的 generatedFilePath 只能传 tmp/imagegen/...；透明背景素材必须是 PNG。",
+    "完成后用人话说明生成了什么素材，以及它已经进入当前项目素材库。",
   ].join("\n");
 }
 

@@ -16,6 +16,17 @@ const projectNotePaths = [
 
 const originValues = ["user", "ai", "metadata"];
 
+const assetTypes = [
+  "photo",
+  "chat",
+  "ticket",
+  "text",
+  "place",
+  "voice-note",
+  "decoration",
+  "other",
+];
+
 const assetSuggestedUses = [
   "cover",
   "flip",
@@ -42,6 +53,21 @@ const assetSuggestedUses = [
   "stop-motion-fireworks",
   "ending",
   "decoration",
+];
+
+const assetCapabilities = [
+  "original-photo",
+  "transparent-cutout",
+  "portrait-character",
+  "paper-doll",
+  "paper-cut-silhouette",
+  "stamp",
+  "comic-panel",
+  "photo-card",
+  "label-card",
+  "magnet-card",
+  "background-scene",
+  "mechanism-skin",
 ];
 
 const mechanismTemplateIds = [
@@ -414,6 +440,62 @@ const tools = [
         },
       },
       required: ["sourceAssetId", "recipeId"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "prepareProjectAssetGeneration",
+    description:
+      "Prepare a freeform project asset generation plan for Codex image generation. Returns a safe prompt, output constraints, source asset paths, and metadata plan. This tool does not call image models or write project data.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        assetType: { enum: assetTypes, type: "string" },
+        description: { type: "string" },
+        outputCapability: { enum: assetCapabilities, type: "string" },
+        projectId: { type: "string" },
+        prompt: { type: "string" },
+        recipeId: { type: "string" },
+        sourceAssetIds: { type: "array", items: { type: "string" } },
+        suggestedUses: {
+          type: "array",
+          items: { enum: assetSuggestedUses, type: "string" },
+        },
+        tags: { type: "array", items: { type: "string" } },
+        title: { type: "string" },
+        transparentBackground: { type: "boolean" },
+        userRequest: { type: "string" },
+      },
+      required: ["userRequest"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "registerGeneratedProjectAsset",
+    description:
+      "Register an already generated image as an AI-derived project asset, copy it into assets/generated, and keep derivation metadata. Use this after Codex creates the image with image_gen and saves the final PNG/JPG/WebP inside the active project tmp/imagegen directory.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        assetType: { enum: assetTypes, type: "string" },
+        description: { type: "string" },
+        generatedFilePath: { type: "string" },
+        model: { type: "string" },
+        outputCapability: { enum: assetCapabilities, type: "string" },
+        projectId: { type: "string" },
+        prompt: { type: "string" },
+        recipeId: { type: "string" },
+        sourceAssetIds: { type: "array", items: { type: "string" } },
+        suggestedUses: {
+          type: "array",
+          items: { enum: assetSuggestedUses, type: "string" },
+        },
+        tags: { type: "array", items: { type: "string" } },
+        title: { type: "string" },
+        transparentBackground: { type: "boolean" },
+        userRequest: { type: "string" },
+      },
+      required: ["userRequest", "generatedFilePath"],
       additionalProperties: false,
     },
   },
