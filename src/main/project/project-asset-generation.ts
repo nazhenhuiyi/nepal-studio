@@ -2,6 +2,12 @@ import { copyFile, mkdir, rm, stat } from "node:fs/promises";
 import path from "node:path";
 import { isRecord } from "@shared/data/record";
 import {
+  CHROMA_KEY_CUTOUT_PROMPT,
+  CHROMA_KEY_NO_ALPHA_PROMPT,
+  CHROMA_KEY_SUBJECT_AVOIDANCE_PROMPT,
+  assetCapabilityDefaultsToAlphaOutput,
+} from "@shared/asset-recipes";
+import {
   ASSET_CAPABILITIES,
   ASSET_SUGGESTED_USES,
   ASSET_TYPES,
@@ -25,6 +31,7 @@ import {
   readProjectDocument,
   writeProjectDocument,
 } from "./project-document-store";
+import { assertPngHasUsableTransparency } from "./png-alpha";
 
 const DEFAULT_PROJECT_ASSET_GENERATION_RECIPE_ID = "project-asset-generation";
 const DEFAULT_GENERATED_ASSET_MODEL = "codex-image_gen";
@@ -105,12 +112,21 @@ export async function registerGeneratedProjectAssetFromFile(
   }
 
   if (normalizedInput.transparentBackground && mimeType !== "image/png") {
-    throw new Error("透明背景项目素材必须登记为 PNG 文件。");
+    throw new Error("最终 alpha 项目素材必须登记为 PNG 文件。");
   }
 
   const document = await readProjectDocument(dataDirectory, normalizedProjectId);
   const sourceAssets = resolveSourceAssets(document, normalizedInput.sourceAssetIds);
   const plan = buildGenerationPlan(normalizedInput, sourceAssets);
+
+  if (requiresUsableTransparency(plan)) {
+    if (mimeType !== "image/png") {
+      throw new Error("透明抠图项目素材必须登记为 PNG 文件。");
+    }
+
+    await assertPngHasUsableTransparency(sourcePath, "透明抠图项目素材");
+  }
+
   const fileStats = await stat(sourcePath);
   const now = new Date().toISOString();
   const assetId = createGeneratedProjectAssetId(plan.title, plan.recipeId, now);
@@ -190,7 +206,7 @@ export async function registerGeneratedProjectAssetsFromFiles(
       }
 
       if (normalizedInput.transparentBackground && mimeType !== "image/png") {
-        throw new Error("透明背景项目素材必须登记为 PNG 文件。");
+        throw new Error("最终 alpha 项目素材必须登记为 PNG 文件。");
       }
 
       return {
@@ -204,6 +220,23 @@ export async function registerGeneratedProjectAssetsFromFiles(
   const document = await readProjectDocument(dataDirectory, normalizedProjectId);
   const sourceAssets = resolveSourceAssets(document, normalizedInput.sourceAssetIds);
   const basePlan = buildGenerationPlan(normalizedInput, sourceAssets);
+
+  if (requiresUsableTransparency(basePlan)) {
+    const nonPngSource = sourceFiles.find(
+      (sourceFile) => sourceFile.mimeType !== "image/png"
+    );
+
+    if (nonPngSource) {
+      throw new Error("透明抠图项目素材必须登记为 PNG 文件。");
+    }
+
+    await Promise.all(
+      sourceFiles.map((sourceFile) =>
+        assertPngHasUsableTransparency(sourceFile.sourcePath, "透明抠图项目素材")
+      )
+    );
+  }
+
   const now = new Date().toISOString();
   const model = normalizedInput.model || DEFAULT_GENERATED_ASSET_MODEL;
   const entries = sourceFiles.map((sourceFile, index) => {
@@ -459,10 +492,12 @@ function buildGenerationPlan(
   sourceAssets: Asset[]
 ): ProjectAssetGenerationPlan {
   const inference = inferGenerationDefaults(input);
-  const transparentBackground =
-    input.transparentBackground ?? inference.transparentBackground;
   const outputCapability =
     input.outputCapability ?? inference.outputCapability;
+  const transparentBackground =
+    assetCapabilityDefaultsToAlphaOutput(outputCapability)
+      ? true
+      : (input.transparentBackground ?? inference.transparentBackground);
   const sourceAssetIds = sourceAssets.map((asset) => asset.id);
   const title = input.title || inferTitle(input.userRequest, outputCapability);
   const description =
@@ -479,6 +514,7 @@ function buildGenerationPlan(
       outputCapability,
       prompt: input.prompt,
       sourceAssets,
+      transparentBackground,
       userRequest: input.userRequest,
     }),
     recipeId: input.recipeId || DEFAULT_PROJECT_ASSET_GENERATION_RECIPE_ID,
@@ -495,15 +531,23 @@ function buildGenerationPlan(
   };
 }
 
+function requiresUsableTransparency(plan: ProjectAssetGenerationPlan) {
+  return (
+    plan.transparentBackground || plan.outputCapability === "transparent-cutout"
+  );
+}
+
 function buildPrompt({
   outputCapability,
   prompt,
   sourceAssets,
+  transparentBackground,
   userRequest,
 }: {
   outputCapability: AssetCapability;
   prompt?: string;
   sourceAssets: Asset[];
+  transparentBackground: boolean;
   userRequest: string;
 }) {
   const sourceSummary =
@@ -522,7 +566,14 @@ function buildPrompt({
   const outputInstruction =
     outputCapability === "background-scene"
       ? "Final output must be a complete rectangular visual asset that can be cropped, placed, or used as a page background."
-      : "Final output must be a cutout-ready visual object on a simple light or single-color background, with crisp outer contour, generous padding, and no busy surroundings. Do not rely on true transparency from image generation; a later matting/cutout step may isolate the object.";
+      : transparentBackground
+        ? [
+            "Final output must be a cutout-ready standalone visual object, with crisp outer contour, generous padding, and no busy surroundings.",
+            CHROMA_KEY_CUTOUT_PROMPT,
+            CHROMA_KEY_SUBJECT_AVOIDANCE_PROMPT,
+            CHROMA_KEY_NO_ALPHA_PROMPT,
+          ].join(" ")
+        : "Final output must be a complete non-transparent visual asset on an intentional rectangular, card, label, paper, or scene background. Do not leave accidental empty margins or a removable light square around the object.";
 
   return [
     basePrompt,
@@ -654,14 +705,14 @@ function inferGenerationDefaults(input: ProjectAssetGenerationInput) {
   if (/(magnet|冰箱贴)/u.test(text)) {
     return {
       outputCapability: "magnet-card" as const,
-      transparentBackground: false,
+      transparentBackground: true,
     };
   }
 
   if (/(stamp|postmark|postage|邮票|邮戳|纪念章)/u.test(text)) {
     return {
       outputCapability: "stamp" as const,
-      transparentBackground: false,
+      transparentBackground: true,
     };
   }
 
@@ -674,7 +725,7 @@ function inferGenerationDefaults(input: ProjectAssetGenerationInput) {
 
   return {
     outputCapability: "transparent-cutout" as const,
-    transparentBackground: false,
+    transparentBackground: true,
   };
 }
 

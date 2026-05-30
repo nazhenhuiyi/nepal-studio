@@ -49,7 +49,7 @@ Nepal Studio app tools 负责确定性读写、登记、复制和引用
 
 - Electron / Node 主进程不直接调用 OpenAI Images API。
 - 不要求用户在 Nepal Studio runtime 里配置 `OPENAI_API_KEY` 才能生成图片。
-- 图片模型、尺寸、透明背景等要求写入 prompt 或 skill 工作流，由 Codex 的 `image_gen` 工具承接。
+- 图片模型、尺寸、最终 alpha PNG 等要求写入 prompt 或 skill 工作流，由 Codex 的 `image_gen` 工具承接。
 - 生成出来的图片必须复制到项目或素材库自己的目录里，再由 app tool 登记，不直接引用 Codex 默认输出目录。
 
 ## 迁移计划
@@ -115,7 +115,7 @@ runLibraryTurn
 ```text
 prepareAssetVariantRecipe
 -> Codex image_gen
--> 可选 OpenCV chroma-key 抠图
+-> 最终 alpha PNG 固定走 OpenCV chroma-key 抠图
 -> registerGeneratedAssetVariant
 ```
 
@@ -131,6 +131,6 @@ prepareAssetVariantRecipe
 ## 注意事项
 
 - 生成图不能作为事实来源。记忆书事实仍然引用原始素材、用户原话和元数据。
-- 透明背景优先用本项目或对应 skill 内的 OpenCV/ImageMagick helper 做确定性后处理。
+- 最终 alpha PNG 不依赖图片模型直接透明输出，统一先生成 flat `#00ff00` chroma-key 源图，再用本项目或对应 skill 内的 OpenCV helper 做确定性后处理。
 - 不要把内部研发 skill 放进 `skills/`，避免污染用户项目 runtime；产品运行时 agent 需要看到的 skill 才放入 `skills/`。
 - 删除旧函数前必须覆盖全局素材库的端到端路径，包括参考图生成、无参考图生成、失败回滚和素材登记。

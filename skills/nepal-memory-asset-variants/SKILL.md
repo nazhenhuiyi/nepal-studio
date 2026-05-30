@@ -40,13 +40,13 @@ description: 在 Nepal Studio 记忆书项目中，把用户原始素材或用�
    - 将选中的输出复制/移动到当前项目内，例如 `tmp/imagegen/<short-name>.png`。
    - 不要复制到 `assets/generated/`；登记工具会负责把最终文件复制到规范的 `assets/generated/<sourceAssetId>/...`。
    - 不要把项目 asset 指向 `$CODEX_HOME/generated_images/...`。
-5. 如果 recipe 要透明背景，借鉴默认 image generation 工作流做 chroma-key 后处理：
+5. 如果 recipe/output plan 要最终 alpha PNG，借鉴默认 image generation 工作流做 chroma-key 后处理：
    - prompt 中要求主体在 perfectly flat solid chroma-key background 上生成，默认使用 `#00ff00`；主体里不要出现该颜色。
    - 背景必须无阴影、无渐变、无纹理、无地面和无光照变化；主体边缘清楚，并留出 padding。
    - 先把 chroma-key 源图复制到项目 `tmp/imagegen/`。
    - 运行本 skill 附带的 OpenCV helper 生成最终 alpha PNG：
      ```bash
-     python <this-skill-dir>/scripts/remove-chroma-key-opencv.py \
+     python3 <this-skill-dir>/scripts/remove-chroma-key-opencv.py \
        --input <chroma-key-source> \
        --out <final.png> \
        --auto-key border \
@@ -71,13 +71,31 @@ description: 在 Nepal Studio 记忆书项目中，把用户原始素材或用�
 1. 如果用户请求或应用消息已经给出最终 `image_gen` prompt 和 metadata plan，跳过 `prepareProjectAssetGeneration`，直接使用该 prompt 生成图片。
 2. 只有在没有最终 prompt/metadata plan、需要工具帮忙推断输出能力和素材信息时，才调用 `nepal_app_tools.prepareProjectAssetGeneration`。
 3. 直接调用内置 `image_gen` 工具生成图片；不要在 Electron、Node 或项目代码里调用 OpenAI Images API。
-4. 对贴纸、邮票、邮戳、冰箱贴等独立小物，prompt 应要求主体在简单浅色或纯色背景上、外轮廓清楚、留白充足，方便后续抠图；不要强制透明背景。
+4. 对贴纸、邮票、邮戳、冰箱贴、纸偶、头像角色等独立小物，如果最终要作为 alpha PNG 或可自由贴到页面上的装饰，prompt 必须要求主体放在 perfectly flat solid `#00ff00` chroma-key background 上：
+   - 背景必须纯 `#00ff00`，无阴影、无渐变、无纹理、无纸张纤维、无地面和无光照变化。
+   - 主体、白色贴纸边、邮票齿孔和内部装饰都不能使用接近 `#00ff00` 的绿色。
+   - 主体之间要留出足够 padding；不要让外轮廓碰到 cell 边缘。
+   - 不要让 `image_gen` 直接生成透明背景；最终透明通道由 OpenCV 去背得到。
 5. 如果用户要“多个 / N 个 / 一组 / 切分成一个个单元”：
    - 可以先让 `image_gen` 生成规则 sheet 作为中间图，但不能把整张 sheet 当最终素材登记。
-   - 用连通区域、规则网格或人工裁切把 sheet 切成 N 个独立 PNG，保存为 `tmp/imagegen/<short-name>-01.png`、`tmp/imagegen/<short-name>-02.png` 等。
-   - 检查实际切出的数量、每张主体完整性、边缘和留白；数量不对时继续修正，不能声称完成。
+   - 规则 sheet 必须是固定网格，例如 3 columns x 2 rows；整张图和每个 cell 都保持同一个 `#00ff00` chroma-key 背景。
+   - 优先使用本 skill 的 OpenCV sheet helper 同时完成网格裁切和去背，不要用 Pillow/Canvas 先垫不透明浅色底：
+     ```bash
+     python3 <this-skill-dir>/scripts/split-chroma-key-sheet-opencv.py \
+       --input tmp/imagegen/<sheet>.png \
+       --out-dir tmp/imagegen \
+       --prefix <short-name> \
+       --cols 3 \
+       --rows 2 \
+       --auto-key border \
+       --despill \
+       --crop-alpha \
+       --force
+     ```
+   - 如果不是规则网格，先用 OpenCV 连通区域或轮廓找单元，再对每个单元运行 `remove-chroma-key-opencv.py`；不要登记还带底色的裁切图。
+   - 检查实际切出的数量、每张主体完整性、边缘、留白、四角透明和 alpha 像素；数量不对或 alpha 不对时继续修正，不能声称完成。
    - 调用 `registerGeneratedProjectAssets` 一次性登记所有单元，拿到 N 个 asset id 后，才能说生成了 N 个可单独使用的素材；不要手动循环登记 N 次。
-6. 将最终图片保存到当前项目 `tmp/imagegen/<short-name>.<png|jpg|webp>`；批量单元则保存每个单元自己的文件。
+6. 将最终图片保存到当前项目 `tmp/imagegen/<short-name>.<png|jpg|webp>`；批量单元则保存每个单元自己的文件。对最终 alpha PNG，文件必须真正带 alpha，四角透明，不能只是 PNG 格式的实心浅色方块。
 7. 单图调用 `nepal_app_tools.registerGeneratedProjectAsset`，批量单元调用 `nepal_app_tools.registerGeneratedProjectAssets`：
    - `generatedFilePath` 使用项目内 `tmp/imagegen/...` 相对路径
    - 批量时使用 `generatedFilePaths`，传入所有单元文件路径

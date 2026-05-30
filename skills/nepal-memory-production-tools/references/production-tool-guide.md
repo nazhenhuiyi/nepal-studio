@@ -81,7 +81,8 @@
 - `prepareAssetVariantRecipe` 不写项目，只返回 prompt、源图路径和目标 slot 信息。
 - `registerGeneratedAssetVariant` 只接收已经保存到项目内 `tmp/imagegen/` 的 PNG，例如 `tmp/imagegen/*.png`；不要登记 `$CODEX_HOME/generated_images/...`，也不要先复制到 `assets/generated/`。
 - 生成图是 `origin: "ai"` 的视觉道具，不是真实素材事实来源。
-- `image_gen` 当前只接收 `prompt` 参数；需要透明图时，先生成 flat chroma-key background，再只用 `nepal-memory-asset-variants/scripts/remove-chroma-key-opencv.py` 得到 alpha PNG，最后登记最终 PNG；不要使用系统 imagegen skill 的脚本。
+- `image_gen` 当前只接收 `prompt` 参数；需要最终 alpha PNG 时，固定生成 flat `#00ff00` chroma-key background。单图只用 `nepal-memory-asset-variants/scripts/remove-chroma-key-opencv.py` 得到 alpha PNG；规则 sheet 优先用 `nepal-memory-asset-variants/scripts/split-chroma-key-sheet-opencv.py` 切分并去背；最后只登记最终 alpha PNG，不要登记浅色底裁切图，也不要使用系统 imagegen skill 的脚本。
+- 最终 alpha PNG 登记前必须检查：有 alpha 通道、存在透明像素、四角透明、主体无明显绿色边。登记工具会拒绝没有透明像素或四角不透明的 alpha 输出 PNG。
 - 如果保存、去背或检查命令返回 `process running with session ID`，继续 poll 到命令退出；没拿到 register 返回的新 asset 前，不要宣称已入库。
 - 如果生成素材放入页面后发现文案、页面故事或 template 也要调整，退出素材变体流程，按页面编辑/整本编排流程写入；不要直接手改 `project.json`。
 
@@ -92,7 +93,7 @@
 - 如果应用消息已经给出最终 `image_gen` prompt 和 metadata plan，跳过 `prepareProjectAssetGeneration`；单张生成调用 `registerGeneratedProjectAsset`，多个切分单元调用 `registerGeneratedProjectAssets`。
 - `prepareProjectAssetGeneration` 不写项目，只在缺少最终 prompt/metadata plan 时返回 prompt、输出能力、项目源图路径和素材 metadata plan。
 - `registerGeneratedProjectAsset` 只接收 `tmp/imagegen/` 下的单张 PNG/JPG/WebP；批量单元使用 `registerGeneratedProjectAssets`，一次传入所有 `generatedFilePaths`。
-- 贴纸、邮票、邮戳、冰箱贴优先生成干净边缘、留白充足、适合后续抠图的小物；不要强制透明背景。
+- 贴纸、邮票、邮戳、冰箱贴、纸偶、头像角色等自由装饰默认走最终 alpha PNG：先生成干净边缘、留白充足的 `#00ff00` chroma-key 源图，再用 OpenCV 得到 alpha PNG 后登记。
 - 用户要多个小物时，整张 sheet 只是中间图；必须切成单独 PNG，并调用 `registerGeneratedProjectAssets` 一次性登记所有单元。没有拿到对应数量的 asset id 前，不要说完成了多个素材。
 - 生成素材默认是 `origin: "ai"`、`type: "decoration"` 的视觉资产。它可以进入页面装饰或编排，但不能当真实照片、聊天、票据或私人事实。
 - 参考图只影响风格、配色、材质或形状；只有明确传入 `sourceAssetIds` 时，derivation 才记录项目素材来源。

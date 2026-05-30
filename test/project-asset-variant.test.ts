@@ -26,6 +26,14 @@ import type {
 } from "../src/shared/types";
 
 const now = "2026-05-29T00:00:00.000Z";
+const transparentPng = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAMAAAADCAYAAABWKLW/AAAAGklEQVR4nGNgYGBg+M/A0MAAA/8ZGP4zoAMAWF4DfifO8ZMAAAAASUVORK5CYII=",
+  "base64"
+);
+const opaquePng = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAMAAAADCAYAAABWKLW/AAAAFUlEQVR4nGP89e3dfwYoYGJAAigcAI2bA+PGOLtyAAAAAElFTkSuQmCC",
+  "base64"
+);
 
 describe("project asset variants", () => {
   it("prepares a Codex image_gen recipe without writing project data", async () => {
@@ -159,7 +167,7 @@ describe("project asset variants", () => {
       expect(result.recipe.output.transparentBackground).toBe(true);
       expect(result.recipe.recommendedDecorationKind).toBe(item.decorationKind);
       expect(result.recipe.prompt).toContain(item.promptText);
-      expect(result.recipe.prompt).toContain("transparent background");
+      expect(result.recipe.prompt).toContain("#00ff00 chroma-key background");
     }
   });
 
@@ -221,7 +229,35 @@ describe("project asset variants", () => {
     );
     await expect(
       readFile(path.join(fixture.projectDirectory, result.asset.file!.path))
-    ).resolves.toEqual(Buffer.from("generated-png"));
+    ).resolves.toEqual(transparentPng);
+  });
+
+  it("rejects transparent variant PNGs without an alpha cutout", async () => {
+    const fixture = await createProjectFixture({
+      document: baseDocument({
+        assets: [sourceAsset("source-photo")],
+        pages: [],
+      }),
+    });
+    await writeGeneratedPng(
+      fixture.projectDirectory,
+      "tmp/imagegen/birthday-sticker.png",
+      opaquePng
+    );
+
+    await expect(
+      registerProjectAssetVariantFromFile(fixture.dataDirectory, fixture.projectId, {
+        generatedFilePath: "tmp/imagegen/birthday-sticker.png",
+        recipeId: "birthday-portrait-sticker",
+        sourceAssetId: "source-photo",
+      })
+    ).rejects.toThrow("透明像素");
+
+    await expect(
+      readProjectDocument(fixture.dataDirectory, fixture.projectId)
+    ).resolves.toMatchObject({
+      assets: [expect.objectContaining({ id: "source-photo" })],
+    });
   });
 
   it("registers birthday generated assets as custom page decorations", async () => {
@@ -441,11 +477,15 @@ async function createProjectFixture({
   return { dataDirectory, projectDirectory, projectId };
 }
 
-async function writeGeneratedPng(projectDirectory: string, filePath: string) {
+async function writeGeneratedPng(
+  projectDirectory: string,
+  filePath: string,
+  content: Buffer | string = transparentPng
+) {
   const absolutePath = path.join(projectDirectory, filePath);
 
   await mkdir(path.dirname(absolutePath), { recursive: true });
-  await writeFile(absolutePath, "generated-png");
+  await writeFile(absolutePath, content);
 }
 
 function baseDocument({

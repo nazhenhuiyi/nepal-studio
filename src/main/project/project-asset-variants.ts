@@ -38,6 +38,7 @@ import {
   readProjectDocument,
   writeProjectDocument,
 } from "./project-document-store";
+import { assertPngHasUsableTransparency } from "./png-alpha";
 
 const SUPPORTED_SOURCE_IMAGE_MIME_TYPES = new Set([
   "image/jpeg",
@@ -116,6 +117,11 @@ export async function registerProjectAssetVariantFromFile(
 
   const document = await readProjectDocument(dataDirectory, normalizedProjectId);
   const { recipe, sourceAsset } = resolveVariantContext(document, normalizedInput);
+
+  if (recipe.output.transparentBackground) {
+    await assertPngHasUsableTransparency(sourcePath, "透明机关素材");
+  }
+
   const fileStats = await stat(sourcePath);
   const now = new Date().toISOString();
   const prompt =

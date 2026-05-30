@@ -147,6 +147,23 @@ srgba(51,51,51,104)
 - 动物、数字、内部装饰仍来自原始生成图。
 - 透明通道稳定，适合放在任意背景上。
 
+## 默认 alpha 素材管线：固定 chroma-key + OpenCV
+
+对 Nepal Studio 的贴纸、邮票、邮戳、冰箱贴、纸偶和头像角色这类最终要自由叠放的素材，默认不要让图片模型直接输出透明背景，也不要先生成浅色纸底再凭亮度硬抠。推荐固定使用 `#00ff00` 作为 chroma-key 背景，然后用 OpenCV 生成最终 alpha PNG：
+
+```text
+image_gen 生成规则 sheet / 单图
+-> 背景必须是 flat #00ff00，无阴影、无渐变、无纹理
+-> 单图用 remove-chroma-key-opencv.py
+-> 规则 sheet 用 split-chroma-key-sheet-opencv.py
+-> 检查有 alpha、透明像素 > 0、四角透明、无明显绿色边
+-> 只登记最终 alpha PNG
+```
+
+这个方案把模型负责的部分限制在“内容、风格和轮廓”，把透明通道交给确定性脚本。尤其不要在裁切时用 `(250, 246, 238, 255)` 这类浅色不透明底做 padding；padding 必须是透明，或在 OpenCV 去背后再加。
+
+登记工具也应作为最后一道门：最终 alpha PNG 如果没有 alpha 通道、没有透明像素或四角不透明，就拒绝登记，避免素材库里出现“看起来像贴纸、文件也是 PNG、但实际是一整块白底”的资产。
+
 ## Sprite sheet 分片策略
 
 从 sprite sheet 里把每个素材拆出来时，先判断大图的结构。不要一上来就抠图。

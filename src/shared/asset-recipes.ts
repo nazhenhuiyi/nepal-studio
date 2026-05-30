@@ -23,6 +23,11 @@ export type AssetRecipeId = (typeof ASSET_RECIPE_IDS)[number];
 
 export type AssetRecipeOutput = {
   mimeType: "image/png";
+  /**
+   * Means the registered final asset must contain usable alpha.
+   * Image generation prompts still use a #00ff00 chroma-key source,
+   * then OpenCV produces the final alpha PNG.
+   */
   transparentBackground: boolean;
 };
 
@@ -43,6 +48,31 @@ export type AssetRecipe = {
   promptTemplate: string;
 };
 
+export const CHROMA_KEY_COLOR = "#00ff00";
+export const CHROMA_KEY_CUTOUT_PROMPT =
+  `Use a perfectly flat solid ${CHROMA_KEY_COLOR} chroma-key background for later OpenCV cutout.`;
+export const CHROMA_KEY_SUBJECT_AVOIDANCE_PROMPT =
+  `Do not use ${CHROMA_KEY_COLOR} or similar green inside the subject, sticker edge, stamp perforation, or decoration.`;
+export const CHROMA_KEY_NO_ALPHA_PROMPT =
+  "Do not rely on true transparency from image generation; Nepal Studio will remove the chroma-key background with OpenCV and register the final alpha PNG.";
+export const ALPHA_OUTPUT_ASSET_CAPABILITIES = [
+  "magnet-card",
+  "paper-cut-silhouette",
+  "paper-doll",
+  "portrait-character",
+  "stamp",
+  "transparent-cutout",
+] as const satisfies readonly AssetCapability[];
+const alphaOutputAssetCapabilitySet = new Set<AssetCapability>(
+  ALPHA_OUTPUT_ASSET_CAPABILITIES
+);
+
+export function assetCapabilityDefaultsToAlphaOutput(
+  capability: AssetCapability
+) {
+  return alphaOutputAssetCapabilitySet.has(capability);
+}
+
 export const assetRecipes: AssetRecipe[] = [
   {
     id: "portrait-paper-doll",
@@ -55,7 +85,10 @@ export const assetRecipes: AssetRecipe[] = [
     promptTemplate: [
       "Transform the uploaded portrait into a cute standalone handmade paper doll for a digital memory book.",
       "Preserve the person's recognizable hairstyle, face shape, glasses, and outfit cues without making it photorealistic.",
-      "Use a warm handcrafted illustration style with paper texture, clean contour, full body if possible, and a transparent background.",
+      "Use a warm handcrafted illustration style with paper texture, clean contour, and full body if possible.",
+      CHROMA_KEY_CUTOUT_PROMPT,
+      CHROMA_KEY_SUBJECT_AVOIDANCE_PROMPT,
+      CHROMA_KEY_NO_ALPHA_PROMPT,
       "Do not add page hardware, text, captions, dates, logos, or extra people.",
       "Source title: {{sourceTitle}}.",
       "Source notes: {{sourceDescription}}.",
@@ -71,7 +104,10 @@ export const assetRecipes: AssetRecipe[] = [
     output: transparentPngOutput(),
     promptTemplate: [
       "Turn the uploaded portrait into a charming standalone layered paper-cut character for a handmade memory book.",
-      "Keep the key recognizable silhouette and outfit cues, with crisp cut-paper edges, subtle fiber texture, and a transparent background.",
+      "Keep the key recognizable silhouette and outfit cues, with crisp cut-paper edges and subtle fiber texture.",
+      CHROMA_KEY_CUTOUT_PROMPT,
+      CHROMA_KEY_SUBJECT_AVOIDANCE_PROMPT,
+      CHROMA_KEY_NO_ALPHA_PROMPT,
       "Make the result easy to place on top of paper, with no surrounding scene.",
       "Do not add page hardware, text, dates, logos, speech bubbles, or extra people.",
       "Source title: {{sourceTitle}}.",
@@ -89,7 +125,10 @@ export const assetRecipes: AssetRecipe[] = [
     promptTemplate: [
       "Create a cute animated character version of the uploaded portrait for a warm handmade memory book.",
       "Preserve the person's main identifying cues while simplifying into a friendly storybook style.",
-      "Use a clean outline, soft paper texture, and transparent background so it can be placed freely on a page.",
+      "Use a clean outline and soft paper texture.",
+      CHROMA_KEY_CUTOUT_PROMPT,
+      CHROMA_KEY_SUBJECT_AVOIDANCE_PROMPT,
+      CHROMA_KEY_NO_ALPHA_PROMPT,
       "Do not include page hardware, text, captions, dates, logos, or extra people.",
       "Source title: {{sourceTitle}}.",
       "Source notes: {{sourceDescription}}.",
@@ -182,7 +221,10 @@ export const assetRecipes: AssetRecipe[] = [
       "Transform the uploaded portrait into a cute handmade birthday sticker for a digital memory book.",
       "Preserve recognizable hairstyle, face shape, glasses, and outfit cues while simplifying into warm marker-doodle art.",
       "Add birthday accents such as a tiny party hat, candle, star confetti, bow, or cake crumb, but keep the person as the clear subject.",
-      "Use tactile paper texture, clean sticker contour, soft hand-colored marker strokes, generous padding, and a transparent background.",
+      "Use tactile paper texture, clean sticker contour, soft hand-colored marker strokes, and generous padding.",
+      CHROMA_KEY_CUTOUT_PROMPT,
+      CHROMA_KEY_SUBJECT_AVOIDANCE_PROMPT,
+      CHROMA_KEY_NO_ALPHA_PROMPT,
       "Do not add readable text, dates, logos, watermarks, extra people, page hardware, or fake memory details.",
       "Source title: {{sourceTitle}}.",
       "Source notes: {{sourceDescription}}.",
@@ -201,7 +243,10 @@ export const assetRecipes: AssetRecipe[] = [
       "Turn the uploaded portrait into a personal birthday commemorative stamp-style decoration for a handmade memory book.",
       "Keep the person recognizable in a small central portrait, with a playful perforated paper edge, soft ink texture, and marker-doodle birthday accents.",
       "Make it clearly fictional and decorative, not an official postage stamp or usable document.",
-      "Use transparent background with clean paper edges and enough padding for page placement.",
+      "Use clean paper edges and enough padding for page placement.",
+      CHROMA_KEY_CUTOUT_PROMPT,
+      CHROMA_KEY_SUBJECT_AVOIDANCE_PROMPT,
+      CHROMA_KEY_NO_ALPHA_PROMPT,
       "Do not include readable postage values, official marks, real barcodes, long text, dates, logos, watermarks, or extra people.",
       "Source title: {{sourceTitle}}.",
       "Source notes: {{sourceDescription}}.",
@@ -220,7 +265,10 @@ export const assetRecipes: AssetRecipe[] = [
       "Create a fictional birthday postmark decoration inspired by the uploaded portrait or object for a handmade memory book.",
       "Use a round or oval stamped-ink shape, soft uneven edges, tiny cake/candle/star motifs, and an optional simplified portrait silhouette.",
       "Keep it decorative and personal-feeling, clearly not an official postal cancellation.",
-      "Use transparent background, single-color or two-color ink, clean edges, and readable shape at small size.",
+      "Use single-color or two-color ink, clean edges, and readable shape at small size.",
+      CHROMA_KEY_CUTOUT_PROMPT,
+      CHROMA_KEY_SUBJECT_AVOIDANCE_PROMPT,
+      CHROMA_KEY_NO_ALPHA_PROMPT,
       "Do not add official symbols, real locations, real postal values, barcodes, long readable text, dates, logos, watermarks, or fake facts.",
       "Source title: {{sourceTitle}}.",
       "Source notes: {{sourceDescription}}.",
@@ -239,7 +287,10 @@ export const assetRecipes: AssetRecipe[] = [
       "Transform the uploaded portrait into a cute handmade birthday fridge magnet for a digital memory book decoration.",
       "Use a small chunky hand-painted frame, colorful marker doodles, hearts, stars, candle or cake accents, and a playful tactile clay or plastic magnet feel.",
       "Preserve recognizable facial and hairstyle cues in the portrait inside the frame, but keep it illustrated and giftable.",
-      "Use transparent background, clean silhouette, gentle shadow baked only under the magnet, and generous padding.",
+      "Use a clean silhouette, gentle shadow baked only inside the magnet shape, and generous padding.",
+      CHROMA_KEY_CUTOUT_PROMPT,
+      CHROMA_KEY_SUBJECT_AVOIDANCE_PROMPT,
+      CHROMA_KEY_NO_ALPHA_PROMPT,
       "Do not include readable text, dates, logos, watermarks, official marks, extra people, or invented memory details.",
       "Source title: {{sourceTitle}}.",
       "Source notes: {{sourceDescription}}.",

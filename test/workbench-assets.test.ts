@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildAssetVariantCodexRequest,
   buildProjectAssetGenerationCodexRequest,
-} from "../src/renderer/app/WorkbenchShell";
+} from "../src/renderer/app/workbenchCodexRequests";
 import { getGeneratedVisualAssets } from "../src/renderer/components/workbench/workbench-metrics";
 import type { Asset, Field } from "../src/shared/types";
 
@@ -59,10 +59,24 @@ describe("workbench asset helpers", () => {
     expect(prompt).toContain("登记 metadata（不含 prompt）");
     expect(prompt).toContain("按 skill 选择 registerGeneratedProjectAsset 或 registerGeneratedProjectAssets");
     expect(prompt).toContain("作为 prompt 字段传入");
-    expect(prompt).toContain("do not require a transparent background");
+    expect(prompt).toContain("#00ff00 chroma-key background");
+    expect(prompt).toContain('"transparentBackground": true');
+    expect(prompt).not.toContain("do not require a transparent background");
     expect(prompt).toContain("未拿到登记工具返回的 asset id 前，不要说已经加入当前项目素材库");
     expect(prompt).not.toContain('"prompt"');
     expect(prompt.match(/Create the requested AI-derived visual asset/gu)).toHaveLength(1);
+  });
+
+  it("preserves explicit alpha output requests for non-default capabilities", () => {
+    const prompt = buildProjectAssetGenerationCodexRequest({
+      outputCapability: "label-card",
+      transparentBackground: true,
+      userRequest: "生成一个透明标签贴纸",
+    });
+
+    expect(prompt).toContain("#00ff00 chroma-key background");
+    expect(prompt).toContain('"outputCapability": "label-card"');
+    expect(prompt).toContain('"transparentBackground": true');
   });
 
   it("tells Codex to poll long commands and wait for variant registration", () => {

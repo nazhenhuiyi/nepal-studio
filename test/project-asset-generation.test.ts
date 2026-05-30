@@ -26,6 +26,14 @@ import type {
 } from "../src/shared/types";
 
 const now = "2026-05-30T00:00:00.000Z";
+const transparentPng = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAMAAAADCAYAAABWKLW/AAAAGklEQVR4nGNgYGBg+M/A0MAAA/8ZGP4zoAMAWF4DfifO8ZMAAAAASUVORK5CYII=",
+  "base64"
+);
+const opaquePng = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAMAAAADCAYAAABWKLW/AAAAFUlEQVR4nGP89e3dfwYoYGJAAigcAI2bA+PGOLtyAAAAAElFTkSuQmCC",
+  "base64"
+);
 
 describe("project asset generation", () => {
   it("prepares a project asset generation plan without writing project data", async () => {
@@ -54,13 +62,14 @@ describe("project asset generation", () => {
     expect(result.generation).toMatchObject({
       outputCapability: "magnet-card",
       output: {
-        mimeTypes: ["image/png", "image/jpeg", "image/webp"],
-        transparentBackground: false,
+        mimeTypes: ["image/png"],
+        transparentBackground: true,
       },
       recipeId: "project-asset-generation",
     });
     expect(result.generation.prompt).toContain("生日冰箱贴");
     expect(result.generation.prompt).toContain("cutout-ready");
+    expect(result.generation.prompt).toContain("#00ff00 chroma-key background");
     expect(result.assetPlan).toMatchObject({
       sourceAssetIds: ["source-photo"],
       suggestedUses: ["decoration"],
@@ -81,7 +90,11 @@ describe("project asset generation", () => {
     const fixture = await createProjectFixture({
       document: baseDocument(),
     });
-    await writeGeneratedImage(fixture.projectDirectory, "tmp/imagegen/sticker.png");
+    await writeGeneratedImage(
+      fixture.projectDirectory,
+      "tmp/imagegen/sticker.png",
+      transparentPng
+    );
 
     const result = await registerGeneratedProjectAssetFromFile(
       fixture.dataDirectory,
@@ -117,7 +130,68 @@ describe("project asset generation", () => {
     expect(storedAsset.file?.path).toMatch(/^assets\/generated\/project\/.+\.png$/u);
     await expect(
       readFile(path.join(fixture.projectDirectory, storedAsset.file!.path))
-    ).resolves.toEqual(Buffer.from("generated-png"));
+    ).resolves.toEqual(transparentPng);
+  });
+
+  it("rejects transparent-cutout registration when the PNG has no alpha cutout", async () => {
+    const fixture = await createProjectFixture({
+      document: baseDocument(),
+    });
+    await writeGeneratedImage(
+      fixture.projectDirectory,
+      "tmp/imagegen/sticker.png",
+      opaquePng
+    );
+
+    await expect(
+      registerGeneratedProjectAssetFromFile(
+        fixture.dataDirectory,
+        fixture.projectId,
+        {
+          generatedFilePath: "tmp/imagegen/sticker.png",
+          outputCapability: "transparent-cutout",
+          prompt: "Cute handmade birthday sticker prompt",
+          title: "生日贴纸",
+          userRequest: "生成一个生日贴纸",
+        }
+      )
+    ).rejects.toThrow("透明像素");
+
+    await expect(
+      readProjectDocument(fixture.dataDirectory, fixture.projectId)
+    ).resolves.toMatchObject({
+      assets: [],
+    });
+  });
+
+  it("rejects alpha-output capability registration without an alpha cutout", async () => {
+    const fixture = await createProjectFixture({
+      document: baseDocument(),
+    });
+    await writeGeneratedImage(
+      fixture.projectDirectory,
+      "tmp/imagegen/magnet.png",
+      opaquePng
+    );
+
+    await expect(
+      registerGeneratedProjectAssetFromFile(
+        fixture.dataDirectory,
+        fixture.projectId,
+        {
+          generatedFilePath: "tmp/imagegen/magnet.png",
+          outputCapability: "magnet-card",
+          title: "生日冰箱贴",
+          userRequest: "生成一个生日冰箱贴",
+        }
+      )
+    ).rejects.toThrow("透明像素");
+
+    await expect(
+      readProjectDocument(fixture.dataDirectory, fixture.projectId)
+    ).resolves.toMatchObject({
+      assets: [],
+    });
   });
 
   it("keeps derivation sources and deletes generated files cleanly", async () => {
@@ -210,16 +284,16 @@ describe("project asset generation", () => {
       generatedAssets.map((asset) => asset.derivation?.sourceAssetIds)
     ).toEqual([["source-photo"], ["source-photo"], ["source-photo"]]);
     expect(generatedAssets.map((asset) => asset.capabilities)).toEqual([
-      ["magnet-card"],
-      ["magnet-card"],
-      ["magnet-card"],
+      ["magnet-card", "transparent-cutout"],
+      ["magnet-card", "transparent-cutout"],
+      ["magnet-card", "transparent-cutout"],
     ]);
 
     for (const copiedTo of result.copiedTo) {
       expect(copiedTo).toMatch(/^assets\/generated\/project\/.+\.png$/u);
       await expect(
         readFile(path.join(fixture.projectDirectory, copiedTo))
-      ).resolves.toEqual(Buffer.from("generated-png"));
+      ).resolves.toEqual(transparentPng);
     }
   });
 
@@ -336,11 +410,15 @@ async function writeSourceImage(projectDirectory: string, assetId: string) {
   await writeFile(absolutePath, "source");
 }
 
-async function writeGeneratedImage(projectDirectory: string, relativePath: string) {
+async function writeGeneratedImage(
+  projectDirectory: string,
+  relativePath: string,
+  content: Buffer | string = transparentPng
+) {
   const absolutePath = path.join(projectDirectory, relativePath);
 
   await mkdir(path.dirname(absolutePath), { recursive: true });
-  await writeFile(absolutePath, "generated-png");
+  await writeFile(absolutePath, content);
 }
 
 function field<T>(value: T, sourceIds?: string[]): Field<T> {
