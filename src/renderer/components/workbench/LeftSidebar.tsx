@@ -2,26 +2,41 @@ import {
   Circle,
   FileText,
   Folder,
+  FolderPlus,
   Images,
   LayoutList,
   MessageSquareQuote,
   Sparkles,
 } from "lucide-react";
-import { useRef } from "react";
-import { useWorkbenchNavigation } from "@/app/WorkbenchContext";
+import { useRef, type RefObject } from "react";
+import {
+  useWorkbenchNavigation,
+  type RequestProjectAssetGenerationInput,
+} from "@/app/WorkbenchContext";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ProjectAssetGenerationPanel } from "@/components/workbench/PreviewPanel";
 import { collectPageAssetRefs } from "@shared/mechanisms/asset-slots";
 import { getMechanismTemplate } from "@shared/mechanisms/templates";
 import {
   projectValidationByPageId,
   validateProjectDocument,
 } from "@shared/validation/project-document";
+import {
+  getGeneratedVisualAssets,
+  getMemoryEvidenceAssets,
+} from "./workbench-metrics";
+import {
+  assetWorkspaceAnchorItems,
+  assetWorkspaceAnchors,
+} from "./workspaceAnchors";
 import { workspaceTabs } from "./workspaceTabs";
 import type {
   Page,
   PageStatus,
+  CurrentProjectContext,
+  NepalProjectDocument,
   WorkspaceTab,
 } from "@shared/types";
 import { CHAT_IMAGE_ATTACHMENT_MIME_TYPES } from "@shared/types/chat";
@@ -31,11 +46,17 @@ export function LeftSidebar() {
   const {
     activeTab,
     isRunning,
+    isSavingAttachments,
     onAddProjectAssetAttachments,
+    onDismissProjectAssetGenerationWarning,
     onSelectPage,
     onSelectTab,
     onStartDraft,
+    projectAssetGenerationWarning,
+    projectContext,
     projectDocument,
+    recentGeneratedAssetId,
+    requestProjectAssetGeneration,
     selectedPageId,
   } = useWorkbenchNavigation();
   const assetInputRef = useRef<HTMLInputElement | null>(null);
@@ -100,7 +121,9 @@ export function LeftSidebar() {
               <TabsContent
                 key={tab.value}
                 value={tab.value}
-                className="mt-2 min-h-0 overflow-hidden rounded-md border border-border bg-background p-3"
+                className={`mt-2 min-h-0 rounded-md border border-border bg-background p-3 ${
+                  tab.value === "Assets" ? "overflow-y-auto" : "overflow-hidden"
+                }`}
               >
                 <div
                   className={
@@ -139,6 +162,25 @@ export function LeftSidebar() {
                       selectedPageId={activeArrangementPageId}
                       onSelectPage={onSelectPage}
                     />
+                  ) : tab.value === "Assets" ? (
+                    <AssetSidebarWorkspace
+                      assetInputRef={assetInputRef}
+                      isRunning={isRunning}
+                      isSavingAttachments={isSavingAttachments}
+                      onDismissProjectAssetGenerationWarning={
+                        onDismissProjectAssetGenerationWarning
+                      }
+                      onSelectTab={onSelectTab}
+                      projectAssetGenerationWarning={
+                        projectAssetGenerationWarning
+                      }
+                      projectContext={projectContext}
+                      projectDocument={projectDocument}
+                      recentGeneratedAssetId={recentGeneratedAssetId}
+                      requestProjectAssetGeneration={
+                        requestProjectAssetGeneration
+                      }
+                    />
                   ) : (
                     <div className="grid content-start gap-1.5 border-t border-border pt-3">
                       {tab.focusItems.map((item) => (
@@ -147,22 +189,19 @@ export function LeftSidebar() {
                     </div>
                   )}
 
-                  <Button
-                    className="w-full justify-start"
-                    variant={isActionPending ? "outline" : "secondary"}
-                    disabled={isRunning || isActionPending}
-                    onClick={() => {
-                      if (tab.value === "Assets") {
-                        assetInputRef.current?.click();
-                        return;
-                      }
-
-                      onStartDraft();
-                    }}
-                  >
-                    {tabActionIcon(tab.value)}
-                    {tab.actionLabel}
-                  </Button>
+                  {tab.value !== "Assets" ? (
+                    <Button
+                      className="w-full justify-start"
+                      variant={isActionPending ? "outline" : "secondary"}
+                      disabled={isRunning || isActionPending}
+                      onClick={() => {
+                        onStartDraft();
+                      }}
+                    >
+                      {tabActionIcon(tab.value)}
+                      {tab.actionLabel}
+                    </Button>
+                  ) : null}
                 </div>
               </TabsContent>
             );
@@ -202,6 +241,109 @@ function ResourceRow({
   );
 }
 
+function AssetSidebarWorkspace({
+  assetInputRef,
+  isRunning,
+  isSavingAttachments,
+  onDismissProjectAssetGenerationWarning,
+  onSelectTab,
+  projectAssetGenerationWarning,
+  projectContext,
+  projectDocument,
+  recentGeneratedAssetId,
+  requestProjectAssetGeneration,
+}: {
+  assetInputRef: RefObject<HTMLInputElement | null>;
+  isRunning: boolean;
+  isSavingAttachments: boolean;
+  onDismissProjectAssetGenerationWarning: () => void;
+  onSelectTab: (tab: WorkspaceTab) => void;
+  projectAssetGenerationWarning: string | null;
+  projectContext: CurrentProjectContext | null;
+  projectDocument: NepalProjectDocument | null;
+  recentGeneratedAssetId: string | null;
+  requestProjectAssetGeneration: (
+    input: RequestProjectAssetGenerationInput
+  ) => Promise<void>;
+}) {
+  const assets = projectDocument?.assets ?? [];
+  const realAssetCount = getMemoryEvidenceAssets(assets).length;
+  const generatedAssetCount = getGeneratedVisualAssets(assets).length;
+
+  return (
+    <div className="grid content-start gap-3 border-t border-border pt-3">
+      <div className="grid gap-2 rounded-md border border-border bg-muted/30 p-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-semibold text-foreground">
+            素材操作
+          </span>
+          <span className="text-[0.68rem] text-muted-foreground">入口</span>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <Button
+            className="justify-start"
+            disabled={isRunning}
+            size="sm"
+            type="button"
+            variant="secondary"
+            onClick={() => assetInputRef.current?.click()}
+          >
+            <FolderPlus aria-hidden="true" />
+            导入真实素材
+          </Button>
+          <Button
+            className="justify-start"
+            size="sm"
+            type="button"
+            variant="outline"
+            onClick={() => {
+              onSelectTab("Assets");
+              scrollToWorkspaceAnchor(assetWorkspaceAnchors.library);
+            }}
+          >
+            <Images aria-hidden="true" />
+            查看素材库
+          </Button>
+        </div>
+        <div className="grid grid-cols-2 gap-2 text-[0.68rem] text-muted-foreground">
+          <span>真实 {realAssetCount}</span>
+          <span>AI {generatedAssetCount}</span>
+        </div>
+      </div>
+
+      <ProjectAssetGenerationPanel
+        assets={assets}
+        generationWarning={projectAssetGenerationWarning}
+        isRunning={isRunning}
+        isSavingAttachments={isSavingAttachments}
+        layout="sidebar"
+        projectRootPath={projectContext?.projectPath}
+        recentGeneratedAssetId={recentGeneratedAssetId}
+        onDismissGenerationWarning={onDismissProjectAssetGenerationWarning}
+        onGenerateAsset={requestProjectAssetGeneration}
+      />
+
+      <div className="grid content-start gap-1.5">
+        <div className="flex items-center justify-between gap-2 px-1 text-[0.68rem] font-medium text-muted-foreground">
+          <span>页面导航</span>
+          <span>点击跳转</span>
+        </div>
+        {assetWorkspaceAnchorItems.map((item, index) => (
+          <AnchorFocusRow
+            key={item.id}
+            index={index + 1}
+            label={item.label}
+            onClick={() => {
+              onSelectTab("Assets");
+              scrollToWorkspaceAnchor(item.id);
+            }}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function FocusRow({ label }: { label: string }) {
   return (
     <div className="flex items-center gap-2 text-xs text-foreground">
@@ -209,6 +351,42 @@ function FocusRow({ label }: { label: string }) {
       <span className="truncate">{label}</span>
     </div>
   );
+}
+
+function AnchorFocusRow({
+  index,
+  label,
+  onClick,
+}: {
+  index: number;
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2 rounded-md px-1.5 py-1.5 text-left text-xs text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
+      type="button"
+      onClick={onClick}
+    >
+      <span
+        className="grid size-5 place-items-center rounded border border-border bg-background text-[0.65rem] font-semibold text-muted-foreground"
+        aria-hidden="true"
+      >
+        {index}
+      </span>
+      <span className="truncate">{label}</span>
+    </button>
+  );
+}
+
+function scrollToWorkspaceAnchor(anchorId: string) {
+  window.requestAnimationFrame(() => {
+    window.requestAnimationFrame(() => {
+      document
+        .getElementById(anchorId)
+        ?.scrollIntoView({ block: "start", behavior: "smooth" });
+    });
+  });
 }
 
 function ArrangementPageSelector({

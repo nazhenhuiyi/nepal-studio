@@ -1,5 +1,6 @@
 import type {
   Asset,
+  AssetCapability,
   AssetType,
   AssetSuggestedUse,
   CurrentProjectContext,
@@ -83,6 +84,21 @@ export const assetUseLabels: Record<AssetSuggestedUse, string> = {
   decoration: "装饰",
 };
 
+export const assetCapabilityLabels: Record<AssetCapability, string> = {
+  "background-scene": "背景",
+  "comic-panel": "漫画",
+  "label-card": "标签卡",
+  "magnet-card": "冰箱贴",
+  "mechanism-skin": "机关皮肤",
+  "original-photo": "原图",
+  "paper-cut-silhouette": "剪纸",
+  "paper-doll": "纸偶",
+  "photo-card": "照片卡",
+  "portrait-character": "角色",
+  stamp: "邮票/邮戳",
+  "transparent-cutout": "透明贴纸",
+};
+
 export const pageStatusLabels: Record<PageStatus, string> = {
   draft: "草稿",
   "missing-assets": "缺素材",
@@ -108,6 +124,7 @@ export function getReadinessItems(
   const pages = projectDocument?.pages ?? [];
   const briefSignals = deriveBriefSignals(projectNotes);
   const fullBriefSignals = deriveBriefSignals(projectNotes, { maxLength: null });
+  const userAssetCount = assets.filter((asset) => asset.origin === "user").length;
   const memoryCount = getMemoryEvidenceAssets(assets).length;
   const memoryNoteCount = countMeaningfulNoteLines(
     fullBriefSignals.memorySummary
@@ -135,9 +152,9 @@ export function getReadinessItems(
     {
       id: "real_assets",
       label: "真实素材",
-      detail: `${assets.length}/5 条素材，可包含照片、聊天、票据、地点或文字。`,
+      detail: `${userAssetCount}/5 条真实素材，可包含照片、聊天、票据、地点或文字。`,
       prompt: "先给 3-5 个素材，哪怕不完整也可以。",
-      ready: assets.length >= 5,
+      ready: userAssetCount >= 5,
     },
     {
       id: "memory_evidence",
@@ -223,6 +240,28 @@ export function getMemoryEvidenceAssets(assets: Asset[]) {
         fieldText(asset.description) ||
         fieldText(asset.text) ||
         arrayFieldValues(asset.tags).length > 0)
+  );
+}
+
+export function getGeneratedVisualAssets(assets: Asset[]) {
+  return assets.filter(
+    (asset) =>
+      asset.origin === "ai" &&
+      Boolean(asset.file?.path) &&
+      isPreviewableImageMimeType(asset.file?.mimeType)
+  );
+}
+
+function isPreviewableImageMimeType(mimeType?: string) {
+  if (!mimeType) {
+    return false;
+  }
+
+  return (
+    mimeType === "image/svg+xml" ||
+    mimeType === "image/png" ||
+    mimeType === "image/jpeg" ||
+    mimeType === "image/webp"
   );
 }
 

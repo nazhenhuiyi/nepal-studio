@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   useWorkbenchPreview,
   type RequestProjectAssetGenerationInput,
-  type RequestProjectAssetVariantInput,
 } from "@/app/WorkbenchContext";
 import {
   AlertTriangle,
@@ -34,18 +33,21 @@ import {
 } from "@/components/workbench/workbench-primitives";
 import {
   arrayFieldValues,
+  assetCapabilityLabels,
   assetTypeLabels,
   assetUseLabels,
   countReviewFields,
   countValidationItems,
   deriveBriefSignals,
   fieldText,
+  getGeneratedVisualAssets,
   getAssetUseCounts,
   getMemoryEvidenceAssets,
   getReadinessItems,
   getTopTags,
   type ReadinessItem,
 } from "@/components/workbench/workbench-metrics";
+import { assetWorkspaceAnchors } from "@/components/workbench/workspaceAnchors";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -71,8 +73,10 @@ import { projectAssetImageSource } from "@/lib/project-asset-source";
 import { CHAT_IMAGE_ATTACHMENT_MIME_TYPES } from "@shared/types/chat";
 import {
   getAssetRecipe,
+  type AssetRecipe,
   type AssetRecipeId,
 } from "@shared/asset-recipes";
+import { cn } from "@/lib/utils";
 import type {
   Asset,
   CurrentProjectContext,
@@ -93,11 +97,8 @@ export function PreviewPanel() {
     projectContext,
     projectDocument,
     projectNotes,
-    requestProjectAssetGeneration,
-    requestProjectAssetVariant,
+    recentGeneratedAssetId,
     selectedPageId,
-    isRunning,
-    isSavingAttachments,
     writeProjectDocument,
   } = useWorkbenchPreview();
   const assets = projectDocument?.assets ?? [];
@@ -144,10 +145,7 @@ export function PreviewPanel() {
                 onAddProjectAssetAttachments={onAddProjectAssetAttachments}
                 projectContext={projectContext}
                 projectDocument={projectDocument}
-                requestProjectAssetGeneration={requestProjectAssetGeneration}
-                requestProjectAssetVariant={requestProjectAssetVariant}
-                isRunning={isRunning}
-                isSavingAttachments={isSavingAttachments}
+                recentGeneratedAssetId={recentGeneratedAssetId}
                 validation={validation}
                 writeProjectDocument={writeProjectDocument}
               />
@@ -219,29 +217,19 @@ function MemoryWorkspace({
 function AssetsWorkspace({
   assets,
   deleteProjectAsset,
-  isRunning,
-  isSavingAttachments,
   onAddProjectAssetAttachments,
   projectContext,
   projectDocument,
-  requestProjectAssetGeneration,
-  requestProjectAssetVariant,
+  recentGeneratedAssetId,
   validation,
   writeProjectDocument,
 }: {
   assets: Asset[];
   deleteProjectAsset: (assetId: string) => Promise<DeleteProjectAssetResult>;
-  isRunning: boolean;
-  isSavingAttachments: boolean;
   onAddProjectAssetAttachments: (files: File[]) => void;
   projectContext: CurrentProjectContext | null;
   projectDocument: NepalProjectDocument | null;
-  requestProjectAssetGeneration: (
-    input: RequestProjectAssetGenerationInput
-  ) => Promise<void>;
-  requestProjectAssetVariant: (
-    input: RequestProjectAssetVariantInput
-  ) => Promise<void>;
+  recentGeneratedAssetId: string | null;
   validation: ProjectValidation | null;
   writeProjectDocument: (document: NepalProjectDocument) => void;
 }) {
@@ -249,36 +237,35 @@ function AssetsWorkspace({
 
   return (
     <>
-      <SimpleActionPanel
-        icon={<Images className="size-3.5" aria-hidden="true" />}
-        eyebrow="素材下一步"
-        title={nextStep.title}
-        body={nextStep.body}
-        prompt={nextStep.prompt}
-      />
+      <div className="scroll-mt-6" id={assetWorkspaceAnchors.nextStep}>
+        <SimpleActionPanel
+          icon={<Images className="size-3.5" aria-hidden="true" />}
+          eyebrow="素材下一步"
+          title={nextStep.title}
+          body={nextStep.body}
+          prompt={nextStep.prompt}
+        />
+      </div>
 
-      <ProjectAssetGenerationPanel
-        assets={assets}
-        isRunning={isRunning}
-        isSavingAttachments={isSavingAttachments}
-        projectRootPath={projectContext?.projectPath}
-        onGenerateAsset={requestProjectAssetGeneration}
-        onGenerateVariant={requestProjectAssetVariant}
-      />
-
-      <div className="grid grid-cols-[minmax(0,1fr)_320px] gap-4">
+      <div
+        className="grid scroll-mt-6 grid-cols-[minmax(0,1fr)_320px] gap-4"
+        id={assetWorkspaceAnchors.library}
+      >
         <AssetEvidencePanel
           assets={assets}
           deleteProjectAsset={deleteProjectAsset}
+          highlightedAssetId={recentGeneratedAssetId}
           onAddProjectAssetAttachments={onAddProjectAssetAttachments}
           projectDocument={projectDocument}
           projectRootPath={projectContext?.projectPath}
         />
-        <AssetSummaryPanel
-          assets={assets}
-          projectDocument={projectDocument}
-          writeProjectDocument={writeProjectDocument}
-        />
+        <div className="scroll-mt-6" id={assetWorkspaceAnchors.status}>
+          <AssetSummaryPanel
+            assets={assets}
+            projectDocument={projectDocument}
+            writeProjectDocument={writeProjectDocument}
+          />
+        </div>
       </div>
     </>
   );
@@ -631,20 +618,28 @@ const projectGenerationBirthdayRecipeIds = [
   "birthday-fridge-magnet",
 ] satisfies AssetRecipeId[];
 
-function ProjectAssetGenerationPanel({
+type ProjectAssetGenerationStyleId = "freeform" | AssetRecipeId;
+
+export function ProjectAssetGenerationPanel({
   assets,
+  generationWarning,
   isRunning,
   isSavingAttachments,
+  layout = "workspace",
   onGenerateAsset,
-  onGenerateVariant,
+  onDismissGenerationWarning,
   projectRootPath,
+  recentGeneratedAssetId,
 }: {
   assets: Asset[];
+  generationWarning: string | null;
   isRunning: boolean;
   isSavingAttachments: boolean;
+  layout?: "sidebar" | "workspace";
   onGenerateAsset: (input: RequestProjectAssetGenerationInput) => Promise<void>;
-  onGenerateVariant: (input: RequestProjectAssetVariantInput) => Promise<void>;
+  onDismissGenerationWarning: () => void;
   projectRootPath?: string;
+  recentGeneratedAssetId: string | null;
 }) {
   const referenceInputRef = useRef<HTMLInputElement>(null);
   const sourceAssets = useMemo(
@@ -661,28 +656,47 @@ function ProjectAssetGenerationPanel({
     );
   const [draft, setDraft] = useState("");
   const [referenceFiles, setReferenceFiles] = useState<File[]>([]);
-  const [selectedSourceAssetId, setSelectedSourceAssetId] = useState(
-    () => sourceAssets[0]?.id ?? ""
-  );
+  const [selectedSourceAssetId, setSelectedSourceAssetId] = useState("");
+  const [selectedStyleId, setSelectedStyleId] =
+    useState<ProjectAssetGenerationStyleId>("freeform");
   const [runningAction, setRunningAction] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
   const isBusy = isRunning || isSavingAttachments || Boolean(runningAction);
+  const isSidebarLayout = layout === "sidebar";
+  const generatedVisualAssetCount = getGeneratedVisualAssets(assets).length;
   const selectedSourceAsset = sourceAssets.find(
     (asset) => asset.id === selectedSourceAssetId
   );
+  const selectedSourceImageSource = projectAssetImageSource(
+    selectedSourceAsset,
+    projectRootPath
+  );
+  const selectedRecipe =
+    selectedStyleId === "freeform"
+      ? undefined
+      : birthdayRecipes.find((recipe) => recipe.id === selectedStyleId);
+  const hasGenerationImageInput =
+    Boolean(selectedSourceAsset) || referenceFiles.length > 0;
 
   useEffect(() => {
     setSelectedSourceAssetId((currentId) =>
       sourceAssets.some((asset) => asset.id === currentId)
         ? currentId
-        : sourceAssets[0]?.id ?? ""
+        : ""
     );
   }, [sourceAssets]);
 
   async function handleGenerateAsset() {
+    if (selectedRecipe && !hasGenerationImageInput) {
+      setErrorMessage("这个生成类型需要一张项目图片或参考图。");
+      return;
+    }
+
     const userRequest = generationRequestText({
       draft,
       hasReferenceFiles: referenceFiles.length > 0,
+      selectedRecipe,
       selectedSourceAsset,
     });
 
@@ -693,11 +707,14 @@ function ProjectAssetGenerationPanel({
 
     setRunningAction("freeform");
     setErrorMessage("");
+    setIsDialogOpen(false);
 
     try {
       await onGenerateAsset({
+        outputCapability: selectedRecipe?.outputCapability,
         referenceFiles,
         sourceAssetIds: selectedSourceAssetId ? [selectedSourceAssetId] : [],
+        title: selectedRecipe?.label,
         userRequest,
       });
       setDraft("");
@@ -709,29 +726,21 @@ function ProjectAssetGenerationPanel({
     }
   }
 
-  async function handleGenerateBirthdayRecipe(recipeId: AssetRecipeId) {
-    if (!selectedSourceAssetId) {
-      setErrorMessage("先选择一张项目图片。");
-      return;
-    }
+  function handleDialogOpenChange(open: boolean) {
+    setIsDialogOpen(open);
 
-    setRunningAction(recipeId);
-    setErrorMessage("");
-
-    try {
-      await onGenerateVariant({
-        recipeId,
-        sourceAssetId: selectedSourceAssetId,
-      });
-    } catch (error) {
-      setErrorMessage(formatAssetGenerationError(error));
-    } finally {
-      setRunningAction("");
+    if (open || !runningAction) {
+      setErrorMessage("");
     }
   }
 
   return (
-    <section className="rounded-lg border border-border bg-card p-5">
+    <section
+      className={cn(
+        "rounded-lg border border-border bg-card",
+        isSidebarLayout ? "p-3" : "p-5"
+      )}
+    >
       <input
         ref={referenceInputRef}
         type="file"
@@ -743,7 +752,9 @@ function ProjectAssetGenerationPanel({
           const files = Array.from(event.currentTarget.files ?? []);
 
           if (files.length > 0) {
-            setReferenceFiles(files.slice(0, 4));
+            setReferenceFiles((currentFiles) =>
+              [...currentFiles, ...files].slice(0, 4)
+            );
           }
 
           event.currentTarget.value = "";
@@ -752,140 +763,406 @@ function ProjectAssetGenerationPanel({
 
       <PanelHeader
         icon={<Sparkles className="size-3.5" aria-hidden="true" />}
-        title="生成项目素材"
-        badge="AI 派生"
+        title={isSidebarLayout ? "生成小物" : "生成项目素材"}
+        badge={`${generatedVisualAssetCount} 个 AI`}
       />
 
-      <div className="mt-4 grid gap-4">
-        <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_260px]">
-          <label className="grid min-w-0 gap-2 text-xs font-medium text-muted-foreground">
-            素材描述
-            <Textarea
-              className="min-h-24 resize-none bg-background text-sm font-normal leading-6 text-foreground"
-              disabled={isBusy}
-              placeholder="比如：手作生日贴纸、彩笔星星背景纸、生日冰箱贴..."
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-            />
-          </label>
-
-          <div className="grid min-w-0 content-start gap-3">
-            <label className="grid gap-2 text-xs font-medium text-muted-foreground">
-              项目图片
-              <select
-                className="h-9 min-w-0 rounded-md border border-input bg-background px-2 text-xs font-normal text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
-                disabled={sourceAssets.length === 0 || isBusy}
-                value={selectedSourceAssetId}
-                onChange={(event) => setSelectedSourceAssetId(event.target.value)}
-              >
-                {sourceAssets.length > 0 ? (
-                  sourceAssets.map((asset) => (
-                    <option key={asset.id} value={asset.id}>
-                      {projectGenerationSourceLabel(asset)}
-                    </option>
-                  ))
-                ) : (
-                  <option value="">没有可选图片</option>
-                )}
-              </select>
-            </label>
-
-            <div className="grid gap-2">
-              <Button
-                className="justify-start"
-                disabled={isBusy}
-                type="button"
-                variant="outline"
-                onClick={() => referenceInputRef.current?.click()}
-              >
-                <Image aria-hidden="true" />
-                添加参考图
-              </Button>
-              {referenceFiles.length > 0 ? (
-                <div className="grid gap-1 text-xs text-muted-foreground">
-                  {referenceFiles.map((file) => (
-                    <span className="truncate" key={`${file.name}-${file.size}`}>
-                      {file.name}
-                    </span>
-                  ))}
-                </div>
-              ) : null}
+      <div className={cn("grid", isSidebarLayout ? "mt-3 gap-3" : "mt-4 gap-4")}>
+        {isSidebarLayout ? (
+          <div className="grid gap-3 rounded-md border border-border bg-background/65 p-3">
+            <p className="m-0 text-xs leading-5 text-muted-foreground">
+              做贴纸、邮票、邮戳、冰箱贴或背景纸，结果进 AI 区。
+            </p>
+            <div className="grid grid-cols-2 gap-1.5 text-[0.68rem] text-muted-foreground">
+              <span className="rounded-sm bg-muted px-2 py-1">
+                {sourceAssets.length} 张项目源图
+              </span>
+              <span className="rounded-sm bg-muted px-2 py-1">
+                {birthdayRecipes.length} 个生日类型
+              </span>
             </div>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            disabled={isBusy}
-            type="button"
-            onClick={() => void handleGenerateAsset()}
-          >
-            {runningAction === "freeform" ? (
-              <Loader2 className="animate-spin" aria-hidden="true" />
-            ) : (
-              <Sparkles aria-hidden="true" />
-            )}
-            生成到项目素材
-          </Button>
-          {referenceFiles.length > 0 ? (
             <Button
+              className="w-full justify-start"
               disabled={isBusy}
               type="button"
-              variant="ghost"
-              onClick={() => setReferenceFiles([])}
+              onClick={() => setIsDialogOpen(true)}
             >
-              清空参考图
+              {isBusy ? (
+                <Loader2 className="animate-spin" aria-hidden="true" />
+              ) : (
+                <Sparkles aria-hidden="true" />
+              )}
+              生成新素材
             </Button>
-          ) : null}
-        </div>
-
-        <div className="grid gap-2 border-t border-border pt-4">
-          <div className="flex min-w-0 items-center justify-between gap-3">
-            <p className="m-0 text-xs font-medium text-muted-foreground">
-              生日小物快捷生成
-            </p>
-            <Badge variant="outline">需要项目图片</Badge>
           </div>
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(132px,1fr))] gap-2">
-            {birthdayRecipes.map((recipe) => (
-              <Button
-                disabled={!selectedSourceAssetId || isBusy}
-                key={recipe.id}
-                size="sm"
-                type="button"
-                variant="secondary"
-                onClick={() => void handleGenerateBirthdayRecipe(recipe.id)}
-              >
-                {runningAction === recipe.id ? (
-                  <Loader2 className="animate-spin" aria-hidden="true" />
-                ) : (
-                  <Sparkles aria-hidden="true" />
-                )}
-                {recipe.label.replace(/^生日头像/u, "")}
-              </Button>
-            ))}
+        ) : (
+          <div className="grid gap-3 rounded-md border border-border bg-background/65 p-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+            <div className="grid min-w-0 gap-2">
+              <h3 className="m-0 text-base font-semibold tracking-normal">
+                AI 派生装饰
+              </h3>
+              <p className="m-0 max-w-[720px] text-sm leading-6 text-muted-foreground">
+                选类型、写描述、加图片；生成后进入下方 AI 生成素材。
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Badge variant="secondary">
+                  {sourceAssets.length > 0
+                    ? `${sourceAssets.length} 张源图可选`
+                    : "可直接描述生成"}
+                </Badge>
+                <Badge variant="outline">参考图不进入证据</Badge>
+              </div>
+            </div>
+            <Button disabled={isBusy} type="button" onClick={() => setIsDialogOpen(true)}>
+              {isBusy ? (
+                <Loader2 className="animate-spin" aria-hidden="true" />
+              ) : (
+                <Sparkles aria-hidden="true" />
+              )}
+              生成新素材
+            </Button>
           </div>
-        </div>
+        )}
 
-        {errorMessage ? (
+        {!isDialogOpen && errorMessage ? (
           <p className="m-0 rounded-md border border-destructive/25 bg-destructive/10 px-3 py-2 text-xs leading-5 text-destructive">
             {errorMessage}
           </p>
         ) : null}
+        {generationWarning ? (
+          <div className="flex items-start justify-between gap-3 rounded-md border border-amber-300/50 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900">
+            <span>{generationWarning}</span>
+            <button
+              className="shrink-0 rounded px-1 text-amber-800 hover:bg-amber-100"
+              type="button"
+              onClick={onDismissGenerationWarning}
+            >
+              知道了
+            </button>
+          </div>
+        ) : null}
+        {recentGeneratedAssetId && !generationWarning ? (
+          <p className="m-0 rounded-md border border-primary/25 bg-primary/10 px-3 py-2 text-xs leading-5 text-foreground">
+            新素材已进入下方 AI 生成素材区，并已高亮显示。
+          </p>
+        ) : null}
       </div>
+
+      <Dialog open={isDialogOpen} onOpenChange={handleDialogOpenChange}>
+        <DialogContent className="grid max-h-[min(820px,calc(100vh-48px))] max-w-[calc(100vw-40px)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0 sm:max-w-[780px]">
+          <DialogHeader className="border-b border-border px-6 py-5">
+            <DialogTitle>生成项目素材</DialogTitle>
+            <DialogDescription>
+              先选类型，再写补充；项目图片和参考图都可以参与生成。
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="grid min-h-0 gap-5 overflow-y-auto px-6 py-5">
+            <div className="grid gap-2">
+              <div className="flex items-center justify-between gap-3">
+                <p className="m-0 text-xs font-medium text-muted-foreground">
+                  生成类型
+                </p>
+                {selectedRecipe ? (
+                  <Badge variant="outline">需要图片</Badge>
+                ) : (
+                  <Badge variant="secondary">自由描述</Badge>
+                )}
+              </div>
+              <div className="grid grid-cols-[repeat(auto-fit,minmax(128px,1fr))] gap-2">
+                <GenerationStyleButton
+                  description="背景纸、小贴纸或装饰都可以"
+                  disabled={isBusy}
+                  label="自由素材"
+                  selected={selectedStyleId === "freeform"}
+                  onClick={() => {
+                    setSelectedStyleId("freeform");
+                    setErrorMessage("");
+                  }}
+                />
+                {birthdayRecipes.map((recipe) => (
+                  <GenerationStyleButton
+                    description={generationStyleDescription(recipe)}
+                    disabled={isBusy}
+                    key={recipe.id}
+                    label={generationStyleLabel(recipe)}
+                    selected={selectedStyleId === recipe.id}
+                    onClick={() => {
+                      setSelectedStyleId(recipe.id);
+                      setErrorMessage("");
+                    }}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_260px]">
+              <label className="grid min-w-0 gap-2 text-xs font-medium text-muted-foreground">
+                描述补充
+                <Textarea
+                  className="min-h-32 resize-none bg-background text-sm font-normal leading-6 text-foreground"
+                  disabled={isBusy}
+                  placeholder={generationDraftPlaceholder(selectedRecipe)}
+                  value={draft}
+                  onChange={(event) => setDraft(event.target.value)}
+                />
+              </label>
+
+              <div className="grid min-w-0 content-start gap-3">
+                <label className="grid gap-2 text-xs font-medium text-muted-foreground">
+                  项目图片
+                  <select
+                    className="h-9 min-w-0 rounded-md border border-input bg-background px-2 text-xs font-normal text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
+                    disabled={sourceAssets.length === 0 || isBusy}
+                    value={selectedSourceAssetId}
+                    onChange={(event) =>
+                      setSelectedSourceAssetId(event.target.value)
+                    }
+                  >
+                    {sourceAssets.length > 0 ? (
+                      <>
+                        <option value="">不使用项目图片</option>
+                        {sourceAssets.map((asset) => (
+                          <option key={asset.id} value={asset.id}>
+                            {projectGenerationSourceLabel(asset)}
+                          </option>
+                        ))}
+                      </>
+                    ) : (
+                      <option value="">没有可选项目源图</option>
+                    )}
+                  </select>
+                </label>
+
+                {selectedSourceAsset && selectedSourceImageSource ? (
+                  <SourceAssetPreview
+                    asset={selectedSourceAsset}
+                    imageSource={selectedSourceImageSource}
+                  />
+                ) : null}
+                {sourceAssets.length === 0 ? (
+                  <p className="m-0 text-[0.6875rem] leading-4 text-muted-foreground">
+                    项目源图需来自已导入的 JPG/PNG/WebP；临时图片请用参考图。
+                  </p>
+                ) : null}
+
+                <div className="grid gap-2">
+                  <Button
+                    className="justify-start"
+                    disabled={isBusy}
+                    type="button"
+                    variant="outline"
+                    onClick={() => referenceInputRef.current?.click()}
+                  >
+                    <Image aria-hidden="true" />
+                    添加参考图
+                  </Button>
+                  <p className="m-0 text-[0.6875rem] leading-4 text-muted-foreground">
+                    可当头像或风格参考，不进入真实素材证据。
+                  </p>
+                  <ReferenceFilePreviewList
+                    files={referenceFiles}
+                    onRemove={(index) =>
+                      setReferenceFiles((currentFiles) =>
+                        currentFiles.filter(
+                          (_, fileIndex) => fileIndex !== index
+                        )
+                      )
+                    }
+                  />
+                </div>
+              </div>
+            </div>
+
+            {errorMessage ? (
+              <p className="m-0 rounded-md border border-destructive/25 bg-destructive/10 px-3 py-2 text-xs leading-5 text-destructive">
+                {errorMessage}
+              </p>
+            ) : null}
+          </div>
+
+          <DialogFooter className="border-t border-border bg-card/95 px-6 py-4">
+            <span className="mr-auto hidden text-xs text-muted-foreground sm:inline">
+              类型：{selectedRecipe ? generationStyleLabel(selectedRecipe) : "自由素材"}
+            </span>
+            {referenceFiles.length > 0 ? (
+              <Button
+                disabled={isBusy}
+                type="button"
+                variant="ghost"
+                onClick={() => setReferenceFiles([])}
+              >
+                清空参考图
+              </Button>
+            ) : null}
+            <Button
+              disabled={isBusy}
+              type="button"
+              variant="outline"
+              onClick={() => setIsDialogOpen(false)}
+            >
+              取消
+            </Button>
+            <Button
+              disabled={isBusy}
+              type="button"
+              onClick={() => void handleGenerateAsset()}
+            >
+              {runningAction === "freeform" ? (
+                <Loader2 className="animate-spin" aria-hidden="true" />
+              ) : (
+                <Sparkles aria-hidden="true" />
+              )}
+              生成到项目素材
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </section>
+  );
+}
+
+function SourceAssetPreview({
+  asset,
+  imageSource,
+}: {
+  asset: Asset;
+  imageSource: string;
+}) {
+  const title = projectGenerationSourceLabel(asset);
+
+  return (
+    <div className="grid grid-cols-[48px_minmax(0,1fr)] items-center gap-2 rounded-md border border-border bg-background/75 p-2">
+      <span className="relative block aspect-square overflow-hidden rounded bg-muted">
+        <AssetPhotoImage
+          alt={title}
+          className="h-full w-full object-cover"
+          src={imageSource}
+        />
+      </span>
+      <div className="grid min-w-0 gap-0.5">
+        <span className="truncate text-xs font-medium text-foreground">
+          {title}
+        </span>
+        <span className="truncate text-[0.6875rem] text-muted-foreground">
+          项目源图，只作为生成参考
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function ReferenceFilePreviewList({
+  files,
+  onRemove,
+}: {
+  files: File[];
+  onRemove: (index: number) => void;
+}) {
+  const previews = useMemo(
+    () =>
+      files.map((file) => ({
+        file,
+        url: URL.createObjectURL(file),
+      })),
+    [files]
+  );
+
+  useEffect(
+    () => () => {
+      previews.forEach((preview) => URL.revokeObjectURL(preview.url));
+    },
+    [previews]
+  );
+
+  if (previews.length === 0) {
+    return null;
+  }
+
+  return (
+    <div className="grid gap-2">
+      {previews.map((preview, index) => (
+        <div
+          className="grid grid-cols-[42px_minmax(0,1fr)_auto] items-center gap-2 rounded-md border border-border bg-background/75 p-2"
+          key={`${preview.file.name}-${preview.file.size}-${index}`}
+        >
+          <span className="block aspect-square overflow-hidden rounded bg-muted">
+            <img
+              alt=""
+              className="h-full w-full object-cover"
+              decoding="async"
+              draggable={false}
+              src={preview.url}
+            />
+          </span>
+          <span className="truncate text-xs text-foreground">
+            {preview.file.name || "参考图"}
+          </span>
+          <Button
+            aria-label={`移除参考图：${preview.file.name || "参考图"}`}
+            size="icon-sm"
+            type="button"
+            variant="ghost"
+            onClick={() => onRemove(index)}
+          >
+            <X aria-hidden="true" />
+          </Button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function GenerationStyleButton({
+  description,
+  disabled,
+  label,
+  onClick,
+  selected,
+}: {
+  description: string;
+  disabled: boolean;
+  label: string;
+  onClick: () => void;
+  selected: boolean;
+}) {
+  return (
+    <button
+      aria-pressed={selected}
+      className={cn(
+        "grid min-h-[68px] gap-1 rounded-md border px-3 py-2 text-left text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30",
+        selected
+          ? "border-primary/50 bg-primary/10 text-primary"
+          : "border-border bg-background text-foreground hover:border-primary/25 hover:bg-muted/45"
+      )}
+      disabled={disabled}
+      type="button"
+      onClick={onClick}
+    >
+      <span className="font-semibold">{label}</span>
+      <span
+        className={cn(
+          "line-clamp-2 leading-4",
+          selected ? "text-primary/80" : "text-muted-foreground"
+        )}
+      >
+        {description}
+      </span>
+    </button>
   );
 }
 
 function AssetEvidencePanel({
   assets,
   deleteProjectAsset,
+  highlightedAssetId,
   onAddProjectAssetAttachments,
   projectDocument,
   projectRootPath,
 }: {
   assets: Asset[];
   deleteProjectAsset: (assetId: string) => Promise<DeleteProjectAssetResult>;
+  highlightedAssetId: string | null;
   onAddProjectAssetAttachments: (files: File[]) => void;
   projectDocument: NepalProjectDocument | null;
   projectRootPath?: string;
@@ -899,8 +1176,24 @@ function AssetEvidencePanel({
   const photoAssets = memoryAssets.filter((asset) =>
     Boolean(projectAssetImageSource(asset, projectRootPath))
   );
+  const generatedAssets = getGeneratedVisualAssets(assets).filter((asset) =>
+    Boolean(projectAssetImageSource(asset, projectRootPath))
+  );
   const topTags = getTopTags(assets);
   const useCounts = getAssetUseCounts(assets);
+
+  useEffect(() => {
+    if (
+      !highlightedAssetId ||
+      !generatedAssets.some((asset) => asset.id === highlightedAssetId)
+    ) {
+      return;
+    }
+
+    document
+      .getElementById(assetCardElementId(highlightedAssetId))
+      ?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [generatedAssets, highlightedAssetId]);
 
   async function handleConfirmDelete() {
     if (!deleteCandidate || deletingAssetId) {
@@ -946,13 +1239,13 @@ function AssetEvidencePanel({
         />
         <PanelHeader
           icon={<Images className="size-3.5" aria-hidden="true" />}
-          title="素材证据"
-          badge={`${assets.length} 条`}
+          title="项目素材库"
+          badge={`${photoAssets.length + generatedAssets.length} 条可见`}
         />
 
         <div className="mt-4 grid min-w-0 content-start gap-4">
           <ColumnTitle
-            title="可引用照片"
+            title="真实素材"
             meta={`${photoAssets.length} 张真实照片`}
           />
           {photoAssets.length > 0 ? (
@@ -961,6 +1254,10 @@ function AssetEvidencePanel({
                 {photoAssets.map((asset) => (
                   <AssetPhotoCard
                     asset={asset}
+                    badge={assetTypeLabels[asset.type]}
+                    chips={assetCardChips(asset)}
+                    elementId={assetCardElementId(asset.id)}
+                    highlighted={highlightedAssetId === asset.id}
                     imageSource={projectAssetImageSource(asset, projectRootPath)}
                     isDeleting={deletingAssetId === asset.id}
                     key={asset.id}
@@ -987,6 +1284,41 @@ function AssetEvidencePanel({
               </Button>
             </div>
           )}
+
+          <div className="border-t border-border pt-4">
+            <ColumnTitle
+              title="AI 生成素材"
+              meta={`${generatedAssets.length} 个派生素材`}
+            />
+            {generatedAssets.length > 0 ? (
+              <TooltipProvider>
+                <div className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(136px,1fr))] gap-3">
+                  {generatedAssets.map((asset) => (
+                    <AssetPhotoCard
+                      asset={asset}
+                      badge="AI 派生"
+                      chips={generatedAssetChips(asset)}
+                      detail={generatedAssetDetail(asset, assets)}
+                      elementId={assetCardElementId(asset.id)}
+                      highlighted={highlightedAssetId === asset.id}
+                      imageSource={projectAssetImageSource(asset, projectRootPath)}
+                      isDeleting={deletingAssetId === asset.id}
+                      key={asset.id}
+                      onDelete={() => {
+                        setDeleteError(null);
+                        setDeleteCandidate(asset);
+                      }}
+                      onPreview={() => setPreviewAsset(asset)}
+                    />
+                  ))}
+                </div>
+              </TooltipProvider>
+            ) : (
+              <div className="mt-3 rounded-md border border-dashed border-border p-4">
+                <EmptyLine text="生成后的贴纸、邮票、冰箱贴和背景纸会出现在这里。" />
+              </div>
+            )}
+          </div>
 
           <CompactMeta
             label="标签"
@@ -1041,22 +1373,40 @@ function AssetEvidencePanel({
 
 function AssetPhotoCard({
   asset,
+  badge,
+  chips = [],
+  detail,
+  elementId,
+  highlighted = false,
   imageSource,
   isDeleting,
   onDelete,
   onPreview,
 }: {
   asset: Asset;
+  badge: string;
+  chips?: string[];
+  detail?: string;
+  elementId: string;
+  highlighted?: boolean;
   imageSource: string;
   isDeleting: boolean;
   onDelete: () => void;
   onPreview: () => void;
 }) {
   const title = fieldText(asset.title) || assetTypeLabels[asset.type];
-  const detail = assetDetailText(asset);
+  const cardDetail = detail ?? assetDetailText(asset);
 
   return (
-    <article className="group/photo relative grid min-w-0 overflow-hidden rounded-md border border-border bg-background transition hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-sm focus-within:ring-2 focus-within:ring-ring/30">
+    <article
+      className={cn(
+        "group/photo relative grid min-w-0 overflow-hidden rounded-md border bg-background transition hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-sm focus-within:ring-2 focus-within:ring-ring/30",
+        highlighted
+          ? "border-primary shadow-[0_0_0_3px_rgba(20,121,111,0.18)]"
+          : "border-border"
+      )}
+      id={elementId}
+    >
       <button
         aria-label={`查看大图：${title}`}
         className="grid min-w-0 text-left outline-none"
@@ -1070,7 +1420,7 @@ function AssetPhotoCard({
             src={imageSource}
           />
           <span className="absolute bottom-2 left-2 rounded-sm bg-black/65 px-1.5 py-0.5 text-[0.625rem] font-medium text-white">
-            {assetTypeLabels[asset.type]}
+            {badge}
           </span>
         </span>
         <span className="grid min-w-0 gap-1 p-2.5">
@@ -1078,8 +1428,20 @@ function AssetPhotoCard({
             {title}
           </span>
           <span className="line-clamp-2 text-[0.7rem] leading-4 text-muted-foreground">
-            {detail}
+            {cardDetail}
           </span>
+          {chips.length > 0 ? (
+            <span className="flex min-w-0 flex-wrap gap-1 pt-1">
+              {chips.slice(0, 3).map((chip) => (
+                <span
+                  className="rounded-sm bg-muted px-1.5 py-0.5 text-[0.625rem] font-medium text-muted-foreground"
+                  key={chip}
+                >
+                  {chip}
+                </span>
+              ))}
+            </span>
+          ) : null}
         </span>
       </button>
 
@@ -1144,6 +1506,11 @@ function AssetPhotoPreviewDialog({
   const title = fieldText(asset.title) || assetTypeLabels[asset.type];
   const tags = arrayFieldValues(asset.tags);
   const suggestedUses = arrayFieldValues(asset.suggestedUses);
+  const capabilities = asset.capabilities ?? [];
+  const sourceLabels =
+    asset.origin === "ai"
+      ? [generatedAssetOriginText(asset)]
+      : ["用户导入的真实素材"];
 
   return (
     <div
@@ -1203,8 +1570,16 @@ function AssetPhotoPreviewDialog({
 
           <PhotoPreviewMeta label="标签" values={tags} />
           <PhotoPreviewMeta
+            label="来源"
+            values={sourceLabels}
+          />
+          <PhotoPreviewMeta
             label="建议用途"
             values={suggestedUses.map((use) => assetUseLabels[use])}
+          />
+          <PhotoPreviewMeta
+            label="生成能力"
+            values={capabilities.map((capability) => assetCapabilityLabels[capability])}
           />
 
           {onDelete ? (
@@ -1452,6 +1827,62 @@ function assetDetailText(asset: Asset) {
   );
 }
 
+function assetCardElementId(assetId: string) {
+  return `project-asset-card-${assetId}`;
+}
+
+function assetCardChips(asset: Asset) {
+  return arrayFieldValues(asset.suggestedUses)
+    .slice(0, 3)
+    .map((use) => assetUseLabels[use]);
+}
+
+function generatedAssetChips(asset: Asset) {
+  const capabilityChips = (asset.capabilities ?? [])
+    .slice(0, 2)
+    .map((capability) => assetCapabilityLabels[capability]);
+  const useChips = arrayFieldValues(asset.suggestedUses)
+    .slice(0, 2)
+    .map((use) => assetUseLabels[use]);
+
+  return [...capabilityChips, ...useChips].filter(Boolean).slice(0, 3);
+}
+
+function generatedAssetDetail(asset: Asset, allAssets: Asset[]) {
+  const sourceText = generatedAssetSourceText(asset, allAssets);
+  const detail = assetDetailText(asset);
+
+  return sourceText ? `${sourceText}。${detail}` : detail;
+}
+
+function generatedAssetOriginText(asset: Asset) {
+  if (asset.derivation?.sourceAssetIds.length) {
+    return `AI 派生自 ${asset.derivation.sourceAssetIds.length} 个项目素材`;
+  }
+
+  return "AI 根据描述或参考图生成";
+}
+
+function generatedAssetSourceText(asset: Asset, allAssets: Asset[]) {
+  const sourceAssetIds = asset.derivation?.sourceAssetIds ?? [];
+
+  if (sourceAssetIds.length === 0) {
+    return "描述/参考图生成";
+  }
+
+  const sourceTitles = sourceAssetIds
+    .map((assetId) => allAssets.find((candidate) => candidate.id === assetId))
+    .filter((sourceAsset): sourceAsset is Asset => Boolean(sourceAsset))
+    .map((sourceAsset) => fieldText(sourceAsset.title) || sourceAsset.id)
+    .slice(0, 2);
+
+  if (sourceTitles.length === 0) {
+    return `源自 ${sourceAssetIds.length} 个项目素材`;
+  }
+
+  return `源自 ${sourceTitles.join("、")}`;
+}
+
 function canUseAsProjectGenerationSource(asset: Asset, projectRootPath?: string) {
   if (asset.origin !== "user") {
     return false;
@@ -1471,27 +1902,72 @@ function projectGenerationSourceLabel(asset: Asset) {
   return fieldText(asset.title) || asset.id;
 }
 
+function generationStyleLabel(recipe: AssetRecipe) {
+  return recipe.label.replace(/^生日头像/u, "生日");
+}
+
+function generationStyleDescription(recipe: AssetRecipe) {
+  switch (recipe.id) {
+    case "birthday-portrait-sticker":
+      return "透明头像贴纸";
+    case "birthday-portrait-stamp":
+      return "纪念邮票边框";
+    case "birthday-postmark":
+      return "圆形生日邮戳";
+    case "birthday-fridge-magnet":
+      return "手绘相框磁贴";
+    default:
+      return recipe.description;
+  }
+}
+
+function generationDraftPlaceholder(selectedRecipe?: AssetRecipe) {
+  if (selectedRecipe) {
+    return `补充颜色、氛围或小细节；也可以留空，按“${generationStyleLabel(selectedRecipe)}”生成。`;
+  }
+
+  return "比如：手作生日贴纸、彩笔星星背景纸、生日冰箱贴...";
+}
+
 function generationRequestText({
   draft,
   hasReferenceFiles,
+  selectedRecipe,
   selectedSourceAsset,
 }: {
   draft: string;
   hasReferenceFiles: boolean;
+  selectedRecipe?: AssetRecipe;
   selectedSourceAsset?: Asset;
 }) {
   const trimmedDraft = draft.trim();
+  const requestParts: string[] = [];
+
+  if (selectedRecipe) {
+    requestParts.push(
+      `生成类型：${selectedRecipe.label}。${selectedRecipe.description}`
+    );
+    requestParts.push(
+      `输出要求：${assetCapabilityLabels[selectedRecipe.outputCapability]}，主体边缘干净、留白充足，适合后续抠图或贴到页面上；不要强制透明背景。`
+    );
+  }
 
   if (trimmedDraft) {
-    return trimmedDraft;
+    requestParts.push(`用户补充：${trimmedDraft}`);
   }
 
   if (selectedSourceAsset) {
-    return `参考项目图片“${projectGenerationSourceLabel(selectedSourceAsset)}”生成一张可用于记忆书的装饰素材。`;
+    requestParts.push(
+      `项目源图：参考“${projectGenerationSourceLabel(selectedSourceAsset)}”。`
+    );
   }
 
   if (hasReferenceFiles) {
-    return "参考上传图片生成一张可用于记忆书的装饰素材。";
+    requestParts.push("参考图：使用本轮上传图片辅助头像、风格、材质或形状。");
+  }
+
+  if (requestParts.length > 0) {
+    return requestParts.join("\n");
   }
 
   return "";
@@ -1528,6 +2004,7 @@ function AssetSummaryPanel({
 }) {
   const [isReviewDialogOpen, setIsReviewDialogOpen] = useState(false);
   const memoryAssets = getMemoryEvidenceAssets(assets);
+  const generatedAssets = getGeneratedVisualAssets(assets);
   const userAssets = assets.filter((asset) => asset.origin === "user").length;
   const assetReviewItems = getAssetReviewItems(assets);
   const memoryAssetBadge =
@@ -1546,6 +2023,7 @@ function AssetSummaryPanel({
       <div className="mt-4 grid gap-2 text-sm">
         <StatusLine label="用户来源素材" value={userAssets} />
         <StatusLine label="可引用记忆线索" value={memoryAssets.length} />
+        <StatusLine label="AI 派生素材" value={generatedAssets.length} />
         <StatusLine label="待确认文字" value={assetReviewItems.length} />
       </div>
 

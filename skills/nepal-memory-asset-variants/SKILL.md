@@ -18,9 +18,11 @@ description: 在 Nepal Studio 记忆书项目中，把用户原始素材或用�
 - 生成图是视觉道具，不是真实证据。页面事实、日期、地点、人名和故事判断仍然只引用原始 `sourceAssetId`。
 - 不要把生成图写进 `assets/original/`，不要把它伪装成用户上传素材。
 - 用户只上传为“参考图”的图片不能自动变成真实素材证据；它们只能影响风格、形状、材质或配色。
+- 如果保存、去背或文件检查命令返回 `process running with session ID`，必须继续 poll 到命令退出；不能停在半路就结束。
+- 未拿到 `registerGeneratedAssetVariant` 或 `registerGeneratedProjectAsset` 的返回结果前，不能说素材已经进入当前项目素材库。
 - 不要直接手改 `project.json`。准备、登记和绑定都走 `nepal_app_tools`；如果生成后发现页面文案也要改，切到页面编辑/生产工具流程写入。
 - 正式文字不要生成进图片里；日期、标题、人名和标注仍由 Nepal Studio 的可编辑文本层承载。
-- recipe 是通用视觉变体建议，不等于生成某个机关的零件。target slot 只决定登记后放到哪里，不能反过来把该 slot 的外观、硬件或交互结构写进图片 prompt。除透明 cutout 类 recipe 外，默认生成可被页面裁切、遮罩、移动或揭示的完整视觉素材。
+- recipe 是通用视觉变体建议，不等于生成某个机关的零件。target slot 只决定登记后放到哪里，不能反过来把该 slot 的外观、硬件或交互结构写进图片 prompt。贴纸、邮票、邮戳和冰箱贴优先生成边缘清楚、留白充足、适合后续抠图的视觉素材；不要期待 image_gen 直接生成可靠透明底。
 
 ## 素材变体工作流
 
@@ -61,23 +63,23 @@ description: 在 Nepal Studio 记忆书项目中，把用户原始素材或用�
    - `model` 可写 `codex-image_gen`
    - 有目标 slot 时传同一个 `target`
    - 有页面装饰目标时传 `decorationTarget`，让登记工具把生成素材作为装饰贴到目标页或机关锚点；不要手改 `project.json`
-7. 如绑定到页面，先调用 `renderPagesForReview` 检查默认态图片加载、遮挡和明显异常；如果目标是 `open-window`、`pull-tab` 或 `pocket`，再用 `interactionState: "activated"` 渲染交互后的稳定态，确认生成素材真的露出。
+7. 确认登记工具返回了新 asset id 后，才能回复用户“已经进入素材库”或“已经贴到页面”。
+8. 如绑定到页面，先调用 `renderPagesForReview` 检查默认态图片加载、遮挡和明显异常；如果目标是 `open-window`、`pull-tab` 或 `pocket`，再用 `interactionState: "activated"` 渲染交互后的稳定态，确认生成素材真的露出。
 
 ## 项目生成素材工作流
 
-1. 调用 `nepal_app_tools.prepareProjectAssetGeneration`：
-   - 传入用户需求 `userRequest`
-   - 如果用户选择了项目原始图片，传 `sourceAssetIds`
-   - 可传 `title`、`description`、`tags`、`suggestedUses`、`outputCapability`、`transparentBackground` 或最终英文 `prompt`
-2. 读取返回的 prompt、输出能力、透明背景要求和 metadata plan；确认本轮消息里已经附加了参考图或项目源图。
+1. 如果用户请求或应用消息已经给出最终 `image_gen` prompt 和 metadata plan，跳过 `prepareProjectAssetGeneration`，直接使用该 prompt 生成图片。
+2. 只有在没有最终 prompt/metadata plan、需要工具帮忙推断输出能力和素材信息时，才调用 `nepal_app_tools.prepareProjectAssetGeneration`。
 3. 直接调用内置 `image_gen` 工具生成图片；不要在 Electron、Node 或项目代码里调用 OpenAI Images API。
-4. 将最终图片保存到当前项目 `tmp/imagegen/<short-name>.<png|jpg|webp>`。透明背景素材必须是 PNG。
-5. 调用 `nepal_app_tools.registerGeneratedProjectAsset`：
+4. 对贴纸、邮票、邮戳、冰箱贴等独立小物，prompt 应要求主体在简单浅色或纯色背景上、外轮廓清楚、留白充足，方便后续抠图；不要强制透明背景。
+5. 将最终图片保存到当前项目 `tmp/imagegen/<short-name>.<png|jpg|webp>`。
+6. 调用 `nepal_app_tools.registerGeneratedProjectAsset`：
    - `generatedFilePath` 使用项目内 `tmp/imagegen/...` 相对路径
-   - 传入 prepare 返回或实际使用的 `prompt`
-   - 传入同一组 `sourceAssetIds` 和 metadata 字段
+   - 传入实际用于 image_gen 的 `prompt`
+   - 传入同一组 `sourceAssetIds`、`outputCapability` 和 metadata 字段
    - `model` 可写 `codex-image_gen`
-6. 登记后的素材是 `origin: "ai"` 的项目视觉资产，可用于装饰、页面背景或后续编排；它不是私人记忆事实来源。
+7. 确认登记工具返回了新 asset id 后，才能回复用户“已经进入当前项目素材库”。
+8. 登记后的素材是 `origin: "ai"` 的项目视觉资产，可用于装饰、页面背景或后续编排；它不是私人记忆事实来源。
 
 ## Recipe 意图
 

@@ -44,7 +44,6 @@ describe("project asset generation", () => {
         suggestedUses: ["decoration"],
         tags: ["生日", "冰箱贴"],
         title: "生日冰箱贴",
-        transparentBackground: true,
         userRequest: "用这张照片生成一个生日冰箱贴",
       }
     );
@@ -54,13 +53,13 @@ describe("project asset generation", () => {
     expect(result.generation).toMatchObject({
       outputCapability: "magnet-card",
       output: {
-        mimeTypes: ["image/png"],
-        transparentBackground: true,
+        mimeTypes: ["image/png", "image/jpeg", "image/webp"],
+        transparentBackground: false,
       },
       recipeId: "project-asset-generation",
     });
     expect(result.generation.prompt).toContain("生日冰箱贴");
-    expect(result.generation.prompt).toContain("transparent background");
+    expect(result.generation.prompt).toContain("cutout-ready");
     expect(result.assetPlan).toMatchObject({
       sourceAssetIds: ["source-photo"],
       suggestedUses: ["decoration"],
@@ -93,7 +92,6 @@ describe("project asset generation", () => {
         suggestedUses: ["decoration"],
         tags: ["生日", "贴纸"],
         title: "生日贴纸",
-        transparentBackground: true,
         userRequest: "生成一个生日贴纸",
       }
     );
@@ -137,7 +135,6 @@ describe("project asset generation", () => {
         outputCapability: "magnet-card",
         sourceAssetIds: ["source-photo"],
         title: "生日头像冰箱贴",
-        transparentBackground: true,
         userRequest: "参考照片生成生日头像冰箱贴",
       }
     );

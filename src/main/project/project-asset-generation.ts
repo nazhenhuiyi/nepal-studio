@@ -324,7 +324,6 @@ function buildGenerationPlan(
       outputCapability,
       prompt: input.prompt,
       sourceAssets,
-      transparentBackground,
       userRequest: input.userRequest,
     }),
     recipeId: input.recipeId || DEFAULT_PROJECT_ASSET_GENERATION_RECIPE_ID,
@@ -345,13 +344,11 @@ function buildPrompt({
   outputCapability,
   prompt,
   sourceAssets,
-  transparentBackground,
   userRequest,
 }: {
   outputCapability: AssetCapability;
   prompt?: string;
   sourceAssets: Asset[];
-  transparentBackground: boolean;
   userRequest: string;
 }) {
   const sourceSummary =
@@ -367,9 +364,10 @@ function buildPrompt({
       `User request: ${userRequest}.`,
       sourceSummary,
     ].join(" ");
-  const outputInstruction = transparentBackground
-    ? "Final output must be a standalone PNG with transparent background, clean edges, generous padding, and no surrounding page layout."
-    : "Final output must be a complete rectangular visual asset that can be cropped, placed, or used as a page background.";
+  const outputInstruction =
+    outputCapability === "background-scene"
+      ? "Final output must be a complete rectangular visual asset that can be cropped, placed, or used as a page background."
+      : "Final output must be a cutout-ready visual object on a simple light or single-color background, with crisp outer contour, generous padding, and no busy surroundings. Do not rely on true transparency from image generation; a later matting/cutout step may isolate the object.";
 
   return [
     basePrompt,
@@ -501,14 +499,14 @@ function inferGenerationDefaults(input: ProjectAssetGenerationInput) {
   if (/(magnet|冰箱贴)/u.test(text)) {
     return {
       outputCapability: "magnet-card" as const,
-      transparentBackground: true,
+      transparentBackground: false,
     };
   }
 
   if (/(stamp|postmark|postage|邮票|邮戳|纪念章)/u.test(text)) {
     return {
       outputCapability: "stamp" as const,
-      transparentBackground: true,
+      transparentBackground: false,
     };
   }
 
@@ -521,7 +519,7 @@ function inferGenerationDefaults(input: ProjectAssetGenerationInput) {
 
   return {
     outputCapability: "transparent-cutout" as const,
-    transparentBackground: true,
+    transparentBackground: false,
   };
 }
 

@@ -24,6 +24,7 @@ import type {
 } from "@shared/types/chat";
 import type {
   Asset,
+  AssetCapability,
   NepalProjectDocument,
   Page,
   ProjectHandle,
@@ -75,6 +76,10 @@ export function WorkbenchShell() {
   const [isPublishing, setIsPublishing] = useState(false);
   const [isRunning, setIsRunning] = useState(false);
   const [isSavingAttachments, setIsSavingAttachments] = useState(false);
+  const [recentGeneratedAssetId, setRecentGeneratedAssetId] =
+    useState<string | null>(null);
+  const [projectAssetGenerationWarning, setProjectAssetGenerationWarning] =
+    useState<string | null>(null);
   const isSubmittingRef = useRef(false);
   const projectId = projectContext?.projectId ?? null;
   const selectedPageId = projectContext?.pageId;
@@ -479,13 +484,15 @@ export function WorkbenchShell() {
 
   async function submitCodexTurn({
     context,
+    forceNewConversation = false,
     sentAttachments,
     userRequest,
   }: {
     context: CurrentProjectContext;
+    forceNewConversation?: boolean;
     sentAttachments: ChatImageAttachment[];
     userRequest: string;
-  }) {
+  }): Promise<NepalProjectDocument | null> {
     const trimmedRequest =
       userRequest.trim() ||
       (sentAttachments.length > 0 ? "请查看我上传的图片。" : "");
@@ -496,11 +503,20 @@ export function WorkbenchShell() {
       isSubmittingRef.current ||
       isSavingAttachments
     ) {
-      return;
+      return null;
     }
 
     isSubmittingRef.current = true;
-    const existingConversationId = activeConversationId;
+    if (forceNewConversation) {
+      setChatPanelState((currentChatPanelState) => ({
+        ...currentChatPanelState,
+        collapsed: false,
+      }));
+    }
+
+    const existingConversationId = forceNewConversation
+      ? null
+      : activeConversationId;
     const conversationId =
       existingConversationId ?? beginDraftConversation();
     const optimisticMessage: ChatMessage = {
@@ -559,7 +575,8 @@ export function WorkbenchShell() {
             }
           : context
       );
-      await reloadProjectData(context.projectId);
+      const { document } = await reloadProjectData(context.projectId);
+      return document;
     } catch (error) {
       setMessages((currentMessages) => [
         ...currentMessages,
@@ -571,6 +588,7 @@ export function WorkbenchShell() {
           conversationId,
         },
       ]);
+      return null;
     } finally {
       isSubmittingRef.current = false;
       setIsRunning(false);
@@ -628,6 +646,7 @@ export function WorkbenchShell() {
       input.sourceAssetId
     );
     const targetPageId = input.target?.pageId ?? input.decorationTarget?.pageId;
+    const previousAssetIds = currentAssetIds(projectDocumentRef.current);
     const variantContext: CurrentProjectContext = targetPageId
       ? {
           ...contextForChat(projectContext, "Arrangement"),
@@ -639,11 +658,16 @@ export function WorkbenchShell() {
           selectionPaths: ["notes/asset-index.md", "assets/original", "tmp/imagegen"],
         };
 
-    await submitCodexTurn({
+    clearProjectAssetGenerationFeedback();
+
+    const documentAfterTurn = await submitCodexTurn({
       context: variantContext,
+      forceNewConversation: true,
       sentAttachments: [sourceAttachment],
       userRequest: buildAssetVariantCodexRequest(input),
     });
+
+    updateProjectAssetGenerationFeedback(documentAfterTurn, previousAssetIds);
   }
 
   async function handleRequestProjectAssetGeneration(
@@ -659,6 +683,7 @@ export function WorkbenchShell() {
         sourceAssetId
       )
     );
+    const previousAssetIds = currentAssetIds(projectDocumentRef.current);
     const referenceAttachments = input.referenceFiles?.length
       ? await saveReferenceFilesForGeneration(input.referenceFiles)
       : [];
@@ -672,11 +697,16 @@ export function WorkbenchShell() {
       ],
     };
 
-    await submitCodexTurn({
+    clearProjectAssetGenerationFeedback();
+
+    const documentAfterTurn = await submitCodexTurn({
       context: generationContext,
+      forceNewConversation: true,
       sentAttachments: [...sourceAttachments, ...referenceAttachments],
       userRequest: buildProjectAssetGenerationCodexRequest(input),
     });
+
+    updateProjectAssetGenerationFeedback(documentAfterTurn, previousAssetIds);
   }
 
   async function saveReferenceFilesForGeneration(files: File[]) {
@@ -761,6 +791,38 @@ export function WorkbenchShell() {
     ]);
   }
 
+  function clearProjectAssetGenerationFeedback() {
+    setRecentGeneratedAssetId(null);
+    setProjectAssetGenerationWarning(null);
+  }
+
+  function updateProjectAssetGenerationFeedback(
+    documentAfterTurn: NepalProjectDocument | null,
+    previousAssetIds: Set<string>
+  ) {
+    if (!documentAfterTurn) {
+      setProjectAssetGenerationWarning(
+        "生成流程没有完成，项目素材库暂时没有新增素材。请查看右侧 Codex 消息后重试。"
+      );
+      return;
+    }
+
+    const generatedAsset = findNewestGeneratedVisualAsset(
+      documentAfterTurn.assets,
+      previousAssetIds
+    );
+
+    if (generatedAsset) {
+      setRecentGeneratedAssetId(generatedAsset.id);
+      setProjectAssetGenerationWarning(null);
+      return;
+    }
+
+    setProjectAssetGenerationWarning(
+      "图片可能已经生成，但还没有登记进入项目素材库。请检查右侧 Codex 是否完成 registerGeneratedProjectAsset 或 registerGeneratedAssetVariant。"
+    );
+  }
+
   const workbenchValue: WorkbenchContextValue = {
     activeConversationId,
     activeTab,
@@ -777,6 +839,8 @@ export function WorkbenchShell() {
     projectContext,
     projectDocument,
     projectNotes,
+    recentGeneratedAssetId,
+    projectAssetGenerationWarning,
     workspaceError,
     onAddAttachments: (files) => void handleAddAttachments(files),
     onAddProjectAssetAttachments: (files) =>
@@ -798,6 +862,8 @@ export function WorkbenchShell() {
     onSelectPage: handleSelectPreviewPage,
     onSelectTab: handleSelectTab,
     onSend: () => void handleSend(),
+    onDismissProjectAssetGenerationWarning: () =>
+      setProjectAssetGenerationWarning(null),
     deleteProjectAsset: handleProjectAssetDelete,
     requestProjectAssetVariant: handleRequestProjectAssetVariant,
     requestProjectAssetGeneration: handleRequestProjectAssetGeneration,
@@ -996,7 +1062,7 @@ function stripAttachmentPreviewUrls(attachments: ChatImageAttachment[]) {
   }));
 }
 
-function buildAssetVariantCodexRequest(
+export function buildAssetVariantCodexRequest(
   input: Parameters<WorkbenchContextValue["requestProjectAssetVariant"]>[0]
 ) {
   return [
@@ -1023,39 +1089,136 @@ function buildAssetVariantCodexRequest(
     "",
     "边界：不要在 Electron 或 Node 里直接调用 OpenAI Images API；生成图只作为视觉道具，不作为事实来源。",
     "保存：image_gen 输出必须先复制或移动到项目内 tmp/imagegen/，registerGeneratedAssetVariant 的 generatedFilePath 只能传 tmp/imagegen/...；不要直接写 assets/generated。",
+    "长命令：如果 exec_command 返回 process running with session ID，必须继续 poll 到命令退出，不能停在半路。",
+    "完成标准：必须拿到 registerGeneratedAssetVariant 返回的 asset id；没有 register 成功前，不要说已经加入当前项目素材库。",
     "页面：如果传入 decorationTarget，请在 registerGeneratedAssetVariant 时一并传入，让登记工具把生成素材作为页面装饰贴上；不要手改 project.json。",
     "如确实需要额外改页面文案或结构，必须使用 app tools 的页面写入流程。",
   ].join("\n");
 }
 
-function buildProjectAssetGenerationCodexRequest(
+export function buildProjectAssetGenerationCodexRequest(
   input: Parameters<WorkbenchContextValue["requestProjectAssetGeneration"]>[0]
 ) {
+  const imagePrompt = buildProjectAssetImagePrompt(input);
+  const metadataPlan = buildProjectAssetGenerationMetadataPlan(input, imagePrompt);
+
   return [
     "请使用 nepal-memory-asset-variants skill 的“项目生成素材”流程，为当前记忆书生成一个 AI 派生视觉素材。",
-    "本轮附图里，project-asset 是用户选择的项目源素材，reference 是只用于风格/形状/材质参考的聊天参考图。",
+    "本轮已经给出最终 image_gen prompt 和登记 metadata；不要再调用 prepareProjectAssetGeneration。",
     "",
-    "输入：",
-    `- userRequest: ${input.userRequest}`,
-    input.sourceAssetIds?.length
-      ? `- sourceAssetIds: ${input.sourceAssetIds.join(", ")}`
-      : "- sourceAssetIds: 无",
-    input.referenceFiles?.length
-      ? `- referenceFiles: ${input.referenceFiles.map((file) => file.name || "image").join(", ")}`
-      : "- referenceFiles: 无",
-    input.title ? `- title: ${input.title}` : "- title: 由生成计划决定",
-    input.outputCapability
-      ? `- outputCapability: ${input.outputCapability}`
-      : "- outputCapability: 根据用户需求判断",
-    typeof input.transparentBackground === "boolean"
-      ? `- transparentBackground: ${input.transparentBackground}`
-      : "- transparentBackground: 根据用户需求判断",
+    "图片生成 prompt：",
+    imagePrompt,
     "",
-    "流程：先调用 prepareProjectAssetGeneration，拿到 prompt、输出约束和素材 metadata plan；再用 image_gen 生成图片；把最终文件保存到当前项目 tmp/imagegen/；最后调用 registerGeneratedProjectAsset 登记为项目素材。",
-    "边界：不要在 Electron 或 Node 里直接调用 OpenAI Images API；不要把生成图写进 assets/original；不要把参考图登记成真实记忆证据。",
-    "保存：registerGeneratedProjectAsset 的 generatedFilePath 只能传 tmp/imagegen/...；透明背景素材必须是 PNG。",
-    "完成后用人话说明生成了什么素材，以及它已经进入当前项目素材库。",
+    "登记 metadata：",
+    metadataPlan,
+    "",
+    "流程：直接调用 image_gen；把最终文件保存到当前项目 tmp/imagegen/；调用 registerGeneratedProjectAsset 登记。",
+    "保存和登记细节以 skill 为准。未拿到 registerGeneratedProjectAsset 返回的 asset id 前，不要说已经加入当前项目素材库。",
   ].join("\n");
+}
+
+function buildProjectAssetImagePrompt(
+  input: Parameters<WorkbenchContextValue["requestProjectAssetGeneration"]>[0]
+) {
+  const outputCapability = input.outputCapability ?? inferProjectAssetCapability(input);
+  const sourceGuidance = [
+    input.sourceAssetIds?.length
+      ? "Use the attached project-asset images as source visuals to preserve the user's selected subject."
+      : "",
+    input.referenceFiles?.length
+      ? "Use the attached reference images only for style, palette, material, shape, or portrait guidance; do not treat them as memory evidence."
+      : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  return [
+    "Create one reusable AI-derived visual asset for a handmade digital memory book.",
+    `User request: ${input.userRequest}`,
+    input.title ? `Asset title intent: ${input.title}.` : "",
+    sourceGuidance ||
+      "If images are attached, use them only as visual references for the requested asset.",
+    projectAssetCapabilityPromptHint(outputCapability),
+    "For stickers, stamps, postmarks, magnets, and cutout-like assets: do not require a transparent background. Instead make a clean cutout-ready object on a simple light or single-color background, with crisp outer contour, generous padding, and no busy surroundings, so a later matting/cutout step can isolate it.",
+    "Avoid readable text, dates, names, logos, watermarks, official document marks, UI, page hardware, and invented private memory facts. Nepal Studio will add editable text later.",
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+function buildProjectAssetGenerationMetadataPlan(
+  input: Parameters<WorkbenchContextValue["requestProjectAssetGeneration"]>[0],
+  prompt: string
+) {
+  const outputCapability = input.outputCapability ?? inferProjectAssetCapability(input);
+  const metadata = {
+    userRequest: input.userRequest,
+    sourceAssetIds: input.sourceAssetIds ?? [],
+    referenceFiles:
+      input.referenceFiles?.map((file) => file.name || "image") ?? [],
+    title: input.title || "由 registerGeneratedProjectAsset 推断",
+    outputCapability,
+    prompt,
+  };
+
+  return JSON.stringify(metadata, null, 2);
+}
+
+function inferProjectAssetCapability(
+  input: Parameters<WorkbenchContextValue["requestProjectAssetGeneration"]>[0]
+): AssetCapability {
+  const text = `${input.userRequest} ${input.title ?? ""}`.toLowerCase();
+
+  if (/(background|scene|texture|paper|背景|纹理|底纸|信纸|场景)/u.test(text)) {
+    return "background-scene";
+  }
+
+  if (/(magnet|冰箱贴)/u.test(text)) {
+    return "magnet-card";
+  }
+
+  if (/(stamp|postmark|postage|邮票|邮戳|纪念章)/u.test(text)) {
+    return "stamp";
+  }
+
+  if (/(card|label|卡片|标签)/u.test(text)) {
+    return "label-card";
+  }
+
+  return "transparent-cutout";
+}
+
+function projectAssetCapabilityPromptHint(capability: AssetCapability) {
+  switch (capability) {
+    case "background-scene":
+      return "Make it a complete rectangular background or paper texture suitable for page placement.";
+    case "magnet-card":
+      return "Make it feel like a chunky handmade fridge magnet or small framed keepsake.";
+    case "stamp":
+      return "Make it a fictional decorative stamp, postmark, or postage-inspired keepsake, clearly not an official postal item.";
+    case "label-card":
+      return "Make it a small handmade label card or decorative paper card.";
+    default:
+      return "Make it a standalone decorative object with a clear silhouette and handmade paper or marker texture.";
+  }
+}
+
+function currentAssetIds(projectDocument: NepalProjectDocument | null) {
+  return new Set((projectDocument?.assets ?? []).map((asset) => asset.id));
+}
+
+function findNewestGeneratedVisualAsset(
+  assets: Asset[],
+  previousAssetIds: Set<string>
+) {
+  return [...assets]
+    .reverse()
+    .find(
+      (asset) =>
+        asset.origin === "ai" &&
+        Boolean(asset.file?.path) &&
+        !previousAssetIds.has(asset.id)
+    );
 }
 
 function projectAssetAttachmentForImageGeneration(

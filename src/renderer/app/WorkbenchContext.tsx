@@ -60,6 +60,8 @@ export type WorkbenchContextValue = {
   projectContext: CurrentProjectContext | null;
   projectDocument: NepalProjectDocument | null;
   projectNotes: ProjectNotes;
+  recentGeneratedAssetId: string | null;
+  projectAssetGenerationWarning: string | null;
   chatPanelState: NonNullable<ProjectWorkspaceState["chatPanel"]>;
   workspaceError: string | null;
   onAddAttachments: (files: File[]) => void;
@@ -77,6 +79,7 @@ export type WorkbenchContextValue = {
   onSelectPage: (pageId: string | undefined) => void;
   onSelectTab: (tab: WorkspaceTab) => void;
   onSend: () => void;
+  onDismissProjectAssetGenerationWarning: () => void;
   deleteProjectAsset: (assetId: string) => Promise<DeleteProjectAssetResult>;
   requestProjectAssetVariant: (
     input: RequestProjectAssetVariantInput
@@ -124,22 +127,35 @@ export function useWorkbenchNavigation() {
   const {
     activeTab,
     isRunning,
+    isSavingAttachments,
     onAddProjectAssetAttachments,
+    onDismissProjectAssetGenerationWarning,
     onNewConversation,
     onSelectPage,
     onSelectTab,
     projectContext,
     projectDocument,
+    projectAssetGenerationWarning,
+    recentGeneratedAssetId,
+    requestProjectAssetGeneration,
+    requestProjectAssetVariant,
   } = useWorkbench();
 
   return {
     activeTab,
     isRunning,
+    isSavingAttachments,
     onAddProjectAssetAttachments,
+    onDismissProjectAssetGenerationWarning,
     onSelectPage,
     onSelectTab,
     onStartDraft: onNewConversation,
+    projectAssetGenerationWarning,
+    projectContext,
     projectDocument,
+    recentGeneratedAssetId,
+    requestProjectAssetGeneration,
+    requestProjectAssetVariant,
     selectedPageId: projectContext?.pageId,
   };
 }
@@ -153,10 +169,13 @@ export function useWorkbenchPreview() {
     projectContext,
     projectDocument,
     projectNotes,
+    recentGeneratedAssetId,
+    projectAssetGenerationWarning,
     requestProjectAssetGeneration,
     requestProjectAssetVariant,
     isRunning,
     isSavingAttachments,
+    onDismissProjectAssetGenerationWarning,
     writeProjectDocument,
   } = useWorkbench();
 
@@ -168,10 +187,13 @@ export function useWorkbenchPreview() {
     projectContext,
     projectDocument,
     projectNotes,
+    recentGeneratedAssetId,
+    projectAssetGenerationWarning,
     requestProjectAssetGeneration,
     requestProjectAssetVariant,
     isRunning,
     isSavingAttachments,
+    onDismissProjectAssetGenerationWarning,
     selectedPageId: projectContext?.pageId,
     writeProjectDocument,
   };
