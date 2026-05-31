@@ -13,7 +13,7 @@ description: 在 Nepal Studio 记忆书项目中作为独立的分享检查 skil
 
 1. 读取项目、页面语义和预览结果；具体工具语义交给 `nepal-memory-production-tools`。
 2. 重点检查封面、结尾、默认可见文字、明显遮挡、未确认事实和礼物感。
-3. 遵守 `nepal-memory-book` 的情绪质量、真实性边界和用户可见语言。
+3. 情绪质量看 `nepal-memory-book/references/emotional-quality-bar.md`，真实性边界看 `nepal-memory-book/references/truth-boundaries.md`，用户可见语言看 `nepal-memory-book/references/user-facing-language.md`。
 
 ## 任务路由
 
@@ -27,8 +27,8 @@ description: 在 Nepal Studio 记忆书项目中作为独立的分享检查 skil
 - 发现局部页面硬风险时，不要只列清单；如果用户要求修复，切换到 `nepal-memory-page-editor`。
 - 发现整本节奏、开场或结尾承诺不成立时，切换到 `nepal-memory-arrangement`。
 - 发现素材标题、description 或 metadata 造成误读时，切换到 `nepal-memory-materials`。
-- 不要说“可以直接发”，除非已经看过语义快照和页面预览，并且没有明显真实性或可见文字风险。
+- 不要说“可以直接发”，除非已经看过语义快照和页面预览，没有明显真实性或可见文字风险，且没有 `mustVerifyBeforeShare`。
 
 ## 互调 handoff
 
-切换到其他 skill 前，保留并传递：mustFixBeforeShare、shouldPolish、safeToLeave、相关 pageId/assetId、会造成尴尬或误读的原句、用户想发送的对象和语气。不要让下一个 skill 把分享风险当普通审美意见处理。
+切换到其他 skill 前，保留并传递：mustFixBeforeShare、mustVerifyBeforeShare、shouldPolish、safeToLeave、相关 pageId/assetId、会造成尴尬或误读的原句、必须实测的交互风险、用户想发送的对象和语气。不要让下一个 skill 把分享风险当普通审美意见处理。

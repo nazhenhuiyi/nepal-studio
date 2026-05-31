@@ -22,9 +22,11 @@ description: 在 Nepal Studio 记忆书项目中作为独立的页面编辑 skil
 
 - 只改受影响页面，保留其他页面、素材、notes 和编排意图。
 - 视觉-only 修复使用 `nepal-memory-production-tools` 的 layout fast path，禁止生成整本 `Page[]`，禁止更新 `arrangementMarkdown`。
+- 仅替换已有 `layout.decorations` 的 assetRef/variant/title 时，走 `replacePageDecorationAssets` 窄修复；改内容 slot、主素材、template、页序或页面角色时才进入完整 Page[] 流程。
 - 文案、slot、素材绑定、template 或结构修复才进入完整页面草稿流程：先保留当前全部页面，只替换受影响页面对象，然后把合并后的完整 `Page[]` 交给生产流程。具体工具语义交给 `nepal-memory-production-tools`；不要只写页面子集。
 - 如果修复发现需要整本重排或新增节奏页，切换到 `nepal-memory-arrangement`。
-- 如果问题来自素材标题、description、metadata 或新增素材判断，切换到 `nepal-memory-materials`。
+- 如果问题来自素材标题、description、metadata 或真实素材进入判断，切换到 `nepal-memory-materials`。
+- 如果需要新的 AI 视觉道具、贴纸、纸偶、邮票或派生素材，切换到 `nepal-memory-asset-variants`；已生成素材要放进已有页面时，再回到本 skill 或 arrangement 执行放置。
 - 如果修复目标是“送出前稳不稳”，切换到 `nepal-memory-share`。
 
 ## 互调 handoff
@@ -35,4 +37,4 @@ description: 在 Nepal Studio 记忆书项目中作为独立的页面编辑 skil
 
 读取 `recipes/page-review-repair.md`，必要时搭配：
 
-- 工具契约、页面结构、真实性边界和用户可见语言遵守 `nepal-memory-book` 与 `nepal-memory-production-tools`。
+- 页面结构看 `nepal-memory-book/references/project-json-contract.md`，真实性边界看 `nepal-memory-book/references/truth-boundaries.md`，用户可见语言看 `nepal-memory-book/references/user-facing-language.md`，工具契约看 `nepal-memory-production-tools`。

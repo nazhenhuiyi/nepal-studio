@@ -16,9 +16,9 @@ description: 在 Nepal Studio 记忆书项目中作为独立的素材 skill 使�
 ## 起手动作
 
 1. 读取项目状态、notes 和素材 metadata。
-2. 遵守 `nepal-memory-book` 的真实性边界。
+2. 真实性边界看 `nepal-memory-book/references/truth-boundaries.md`；用户回复口径看 `nepal-memory-book/references/user-facing-language.md`。
 3. 需要写 asset 字段时，按 app tool schema 和 `nepal-memory-production-tools` 的生产规则处理。
-4. 默认不读取机制目录；首批素材开箱只做创作初读，除非用户明确要求马上生成页面。
+4. 默认不读取机制目录；首批素材开箱只做创作初读。若用户说“做一本”“生成一版”“帮我编”“先做出来看看”“生日祝福书”等，视为生成意图，切换到 `nepal-memory-arrangement` 并把素材初读压缩进本轮。
 
 ## 任务路由
 
@@ -41,4 +41,4 @@ description: 在 Nepal Studio 记忆书项目中作为独立的素材 skill 使�
 
 ## 常用参考
 
-- 编辑判断、情绪质量和用户可见语言遵守 `nepal-memory-book`。
+- 编辑判断看 `nepal-memory-book/references/gift-book-editorial.md`；情绪质量看 `nepal-memory-book/references/emotional-quality-bar.md`；用户可见语言看 `nepal-memory-book/references/user-facing-language.md`。

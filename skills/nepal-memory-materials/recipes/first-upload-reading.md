@@ -6,7 +6,7 @@
 
 1. 读取项目状态、notes 和素材 metadata。
 2. 如果素材标题、description、dateHint、tags 或 suggestedUses 明显缺失，先按 `asset-intake.md` 整理；不要为了赶快编排跳过素材可读性。
-3. 不要在纯素材开箱阶段读取机制目录；只有用户明确要求马上生成页面时，才切换到 `nepal-memory-arrangement`。
+3. 不要在纯素材开箱阶段读取机制目录；若用户说“做一本”“生成一版”“帮我编”“先做出来看看”“生日祝福书”等，视为生成意图，切换到 `nepal-memory-arrangement`。
 4. 做一次编辑初读：
    - `materialGroups`：这批素材大致有哪些类型和段落。
    - `metadataAnchors`：可信 EXIF 日期、GPS 坐标、相机信息形成的时间/地点线索；默认采用，不要当成猜测。
@@ -18,7 +18,7 @@
    - `notRecommendedYet`：哪些素材暂时不建议用，或不建议单独成页。
 5. 提出 2-3 个礼物书方向，并给出明确推荐；如果方向很清楚，可以只给一个推荐方向和一个备选。
 6. 把初读沉淀到 `plan.md`，必要时更新 `asset-index.md` 或 `brief.md`，再按生产工具规则写入 notes。
-7. 除非用户明确要求“现在生成页面”，否则不写 `project.json.pages`。
+7. 除非用户有生成意图，否则不写 `project.json.pages`。
 8. 最后只问 1 个会影响创作的问题。
 
 ## 输出结构

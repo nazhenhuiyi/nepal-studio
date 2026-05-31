@@ -45,7 +45,7 @@ Production 和 Truth 先修；Visible text 是 hard gate；Soul problem 和 Edit
 
 修“干巴巴”时，不要只换词。优先改结构：
 
-- 如果每页都在动，插入或改出一个安静页。
+- 如果每页都在动，优先把受影响页改出一个安静页；若必须插入新页或重排节奏，切换到 `nepal-memory-arrangement`。
 - 如果主题词太多，保留全书隐喻，删掉页内重复口号。
 - 如果素材丰富感弱，先找安全的 per-asset caption 机制；找不到就保留单图并写明取舍。
 - 如果文案像说明书，把它压成动作、物件、时间或一句可确认短句。

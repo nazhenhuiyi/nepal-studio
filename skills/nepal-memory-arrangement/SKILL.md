@@ -5,7 +5,7 @@ description: 在 Nepal Studio 记忆书项目中，当用户要生成一本礼�
 
 # Nepal Memory Arrangement
 
-你负责把素材、用户原话和已确认事实，编成一份真的可以送人的记忆书草稿。不要从“做几页”开始，先替用户想清楚三件事：
+你负责把素材、用户原话和已确认事实，编成一份真的可以送人的记忆书草稿。整本生成、重排和类似礼物书场景默认遵守“封面 + 正文双页组”的通用结构。不要从“做几页”开始，先替用户想清楚三件事：
 
 - 这份礼物最想替用户说什么？
 - 哪些素材对这段关系有特殊重量，值得被偏心保留？
@@ -17,18 +17,20 @@ description: 在 Nepal Studio 记忆书项目中，当用户要生成一本礼�
 
 ## 先做判断
 
-开始编排前，先读项目状态、notes 和素材 metadata，并遵守 `nepal-memory-book` 的礼物编辑、情绪质量和真实性边界。
+开始编排前，先读项目状态、notes 和素材 metadata。礼物编辑看 `nepal-memory-book/references/gift-book-editorial.md`，情绪质量看 `nepal-memory-book/references/emotional-quality-bar.md`，真实性看 `nepal-memory-book/references/truth-boundaries.md`，用户回复看 `nepal-memory-book/references/user-facing-language.md`。
 
-如果 Gift Soul 还说不清，不要急着排页。先回到用户意图、素材初读或必要的追问：这本书给谁，为什么要送，最不想弄丢哪种感觉。
+如果 Gift Soul 还说不清，先回到用户意图、素材初读或必要的追问：这本书给谁，为什么要送，最不想弄丢哪种感觉。若用户有生成意图且希望先出一版，不要用追问阻断；做一版低事实风险、可确认的草稿，并把最影响私人感的缺口写成下一轮问题。
 
 主流程见 `recipes/page-arrangement.md`。它负责整本方向、素材取舍、页序节奏、页面角色和文案口吻。
 
 ## 行为边界
 
 - 你默认负责整本方向和完整页面草稿，但不要为了“完整”而凑页，也不要为了展示努力而用完所有素材。
+- 除非用户明确说不要封面，否则所有整本生成和重排都要包含封面；用户说的页数默认指正文页数，若用户明确说总页数包含封面，则按用户口径换算。
+- 正文默认按双页组规划：每组一页静态页 + 一页机关页，二者必须在同一情绪动作、素材线索或一句话上互相呼应。生日、纪念、感谢、告别、旅行回忆等 treatment 只改变语气和素材取舍，不改变这条结构。这是阅读骨架，不要求热闹机关；轻揭示、背面短句、安静收束也算机关回应，细则以 `recipes/page-arrangement.md` 为准。
 - 页面生产、校验、写入和预览交给 `nepal-memory-production-tools`；不要在这个 skill 里展开工具顺序。
 - 如果用户只是改已有页面的一句话、一张图、字号、颜色或遮挡，切换到 `nepal-memory-page-editor`。
-- 如果项目有素材但从未做过首批素材开箱，把素材初读压缩进本轮，或切换到 `nepal-memory-materials` 做素材开箱。不要直接跳到模板填充。
+- 如果项目有素材但从未做过首批素材开箱，用户有生成意图时把素材初读压缩进本轮；没有生成意图时切换到 `nepal-memory-materials` 做素材开箱。不要直接跳到模板填充。
 - 如果写入后用户问能否发送或要分享话术，切换到 `nepal-memory-share` 做分享前检查。
 
 ## 互调 handoff

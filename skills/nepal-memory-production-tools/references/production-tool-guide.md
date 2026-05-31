@@ -52,6 +52,15 @@
 - 局部页面编辑也要把受影响页合并回当前完整 Page[]，不要只传页面子集。
 - 写入后要再看语义快照和预览。
 
+### replacePageDecorationAssets
+
+用于“素材已经重做，只要把某页装饰从旧 asset 换成新 asset”的窄修复。
+
+- 用 `pageId` 和 `replacements` 指定要替换的装饰；优先传 `decorationId`，不知道时可传 `fromAssetId`。
+- 这个工具只改该页 `layout.decorations` 里的 `assetRef` / `variantId` / 标题，不改文案、template、页序和摆放。
+- 默认保留位置、旋转、层级和 anchor；不要为这种替换生成整本 `Page[]`。
+- 写完后仍然要 `getPagesSemanticSnapshot({ pageIds })` 和 `renderPagesForReview({ pageIds })`，看新图是否真的加载、遮挡是否可接受。
+
 ### renderPagesForReview
 
 用来做真实页面预览，检查默认态、图片加载、遮挡、截断和明显怪字。
@@ -59,6 +68,7 @@
 - 失败时不要声称“我看过画面”。
 - 默认调用看合上/初始态；对支持的机关页，可传 `interactionState: "activated"` 获取交互后的稳定态截图。
 - 有 warning 时先判断是硬风险、可接受取舍，还是需要真实 Electron 补查。
+- `requiresManualElectronCheck`、`interactionState.unsupported`、`fallback`、`通用画布预览` 或默认态主内容隐藏，都不能被当成已验收通过。能打开 Electron 就实际补查；不能补查就把它作为未完成验收告诉用户。
 - `activated` 截图能验证开窗、抽拉、口袋抽卡后的最终画面；模板变更、动效手感、真实点击/拖拽仍需要真实 Electron 补查。
 
 ### getSelectedPageVisibleText
@@ -98,6 +108,7 @@
 - 生成素材默认是 `origin: "ai"`、`type: "decoration"` 的视觉资产。它可以进入页面装饰或编排，但不能当真实照片、聊天、票据或私人事实。
 - 参考图只影响风格、配色、材质或形状；只有明确传入 `sourceAssetIds` 时，derivation 才记录项目素材来源。
 - 如果保存或检查命令返回 `process running with session ID`，继续 poll 到命令退出；没拿到 register 返回的新 asset 前，不要宣称已进入当前项目素材库。
+- 如果原始请求或 agent 主动生成计划包含“放到页面”“贴到某页”“作为机关小惊喜”等页面用途，最终状态必须是：素材已登记、放置计划已执行、受影响页面已渲染检查。否则只能说“素材已入库，页面放置还未完成”。
 
 ### getPageLayoutSnapshot / applyPageLayoutPatch
 
@@ -112,10 +123,14 @@
 当 Gift Direction 已经成立后，按这个顺序走：
 
 1. 把页面草稿转成 Page[]。
-2. `validateBookSemantic({ draftPages })`。
-3. `getPagesSemanticSnapshot({ draftPages })`。
-4. 做 Editorial Review：删掉说明感、素材报告感、泛礼物话和无意义机关。
-5. `applyPageDraft({ pages, arrangementMarkdown })`。
-6. `getPagesSemanticSnapshot({ pageIds })`。
-7. `renderPagesForReview({ pageIds })`。
-8. 有交互风险或 render 不可靠时，再做真实 Electron 补查；做不到就诚实告诉用户。
+2. 做结构 gate：整本生成/重排，或局部编辑改变 `templateId`、页面角色、机关依赖、关键 slot、封面/正文第一组呼应时，都必须符合 arrangement 已定的通用成书结构。若缺默认封面、正文双页组断裂或明显违背 arrangement，停止写入并回到 arrangement；production 不补写创作方向，也不把坏结构落盘。
+3. `validateBookSemantic({ draftPages })`。
+4. `getPagesSemanticSnapshot({ draftPages })`。
+5. 若本轮生成或承诺了页面用途素材，对照 placement plan 检查草稿里是否有对应 asset refs、defaultVisible 计划和受影响页；否则最终回复必须说“素材已入库，页面放置未完成”。
+6. 确认 arrangement/page-editor 已完成 Editorial Review；如发现说明感、素材报告感、泛礼物话、无意义机关或断裂双页组，标记风险并回到对应创作 skill。
+7. `applyPageDraft({ pages, arrangementMarkdown })`。
+8. `getPagesSemanticSnapshot({ pageIds })`。
+9. `renderPagesForReview({ pageIds })`；涉及页面用途素材时必须覆盖受影响页，确认放置真的可见或如实说明未完成。
+10. 有交互风险或 render 不可靠时，再做真实 Electron 补查；做不到就诚实告诉用户。
+
+如果本轮新增、删除、重排页面、给整本书补封面，或局部修改了 `templateId`、页面角色、机关依赖、关键 slot、封面/正文第一组呼应，最终复检必须覆盖当前完整 Page[] 的默认态。局部补页可以先只看受影响页；最小复检范围至少包含受影响页、同组另一页，以及封面/第一组关系。最终回复前要确认没有留下“最新 review 只覆盖部分页面”的状态；否则只能说完成了局部修改，不能说整本已经检查完。

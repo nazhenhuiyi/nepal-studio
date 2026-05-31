@@ -65,6 +65,7 @@ description: 在 Nepal Studio 记忆书项目中，把用户原始素材或用�
    - 有页面装饰目标时传 `decorationTarget`，让登记工具把生成素材作为装饰贴到目标页或机关锚点；不要手改 `project.json`
 7. 确认登记工具返回了新 asset id 后，才能回复用户“已经进入素材库”或“已经贴到页面”。
 8. 如绑定到页面，先调用 `renderPagesForReview` 检查默认态图片加载、遮挡和明显异常；如果目标是 `open-window`、`pull-tab` 或 `pocket`，再用 `interactionState: "activated"` 渲染交互后的稳定态，确认生成素材真的露出。
+   - 若出现 `requiresManualElectronCheck`、`interactionState.unsupported`、`fallback`、`通用画布预览` 或主内容默认态隐藏，不能说“已贴好可见”；必须真实 Electron 补查，或明确告诉用户页面放置还未完成验收。
 
 ## 项目生成素材工作流
 
@@ -104,6 +105,7 @@ description: 在 Nepal Studio 记忆书项目中，把用户原始素材或用�
    - `model` 可写 `codex-image_gen`
 8. 确认登记工具返回了新 asset id；批量时确认返回数量与用户要求一致后，才能回复用户“已经进入当前项目素材库”。
 9. 登记后的素材是 `origin: "ai"` 的项目视觉资产，可用于装饰、页面背景或后续编排；它不是私人记忆事实来源。
+10. 如果用户的原始请求包含“放到页面中”“贴到某页”“作为机关小惊喜”等页面用途，登记完成只算半步。必须继续绑定到目标页，或切换到 `nepal-memory-arrangement` / `nepal-memory-page-editor` 制定并执行素材放置计划。没有页面绑定前，不要把“可用于后续页面”说成“已经放进页面”。
 
 ## Recipe 意图
 
