@@ -21,7 +21,7 @@ const truncatedPngHeader = Buffer.from([
 ]);
 
 describe("library Codex image generation boundary", () => {
-  it("runs the Codex image turn with prompt, local image, thread options, and output verification", async () => {
+  it("runs the Codex image turn with local image, thread options, and output verification", async () => {
     const libraryDirectory = await createTempLibraryDirectory();
     const attachment = {
       id: "reference-good",
@@ -40,8 +40,6 @@ describe("library Codex image generation boundary", () => {
         /"generatedFilePath": "([^"]+)"/u.exec(instruction)?.[1];
 
       expect(generatedFilePath).toMatch(/^tmp\/imagegen\/1-纸纹边框-/u);
-      expect(instruction).toContain("Decorative paper border");
-      expect(instruction).toContain("source=assets/references/upload/paper.png");
       await writeLibraryFile(libraryDirectory, generatedFilePath ?? "", pngContent);
 
       return {

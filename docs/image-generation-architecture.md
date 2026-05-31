@@ -36,7 +36,7 @@ runLibraryTurn
 - `src/main/library/library-reference-images.ts`：素材库参考图路径和类型校验。
 - `src/shared/prompts/library-asset-generation.ts`：素材规划 prompt 和图片生成执行 prompt。
 
-测试仍然保留 `imageGenerator` 注入点，用 fake generator 覆盖确定性登记路径；同时 `test/library-codex-image-generation.test.ts` 通过 fake Codex runner 覆盖默认生成器的 prompt/thread options/local image seam，并覆盖路径、缺文件、格式和参考图边界。生产默认路径不再直接调用 OpenAI Images API。
+测试仍然保留 `imageGenerator` 注入点，用 fake generator 覆盖确定性登记路径；同时 `test/library-codex-image-generation.test.ts` 通过 fake Codex runner 覆盖默认生成器的 thread options、local image seam，并覆盖路径、缺文件、格式和参考图边界。生产默认路径不再直接调用 OpenAI Images API。
 
 ## 决策
 

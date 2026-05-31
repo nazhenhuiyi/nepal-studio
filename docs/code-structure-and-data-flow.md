@@ -964,6 +964,6 @@ sequenceDiagram
 - semantic/eval：`semantic-content-snapshot.test.ts`、`semantic-warning-copy.test.ts`、`agent-eval-summary.test.ts`。
 - mechanisms/layout/renderer：`page-mechanism-assets.test.ts`、`page-layout.test.ts`、`canvas-paper.test.ts`、`page-text-editor.test.ts`、`book-reader-model.test.ts`、`doodle-reducer.test.ts`、`doodle-renderer.test.tsx`、`starry-tunnel-renderer.test.tsx`。
 - publishing：`publish-project.test.ts`、`published-book-payload.test.ts`。
-- smaller contracts：`project-state-store.test.ts`、`prompt-template.test.ts`、`piano-songs.test.ts`、`workbench-metrics.test.ts`。
+- smaller contracts：`project-state-store.test.ts`、`piano-songs.test.ts`、`workbench-metrics.test.ts`。
 
 读一个流程时，通常可以先找同名 test。这个项目的测试往往比 docs 更贴近当前行为。

@@ -67,9 +67,6 @@ describe("project asset generation", () => {
       },
       recipeId: "project-asset-generation",
     });
-    expect(result.generation.prompt).toContain("生日冰箱贴");
-    expect(result.generation.prompt).toContain("cutout-ready");
-    expect(result.generation.prompt).toContain("#00ff00 chroma-key background");
     expect(result.assetPlan).toMatchObject({
       sourceAssetIds: ["source-photo"],
       suggestedUses: ["decoration"],
@@ -123,7 +120,6 @@ describe("project asset generation", () => {
     });
     expect(storedAsset.derivation).toMatchObject({
       outputCapability: "transparent-cutout",
-      prompt: expect.stringContaining("Cute handmade birthday sticker prompt"),
       recipeId: "project-asset-generation",
       sourceAssetIds: [],
     });

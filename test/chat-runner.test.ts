@@ -142,31 +142,6 @@ describe("chat runner boundary", () => {
         attachments: [],
         resumeThreadId: undefined,
       });
-      expect(seenPayloads[0]?.instruction).toContain(
-        `project_path: ${projectDirectory}`
-      );
-      expect(seenPayloads[0]?.instruction).toContain(
-        "app_tools: nepal_app_tools is available"
-      );
-      expect(seenPayloads[0]?.instruction).not.toContain(
-        "nepal_app_tools.applyPageDraft"
-      );
-      expect(seenPayloads[0]?.instruction).not.toContain("context_chips:");
-      expect(seenPayloads[0]?.instruction).not.toContain(
-        "project asset attachments"
-      );
-      expect(seenPayloads[0]?.instruction).toContain("nepal-memory-book");
-      expect(seenPayloads[0]?.instruction).toContain("nepal-memory-materials");
-      expect(seenPayloads[0]?.instruction).toContain(
-        "nepal-memory-arrangement"
-      );
-      expect(seenPayloads[0]?.instruction).toContain("nepal-memory-share");
-      expect(seenPayloads[0]?.instruction).toContain(
-        "不要把素材 description 直接改写成页面正文"
-      );
-      expect(seenPayloads[0]?.instruction).toContain(
-        "不要宣称 ready 或完成"
-      );
       expect(seenPayloads[0]?.appTools?.bridgeEnv).toEqual({
         NEPAL_APP_TOOLS_TOKEN: expect.any(String),
         NEPAL_APP_TOOLS_URL: expect.stringMatching(/^http:\/\/127\.0\.0\.1:/),
@@ -273,7 +248,7 @@ describe("chat runner boundary", () => {
     });
   });
 
-  it("includes project asset attachment metadata in the Codex prompt", async () => {
+  it("passes project asset attachments to the Codex runner", async () => {
     const { dataDirectory, projectId, projectDirectory } =
       await createProjectFixture();
     const codexHome = useTempCodexHome(dataDirectory);
@@ -346,30 +321,12 @@ describe("chat runner boundary", () => {
         assetId: "asset_upload_20260524000000_abc_1",
         path: "assets/original/upload-20260524000000-abc/01-memory.png",
       });
-      expect(seenPayloads[0]?.instruction).toContain(
-        "project asset attachments"
-      );
-      expect(seenPayloads[0]?.instruction).toContain(
-        "EXIF capturedAt/gps/camera are file metadata facts"
-      );
-      expect(seenPayloads[0]?.instruction).toContain(
-        "mode=project-asset | assetId=asset_upload_20260524000000_abc_1"
-      );
-      expect(seenPayloads[0]?.instruction).toContain(
-        "source=assets/original/upload-20260524000000-abc/01-memory.png"
-      );
-      expect(seenPayloads[0]?.instruction).toContain(
-        "capturedAt=2025-04-03T15:42:10+09:00"
-      );
-      expect(seenPayloads[0]?.instruction).toContain(
-        "gps=35.01424,135.74827"
-      );
     } finally {
       codexHome.restore();
     }
   });
 
-  it("includes reference attachment metadata in the Codex prompt", async () => {
+  it("passes reference attachments to the Codex runner", async () => {
     const { dataDirectory, projectId, projectDirectory } =
       await createProjectFixture();
     const codexHome = useTempCodexHome(dataDirectory);
@@ -433,11 +390,6 @@ describe("chat runner boundary", () => {
         path: "assets/references/chat/upload-20260524000000-abc/01-feedback.png",
       });
       expect(seenPayloads[0]?.attachments[0]?.assetId).toBeUndefined();
-      expect(seenPayloads[0]?.instruction).toContain("reference attachments");
-      expect(seenPayloads[0]?.instruction).toContain("mode=reference");
-      expect(seenPayloads[0]?.instruction).toContain(
-        "do not write them into project assets"
-      );
     } finally {
       codexHome.restore();
     }

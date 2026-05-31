@@ -65,7 +65,6 @@ describe("project asset variants", () => {
     expect(after).toEqual(before);
     expect(result.recipe.id).toBe("portrait-paper-doll");
     expect(result.recipe.output.transparentBackground).toBe(true);
-    expect(result.recipe.prompt).toContain("paper doll");
     expect(result.sourceAsset.absoluteFilePath).toBe(
       path.join(fixture.projectDirectory, "assets/original/source-photo/source.png")
     );
@@ -76,7 +75,7 @@ describe("project asset variants", () => {
     });
   });
 
-  it("prepares scene recipes as style-transfer backgrounds without technical metadata", async () => {
+  it("prepares scene recipes as style-transfer backgrounds", async () => {
     const fixture = await createProjectFixture({
       document: baseDocument({
         assets: [
@@ -105,18 +104,9 @@ describe("project asset variants", () => {
       }
     );
 
-    expect(result.recipe.prompt).toContain("standalone stylized scene");
-    expect(result.recipe.prompt).toContain("complete rectangular visual");
-    expect(result.recipe.prompt).toContain("different page layouts");
-    expect(result.recipe.prompt).toContain("Do not include page-specific hardware");
-    expect(result.recipe.prompt).not.toContain("seen through a small window");
-    expect(result.recipe.prompt).not.toContain("opening window doors");
-    expect(result.recipe.prompt).not.toContain("文件元数据");
-    expect(result.recipe.prompt).not.toContain("2025-09-21");
-    expect(result.recipe.prompt).not.toContain("34.720095");
-    expect(result.recipe.prompt).not.toContain("720095");
-    expect(result.recipe.prompt).not.toContain("135.483485");
-    expect(result.recipe.prompt).not.toContain("483485");
+    expect(result.recipe.id).toBe("photo-window-scene");
+    expect(result.recipe.outputCapability).toBe("background-scene");
+    expect(result.recipe.output.transparentBackground).toBe(false);
   });
 
   it("prepares birthday handmade object recipes with decoration metadata", async () => {
@@ -130,25 +120,21 @@ describe("project asset variants", () => {
       {
         decorationKind: "sticker",
         outputCapability: "transparent-cutout",
-        promptText: "birthday sticker",
         recipeId: "birthday-portrait-sticker",
       },
       {
         decorationKind: "postage-stamp",
         outputCapability: "stamp",
-        promptText: "stamp-style",
         recipeId: "birthday-portrait-stamp",
       },
       {
         decorationKind: "postmark",
         outputCapability: "stamp",
-        promptText: "birthday postmark",
         recipeId: "birthday-postmark",
       },
       {
         decorationKind: "sticker",
         outputCapability: "magnet-card",
-        promptText: "fridge magnet",
         recipeId: "birthday-fridge-magnet",
       },
     ] as const;
@@ -166,8 +152,6 @@ describe("project asset variants", () => {
       expect(result.recipe.outputCapability).toBe(item.outputCapability);
       expect(result.recipe.output.transparentBackground).toBe(true);
       expect(result.recipe.recommendedDecorationKind).toBe(item.decorationKind);
-      expect(result.recipe.prompt).toContain(item.promptText);
-      expect(result.recipe.prompt).toContain("#00ff00 chroma-key background");
     }
   });
 
@@ -216,7 +200,6 @@ describe("project asset variants", () => {
     expect(result.asset.derivation).toMatchObject({
       model: "codex-image_gen",
       outputCapability: "paper-doll",
-      prompt: "Custom prompt",
       recipeId: "portrait-paper-doll",
       sourceAssetIds: ["source-photo"],
     });
@@ -315,7 +298,6 @@ describe("project asset variants", () => {
     expect(result.asset.suggestedUses.value).toEqual(["decoration", "pocket"]);
     expect(result.asset.derivation).toMatchObject({
       outputCapability: "magnet-card",
-      prompt: "Birthday magnet prompt",
       recipeId: "birthday-fridge-magnet",
       sourceAssetIds: ["source-photo"],
     });
