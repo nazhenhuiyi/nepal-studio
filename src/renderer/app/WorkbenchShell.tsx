@@ -84,6 +84,8 @@ export function WorkbenchShell() {
   const [projectAssetGenerationWarning, setProjectAssetGenerationWarning] =
     useState<string | null>(null);
   const isSubmittingRef = useRef(false);
+  const liveProjectRefreshPromiseRef = useRef<Promise<void> | null>(null);
+  const liveProjectRefreshQueuedProjectIdRef = useRef<string | null>(null);
   const projectId = projectContext?.projectId ?? null;
   const selectedPageId = projectContext?.pageId;
 
@@ -112,6 +114,36 @@ export function WorkbenchShell() {
       return { document, notes };
     },
     [setCurrentProjectDocument]
+  );
+
+  const refreshProjectDataFromProgress = useCallback(
+    (nextProjectId: string) => {
+      liveProjectRefreshQueuedProjectIdRef.current = nextProjectId;
+
+      if (!liveProjectRefreshPromiseRef.current) {
+        liveProjectRefreshPromiseRef.current = (async () => {
+          while (liveProjectRefreshQueuedProjectIdRef.current) {
+            const queuedProjectId = liveProjectRefreshQueuedProjectIdRef.current;
+
+            liveProjectRefreshQueuedProjectIdRef.current = null;
+
+            try {
+              await reloadProjectData(queuedProjectId);
+            } catch (error) {
+              console.warn(
+                "Project data refresh failed during Codex progress.",
+                error
+              );
+            }
+          }
+        })().finally(() => {
+          liveProjectRefreshPromiseRef.current = null;
+        });
+      }
+
+      return liveProjectRefreshPromiseRef.current;
+    },
+    [reloadProjectData]
   );
 
   useEffect(() => {
@@ -563,6 +595,9 @@ export function WorkbenchShell() {
           setProgressEvents((currentEvents) =>
             mergeProgressEvent(currentEvents, event)
           );
+          if (event.projectDataChanged) {
+            void refreshProjectDataFromProgress(context.projectId);
+          }
         }
       );
 
@@ -578,6 +613,9 @@ export function WorkbenchShell() {
             }
           : context
       );
+      if (liveProjectRefreshPromiseRef.current) {
+        await liveProjectRefreshPromiseRef.current;
+      }
       const { document } = await reloadProjectData(context.projectId);
       return document;
     } catch (error) {
@@ -593,6 +631,9 @@ export function WorkbenchShell() {
       ]);
       return null;
     } finally {
+      if (liveProjectRefreshPromiseRef.current) {
+        await liveProjectRefreshPromiseRef.current;
+      }
       isSubmittingRef.current = false;
       setIsRunning(false);
       setProgressEvents([]);

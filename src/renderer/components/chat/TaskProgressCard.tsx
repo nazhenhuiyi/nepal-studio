@@ -7,9 +7,7 @@ type TaskProgressCardProps = {
 };
 
 export function TaskProgressCard({ events }: TaskProgressCardProps) {
-  const visibleEvents = events.slice(-4);
-  const currentEvent = visibleEvents[visibleEvents.length - 1];
-  const historyEvents = visibleEvents.slice(0, -1);
+  const visibleEvents = getVisibleProgressEvents(events, 5);
 
   return (
     <article className="grid min-w-0 max-w-[86%] justify-self-start gap-2 rounded-lg border border-border bg-card px-3 py-2 text-xs leading-5 shadow-sm">
@@ -23,27 +21,12 @@ export function TaskProgressCard({ events }: TaskProgressCardProps) {
             <span className="flex-none font-medium text-foreground">
               Codex 正在处理
             </span>
-            {currentEvent ? (
-              <>
-                <span className="flex-none text-muted-foreground" aria-hidden="true">
-                  ·
-                </span>
-                <span className="min-w-0 truncate text-muted-foreground">
-                  {currentEvent.title}
-                </span>
-              </>
-            ) : null}
           </div>
-          {currentEvent?.detail ? (
-            <div className="line-clamp-2 break-words text-muted-foreground [overflow-wrap:anywhere]">
-              {currentEvent.detail}
-            </div>
-          ) : null}
         </div>
       </div>
-      {historyEvents.length > 0 ? (
+      {visibleEvents.length > 0 ? (
         <div className="grid gap-1.5 border-t border-border/70 pt-2">
-          {historyEvents.map((event) => (
+          {visibleEvents.map((event) => (
             <div
               className="grid min-w-0 grid-cols-[16px_1fr] gap-2"
               key={event.id}
@@ -63,6 +46,25 @@ export function TaskProgressCard({ events }: TaskProgressCardProps) {
       ) : null}
     </article>
   );
+}
+
+function getVisibleProgressEvents(events: RunProgressEvent[], limit: number) {
+  return events
+    .map((event, index) => ({ event, index }))
+    .sort((left, right) => {
+      const timestampDifference =
+        progressEventTimestamp(left.event) - progressEventTimestamp(right.event);
+
+      return timestampDifference || left.index - right.index;
+    })
+    .slice(-limit)
+    .map(({ event }) => event);
+}
+
+function progressEventTimestamp(event: RunProgressEvent) {
+  const timestamp = Date.parse(event.createdAt);
+
+  return Number.isNaN(timestamp) ? 0 : timestamp;
 }
 
 function ProgressIcon({ status }: { status: RunProgressEvent["status"] }) {

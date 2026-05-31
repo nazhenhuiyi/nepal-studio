@@ -121,6 +121,7 @@ export type RunProgressEvent = {
   title: string;
   detail?: string;
   createdAt: string;
+  projectDataChanged?: boolean;
 };
 
 export type RunTurnPayload = {

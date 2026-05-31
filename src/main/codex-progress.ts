@@ -154,7 +154,11 @@ function mapCodexItemToProgress(
         progress.title,
         item.error?.message ?? progress.detail,
         createdAt,
-        item.id
+        item.id,
+        {
+          projectDataChanged:
+            status === "completed" && progress.projectDataChanged,
+        }
       );
     }
     case "file_change":
@@ -172,7 +176,8 @@ function mapCodexItemToProgress(
               .map((change) => `${formatPatchChangeKind(change.kind)} ${change.path}`)
               .join("\n"),
             createdAt,
-            item.id
+            item.id,
+            { projectDataChanged: status === "completed" }
           )
         : null;
     case "agent_message":
@@ -243,7 +248,7 @@ function itemProgressStatus(
 function describeMcpToolCall(
   item: McpToolCallItem,
   status: ProgressStatus
-): { title: string; detail?: string } {
+): { title: string; detail?: string; projectDataChanged?: boolean } {
   const nepalAppTool = describeNepalAppTool(item.tool, status);
 
   if (item.server === "nepal_app_tools" && nepalAppTool) {
@@ -263,27 +268,36 @@ function describeMcpToolCall(
 function describeNepalAppTool(tool: string, status: ProgressStatus) {
   const toolCopy: Record<
     string,
-    { completed: string; failed: string; inProgress: string }
+    {
+      completed: string;
+      failed: string;
+      inProgress: string;
+      projectDataChanged?: boolean;
+    }
   > = {
     applyAssetMetadata: {
       completed: "已更新素材信息",
       failed: "素材信息更新失败",
       inProgress: "正在更新素材信息",
+      projectDataChanged: true,
     },
     applyPageDraft: {
       completed: "已应用页面草稿",
       failed: "页面草稿应用失败",
       inProgress: "正在应用页面草稿",
+      projectDataChanged: true,
     },
     applyPageLayoutPatch: {
       completed: "已调整页面布局",
       failed: "页面布局调整失败",
       inProgress: "正在调整页面布局",
+      projectDataChanged: true,
     },
     applyProjectNotes: {
       completed: "已更新项目笔记",
       failed: "项目笔记更新失败",
       inProgress: "正在更新项目笔记",
+      projectDataChanged: true,
     },
     prepareAssetVariantRecipe: {
       completed: "已准备素材变体方案",
@@ -324,16 +338,19 @@ function describeNepalAppTool(tool: string, status: ProgressStatus) {
       completed: "已登记生成素材",
       failed: "生成素材登记失败",
       inProgress: "正在登记生成素材",
+      projectDataChanged: true,
     },
     registerGeneratedProjectAssets: {
       completed: "已批量登记生成素材",
       failed: "批量生成素材登记失败",
       inProgress: "正在批量登记生成素材",
+      projectDataChanged: true,
     },
     registerGeneratedAssetVariant: {
       completed: "已登记素材变体",
       failed: "素材变体登记失败",
       inProgress: "正在登记素材变体",
+      projectDataChanged: true,
     },
   };
   const copy = toolCopy[tool];
@@ -349,6 +366,7 @@ function describeNepalAppTool(tool: string, status: ProgressStatus) {
         : status === "completed"
           ? copy.completed
           : copy.inProgress,
+    projectDataChanged: copy.projectDataChanged,
   };
 }
 
@@ -359,7 +377,8 @@ function createProgressEvent(
   title: string,
   detail: string | undefined,
   createdAt: string,
-  sourceId: string
+  sourceId: string,
+  options: { projectDataChanged?: boolean } = {}
 ): RunProgressEvent {
   return {
     id: `${copy.idPrefix}_${sourceId}`,
@@ -368,6 +387,7 @@ function createProgressEvent(
     title,
     ...(detail?.trim() ? { detail: compactProgressDetail(detail) } : {}),
     createdAt,
+    ...(options.projectDataChanged ? { projectDataChanged: true } : {}),
   };
 }
 

@@ -53,6 +53,7 @@ describe("Codex progress mapper", () => {
       status: "completed",
       title: "新增 notes/brief.md",
       detail: "新增 notes/brief.md",
+      projectDataChanged: true,
     });
   });
 
@@ -96,6 +97,7 @@ describe("Codex progress mapper", () => {
       kind: "tool",
       status: "completed",
       title: "已应用页面草稿",
+      projectDataChanged: true,
     });
     expect(
       mapChatCodexThreadEventToProgress(
@@ -116,6 +118,7 @@ describe("Codex progress mapper", () => {
       kind: "tool",
       status: "completed",
       title: "已更新项目笔记",
+      projectDataChanged: true,
     });
     expect(
       mapChatCodexThreadEventToProgress(
@@ -136,7 +139,23 @@ describe("Codex progress mapper", () => {
       kind: "tool",
       status: "completed",
       title: "已登记素材变体",
+      projectDataChanged: true,
     });
+    expect(
+      mapChatCodexThreadEventToProgress(
+        {
+          type: "item.completed",
+          item: {
+            id: "tool-5",
+            type: "mcp_tool_call",
+            server: "nepal_app_tools",
+            tool: "getProjectSnapshot",
+            status: "completed",
+          },
+        } as ThreadEvent,
+        now
+      )
+    ).not.toHaveProperty("projectDataChanged");
   });
 
   it("maps chat agent messages into concrete progress details", () => {
