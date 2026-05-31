@@ -1,16 +1,16 @@
-# Page Review And Repair Recipe
+# Page Repair Recipe
 
 用于修复成品页面。修复对象不只有 validation，也包括文案干、机关不匹配、节奏太吵、默认态弱、素材 description 外露、遮挡、空白和用户反馈。
 
 ## 先分类
 
 1. **Production blocker**：缺素材、未知 template、缺 required slot、schema 无效、无法预览。
-2. **Source blocker**：未确认私人事实、GPS/视觉推断或 AI 代写信件正文被标成已确认用户事实。
+2. **Source labeling problem**：AI 想象、GPS/视觉推断或代写正文可以保留；问题只在它们被标成已确认用户事实，或完全没有来源标记。
 3. **Visible text blocker**：素材 description 外露、识别报告式正文、重复/截断/遮挡。
 4. **Soul problem**：结构合法，但读起来像制作说明、素材报告、模板文案或通用礼物话，缺少“这个人写给这个人”的偏心视角。
 5. **Editorial problem**：机关太多、静态停顿缺失、文案干、主题词过载、结尾太吵、素材使用散。
 
-Production 和 Source 先修；Visible text 是 hard gate；Soul problem 和 Editorial problem 即使 validation 通过也要修。
+Production 和来源标记先修；Visible text 是 hard gate；Soul problem 和 Editorial problem 即使 validation 通过也要修。
 
 ## 流程
 
@@ -39,13 +39,13 @@ Production 和 Source 先修；Visible text 是 hard gate；Soul problem 和 Edi
 2. 只更新相关页的 layout text nodes。
 3. 写入后只检查被改的页面；必要时再做真实可见文字或截图补查。
 
-这个路径禁止生成整本 `Page[]`、禁止更新 `arrangementMarkdown`。如果修复中发现需要改文案、换机关、换素材或重排页序，再退出 fast path，回到页面编辑流程；需要整本重排时切换到 `nepal-memory-arrangement`。
+这个路径禁止生成整本 `Page[]`、禁止更新 `arrangementMarkdown`。如果修复中发现需要改文案、换机关、换素材或重排页序，再退出 fast path，回到完整页面修复流程；需要整本重排时回到 `page-arrangement.md`。
 
 ## Editorial Repair
 
 修“干巴巴”时，不要只换词。优先改结构：
 
-- 如果每页都在动，优先把受影响页改出一个安静页；若必须插入新页或重排节奏，切换到 `nepal-memory-arrangement`。
+- 如果每页都在动，优先把受影响页改出一个安静页；若必须插入新页或重排节奏，回到 `page-arrangement.md` 做整本重排。
 - 如果主题词太多，保留全书隐喻，删掉页内重复口号。
 - 如果素材丰富感弱，先找安全的 per-asset caption 机制；找不到就保留单图并写明取舍。
 - 如果文案像说明书，把它压成动作、物件、时间、一句可确认短句，或更有画面感的 AI 候选句。

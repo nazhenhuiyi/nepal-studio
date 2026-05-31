@@ -26,4 +26,4 @@ description: 在 Nepal Studio 记忆书项目中作为独立的生产工具 skil
 - 不决定页数、主题、模板风格或文案口吻。
 - 不为了“跑完整流程”推动页面生产。
 - 不直接手改 `project.json.assets` 或 `project.json.pages`。
-- 如果发现创作方向不成立，回到 `nepal-memory-arrangement`、`nepal-memory-page-editor` 或 `nepal-memory-share`，不要在本 skill 里硬修审美。
+- 如果发现创作方向不成立，回到 `nepal-memory-arrangement` 或 `nepal-memory-share`，不要在本 skill 里硬修审美。

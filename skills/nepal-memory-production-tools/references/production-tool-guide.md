@@ -8,7 +8,7 @@
 - 先有 Gift Direction，再进入 Page[] 生产。不要为了调用工具而提前决定页数、模板或机关。
 - 用户看到的是礼物，不是工程流程。最终回复默认不要暴露工具名、schema、slot、fallback 或文件名。
 - 任何 fallback 文本都不能当真实预览或真实交互验收。
-- 具体参数以当前 app tool schema 为准；页面和素材字段结构看 `nepal-memory-book` 的项目结构契约。不要另维护一份重复工具契约。
+- 具体参数以当前 app tool schema 为准；页面和素材字段结构以 app tool schema、`src/shared/types/*` 和 `src/shared/schemas/*` 为准。不要在运行时 skill 里另维护一份重复工具契约。
 - 其他 Nepal memory skills 只说 lane 和创作判断；具体工具名、fallback 判定和调用顺序只在这份 guide 里维护。
 
 ## Tool Lanes
@@ -82,7 +82,7 @@
 - `image_gen` 当前只接收 `prompt` 参数；需要最终 alpha PNG 时，固定生成 flat `#00ff00` chroma-key background。单图只用 `nepal-memory-asset-variants/scripts/remove-chroma-key-opencv.py` 得到 alpha PNG；规则 sheet 优先用 `nepal-memory-asset-variants/scripts/split-chroma-key-sheet-opencv.py` 切分并去背；最后只登记最终 alpha PNG，不要登记浅色底裁切图，也不要使用系统 imagegen skill 的脚本。
 - 最终 alpha PNG 登记前必须检查：有 alpha 通道、存在透明像素、四角透明、主体无明显绿色边。登记工具会拒绝没有透明像素或四角不透明的 alpha 输出 PNG。
 - 如果保存、去背或检查命令返回 `process running with session ID`，继续 poll 到命令退出；没拿到 register 返回的新 asset 前，不要宣称已入库。
-- 如果生成素材放入页面后发现文案、页面故事或 template 也要调整，退出素材变体流程，按页面编辑/整本编排流程写入；不要直接手改 `project.json`。
+- 如果生成素材放入页面后发现文案、页面故事或 template 也要调整，退出素材变体流程，按 `nepal-memory-arrangement` 的页面修复或整本编排流程写入；不要直接手改 `project.json`。
 
 ### prepareProjectAssetGeneration / registerGeneratedProjectAsset / registerGeneratedProjectAssets
 
@@ -107,7 +107,7 @@
 - 装饰替换只改该页 `layout.decorations` 里的 `assetRef` / `variantId` / 标题，保留位置、旋转、层级和 anchor。
 - 只 patch 相关页的 layout；不要生成整本 Page[]，不要更新 arrangement。
 - 写完后仍然要 `getPagesSemanticSnapshot({ pageIds })` 和 `renderPagesForReview({ pageIds })`，看新图是否真的加载、遮挡是否可接受。
-- 如果修复中发现要改文案、换素材、换模板或重排页序，退出 layout fast path，回到页面编辑或整本编排。
+- 如果修复中发现要改文案、换素材、换模板或重排页序，退出 layout fast path，回到 `nepal-memory-arrangement` 的页面修复或整本编排流程。
 
 ## 生产顺序
 
@@ -118,7 +118,7 @@
 3. `getPagesSemanticSnapshot({ draftPages })`，同时看 Page[] 语义快照和 validation。
 4. validation 里若有 schema issue、缺 slot 或缺素材，停止写入并修 Page[]。
 5. 若本轮生成或承诺了页面用途素材，对照 placement plan 检查待写入 Page[] 里是否有对应 asset refs、defaultVisible 计划和受影响页；否则最终回复必须说“素材已入库，页面放置未完成”。
-6. 确认 arrangement/page-editor 已完成 Editorial Review；如发现说明感、素材报告感、泛礼物话、无意义机关或断裂双页组，标记风险并回到对应创作 skill。
+6. 确认 `nepal-memory-arrangement` 已完成 Editorial Review；如发现说明感、素材报告感、泛礼物话、无意义机关或断裂双页组，标记风险并回到对应创作流程。
 7. `applyPageDraft({ pages, arrangementMarkdown })`。
 8. `getPagesSemanticSnapshot({ pageIds })`。
 9. `renderPagesForReview({ pageIds })`；涉及页面用途素材时必须覆盖受影响页，确认放置真的可见或如实说明未完成。

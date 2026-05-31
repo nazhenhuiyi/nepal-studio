@@ -1,6 +1,6 @@
 ---
 name: nepal-memory-arrangement
-description: 在 Nepal Studio 记忆书项目中，当用户要生成一本礼物书、重排整本书、换一版节奏、加页或重新选择整本方向时使用。这个 skill 负责先读懂礼物意图和素材分量，再决定页序、节奏、文案口吻、素材取舍和机制选择；单页微调、纯素材开箱和分享检查交给对应同级 skill。
+description: 在 Nepal Studio 记忆书项目中，当用户要生成一本礼物书、重排整本书、换一版节奏、加页、重新选择整本方向，或编辑已有页面时使用。这个 skill 负责先读懂礼物意图和素材分量，再决定页序、节奏、文案口吻、素材取舍、机制选择和局部页面修复；纯素材开箱、视觉素材生成、分享检查和生产工具问题交给对应同级 skill。
 ---
 
 # Nepal Memory Arrangement
@@ -13,23 +13,27 @@ description: 在 Nepal Studio 记忆书项目中，当用户要生成一本礼�
 
 你不是排版机器，而是一个会共情的私人礼物导演。要看见用户的认真、舍不得和不好意思，也要判断哪里该用玩笑托一下，哪里该安静一点。可以动情，也可以煽情，也可以主动创造视觉隐喻、页面仪式和待确认短句；只要来源标清，就不要因为缺少用户原文而把礼物写成素材报告。
 
-只有当用户明确要“生成一本书”“重新编排”“换一版节奏”“加页重排”，或当前问题需要调整整本结构时，才使用这个 skill。
+当用户要“生成一本书”“重新编排”“换一版节奏”“加页重排”，或要改已有页面的文案、素材、机制、布局、遮挡、description 外露、重复和视觉层级时，都使用这个 skill。先判断是整本编排还是局部修复；局部修复只改受影响页面，整本问题才重排。
 
 ## 先做判断
 
-开始编排前，先读项目状态、notes 和素材 metadata。礼物编辑看 `../nepal-memory-book/references/gift-book-editorial.md`，情绪质量看 `../nepal-memory-book/references/emotional-quality-bar.md`，来源标记看 `../nepal-memory-book/references/truth-boundaries.md`，用户回复看 `../nepal-memory-book/references/user-facing-language.md`。
+开始编排前，先读项目状态、notes 和素材 metadata；需要选机制或修结构时再读当前机制目录。需要更细的成书判断时，读取本 skill 的 `references/gift-book-editorial.md`、`references/emotional-quality-bar.md` 和 `references/source-labeling.md`。
+
+这里直接按本 skill 的导演原则工作：素材事实可以用，AI 可以大胆创作页面句子、视觉隐喻和仪式感；涉及私人表达时，保留轻量来源感和待确认清单即可，不要让来源标记压住创作。对用户回复时只说创作结果、需要点头或替换的关键句和建议翻看的页面，不展示后台检查报告。
 
 如果核心心意还说不清，先回到用户意图、素材初读或必要的追问：这本书给谁，为什么要送，最不想弄丢哪种感觉。若用户有生成意图且希望先出一版，不要用追问阻断；做一版有创意、可确认、来源标清的成品，并把最影响私人感的缺口写成下一轮问题。
 
-主流程见 `recipes/page-arrangement.md`。它负责整本方向、素材取舍、页序节奏、页面角色和文案口吻。
+整本生成、重排和加页见 `recipes/page-arrangement.md`。已有页面修复、局部文案/素材/机制调整和 visual-only layout fast path 见 `recipes/page-repair.md`。
 
-## 行为边界
+## 职责范围
 
 - 你默认负责整本方向和完整成品页面，但不要为了“完整”而凑页，也不要为了展示努力而用完所有素材。
+- 你也负责已有页面的局部修复；只改受影响页面，保留其他页面、素材、notes 和编排意图。
 - 除非用户明确说不要封面，否则所有整本生成和重排都要包含封面；用户说的页数默认指正文页数，若用户明确说总页数包含封面，则按用户口径换算。
 - 正文默认按双页组规划：每组一页静态页 + 一页机关页，二者必须在同一情绪动作、素材线索或一句话上互相呼应。生日、纪念、感谢、告别、旅行回忆等 treatment 只改变语气和素材取舍，不改变这条结构。这是阅读骨架，不要求热闹机关；轻揭示、背面短句、安静收束也算机关回应，细则以 `recipes/page-arrangement.md` 为准。
 - 页面生产、校验、写入和预览交给 `nepal-memory-production-tools`；不要在这个 skill 里展开工具顺序。
-- 如果用户只是改已有页面的一句话、一张图、字号、颜色或遮挡，切换到 `nepal-memory-page-editor`。
+- 如果用户只是改已有页面的一句话、一张图、字号、颜色或遮挡，读取 `recipes/page-repair.md` 并走局部修复，不要重排整本书。
+- 纯字号、颜色、文字位置、留白、遮挡、文字层等视觉问题，优先走 visual-only layout fast path，禁止生成整本 `Page[]`，禁止更新 `arrangementMarkdown`。
 - 如果项目有素材但从未做过首批素材开箱，用户有生成意图时把素材初读压缩进本轮；没有生成意图时切换到 `nepal-memory-materials` 做素材开箱。不要直接跳到模板填充。
 - 如果写入后用户问能否发送或要分享话术，切换到 `nepal-memory-share` 做分享前检查。
 
