@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useId,
   useState,
   type KeyboardEvent,
@@ -62,14 +63,18 @@ export function PolaroidMechanism({
   canvasOuterClassName,
   canvasMode,
   editController,
+  interactionState = "default",
   page,
   paperPreset,
 }: MechanismRendererProps) {
-  const [isPrinted, setIsPrinted] = useState(false);
-  const [isFlipped, setIsFlipped] = useState(false);
-  const [flashPulse, setFlashPulse] = useState(0);
   const isCanvasEditing = canvasMode === "edit";
   const slots = resolvedMechanismSlots(page.mechanism);
+  const backNoteText = limitText(slotText(slots, "backNote"), backNoteLimit);
+  const isReviewActivated = interactionState === "activated";
+  const shouldShowActivatedBack = isReviewActivated && Boolean(backNoteText);
+  const [isPrinted, setIsPrinted] = useState(isReviewActivated);
+  const [isFlipped, setIsFlipped] = useState(shouldShowActivatedBack);
+  const [flashPulse, setFlashPulse] = useState(0);
   const isCardVisible = isCanvasEditing || isPrinted;
   const cameraSvgId = useId().replace(/:/g, "");
 
@@ -87,7 +92,6 @@ export function PolaroidMechanism({
   };
   const dateHidden = hasMechanismSlotDoodle(page, "dateLabel");
 
-  const backNoteText = limitText(slotText(slots, "backNote"), backNoteLimit);
   const backNoteBinding: PageTextBinding = {
     type: "mechanismSlot",
     slotId: "backNote",
@@ -119,6 +123,17 @@ export function PolaroidMechanism({
   const backgroundSource = slotAssetSource(assets, slots, "backgroundAsset");
   const photoAsset = slotAsset(assets, slots, "photoAsset");
   const photoSource = assetImageSource(photoAsset);
+
+  useEffect(() => {
+    if (interactionState === "activated") {
+      setIsPrinted(true);
+      setIsFlipped(Boolean(backNoteText));
+      return;
+    }
+
+    setIsPrinted(false);
+    setIsFlipped(false);
+  }, [backNoteText, interactionState, page.id]);
 
   function printPhoto() {
     if (isCanvasEditing) {
@@ -171,6 +186,10 @@ export function PolaroidMechanism({
         "select-none bg-[#eef4f6] outline-none",
         isCanvasEditing ? "cursor-default" : "cursor-pointer"
       )}
+      data-polaroid-review={isReviewActivated ? "activated" : "default"}
+      data-polaroid-state={
+        isCardVisible ? (isFlipped ? "printed-back" : "printed-front") : "camera"
+      }
       outerClassName={canvasOuterClassName}
       paperPreset={paperPreset}
       role={isCanvasEditing ? "img" : "application"}

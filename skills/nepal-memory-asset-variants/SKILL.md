@@ -27,6 +27,8 @@ description: 在 Nepal Studio 记忆书项目中，把用户原始素材或用�
 
 ## 素材变体工作流
 
+如果要生成人物贴纸、人物邮票、生日封面、背景纸或任何从真人照片派生的礼物书道具，先读取 `references/image-generation-style-reference.md`。它决定“礼物感封面”和“可爱角色化”的默认审美边界：封面不默认用大人脸，人物不默认做高还原写真。
+
 1. 按生成素材登记 lane 准备素材变体 recipe：
    - 传入 `sourceAssetId`
    - 传入 `recipeId`

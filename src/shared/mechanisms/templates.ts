@@ -1,4 +1,5 @@
 import type {
+  AssetType,
   AssetCapability,
   AssetSlotValue,
   MechanismAssetSlot,
@@ -21,11 +22,13 @@ type TextSlotInput = {
 };
 
 type AssetSlotInput = {
+  acceptedAssetTypes?: AssetType[];
   id: string;
   label: string;
   purpose: string;
   acceptedCapabilities?: AssetCapability[];
   editBounds?: MechanismSlotEditBounds;
+  aiRules?: string[];
   required?: boolean;
   minItems?: number;
   maxItems?: number;
@@ -47,20 +50,27 @@ export const mechanismTemplates: MechanismTemplate[] = [
   {
     id: "cover",
     name: "封面页",
-    aiDescription: "整本记忆书的入口页，用封面图、书名和短句建立第一眼气质。",
+    aiDescription: "整本记忆书的礼物入口页，用封面视觉、书名和短句建立第一眼气质。",
     bestFor: ["入口", "对象", "整体语气"],
     directorGuidance: {
-      pageRole: "整本书的入口和承诺，先交代这本书送给谁、是什么气质、为什么值得翻开。",
+      pageRole: "整本书的入口和承诺，要先像一份被郑重包装好的礼物，再交代这本书送给谁、是什么气质、为什么值得翻开。",
       interactionPromise: "点击后像打开一本被郑重放好的手作本，适合建立仪式感，不负责讲完整故事。",
-      selectionHeuristic: "用于第一页或章节入口；需要书名、封面视觉和一句能定调的短句。",
-      avoidWhen: "不要用来塞多张素材、长回忆或结尾总结；这些内容应该交给后续页面。",
+      selectionHeuristic: "用于第一页或章节入口；封面主视觉优先选择礼盒、包装纸、生日卡、蛋糕、蜡烛、丝带、邮戳、手帐封套等礼物化视觉，再配书名和一句能定调的短句。",
+      avoidWhen: "不要用来塞多张素材、长回忆、结尾总结或人物大头照；人物肖像应放到正文锚点、拍立得、贴纸或装饰里，除非用户明确要求人像封面。",
     },
     aiEditingGuide: guide("用户需要封面、书名或入口仪式感时使用。", [
       "换封面图：修改 content.coverImage。",
       "改书名：修改 content.bookTitle。",
     ]),
     contentSlots: [
-      contentAsset("coverImage", "封面图", "封面的主视觉素材。", { required: true }),
+      contentAsset("coverImage", "封面图", "封面的礼物化主视觉素材。", {
+        acceptedAssetTypes: ["decoration", "photo", "ticket", "chat", "text", "place", "other"],
+        aiRules: [
+          "封面优先绑定礼物化主视觉：礼盒、包装纸、生日卡、蛋糕、蜡烛、丝带、邮戳、手帐封套或用户明确确认的封面图。",
+          "除非用户明确要求人像封面，不要把人物近景、头像或肖像贴纸作为封面大主图；人物应作为正文主角、小贴纸或内页锚点出现。",
+        ],
+        required: true,
+      }),
       text("bookTitle", "书名", "封面上最主要的书名。", { required: true }),
       text("subtitle", "副标题", "封面辅助短句。"),
       text("openingHint", "进入提示", "提示用户打开或进入记忆书。"),
@@ -1018,12 +1028,14 @@ function contentAsset(
   options: Omit<AssetSlotInput, "id" | "label" | "purpose"> = {}
 ): MechanismAssetSlot {
   return {
-    acceptedAssetTypes: ["photo", "ticket", "chat", "text", "place", "other"],
+    acceptedAssetTypes:
+      options.acceptedAssetTypes ?? ["photo", "ticket", "chat", "text", "place", "other"],
     acceptedCapabilities: options.acceptedCapabilities,
-    aiRules: [
-      "优先绑定用户真实素材或用户确认过的素材。",
-      "不要把背景、皮肤零件或装饰贴纸绑定到此槽位。",
-    ],
+    aiRules:
+      options.aiRules ?? [
+        "优先绑定用户真实素材或用户确认过的素材。",
+        "不要把背景、皮肤零件或装饰贴纸绑定到此槽位。",
+      ],
     editBounds: options.editBounds,
     id,
     label,

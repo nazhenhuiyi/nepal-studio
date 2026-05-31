@@ -1105,9 +1105,15 @@ describe("Nepal app tools", () => {
     expect(collectReviewWarnings(page())).toContain(
       "review.interaction.requiresManualElectronCheck:polaroid"
     );
-    expect(collectReviewWarnings(page())).not.toContain(
+    expect(collectReviewWarnings(page())).toContain(
       "review.defaultState.primaryAssetMayBeHidden:polaroid"
     );
+    expect(
+      collectReviewWarnings(page(), { interactionState: "activated" })
+    ).not.toContain("review.interactionState.unsupported:polaroid");
+    expect(
+      collectReviewWarnings(page(), { interactionState: "activated" })
+    ).not.toContain("review.interaction.requiresManualElectronCheck:polaroid");
     expect(
       collectReviewWarnings({
         ...page(),

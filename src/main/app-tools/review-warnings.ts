@@ -8,6 +8,7 @@ const primaryAssetHiddenByDefaultTemplateIds = new Set([
   "love-letter-mailbox",
   "open-window",
   "pocket",
+  "polaroid",
   "pull-tab",
   "scratch-card",
   "wish-bottle",
@@ -16,6 +17,7 @@ const primaryAssetHiddenByDefaultTemplateIds = new Set([
 const activatedReviewStateTemplateIds = new Set([
   "open-window",
   "pocket",
+  "polaroid",
   "pull-tab",
   "starry-tunnel",
 ]);
