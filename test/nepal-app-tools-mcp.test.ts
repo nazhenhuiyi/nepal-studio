@@ -269,6 +269,24 @@ describe("Nepal app tools MCP bridge", () => {
               required: ["userRequest", "generatedFilePaths"],
             }),
           }),
+          expect.objectContaining({
+            name: "registerGeneratedAssetVariant",
+            inputSchema: expect.objectContaining({
+              properties: expect.objectContaining({
+                decorationTarget: expect.objectContaining({
+                  properties: expect.objectContaining({
+                    kind: {
+                      type: "string",
+                      enum: ["postmark", "postage-stamp", "sticker"],
+                    },
+                    pageId: { type: "string" },
+                  }),
+                  required: ["pageId", "kind"],
+                  type: "object",
+                }),
+              }),
+            }),
+          }),
         ]),
       },
     });
@@ -291,6 +309,12 @@ describe("Nepal app tools MCP bridge", () => {
     );
     const applyPageLayoutPatchTool = tools.find(
       (tool) => tool.name === "applyPageLayoutPatch"
+    );
+    const prepareAssetVariantRecipeTool = tools.find(
+      (tool) => tool.name === "prepareAssetVariantRecipe"
+    );
+    const registerGeneratedAssetVariantTool = tools.find(
+      (tool) => tool.name === "registerGeneratedAssetVariant"
     );
     const includeNotesSchema =
       getProjectSnapshotTool?.inputSchema.properties?.includeNotes;
@@ -328,6 +352,17 @@ describe("Nepal app tools MCP bridge", () => {
     );
     expect(pageTextStyleProperties?.textAlign?.enum).toEqual(
       PAGE_TEXT_ALIGNMENTS
+    );
+    expect(
+      prepareAssetVariantRecipeTool?.inputSchema.properties?.decorationTarget
+    ).toBeUndefined();
+    expect(
+      registerGeneratedAssetVariantTool?.inputSchema.properties?.decorationTarget
+    ).toEqual(
+      expect.objectContaining({
+        required: ["pageId", "kind"],
+        type: "object",
+      })
     );
     await expect(reader.next()).resolves.toMatchObject({
       id: 3,

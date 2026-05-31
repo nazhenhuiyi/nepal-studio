@@ -18,7 +18,6 @@ import {
 } from "../canvas/page-layout";
 
 export function EmotionStaticMechanism({
-  assets,
   canvasOuterClassName,
   editController,
   page,

@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { access, mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import Ajv2020 from "ajv/dist/2020";
@@ -11,6 +11,7 @@ import {
   listLibraryAssets,
   runLibraryTurn,
   saveLibraryImageAttachments,
+  unlinkLibraryAssetFromProject,
 } from "../src/main/library/nepal-library";
 import { ensureProjectScaffold } from "../src/main/project/project-paths";
 import type { GeneratedLibraryAsset } from "../src/shared/types";
@@ -309,6 +310,20 @@ describe("global asset library", () => {
     } finally {
       codexHome.restore();
     }
+  });
+
+  it("validates project link input before creating the library scaffold", async () => {
+    const dataDirectory = await createTempDataDirectory();
+
+    await expect(
+      addLibraryAssetToProject(dataDirectory, "../bad", "asset-good")
+    ).rejects.toThrow("Project id is invalid.");
+    await expect(
+      unlinkLibraryAssetFromProject(dataDirectory, "test-project", "../bad")
+    ).rejects.toThrow("Library asset id is invalid.");
+    await expect(access(path.join(dataDirectory, "library"))).rejects.toMatchObject({
+      code: "ENOENT",
+    });
   });
 });
 

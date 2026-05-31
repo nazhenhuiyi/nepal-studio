@@ -10,7 +10,7 @@ import { clamp } from "@/lib/math";
 import { cn } from "@/lib/utils";
 import { projectAssetImageSource } from "@/lib/project-asset-source";
 import type { Asset, Page, PageDecoration, PageDecorationAnchor } from "@shared/types";
-import { useDecorationAssets } from "./DecorationAssetContext";
+import { useDecorationAssets } from "./decoration-asset-context";
 import {
   useDecorationEditContext,
   type ActiveTapeTool,

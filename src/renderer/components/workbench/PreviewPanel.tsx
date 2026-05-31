@@ -47,6 +47,31 @@ import {
   getTopTags,
   type ReadinessItem,
 } from "@/components/workbench/workbench-metrics";
+import {
+  assetCardChips,
+  assetCardElementId,
+  assetDetailText,
+  generatedAssetChips,
+  generatedAssetDetail,
+  generatedAssetOriginText,
+} from "@/components/workbench/asset-card-utils";
+import {
+  canUseAsProjectGenerationSource,
+  formatAssetDeleteError,
+  formatAssetGenerationError,
+  generationDraftPlaceholder,
+  generationRequestText,
+  generationStyleDescription,
+  generationStyleLabel,
+  projectGenerationSourceLabel,
+} from "@/components/workbench/asset-generation-utils";
+import {
+  confirmAssetField,
+  getAssetNextStep,
+  getAssetReviewItems,
+  reviewTextareaRows,
+  type AssetReviewItem,
+} from "@/components/workbench/asset-review-utils";
 import { assetWorkspaceAnchors } from "@/components/workbench/workspaceAnchors";
 import { Button } from "@/components/ui/button";
 import {
@@ -73,7 +98,6 @@ import { projectAssetImageSource } from "@/lib/project-asset-source";
 import { CHAT_IMAGE_ATTACHMENT_MIME_TYPES } from "@shared/types/chat";
 import {
   getAssetRecipe,
-  type AssetRecipe,
   type AssetRecipeId,
 } from "@shared/asset-recipes";
 import { cn } from "@/lib/utils";
@@ -81,7 +105,6 @@ import type {
   Asset,
   CurrentProjectContext,
   DeleteProjectAssetResult,
-  Field,
   NepalProjectDocument,
   Page,
   ProjectNotes,
@@ -1818,178 +1841,6 @@ function AssetPhotoImage({
   );
 }
 
-function assetDetailText(asset: Asset) {
-  return (
-    fieldText(asset.description) ||
-    fieldText(asset.text) ||
-    arrayFieldValues(asset.tags).slice(0, 3).join(" / ") ||
-    "等待补充描述"
-  );
-}
-
-function assetCardElementId(assetId: string) {
-  return `project-asset-card-${assetId}`;
-}
-
-function assetCardChips(asset: Asset) {
-  return arrayFieldValues(asset.suggestedUses)
-    .slice(0, 3)
-    .map((use) => assetUseLabels[use]);
-}
-
-function generatedAssetChips(asset: Asset) {
-  const capabilityChips = (asset.capabilities ?? [])
-    .slice(0, 2)
-    .map((capability) => assetCapabilityLabels[capability]);
-  const useChips = arrayFieldValues(asset.suggestedUses)
-    .slice(0, 2)
-    .map((use) => assetUseLabels[use]);
-
-  return [...capabilityChips, ...useChips].filter(Boolean).slice(0, 3);
-}
-
-function generatedAssetDetail(asset: Asset, allAssets: Asset[]) {
-  const sourceText = generatedAssetSourceText(asset, allAssets);
-  const detail = assetDetailText(asset);
-
-  return sourceText ? `${sourceText}。${detail}` : detail;
-}
-
-function generatedAssetOriginText(asset: Asset) {
-  if (asset.derivation?.sourceAssetIds.length) {
-    return `AI 派生自 ${asset.derivation.sourceAssetIds.length} 个项目素材`;
-  }
-
-  return "AI 根据描述或参考图生成";
-}
-
-function generatedAssetSourceText(asset: Asset, allAssets: Asset[]) {
-  const sourceAssetIds = asset.derivation?.sourceAssetIds ?? [];
-
-  if (sourceAssetIds.length === 0) {
-    return "描述/参考图生成";
-  }
-
-  const sourceTitles = sourceAssetIds
-    .map((assetId) => allAssets.find((candidate) => candidate.id === assetId))
-    .filter((sourceAsset): sourceAsset is Asset => Boolean(sourceAsset))
-    .map((sourceAsset) => fieldText(sourceAsset.title) || sourceAsset.id)
-    .slice(0, 2);
-
-  if (sourceTitles.length === 0) {
-    return `源自 ${sourceAssetIds.length} 个项目素材`;
-  }
-
-  return `源自 ${sourceTitles.join("、")}`;
-}
-
-function canUseAsProjectGenerationSource(asset: Asset, projectRootPath?: string) {
-  if (asset.origin !== "user") {
-    return false;
-  }
-
-  const mimeType = asset.file?.mimeType ?? "";
-
-  return (
-    Boolean(projectAssetImageSource(asset, projectRootPath)) &&
-    (mimeType === "image/jpeg" ||
-      mimeType === "image/png" ||
-      mimeType === "image/webp")
-  );
-}
-
-function projectGenerationSourceLabel(asset: Asset) {
-  return fieldText(asset.title) || asset.id;
-}
-
-function generationStyleLabel(recipe: AssetRecipe) {
-  return recipe.label.replace(/^生日头像/u, "生日");
-}
-
-function generationStyleDescription(recipe: AssetRecipe) {
-  switch (recipe.id) {
-    case "birthday-portrait-sticker":
-      return "透明头像贴纸";
-    case "birthday-portrait-stamp":
-      return "纪念邮票边框";
-    case "birthday-postmark":
-      return "圆形生日邮戳";
-    case "birthday-fridge-magnet":
-      return "手绘相框磁贴";
-    default:
-      return recipe.description;
-  }
-}
-
-function generationDraftPlaceholder(selectedRecipe?: AssetRecipe) {
-  if (selectedRecipe) {
-    return `补充颜色、氛围或小细节；也可以留空，按“${generationStyleLabel(selectedRecipe)}”生成。`;
-  }
-
-  return "比如：手作生日贴纸、彩笔星星背景纸、生日冰箱贴...";
-}
-
-function generationRequestText({
-  draft,
-  hasReferenceFiles,
-  selectedRecipe,
-  selectedSourceAsset,
-}: {
-  draft: string;
-  hasReferenceFiles: boolean;
-  selectedRecipe?: AssetRecipe;
-  selectedSourceAsset?: Asset;
-}) {
-  const trimmedDraft = draft.trim();
-  const requestParts: string[] = [];
-
-  if (selectedRecipe) {
-    requestParts.push(
-      `生成类型：${selectedRecipe.label}。${selectedRecipe.description}`
-    );
-  }
-
-  if (trimmedDraft) {
-    requestParts.push(`用户补充：${trimmedDraft}`);
-  }
-
-  if (selectedSourceAsset) {
-    requestParts.push(
-      `项目源图：参考“${projectGenerationSourceLabel(selectedSourceAsset)}”。`
-    );
-  }
-
-  if (hasReferenceFiles) {
-    requestParts.push("参考图：使用本轮上传图片辅助头像、风格、材质或形状。");
-  }
-
-  if (requestParts.length > 0) {
-    return requestParts.join("\n");
-  }
-
-  return "";
-}
-
-function formatAssetGenerationError(error: unknown) {
-  if (!(error instanceof Error) || !error.message.trim()) {
-    return "生成项目素材失败。";
-  }
-
-  return error.message
-    .trim()
-    .replace(/^Error invoking remote method ['"][^'"]+['"]:\s*Error:\s*/u, "");
-}
-
-function formatAssetDeleteError(error: unknown) {
-  if (!(error instanceof Error) || !error.message.trim()) {
-    return "素材删除失败。";
-  }
-
-  return error.message
-    .trim()
-    .replace(/^Error invoking remote method ['"][^'"]+['"]:\s*Error:\s*/u, "");
-}
-
 function AssetSummaryPanel({
   assets,
   projectDocument,
@@ -2048,55 +1899,6 @@ function AssetSummaryPanel({
       />
     </section>
   );
-}
-
-type AssetReviewFieldKey = "title" | "description" | "text" | "dateHint";
-
-type AssetReviewItem = {
-  assetId: string;
-  assetLabel: string;
-  fieldKey: AssetReviewFieldKey;
-  fieldLabel: string;
-  id: string;
-  value: string;
-};
-
-const assetReviewFieldLabels: Record<AssetReviewFieldKey, string> = {
-  title: "标题",
-  description: "描述",
-  text: "文字",
-  dateHint: "日期线索",
-};
-
-function getAssetReviewItems(assets: Asset[]): AssetReviewItem[] {
-  return assets.flatMap((asset, assetIndex) => {
-    const assetLabel =
-      fieldText(asset.title) || `素材 ${assetIndex + 1}`;
-
-    return ([
-      "title",
-      "description",
-      "text",
-      "dateHint",
-    ] satisfies AssetReviewFieldKey[])
-      .map((fieldKey) => {
-        const field = assetField(asset, fieldKey);
-
-        if (!field || field.origin !== "ai" || field.confirmedByUser) {
-          return null;
-        }
-
-        return {
-          assetId: asset.id,
-          assetLabel,
-          fieldKey,
-          fieldLabel: assetReviewFieldLabels[fieldKey],
-          id: `${asset.id}:${fieldKey}`,
-          value: field.value,
-        } satisfies AssetReviewItem;
-      })
-      .filter((item): item is AssetReviewItem => Boolean(item));
-  });
 }
 
 function AssetCopyReviewDialog({
@@ -2240,92 +2042,4 @@ function AssetCopyReviewDialog({
       </DialogContent>
     </Dialog>
   );
-}
-
-function reviewTextareaRows(fieldKey: AssetReviewFieldKey) {
-  return fieldKey === "description" || fieldKey === "text" ? 4 : 2;
-}
-
-function assetField(asset: Asset, key: AssetReviewFieldKey) {
-  return asset[key] as Field<string> | undefined;
-}
-
-function confirmAssetField(
-  asset: Asset,
-  key: AssetReviewFieldKey,
-  value: string
-): Asset {
-  const field = assetField(asset, key);
-
-  if (!field) {
-    return asset;
-  }
-
-  const nextField: Field<string> = {
-    ...field,
-    value,
-    origin: value === field.value ? field.origin : "user",
-    confirmedByUser: true,
-  };
-
-  return {
-    ...asset,
-    [key]: nextField,
-  };
-}
-
-function getAssetNextStep(
-  assets: Asset[],
-  validation: ProjectValidation | null
-) {
-  const memoryAssets = getMemoryEvidenceAssets(assets);
-  const userAssetCount = assets.filter((asset) => asset.origin === "user").length;
-  const missingAssetCount = countValidationItems(validation, "missingAssets");
-  const reviewCount = getAssetReviewItems(assets).length;
-
-  if (assets.length < 5) {
-    return {
-      title: "补充：真实素材",
-      body: `${assets.length}/5 条素材，可包含照片、聊天、票据、地点或文字。`,
-      prompt: "先给 3-5 个素材，哪怕不完整也可以。",
-    };
-  }
-
-  if (userAssetCount === 0) {
-    return {
-      title: "确认素材来源",
-      body: "当前素材还没有明确标记为用户来源。",
-      prompt: "确认哪些素材来自用户，哪些只是 AI 的整理或装饰建议。",
-    };
-  }
-
-  if (memoryAssets.length < 3) {
-    return {
-      title: "补充：记忆片段",
-      body: `${memoryAssets.length}/3 条可引用的真实记忆线索。`,
-      prompt: "补一段小事：当时发生了什么、谁在场、为什么你记得？",
-    };
-  }
-
-  if (missingAssetCount > 0) {
-    return {
-      title: "处理素材引用异常",
-      body: `还有 ${missingAssetCount} 个页面素材引用需要修正。`,
-      prompt: "检查页面中缺失或失效的素材引用，换成现有素材或重新绑定。",
-    };
-  }
-
-  if (reviewCount > 0) {
-    return {
-      title: "确认素材文案",
-      body: `还有 ${reviewCount} 个 AI 整理字段需要确认。`,
-      prompt: "逐条确认标题、描述、文字和日期线索是否符合真实记忆。",
-    };
-  }
-
-  return {
-    title: "素材已经够进入编排",
-    body: "现在可以重点检查来源、标签和建议用途是否符合真实记忆。",
-    prompt: "确认哪些素材来自用户，哪些只是 AI 的整理或装饰建议。",
-  };
 }

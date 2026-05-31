@@ -429,26 +429,6 @@ const tools = [
           required: ["pageId", "slotId"],
           additionalProperties: false,
         },
-        decorationTarget: {
-          type: "object",
-          properties: {
-            anchor: {
-              type: "object",
-              additionalProperties: true,
-            },
-            kind: {
-              type: "string",
-              enum: ["postmark", "postage-stamp", "sticker"],
-            },
-            pageId: { type: "string" },
-            placement: {
-              type: "object",
-              additionalProperties: true,
-            },
-          },
-          required: ["pageId", "kind"],
-          additionalProperties: false,
-        },
       },
       required: ["sourceAssetId", "recipeId"],
       additionalProperties: false,
@@ -557,6 +537,26 @@ const tools = [
         prompt: { type: "string" },
         recipeId: { type: "string" },
         sourceAssetId: { type: "string" },
+        decorationTarget: {
+          type: "object",
+          properties: {
+            anchor: {
+              type: "object",
+              additionalProperties: true,
+            },
+            kind: {
+              type: "string",
+              enum: ["postmark", "postage-stamp", "sticker"],
+            },
+            pageId: { type: "string" },
+            placement: {
+              type: "object",
+              additionalProperties: true,
+            },
+          },
+          required: ["pageId", "kind"],
+          additionalProperties: false,
+        },
         target: {
           type: "object",
           properties: {

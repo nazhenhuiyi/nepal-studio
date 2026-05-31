@@ -138,7 +138,6 @@ const defaultPianoParticleColors = [
 const pianoPlaybackFinaleDelay = 260;
 
 export function PianoMechanism({
-  assets,
   canvasOuterClassName,
   canvasMode,
   editController,

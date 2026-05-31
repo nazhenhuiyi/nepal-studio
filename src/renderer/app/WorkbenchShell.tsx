@@ -12,12 +12,36 @@ import { BookWorkspacePage } from "@/app/BookWorkspacePage";
 import { CreateProjectDialog } from "@/app/CreateProjectDialog";
 import { BookReaderOverlay } from "@/components/book-reader/BookReaderOverlay";
 import { AssetLibraryPage } from "@/components/library/AssetLibraryPage";
-import { workspaceTabMetadata } from "@/components/workbench/workspaceTabs";
 import { ensureSentMessage } from "@/lib/chatMessages";
 import {
   buildAssetVariantCodexRequest,
   buildProjectAssetGenerationCodexRequest,
 } from "@/app/workbenchCodexRequests";
+import {
+  contextForChat,
+  contextForProject,
+  contextForTab,
+  formatContextTag,
+  selectionPathsForTab,
+} from "@/app/workbench-context";
+import {
+  createDraftConversationId,
+  filterVisibleConversations,
+  formatError,
+  mergeProgressEvent,
+  stripAttachmentPreviewUrls,
+} from "@/app/workbench-chat-state";
+import {
+  currentAssetIds,
+  findNewestGeneratedVisualAsset,
+  projectAssetAttachmentForImageGeneration,
+} from "@/app/workbench-asset-state";
+import {
+  areChatPanelStatesEqual,
+  cloneProjectDocument,
+  restoreWorkspaceState,
+  workspaceStateForView,
+} from "@/app/workbench-workspace-state";
 import type {
   ChatImageAttachment,
   ChatMessage,
@@ -27,7 +51,6 @@ import type {
   WorkspaceTab,
 } from "@shared/types/chat";
 import type {
-  Asset,
   NepalProjectDocument,
   Page,
   ProjectHandle,
@@ -977,217 +1000,3 @@ type FinishedBookPreviewSnapshot = {
   projectRootPath: string;
   projectTitle: string;
 };
-
-function contextForProject(
-  project: ProjectHandle,
-  tab: WorkspaceTab,
-  pageId?: string
-): CurrentProjectContext {
-  return {
-    projectId: project.id,
-    projectTitle: project.name,
-    projectPath: project.rootPath,
-    currentTab: tab,
-    ...(pageId ? { pageId } : {}),
-    selectionPaths: selectionPathsForTab(tab),
-  };
-}
-
-function cloneProjectDocument(
-  document: NepalProjectDocument
-): NepalProjectDocument {
-  if (typeof structuredClone === "function") {
-    return structuredClone(document);
-  }
-
-  return JSON.parse(JSON.stringify(document)) as NepalProjectDocument;
-}
-
-function contextForTab(
-  currentContext: CurrentProjectContext,
-  tab: WorkspaceTab
-): CurrentProjectContext {
-  return {
-    ...currentContext,
-    currentTab: tab,
-    selectionPaths: selectionPathsForTab(tab),
-  };
-}
-
-function contextForChat(
-  currentContext: CurrentProjectContext,
-  tab: WorkspaceTab
-): CurrentProjectContext {
-  return {
-    projectId: currentContext.projectId,
-    projectTitle: currentContext.projectTitle,
-    projectPath: currentContext.projectPath,
-    currentTab: tab,
-    selectionPaths: selectionPathsForTab(tab),
-    ...(tab === "Arrangement" && currentContext.pageId
-      ? { pageId: currentContext.pageId }
-      : {}),
-  };
-}
-
-function workspaceStateForView(
-  currentTab: WorkspaceTab,
-  pageId: string | undefined,
-  chatPanelState: NonNullable<ProjectWorkspaceState["chatPanel"]>
-): ProjectWorkspaceState {
-  return {
-    currentTab,
-    ...(pageId ? { pageId } : {}),
-    ...(Object.keys(chatPanelState).length > 0
-      ? { chatPanel: chatPanelState }
-      : {}),
-  };
-}
-
-function restoreWorkspaceState(
-  workspaceState: ProjectWorkspaceState | undefined,
-  projectDocument: NepalProjectDocument
-): ProjectWorkspaceState {
-  const pageId = projectDocument.pages.some(
-    (page) => page.id === workspaceState?.pageId
-  )
-    ? workspaceState?.pageId
-    : undefined;
-
-  return {
-    currentTab: workspaceState?.currentTab ?? DEFAULT_WORKSPACE_TAB,
-    ...(pageId ? { pageId } : {}),
-    ...(workspaceState?.chatPanel ? { chatPanel: workspaceState.chatPanel } : {}),
-  };
-}
-
-function areChatPanelStatesEqual(
-  currentState: NonNullable<ProjectWorkspaceState["chatPanel"]>,
-  nextState: NonNullable<ProjectWorkspaceState["chatPanel"]>
-) {
-  return (
-    currentState.width === nextState.width &&
-    currentState.collapsed === nextState.collapsed
-  );
-}
-
-function selectionPathsForTab(tab: WorkspaceTab) {
-  switch (tab) {
-    case "Memory":
-      return ["notes/brief.md"];
-    case "Assets":
-      return ["notes/asset-index.md", "assets/original"];
-    case "Arrangement":
-      return ["notes/arrangement.md", "project.json"];
-  }
-}
-
-function createDraftConversationId() {
-  const randomPart = Math.random().toString(36).slice(2, 10);
-
-  return `draft-${Date.now().toString(36)}-${randomPart}`;
-}
-
-function filterVisibleConversations(conversations: ConversationSummary[]) {
-  return conversations.filter((conversation) => conversation.status !== "empty");
-}
-
-function stripAttachmentPreviewUrls(attachments: ChatImageAttachment[]) {
-  return attachments.map(({ id, type, mode, assetId, name, mimeType, size, path, exif }) => ({
-    id,
-    type,
-    ...(mode ? { mode } : {}),
-    ...(assetId ? { assetId } : {}),
-    name,
-    mimeType,
-    size,
-    path,
-    ...(exif ? { exif } : {}),
-  }));
-}
-
-function currentAssetIds(projectDocument: NepalProjectDocument | null) {
-  return new Set((projectDocument?.assets ?? []).map((asset) => asset.id));
-}
-
-function findNewestGeneratedVisualAsset(
-  assets: Asset[],
-  previousAssetIds: Set<string>
-) {
-  return [...assets]
-    .reverse()
-    .find(
-      (asset) =>
-        asset.origin === "ai" &&
-        Boolean(asset.file?.path) &&
-        !previousAssetIds.has(asset.id)
-    );
-}
-
-function projectAssetAttachmentForImageGeneration(
-  projectDocument: NepalProjectDocument | null,
-  sourceAssetId: string
-): ChatImageAttachment {
-  const sourceAsset = projectDocument?.assets.find(
-    (asset) => asset.id === sourceAssetId
-  );
-
-  if (!sourceAsset?.file) {
-    throw new Error("找不到用于生成的源图片素材。");
-  }
-
-  return {
-    id: `asset-variant-source-${sourceAsset.id}`,
-    type: "image",
-    mode: "project-asset",
-    assetId: sourceAsset.id,
-    name: assetAttachmentName(sourceAsset),
-    mimeType: sourceAsset.file.mimeType,
-    size: sourceAsset.file.sizeBytes ?? 0,
-    path: sourceAsset.file.path,
-    ...(sourceAsset.file.exif ? { exif: sourceAsset.file.exif } : {}),
-  };
-}
-
-function assetAttachmentName(asset: Asset) {
-  const pathName = asset.file?.path.split("/").pop();
-
-  return pathName || `${asset.id}.png`;
-}
-
-function mergeProgressEvent(
-  events: RunProgressEvent[],
-  nextEvent: RunProgressEvent
-) {
-  const existingIndex = events.findIndex((event) => event.id === nextEvent.id);
-
-  if (existingIndex === -1) {
-    return [...events, nextEvent];
-  }
-
-  return events.map((event, index) =>
-    index === existingIndex ? nextEvent : event
-  );
-}
-
-function formatContextTag(context: CurrentProjectContext) {
-  return [
-    `workspace: ${workspaceTabMetadata[context.currentTab].label}`,
-    context.currentTab === "Arrangement" && context.pageId
-      ? `page_id: ${context.pageId}`
-      : null,
-    `selected_paths: ${context.selectionPaths.join(", ") || "none"}`,
-  ]
-    .filter(Boolean)
-    .join("\n");
-}
-
-function formatError(error: unknown, fallback: string) {
-  if (!(error instanceof Error) || !error.message.trim()) {
-    return fallback;
-  }
-
-  return error.message
-    .trim()
-    .replace(/^Error invoking remote method ['"][^'"]+['"]:\s*Error:\s*/u, "");
-}

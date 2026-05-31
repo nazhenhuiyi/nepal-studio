@@ -35,7 +35,7 @@ flowchart LR
 
 1. `src/main/index.ts`：Electron 启动、`nepal-local://` 文件协议、IPC 注册、主窗口加载。
 2. `src/preload/index.ts`、`src/preload/api.ts`、`src/preload/chat-api.ts`、`src/preload/library-api.ts`：renderer 可以调用哪些桌面 API。
-3. `src/renderer/app/App.tsx`、`src/renderer/app/WorkbenchShell.tsx`：renderer 入口和工作台状态中心。
+3. `src/renderer/app/App.tsx`、`src/renderer/app/WorkbenchShell.tsx`、`src/renderer/app/workbench-context.ts`、`src/renderer/app/workbench-workspace-state.ts`：renderer 入口、工作台状态中心和纯状态工具。
 4. `src/shared/types/*.ts`：项目核心数据结构，尤其是 `project.ts`、`asset.ts`、`page.ts`、`mechanism.ts`、`chat.ts`、`layout.ts`。
 5. `src/main/project/project-paths.ts`、`src/main/project/project-document-store.ts`、`src/main/project/project-state-store.ts`：项目目录、`project.json`、应用级 `state.json`。
 6. `src/main/chat/nepal-chat.ts`、`src/main/codex/codex-runner.ts`、`src/main/app-tools/nepal-app-tools.ts`：右侧 Codex 对话如何读写项目。
@@ -164,7 +164,14 @@ renderer 入口是 `src/renderer/main.tsx`，实际路由判断在 `src/renderer
 - URL 参数 `?review=page` 时，显示 `ReviewPage`，供隐藏 Electron 窗口截图验收。
 - 默认显示 `WorkbenchShell`。
 
-`WorkbenchShell` 是当前 renderer 的状态中心，持有：
+`WorkbenchShell` 是当前 renderer 的状态中心；纯逻辑按语义拆在几个相邻模块里，避免组件文件继续膨胀：
+
+- `workbench-context.ts`：当前 project/tab/page 上下文和 Codex context tag。
+- `workbench-workspace-state.ts`：workspace state 持久化、恢复和 chat panel 状态比较。
+- `workbench-chat-state.ts`：conversation 过滤、附件去 preview URL、progress 合并和错误格式化。
+- `workbench-asset-state.ts`：生成素材前后的 asset id 集合、最新 AI 素材和项目素材附件构造。
+
+它持有：
 
 - 当前项目：`projectContext`、`projectDocument`、`projectNotes`。
 - 当前工作区：`activeSurface`、`activeTab`、`chatPanelState`；当前页是 `projectContext?.pageId` 的派生值，不是单独 state。
@@ -174,7 +181,7 @@ renderer 入口是 `src/renderer/main.tsx`，实际路由判断在 `src/renderer
 它把状态和写入函数放进 `WorkbenchContext`，下游组件通过专用 hook 拿需要的子集：
 
 - `LeftSidebar`：工作区 tab、页面列表、素材生成入口。
-- `PreviewPanel`：Memory/Assets/Arrangement 三个主工作区视图。
+- `PreviewPanel`：Memory/Assets/Arrangement 三个主工作区视图；素材页纯计算逻辑拆在 `asset-card-utils.ts`、`asset-generation-utils.ts` 和 `asset-review-utils.ts`。
 - `CodexChatPanel`：右侧对话面板。
 - `PageDetailPanel`：单页预览和编辑入口。
 - `MechanismPreview`：实际页面画布渲染。
@@ -767,12 +774,12 @@ PageDetailPanel 切到 edit
 
 - renderer 入口：`PageSlotEditor` 或素材操作调用 `requestProjectAssetVariant()`。
 - prompt 构建：`src/renderer/app/workbenchCodexRequests.ts`。
-- Codex 使用 `nepal-memory-asset-variants` skill 和 `image_gen`。
+- Codex 使用 `nepal-memory-asset-variants` skill，并依赖 Codex 运行时内置 `image_gen` 能力。
 - app tools `prepareAssetVariantRecipe` 返回 source image、recipe prompt、输出约束、目标 slot。
 - Codex 把生成图保存到项目 `tmp/imagegen/`。
 - app tools `registerGeneratedAssetVariant` 复制到 `assets/generated/<sourceAssetId>/...png`，创建 AI 派生 Asset。
 - 如果传了 target，就把新 asset 绑定到对应机制 slot。
-- 代码层的 `registerProjectAssetVariantFromFile()` 支持 `decorationTarget`，但当前 MCP schema 没有在 `registerGeneratedAssetVariant` 暴露这个参数；所以 Codex tool 路径里，变体自动贴成页面装饰不是稳定可用能力。`prepareAssetVariantRecipe` 的 MCP schema 有 `decorationTarget`，但 TS 准备逻辑当前也不会把它带入返回结果。
+- 如果传了 `decorationTarget`，`registerGeneratedAssetVariant` 会把新 asset 作为页面装饰贴上；MCP schema 和 TS 登记实现现在都暴露这条路径。
 
 第二条是“自由生成项目视觉素材”：
 
@@ -781,7 +788,7 @@ PageDetailPanel 切到 edit
 - app tools `prepareProjectAssetGeneration` 或直接登记流程校验输出类型、透明背景需求、source asset。
 - `registerGeneratedProjectAsset(s)` 复制到 `assets/generated/project/`，写入 `derivation`、`capabilities`、`suggestedUses` 等元数据。
 
-这两条路径和全局素材库不同：项目内生成不直接调用 OpenAI Images API，而是让项目 Codex turn 使用 Codex 的 `image_gen`，再通过 app tools 登记进项目。
+这两条路径和全局素材库现在都遵守同一条边界：图片由 Codex 运行时的内置 `image_gen` 生成，应用代码只负责把 `tmp/imagegen/` 里的结果登记到项目或素材库。参考图会作为 Codex `local_image` 输入进入本轮上下文，由 prompt 约束其作为风格、材质、配色和形状参考；它不是旧图片编辑 API 的逐像素 edit 合约。
 
 项目生成登记的硬约束：
 
@@ -802,7 +809,14 @@ PageDetailPanel 切到 edit
 
 ## 全局素材库
 
-全局素材库 UI 是 `src/renderer/components/library/AssetLibraryPage.tsx`，main 逻辑是 `src/main/library/nepal-library.ts`。
+全局素材库 UI 是 `src/renderer/components/library/AssetLibraryPage.tsx`。main 侧现在按职责拆在 `src/main/library/`：
+
+- `nepal-library.ts`：公开 IPC 入口背后的编排层，负责 scaffold、turn 流程、conversation 消息和附件保存。
+- `library-codex-planner.ts`：Codex 规划 turn，输出素材标题、描述、prompt、标签和分类。
+- `library-codex-image-generation.ts`：Codex `image_gen` 执行 turn，分配本轮唯一输出路径并校验 `tmp/imagegen/` 图片。
+- `library-store.ts`：`library.json` 读写、生成素材保存、URL 注入、路径校验和 linked project 关系。
+- `library-project-link.ts`：把全局素材复制成项目 decoration asset，或解除 linked project。
+- `library-reference-images.ts`：素材库参考图路径、扩展名和 mime 校验。
 
 数据落在 `~/.nepal-studio/library/`：
 
@@ -814,19 +828,14 @@ PageDetailPanel 切到 edit
 素材库生成流程：
 
 1. renderer 上传参考图到 `window.nepalLibrary.saveImageAttachments()`。
-2. `runLibraryTurn()` 先用 Codex SDK 做规划，sandbox 是 `read-only`，输出计划里的素材标题、描述、prompt、tags、category。
-3. main process 直接调用 OpenAI Images API：有参考图走 `/images/edits`，无参考图走 `/images/generations`。
-4. 保存生成文件，更新 `library.json`。
-5. 用户点击“加入项目”时，`addLibraryAssetToProject()` 把文件复制到当前项目 `assets/generated/`，创建 `type: "decoration"` 的项目 Asset，id 形如 `library-<libraryAssetId>`，并记录 linked project。
+2. `runLibraryTurn()` 调用 `library-codex-planner.ts` 做规划，sandbox 是 `read-only`，输出计划里的素材标题、描述、prompt、tags、category。
+3. `generateLibraryImageWithCodex()` 用同一个 Codex thread 继续执行图片生成，sandbox 是 `workspace-write`，prompt 要求 Codex 调用运行时内置 `image_gen` 并把结果保存到素材库本轮唯一的 `tmp/imagegen/` 路径；这条能力由 Codex SDK 运行时提供，不是本仓库显式装配的 MCP tool。
+4. `library-codex-image-generation.ts` 校验 Codex 返回的路径必须等于本轮约定路径，并确认图片文件已写入且是 PNG/JPG/WebP；随后 `library-store.ts` 保存到 `library/assets/generated/`，更新 `library.json`。
+5. 用户点击“加入项目”时，`library-project-link.ts` 把文件复制到当前项目 `assets/generated/`，创建 `type: "decoration"` 的项目 Asset，id 形如 `library-<libraryAssetId>`，并记录 linked project。
 
 素材库生成不是事务式批处理：每张生成成功后会立即写入 `library.json`，只有全部计划图跑完后才追加 assistant message。中途失败时，可能留下已经生成的素材和已开始的 conversation 状态。
 
-素材库图片模型配置来自环境变量：
-
-- `OPENAI_API_KEY` 或 `CODEX_API_KEY`。
-- `OPENAI_BASE_URL`，默认 `https://api.openai.com/v1`。
-- `NEPAL_STUDIO_IMAGE_MODEL`。
-- `NEPAL_STUDIO_IMAGE_SIZE`。
+素材库不再直接持有 OpenAI Images API client，也不再读取 `OPENAI_BASE_URL`、`NEPAL_STUDIO_IMAGE_MODEL` 或 `NEPAL_STUDIO_IMAGE_SIZE`。图片生成依赖 Codex SDK 运行时提供内置 `image_gen`；如果需要 Codex 凭据，仍由 `src/main/codex/codex-runner.ts` 统一读取 `CODEX_API_KEY` 或 `OPENAI_API_KEY`。
 
 素材库聊天没有 main 侧 single-flight lock；UI 会禁用发送按钮，但不像项目聊天那样由 `nepal-chat.ts` 对同一个 `projectId:conversationId` 做并发保护。
 
@@ -930,8 +939,8 @@ sequenceDiagram
 | app tools 登记生成素材 | Codex tool call | MCP bridge | `project-asset-generation.ts`、`project-asset-variants.ts` | `assets/generated/`、`project.json` |
 | 页面 review 截图 | Codex tool call | MCP bridge | `review-renderer.ts` | `runs/reviews/<turnId>/` |
 | 删除项目素材 | `deleteProjectAsset()` | `window.nepal.deleteProjectAsset()` | `delete-project-asset.ts` | `project.json`、notes、assets |
-| 素材库生成 | `AssetLibraryPage.handleSend()` | `nepalLibrary.runTurn()` | `nepal-library.ts` | `library/library.json`、`library/assets/generated/` |
-| 素材库加入项目 | `handleAddAssetToProject()` | `nepalLibrary.addAssetToProject()` | `addLibraryAssetToProject()` | `project/assets/generated/`、`project.json` |
+| 素材库生成 | `AssetLibraryPage.handleSend()` | `nepalLibrary.runTurn()` | `nepal-library.ts`、`library-codex-planner.ts`、`library-codex-image-generation.ts`、`library-store.ts` | `library/library.json`、`library/assets/generated/` |
+| 素材库加入项目 | `handleAddAssetToProject()` | `nepalLibrary.addAssetToProject()` | `library-project-link.ts` | `project/assets/generated/`、`project.json` |
 | 发布 | `handlePublishProject()` | `window.nepal.publishProject()` | `publish-project.ts` | 用户选择的发布目录 |
 
 ## 读代码时最容易混淆的边界
@@ -941,7 +950,7 @@ sequenceDiagram
 - `Asset.suggestedUses` 不是页面机制选择；页面真正机制在 `page.mechanism.templateId`。
 - `mechanism.content` 是真实内容，`skin.overrides` 是机关外观，`layout.decorations` 是页面装饰。
 - 全局素材库资产不能直接被页面引用；必须先 `addLibraryAssetToProject()` 复制进项目资产，再用 project asset id。
-- 项目聊天的图片生成和素材库图片生成不是一套：项目聊天通过 Codex `image_gen` + app tools 登记；素材库由 main process 直接调 OpenAI Images API。
+- 项目聊天和素材库图片生成都通过 Codex 运行时的 `image_gen`；区别在于项目内生成最终登记为项目 `Asset`，素材库生成最终登记为 `GeneratedLibraryAsset`。
 - renderer 中显示图片时看到的 `asset.file.path` 可能已被转换成 `nepal-local://...`，但 project.json 里应该尽量保存项目内相对路径。
 - validation 只证明结构、来源和引用基本可用；礼物质量还依赖语义快照、review 截图和人工在 Electron 窗口中翻看。
 
@@ -952,7 +961,7 @@ sequenceDiagram
 - project/schema/validation：`project-data.test.ts`、`project-schema.test.ts`、`project-validation.test.ts`、`project-normalization.test.ts`。
 - chat/codex：`chat-attachment-store.test.ts`、`chat-conversation-store.test.ts`、`chat-runner.test.ts`、`codex-progress.test.ts`。
 - app tools：`nepal-app-tools.test.ts`、`nepal-app-tools-mcp.test.ts`。
-- assets/library：`project-asset-delete.test.ts`、`project-asset-generation.test.ts`、`project-asset-variant.test.ts`、`workbench-assets.test.ts`、`library.test.ts`、`library-conversation-store.test.ts`。
+- assets/library：`project-asset-delete.test.ts`、`project-asset-generation.test.ts`、`project-asset-variant.test.ts`、`workbench-assets.test.ts`、`library.test.ts`、`library-codex-image-generation.test.ts`、`library-conversation-store.test.ts`。
 - semantic/eval：`semantic-content-snapshot.test.ts`、`semantic-warning-copy.test.ts`、`agent-eval-summary.test.ts`。
 - mechanisms/layout/renderer：`page-mechanism-assets.test.ts`、`page-layout.test.ts`、`canvas-paper.test.ts`、`page-text-editor.test.ts`、`book-reader-model.test.ts`、`doodle-reducer.test.ts`、`doodle-renderer.test.tsx`、`starry-tunnel-renderer.test.tsx`。
 - publishing：`publish-project.test.ts`、`published-book-payload.test.ts`。

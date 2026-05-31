@@ -1,6 +1,6 @@
 # 图片生成架构记录
 
-日期：2026-05-29
+日期：2026-05-31
 
 ## 背景
 
@@ -9,54 +9,60 @@ Nepal Studio 现在有两类图片生成需求：
 - 项目内“素材变道具”：把用户原始素材变成纸偶、剪纸角色、风格化场景、小卡片等可用于页面和机关的派生素材。
 - 全局素材库生成：根据用户描述或参考图生成可复用的背景、贴纸、纹理、机关零件等素材库图片。
 
-前者已经明确改成由 Codex 直接使用内置 `image_gen` 工具完成图片生成，项目代码只负责准备 recipe、登记最终 PNG 和可选绑定机关 slot。
+前者已经明确改成由 Codex 运行时的内置 `image_gen` 能力完成图片生成，项目代码只负责准备 recipe、登记最终 PNG 和可选绑定机关 slot。
 
-后者目前仍在 `src/main/library/nepal-library.ts` 里保留了直接调用 OpenAI Images API 的实现。
+后者也已经切到同一条原则：素材库图片生成依赖 Codex SDK 运行时提供内置 `image_gen` 能力；Electron main 只负责指定每轮唯一的 `tmp/imagegen/` 输出路径、校验文件确实写入且格式可识别，然后登记进全局素材库。
 
-## 当前遗留函数
+## 当前状态
 
-以下函数仍然存在，并且还被全局素材库生成链路使用：
-
-- `generateImageWithOpenAI`
-- `generateImageFromPromptWithOpenAI`
-- `editImageWithOpenAI`
-- `parseOpenAIError`
-
-调用关系是：
+全局素材库现在的调用关系是：
 
 ```text
 runLibraryTurn
--> imageGenerator option 或默认 generateImageWithOpenAI
--> generateImageFromPromptWithOpenAI / editImageWithOpenAI
--> OpenAI Images API
+-> Codex planner 产出素材 metadata 和 image prompt
+-> generateLibraryImageWithCodex
+-> Codex 运行时 image_gen 保存 tmp/imagegen/<...>.png
+-> main 读取 tmp/imagegen 输出
+-> saveGeneratedLibraryAsset 写 library/assets/generated 和 library.json
 ```
 
-所以它们现在不能只做简单删除。直接删除会破坏全局素材库生成图片能力，以及相关测试里对 `imageGenerator` 的注入模型。
+实现分布：
+
+- `src/main/library/nepal-library.ts`：素材库公开入口和 turn 编排。
+- `src/main/library/library-codex-planner.ts`：默认规划器，负责 Codex read-only planning turn。
+- `src/main/library/library-codex-image-generation.ts`：默认图片生成器，负责调用 Codex `image_gen`，给每张图分配本轮唯一输出路径，并校验 `tmp/imagegen/` 输出。
+- `src/main/library/library-store.ts`：`library.json`、生成素材文件、URL 注入、路径校验和 linked project 关系。
+- `src/main/library/library-project-link.ts`：把全局素材复制为项目 decoration asset。
+- `src/main/library/library-reference-images.ts`：素材库参考图路径和类型校验。
+- `src/shared/prompts/library-asset-generation.ts`：素材规划 prompt 和图片生成执行 prompt。
+
+测试仍然保留 `imageGenerator` 注入点，用 fake generator 覆盖确定性登记路径；同时 `test/library-codex-image-generation.test.ts` 通过 fake Codex runner 覆盖默认生成器的 prompt/thread options/local image seam，并覆盖路径、缺文件、格式和参考图边界。生产默认路径不再直接调用 OpenAI Images API。
 
 ## 决策
 
 项目代码不应该继续自己实现图片生成 API client。
 
-长期目标是：
+当前目标是：
 
 ```text
-Codex image_gen 负责真正生成图片
+Codex 运行时 image_gen 负责真正生成图片
 Nepal Studio app tools 负责确定性读写、登记、复制和引用
 本地脚本负责透明抠图、尺寸整理、压缩和验收
 ```
 
-这意味着素材变体和全局素材库最终都应该走同一种边界：
+这意味着素材变体和全局素材库都走同一种边界：
 
 - Electron / Node 主进程不直接调用 OpenAI Images API。
-- 不要求用户在 Nepal Studio runtime 里配置 `OPENAI_API_KEY` 才能生成图片。
+- 图片生成依赖 Codex SDK 运行时提供内置 `image_gen` 能力；项目仓库不再单独维护图片 API client、模型名和尺寸配置。
 - 图片模型、尺寸、最终 alpha PNG 等要求写入 prompt 或 skill 工作流，由 Codex 的 `image_gen` 工具承接。
 - 生成出来的图片必须复制到项目或素材库自己的目录里，再由 app tool 登记，不直接引用 Codex 默认输出目录。
+- 参考图会作为 Codex 本轮 `local_image` 输入，由 prompt 要求 agent 用作风格、材质、配色和形状参考；这不是旧 `/images/edits` 那种低层像素编辑 API 语义。
 
-## 迁移计划
+## 后续整理计划
 
-### 1. 保留确定性写入能力
+### 1. 保留并收窄确定性写入能力
 
-全局素材库需要新增类似项目素材变体的两段式工具：
+全局素材库后续可以继续演进成类似项目素材变体的两段式工具：
 
 ```text
 prepareLibraryAssetRecipe / prepareLibraryAssetGeneration
@@ -72,30 +78,26 @@ registerGeneratedLibraryAsset
 
 第二段只负责：
 
-- 接收已经由 Codex `image_gen` 生成并保存到素材库临时目录里的最终 PNG/JPEG/WebP。
+- 接收已经由 Codex 运行时 `image_gen` 生成并保存到素材库临时目录里的最终 PNG/JPEG/WebP。
+- 校验登记路径属于本轮约定输出，避免同名旧 tmp 图片被误登记。
 - 复制到 `library/assets/generated/...`。
 - 写入 `library.json`。
 - 写入对话消息和进度结果。
 
-### 2. 把图片生成动作移出 `nepal-library.ts`
+### 2. 继续收敛 `nepal-library.ts`
 
-`runLibraryTurn` 不应该默认持有 `generateImageWithOpenAI`。
+`runLibraryTurn` 已经不再默认持有 OpenAI HTTP client，且主要边界已经从 `nepal-library.ts` 拆出：
 
-目标形态是：
+- `library-store.ts`：`library.json` 读写、url 注入、path 校验。
+- `library-project-link.ts`：全局素材加入项目和 unlink。
+- `library-codex-planner.ts`：Codex 规划 turn。
+- `library-codex-image-generation.ts`：Codex `image_gen` 执行。
 
-```text
-runLibraryTurn
--> Codex planner 产出 generation plan
--> app 返回计划或创建一个 Codex 生成任务
--> Codex 使用 image_gen
--> registerGeneratedLibraryAsset 登记结果
-```
+下一步如果继续收敛，可以把素材库 conversation/message 的读写再拆成 `library-conversation.ts`，让 `nepal-library.ts` 更接近纯公开 API 编排。
 
-测试可以继续保留注入式 fake generator，但默认生产路径不再是 OpenAI HTTP client。
+### 3. 已删除 OpenAI Images API 代码
 
-### 3. 删除 OpenAI Images API 代码
-
-全局素材库迁移完成后，删除：
+已从素材库生产路径删除：
 
 - `generateImageWithOpenAI`
 - `generateImageFromPromptWithOpenAI`
@@ -133,4 +135,4 @@ prepareAssetVariantRecipe
 - 生成图不能作为事实来源。记忆书事实仍然引用原始素材、用户原话和元数据。
 - 最终 alpha PNG 不依赖图片模型直接透明输出，统一先生成 flat `#00ff00` chroma-key 源图，再用本项目或对应 skill 内的 OpenCV helper 做确定性后处理。
 - 不要把内部研发 skill 放进 `skills/`，避免污染用户项目 runtime；产品运行时 agent 需要看到的 skill 才放入 `skills/`。
-- 删除旧函数前必须覆盖全局素材库的端到端路径，包括参考图生成、无参考图生成、失败回滚和素材登记。
+- 改这条链路时要同时覆盖两层测试：素材库登记流程的 fake generator 测试，以及默认 Codex 生成边界的 seam-level 测试。

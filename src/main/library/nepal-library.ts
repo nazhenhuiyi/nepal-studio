@@ -1,24 +1,16 @@
 import {
-  access,
-  copyFile,
   mkdir,
-  readFile,
-  stat,
   writeFile,
 } from "node:fs/promises";
 import path from "node:path";
 import { isRecord } from "@shared/data/record";
 import type {
   AddLibraryAssetToProjectResult,
-  Asset,
-  ChangedFileSummary,
   ChatMessage,
   ChatImageAttachment,
   ConversationDetail,
   ConversationSummary,
   GeneratedLibraryAsset,
-  LibraryAssetCategory,
-  LibraryFile,
   LibraryRunTurnPayload,
   LibraryRunTurnResult,
   RunProgressEvent,
@@ -28,7 +20,6 @@ import {
   CHAT_IMAGE_ATTACHMENT_MAX_BYTES,
   LIBRARY_REFERENCE_IMAGE_ATTACHMENT_LIMIT,
 } from "@shared/types";
-import { renderLibraryAssetGenerationPrompt } from "@shared/prompts/library-asset-generation";
 import {
   CONVERSATIONS_SCHEMA_VERSION,
   createConversationStore,
@@ -42,29 +33,43 @@ import {
 import {
   createTurnId,
   createTimestampedId,
-  normalizeRelativePath,
   normalizeRequiredText,
   summarizeTitle,
 } from "../common/normalization";
+import { assertInsideDirectory } from "../project/project-paths";
 import {
-  assertInsideDirectory,
-  assertProjectId,
-  getProjectDirectory,
-} from "../project/project-paths";
+  generateLibraryImageWithCodex,
+  type GeneratedLibraryImage,
+} from "./library-codex-image-generation";
 import {
-  buildCodexInputWithImages,
-  CODEX_RUN_TIMEOUT_MS,
-  createDefaultCodexThreadOptions,
-  formatDuration,
-  runCodexJsonTurn,
-  type CodexJsonTurnResult,
-} from "../codex/codex-runner";
-import { mapLibraryCodexThreadEventToProgress } from "../codex-progress";
-import { readProjectDocument } from "../project/project-document-store";
-import { updateProjectDocument } from "../project/update-project";
+  runCodexLibraryPlanner,
+  type LibraryPlanner,
+  type PlannedLibraryAsset,
+} from "./library-codex-planner";
+import {
+  ensureJsonFile,
+  ensureLibraryFile,
+  extensionForMimeType,
+  getGeneratedAssetsDirectory,
+  getLibraryDirectory,
+  getReferenceImagesDirectory,
+  libraryAssetChangedFile,
+  localFileUrl,
+  readLibraryFile,
+  saveGeneratedLibraryAsset,
+  withLibraryAssetUrls,
+} from "./library-store";
+import {
+  addLibraryAssetToProjectDocument,
+  normalizeLibraryProjectLinkInput,
+  unlinkLibraryAssetFromProjectDocument,
+} from "./library-project-link";
+import {
+  isLibraryReferenceImageFile,
+  LIBRARY_REFERENCE_IMAGE_MIME_TYPES,
+  normalizeLibraryReferenceAttachmentRelativePath,
+} from "./library-reference-images";
 
-const LIBRARY_SCHEMA_VERSION = 1;
-const DEFAULT_IMAGE_MODEL = "gpt-image-1.5";
 const libraryConversationStore = createConversationStore({
   missingConversationMessage: "找不到这个素材库对话。",
   normalizeContext: fixedConversationContext({
@@ -80,69 +85,17 @@ const {
   sortConversations,
   upsertConversation,
 } = libraryConversationStore;
-const DEFAULT_IMAGE_SIZE = "1024x1024";
-const GENERATED_ASSET_MIME_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
-const LIBRARY_REFERENCE_IMAGE_MIME_TYPES = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-]);
-const LIBRARY_REFERENCE_IMAGE_EXTENSIONS = new Set([
-  ".jpeg",
-  ".jpg",
-  ".png",
-  ".webp",
-]);
-const LIBRARY_ASSET_CATEGORIES = new Set<LibraryAssetCategory>([
-  "sticker",
-  "background",
-  "texture",
-  "border",
-  "mechanism",
-  "other",
-]);
-
-type PlannedLibraryAsset = {
-  title: string;
-  description?: string;
-  prompt: string;
-  tags: string[];
-  category: LibraryAssetCategory;
-};
-
-type LibraryPlannerAction = "created" | "question" | "suggestion";
-
-type LibraryPlannerValue = {
-  action: LibraryPlannerAction;
-  reply: string;
-  summary: string;
-  assets: PlannedLibraryAsset[];
-};
-
-type LibraryPlannerResult = Omit<
-  CodexJsonTurnResult<LibraryPlannerValue>,
-  "changedFiles"
-> & {
-  changedFiles?: string[];
-};
-
-type LibraryPlanner = (input: {
-  userRequest: string;
-  libraryDirectory: string;
-  attachments: ChatImageAttachment[];
-  resumeThreadId?: string;
-  onProgress?: (event: RunProgressEvent) => void;
-}) => Promise<LibraryPlannerResult>;
 
 type LibraryImageGenerator = (input: {
-  plannedAsset: PlannedLibraryAsset;
-  userRequest: string;
-  libraryDirectory: string;
+  assetCount: number;
+  assetIndex: number;
   attachments: ChatImageAttachment[];
-}) => Promise<{
-  content: Buffer;
-  mimeType: string;
-}>;
+  libraryDirectory: string;
+  onProgress?: (event: RunProgressEvent) => void;
+  plannedAsset: PlannedLibraryAsset;
+  resumeThreadId?: string;
+  userRequest: string;
+}) => Promise<GeneratedLibraryImage>;
 
 type RunLibraryTurnOptions = {
   onProgress?: (event: RunProgressEvent) => void;
@@ -158,11 +111,7 @@ export async function ensureLibraryScaffold(dataDirectory: string) {
     mkdir(getReferenceImagesDirectory(libraryDirectory), { recursive: true }),
   ]);
 
-  await ensureJsonFile(getLibraryFilePath(libraryDirectory), {
-    schemaVersion: LIBRARY_SCHEMA_VERSION,
-    assets: [],
-    updatedAt: new Date().toISOString(),
-  } satisfies LibraryFile);
+  await ensureLibraryFile(libraryDirectory);
   await ensureJsonFile(getLibraryConversationsFilePath(libraryDirectory), {
     schemaVersion: CONVERSATIONS_SCHEMA_VERSION,
     conversations: [],
@@ -293,7 +242,7 @@ export async function runLibraryTurn(
     lastUserRequest: normalizedPayload.userRequest,
   });
   const planner = options.planner ?? runCodexLibraryPlanner;
-  const imageGenerator = options.imageGenerator ?? generateImageWithOpenAI;
+  const imageGenerator = options.imageGenerator ?? generateLibraryImageWithCodex;
 
   await upsertConversation(libraryDirectory, conversationsFile, startedConversation);
   await appendConversationMessage(libraryDirectory, userMessage);
@@ -321,6 +270,8 @@ export async function runLibraryTurn(
 
   const plannedAssets = plannerResult.value.assets;
   const createdAssets: GeneratedLibraryAsset[] = [];
+  let latestThreadId = plannerResult.threadId;
+  let latestSessionPath = plannerResult.sessionPath;
 
   for (const [index, plannedAsset] of plannedAssets.entries()) {
     options.onProgress?.(
@@ -335,11 +286,17 @@ export async function runLibraryTurn(
     );
 
     const generatedImage = await imageGenerator({
+      assetCount: plannedAssets.length,
+      assetIndex: index,
       plannedAsset,
       userRequest: normalizedPayload.userRequest,
       libraryDirectory,
       attachments: normalizedPayload.attachments ?? [],
+      resumeThreadId: latestThreadId,
+      onProgress: options.onProgress,
     });
+    latestThreadId = generatedImage.threadId ?? latestThreadId;
+    latestSessionPath = generatedImage.sessionPath ?? latestSessionPath;
     const asset = await saveGeneratedLibraryAsset({
       libraryDirectory,
       plannedAsset,
@@ -375,8 +332,8 @@ export async function runLibraryTurn(
   const conversation = updateConversation(plannedConversation, {
     updatedAt: new Date().toISOString(),
     status: createdAssets.length > 0 ? "completed" : "active",
-    codexThreadId: plannerResult.threadId,
-    codexSessionPath: plannerResult.sessionPath,
+    codexThreadId: latestThreadId,
+    codexSessionPath: latestSessionPath,
     lastUserRequest: normalizedPayload.userRequest,
   });
   await appendConversationMessage(libraryDirectory, assistantMessage);
@@ -406,98 +363,15 @@ export async function addLibraryAssetToProject(
   projectId: unknown,
   assetId: unknown
 ): Promise<AddLibraryAssetToProjectResult> {
-  const normalizedProjectId = normalizeProjectId(projectId);
-  const normalizedAssetId = normalizeLibraryAssetId(assetId);
+  const normalizedInput = normalizeLibraryProjectLinkInput({ assetId, projectId });
   const libraryDirectory = await ensureLibraryScaffold(dataDirectory);
-  const projectDirectory = getProjectDirectory(dataDirectory, normalizedProjectId);
-  const libraryFile = await readLibraryFile(libraryDirectory);
-  const libraryAsset = libraryFile.assets.find(
-    (asset) => asset.id === normalizedAssetId
-  );
 
-  if (!libraryAsset) {
-    throw new Error("找不到这个素材。");
-  }
-
-  const sourcePath = resolveLibraryAssetPath(libraryDirectory, libraryAsset.path);
-  const extension = extensionForMimeType(libraryAsset.mimeType);
-
-  if (!extension) {
-    throw new Error("这个素材格式暂时不能加入项目。");
-  }
-
-  const projectAssetId = `library-${libraryAsset.id}`;
-  const relativeTargetPath = path.posix.join(
-    "assets",
-    "generated",
-    `${projectAssetId}${extension}`
-  );
-  const targetPath = path.join(projectDirectory, ...relativeTargetPath.split("/"));
-
-  assertInsideDirectory(targetPath, projectDirectory);
-  const document = await readProjectDocument(dataDirectory, normalizedProjectId);
-  const existingAsset = document.assets.find(
-    (asset) => asset.id === projectAssetId
-  );
-
-  if (existingAsset) {
-    const updatedLibraryAsset = await linkLibraryAssetToProject(
-      libraryDirectory,
-      libraryAsset.id,
-      normalizedProjectId
-    );
-
-    return {
-      asset: existingAsset,
-      libraryAsset: withLibraryAssetUrl(libraryDirectory, updatedLibraryAsset),
-    };
-  }
-
-  await mkdir(path.dirname(targetPath), { recursive: true });
-  await copyFile(sourcePath, targetPath);
-  const now = new Date().toISOString();
-  const fileStats = await stat(targetPath);
-  const asset: Asset = {
-    id: projectAssetId,
-    type: "decoration",
-    origin: "ai",
-    title: field(libraryAsset.title, "ai", true, [libraryAsset.id]),
-    ...(libraryAsset.description
-      ? {
-          description: field(libraryAsset.description, "ai", true, [
-            libraryAsset.id,
-          ]),
-        }
-      : {}),
-    file: {
-      path: relativeTargetPath,
-      mimeType: libraryAsset.mimeType,
-      sizeBytes: fileStats.size,
-    },
-    people: field<string[]>([], "ai", true, [libraryAsset.id]),
-    tags: field(libraryAsset.tags, "ai", true, [libraryAsset.id]),
-    suggestedUses: field(["decoration"], "ai", true, [libraryAsset.id]),
-    createdAt: now,
-    updatedAt: now,
-  };
-
-  await updateProjectDocument(dataDirectory, normalizedProjectId, (currentDocument) => ({
-    ...currentDocument,
-    assets: currentDocument.assets.some((currentAsset) => currentAsset.id === asset.id)
-      ? currentDocument.assets
-      : [...currentDocument.assets, asset],
-    updatedAt: now,
-  }));
-  const updatedLibraryAsset = await linkLibraryAssetToProject(
+  return addLibraryAssetToProjectDocument({
+    assetId: normalizedInput.assetId,
+    dataDirectory,
     libraryDirectory,
-    libraryAsset.id,
-    normalizedProjectId
-  );
-
-  return {
-    asset,
-    libraryAsset: withLibraryAssetUrl(libraryDirectory, updatedLibraryAsset),
-  };
+    projectId: normalizedInput.projectId,
+  });
 }
 
 export async function unlinkLibraryAssetFromProject(
@@ -505,196 +379,14 @@ export async function unlinkLibraryAssetFromProject(
   projectId: unknown,
   assetId: unknown
 ) {
-  const normalizedProjectId = normalizeProjectId(projectId);
-  const normalizedAssetId = normalizeLibraryAssetId(assetId);
+  const normalizedInput = normalizeLibraryProjectLinkInput({ assetId, projectId });
   const libraryDirectory = await ensureLibraryScaffold(dataDirectory);
-  const libraryFile = await readLibraryFile(libraryDirectory);
-  const asset = libraryFile.assets.find(
-    (candidate) => candidate.id === normalizedAssetId
-  );
 
-  if (!asset || !asset.linkedProjectIds?.includes(normalizedProjectId)) {
-    return false;
-  }
-
-  const updatedAsset: GeneratedLibraryAsset = {
-    ...asset,
-    linkedProjectIds: asset.linkedProjectIds.filter(
-      (linkedProjectId) => linkedProjectId !== normalizedProjectId
-    ),
-    updatedAt: new Date().toISOString(),
-  };
-
-  await writeLibraryFile(libraryDirectory, {
-    schemaVersion: LIBRARY_SCHEMA_VERSION,
-    assets: libraryFile.assets.map((candidate) =>
-      candidate.id === normalizedAssetId ? updatedAsset : candidate
-    ),
-    updatedAt: updatedAsset.updatedAt,
+  return unlinkLibraryAssetFromProjectDocument({
+    assetId: normalizedInput.assetId,
+    libraryDirectory,
+    projectId: normalizedInput.projectId,
   });
-
-  return true;
-}
-
-function getLibraryDirectory(dataDirectory: string) {
-  return path.join(dataDirectory, "library");
-}
-
-function getGeneratedAssetsDirectory(libraryDirectory: string) {
-  return path.join(libraryDirectory, "assets", "generated");
-}
-
-function getReferenceImagesDirectory(libraryDirectory: string) {
-  return path.join(libraryDirectory, "assets", "references");
-}
-
-function getLibraryFilePath(libraryDirectory: string) {
-  return path.join(libraryDirectory, "library.json");
-}
-
-async function ensureJsonFile(filePath: string, value: unknown) {
-  await mkdir(path.dirname(filePath), { recursive: true });
-  await access(filePath).catch((error: unknown) => {
-    if (!isNodeError(error) || error.code !== "ENOENT") {
-      throw error;
-    }
-
-    return writeFile(filePath, `${JSON.stringify(value, null, 2)}\n`, "utf8");
-  });
-}
-
-async function readLibraryFile(libraryDirectory: string): Promise<LibraryFile> {
-  const content = await readFile(
-    getLibraryFilePath(libraryDirectory),
-    "utf8"
-  ).catch((error: unknown) => {
-    if (isNodeError(error) && error.code === "ENOENT") {
-      return "";
-    }
-
-    throw error;
-  });
-
-  if (!content.trim()) {
-    return {
-      schemaVersion: LIBRARY_SCHEMA_VERSION,
-      assets: [],
-      updatedAt: new Date().toISOString(),
-    };
-  }
-
-  return normalizeLibraryFile(JSON.parse(content));
-}
-
-async function writeLibraryFile(
-  libraryDirectory: string,
-  libraryFile: LibraryFile
-) {
-  await writeFile(
-    getLibraryFilePath(libraryDirectory),
-    `${JSON.stringify(
-      {
-        schemaVersion: LIBRARY_SCHEMA_VERSION,
-        assets: libraryFile.assets.map(stripLibraryAssetPreviewUrl),
-        updatedAt: libraryFile.updatedAt,
-      } satisfies LibraryFile,
-      null,
-      2
-    )}\n`,
-    "utf8"
-  );
-}
-
-async function saveGeneratedLibraryAsset({
-  conversationId,
-  generatedImage,
-  libraryDirectory,
-  plannedAsset,
-  sourceMessageId,
-}: {
-  libraryDirectory: string;
-  plannedAsset: PlannedLibraryAsset;
-  generatedImage: { content: Buffer; mimeType: string };
-  conversationId: string;
-  sourceMessageId: string;
-}) {
-  if (!GENERATED_ASSET_MIME_TYPES.has(generatedImage.mimeType)) {
-    throw new Error("图片生成结果格式不受支持。");
-  }
-
-  const extension = extensionForMimeType(generatedImage.mimeType);
-
-  if (!extension) {
-    throw new Error("图片生成结果格式不受支持。");
-  }
-
-  const now = new Date().toISOString();
-  const assetId = createLibraryAssetId(now);
-  const fileName = `${assetId}${extension}`;
-  const relativePath = path.posix.join("assets", "generated", fileName);
-  const targetPath = path.join(libraryDirectory, ...relativePath.split("/"));
-
-  assertInsideDirectory(targetPath, libraryDirectory);
-  await mkdir(path.dirname(targetPath), { recursive: true });
-  await writeFile(targetPath, generatedImage.content);
-
-  const asset: GeneratedLibraryAsset = {
-    id: assetId,
-    title: plannedAsset.title,
-    ...(plannedAsset.description ? { description: plannedAsset.description } : {}),
-    prompt: plannedAsset.prompt,
-    tags: plannedAsset.tags,
-    category: plannedAsset.category,
-    path: relativePath,
-    mimeType: generatedImage.mimeType,
-    sizeBytes: generatedImage.content.byteLength,
-    sourceConversationId: conversationId,
-    sourceMessageId,
-    linkedProjectIds: [],
-    createdAt: now,
-    updatedAt: now,
-  };
-  const libraryFile = await readLibraryFile(libraryDirectory);
-
-  await writeLibraryFile(libraryDirectory, {
-    schemaVersion: LIBRARY_SCHEMA_VERSION,
-    assets: [asset, ...libraryFile.assets],
-    updatedAt: now,
-  });
-
-  return withLibraryAssetUrl(libraryDirectory, asset);
-}
-
-async function linkLibraryAssetToProject(
-  libraryDirectory: string,
-  assetId: string,
-  projectId: string
-) {
-  const libraryFile = await readLibraryFile(libraryDirectory);
-  const asset = libraryFile.assets.find((candidate) => candidate.id === assetId);
-
-  if (!asset) {
-    throw new Error("找不到这个素材。");
-  }
-
-  const linkedProjectIds = asset.linkedProjectIds?.includes(projectId)
-    ? asset.linkedProjectIds
-    : [...(asset.linkedProjectIds ?? []), projectId];
-  const updatedAsset: GeneratedLibraryAsset = {
-    ...asset,
-    linkedProjectIds,
-    updatedAt: new Date().toISOString(),
-  };
-
-  await writeLibraryFile(libraryDirectory, {
-    schemaVersion: LIBRARY_SCHEMA_VERSION,
-    assets: libraryFile.assets.map((candidate) =>
-      candidate.id === assetId ? updatedAsset : candidate
-    ),
-    updatedAt: updatedAsset.updatedAt,
-  });
-
-  return updatedAsset;
 }
 
 async function readLibraryTranscriptMessagesForDisplay(
@@ -709,335 +401,6 @@ async function readLibraryTranscriptMessagesForDisplay(
   return withLocalAttachmentUrls(libraryDirectory, storedMessages);
 }
 
-function libraryAssetChangedFile(asset: GeneratedLibraryAsset): ChangedFileSummary {
-  return {
-    path: normalizeRelativePath(asset.path) || asset.path,
-    kind: "add",
-    source: "filesystem_diff",
-  };
-}
-
-async function runCodexLibraryPlanner({
-  attachments,
-  libraryDirectory,
-  onProgress,
-  resumeThreadId,
-  userRequest,
-}: {
-  userRequest: string;
-  libraryDirectory: string;
-  attachments: ChatImageAttachment[];
-  resumeThreadId?: string;
-  onProgress?: (event: RunProgressEvent) => void;
-}): Promise<LibraryPlannerResult> {
-  return runCodexJsonTurn({
-    input: buildCodexInputWithImages(
-      renderLibraryAssetGenerationPrompt({
-        reference_images: formatReferenceImagesForPrompt(attachments),
-        user_request: userRequest,
-      }),
-      attachments,
-      (attachment) =>
-        resolveLibraryReferenceAttachmentPath(libraryDirectory, attachment)
-    ),
-    mapProgressEvent: mapLibraryCodexThreadEventToProgress,
-    onProgress,
-    outputSchema: libraryPlannerOutputSchema,
-    parseResponse: parseCodexJsonResult,
-    resumeThreadId,
-    threadOptions: createDefaultCodexThreadOptions({
-      sandboxMode: "read-only",
-    }),
-    timeoutMessage: `Codex 素材规划超过 ${formatDuration(CODEX_RUN_TIMEOUT_MS)}，已自动停止。`,
-    workingDirectory: libraryDirectory,
-  });
-}
-
-function formatReferenceImagesForPrompt(attachments: ChatImageAttachment[]) {
-  if (attachments.length === 0) {
-    return "- none";
-  }
-
-  return attachments
-    .map((attachment) =>
-      [
-        `- image: ${attachment.name}`,
-        `source=${attachment.path}`,
-        `mime=${attachment.mimeType}`,
-        `size=${attachment.size}`,
-      ].join(" | ")
-    )
-    .join("\n");
-}
-
-async function generateImageWithOpenAI({
-  attachments,
-  libraryDirectory,
-  plannedAsset,
-}: {
-  plannedAsset: PlannedLibraryAsset;
-  userRequest: string;
-  libraryDirectory: string;
-  attachments: ChatImageAttachment[];
-}) {
-  const apiKey = process.env.OPENAI_API_KEY || process.env.CODEX_API_KEY;
-
-  if (!apiKey) {
-    throw new Error("缺少 OPENAI_API_KEY，无法生成素材图片。");
-  }
-
-  const baseUrl = (process.env.OPENAI_BASE_URL || "https://api.openai.com/v1")
-    .replace(/\/+$/u, "");
-  const response =
-    attachments.length > 0
-      ? await editImageWithOpenAI({
-          apiKey,
-          baseUrl,
-          libraryDirectory,
-          plannedAsset,
-          attachments,
-        })
-      : await generateImageFromPromptWithOpenAI({
-          apiKey,
-          baseUrl,
-          plannedAsset,
-        });
-  const responseText = await response.text();
-
-  if (!response.ok) {
-    throw new Error(parseOpenAIError(responseText, response.status));
-  }
-
-  const parsed = JSON.parse(responseText) as {
-    data?: Array<{ b64_json?: string; url?: string }>;
-  };
-  const image = parsed.data?.[0];
-
-  if (image?.b64_json) {
-    return {
-      content: Buffer.from(image.b64_json, "base64"),
-      mimeType: "image/png",
-    };
-  }
-
-  if (image?.url) {
-    const imageResponse = await fetch(image.url);
-    const arrayBuffer = await imageResponse.arrayBuffer();
-
-    if (!imageResponse.ok) {
-      throw new Error("图片已生成，但下载生成结果失败。");
-    }
-
-    return {
-      content: Buffer.from(arrayBuffer),
-      mimeType:
-        imageResponse.headers.get("content-type")?.split(";")[0] || "image/png",
-    };
-  }
-
-  throw new Error("图片生成接口没有返回可保存的图片。");
-}
-
-async function generateImageFromPromptWithOpenAI({
-  apiKey,
-  baseUrl,
-  plannedAsset,
-}: {
-  apiKey: string;
-  baseUrl: string;
-  plannedAsset: PlannedLibraryAsset;
-}) {
-  return fetch(`${baseUrl}/images/generations`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model: process.env.NEPAL_STUDIO_IMAGE_MODEL || DEFAULT_IMAGE_MODEL,
-      prompt: plannedAsset.prompt,
-      size: process.env.NEPAL_STUDIO_IMAGE_SIZE || DEFAULT_IMAGE_SIZE,
-      output_format: "png",
-    }),
-  });
-}
-
-async function editImageWithOpenAI({
-  apiKey,
-  attachments,
-  baseUrl,
-  libraryDirectory,
-  plannedAsset,
-}: {
-  apiKey: string;
-  baseUrl: string;
-  libraryDirectory: string;
-  plannedAsset: PlannedLibraryAsset;
-  attachments: ChatImageAttachment[];
-}) {
-  const formData = new FormData();
-
-  formData.set("model", process.env.NEPAL_STUDIO_IMAGE_MODEL || DEFAULT_IMAGE_MODEL);
-  formData.set("prompt", plannedAsset.prompt);
-  formData.set("size", process.env.NEPAL_STUDIO_IMAGE_SIZE || DEFAULT_IMAGE_SIZE);
-  formData.set("output_format", "png");
-
-  for (const attachment of attachments) {
-    const filePath = resolveLibraryReferenceAttachmentPath(
-      libraryDirectory,
-      attachment
-    );
-    const content = await readFile(filePath);
-
-    formData.append(
-      "image[]",
-      new Blob([content], { type: attachment.mimeType }),
-      attachment.name
-    );
-  }
-
-  return fetch(`${baseUrl}/images/edits`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: formData,
-  });
-}
-
-function parseOpenAIError(responseText: string, status: number) {
-  try {
-    const parsed = JSON.parse(responseText) as {
-      error?: { message?: string };
-    };
-    const message = parsed.error?.message;
-
-    if (message?.trim()) {
-      return message.trim();
-    }
-  } catch {
-    // Fall through to generic message.
-  }
-
-  return `图片生成失败（HTTP ${status}）。`;
-}
-
-const libraryPlannerOutputSchema = {
-  type: "object",
-  properties: {
-    action: {
-      type: "string",
-      enum: ["created", "question", "suggestion"],
-    },
-    reply: { type: "string" },
-    summary: { type: "string" },
-    assets: {
-      type: "array",
-      maxItems: 6,
-      items: {
-        type: "object",
-        properties: {
-          title: { type: "string" },
-          description: { type: "string" },
-          category: {
-            type: "string",
-            enum: [
-              "sticker",
-              "background",
-              "texture",
-              "border",
-              "mechanism",
-              "other",
-            ],
-          },
-          tags: {
-            type: "array",
-            items: { type: "string" },
-          },
-          prompt: { type: "string" },
-        },
-        required: ["title", "description", "category", "tags", "prompt"],
-        additionalProperties: false,
-      },
-    },
-  },
-  required: ["action", "reply", "summary", "assets"],
-  additionalProperties: false,
-} as const;
-
-function parseCodexJsonResult(value: string): LibraryPlannerValue {
-  const parsed = JSON.parse(value);
-
-  if (!isRecord(parsed)) {
-    throw new TypeError("Library planner response must be a JSON object.");
-  }
-
-  if (
-    !isLibraryPlannerAction(parsed.action) ||
-    typeof parsed.reply !== "string" ||
-    typeof parsed.summary !== "string" ||
-    !Array.isArray(parsed.assets) ||
-    parsed.assets.length > 6
-  ) {
-    throw new TypeError(
-      "Library planner response does not match the expected shape."
-    );
-  }
-
-  return {
-    action: parsed.action,
-    reply: parsed.reply,
-    summary: parsed.summary,
-    assets: parsed.assets.map(parsePlannedLibraryAsset),
-  };
-}
-
-function isLibraryPlannerAction(value: unknown): value is LibraryPlannerAction {
-  return value === "created" || value === "question" || value === "suggestion";
-}
-
-function parsePlannedLibraryAsset(value: unknown): PlannedLibraryAsset {
-  if (!isRecord(value)) {
-    throw new TypeError("Library planner asset must be a JSON object.");
-  }
-
-  if (
-    typeof value.title !== "string" ||
-    typeof value.description !== "string" ||
-    typeof value.prompt !== "string" ||
-    !Array.isArray(value.tags) ||
-    !isLibraryAssetCategory(value.category)
-  ) {
-    throw new TypeError(
-      "Library planner asset does not match the expected shape."
-    );
-  }
-
-  const title = value.title.trim().slice(0, 120);
-  const prompt = value.prompt.trim().slice(0, 4000);
-
-  if (!title || !prompt) {
-    throw new TypeError("Library planner asset title and prompt are required.");
-  }
-
-  return {
-    title,
-    description: value.description.trim().slice(0, 500),
-    prompt,
-    tags: value.tags
-      .map((tag) => {
-        if (typeof tag !== "string") {
-          throw new TypeError("Library planner asset tag must be a string.");
-        }
-
-        return tag.trim().slice(0, 80);
-      })
-      .filter(Boolean)
-      .slice(0, 8),
-    category: value.category,
-  };
-}
-
 function normalizeLibraryRunTurnPayload(payload: unknown): LibraryRunTurnPayload {
   if (!isRecord(payload)) {
     throw new TypeError("Library turn payload is invalid.");
@@ -1048,117 +411,6 @@ function normalizeLibraryRunTurnPayload(payload: unknown): LibraryRunTurnPayload
     userRequest: normalizeRequiredText(payload.userRequest, "素材需求不能为空。"),
     attachments: normalizeLibraryImageAttachments(payload.attachments),
   };
-}
-
-function normalizeLibraryFile(value: unknown): LibraryFile {
-  if (!isRecord(value) || !Array.isArray(value.assets)) {
-    return {
-      schemaVersion: LIBRARY_SCHEMA_VERSION,
-      assets: [],
-      updatedAt: new Date().toISOString(),
-    };
-  }
-
-  return {
-    schemaVersion: LIBRARY_SCHEMA_VERSION,
-    assets: value.assets
-      .map(normalizeGeneratedLibraryAsset)
-      .filter((asset): asset is GeneratedLibraryAsset => asset !== null),
-    updatedAt:
-      typeof value.updatedAt === "string"
-        ? value.updatedAt
-        : new Date().toISOString(),
-  };
-}
-
-function normalizeGeneratedLibraryAsset(
-  value: unknown
-): GeneratedLibraryAsset | null {
-  if (!isRecord(value)) {
-    return null;
-  }
-
-  const id =
-    typeof value.id === "string" && value.id.trim()
-      ? value.id.trim().slice(0, 160)
-      : "";
-  const title =
-    typeof value.title === "string" && value.title.trim()
-      ? value.title.trim().slice(0, 120)
-      : "";
-  const prompt =
-    typeof value.prompt === "string" && value.prompt.trim()
-      ? value.prompt.trim().slice(0, 4000)
-      : "";
-  const normalizedPath = normalizeRelativePath(
-    typeof value.path === "string" ? value.path : ""
-  );
-  const mimeType =
-    typeof value.mimeType === "string" &&
-    GENERATED_ASSET_MIME_TYPES.has(value.mimeType)
-      ? value.mimeType
-      : "";
-
-  if (!id || !title || !prompt || !normalizedPath || !mimeType) {
-    return null;
-  }
-
-  return {
-    id,
-    title,
-    ...(typeof value.description === "string" && value.description.trim()
-      ? { description: value.description.trim().slice(0, 500) }
-      : {}),
-    prompt,
-    tags: normalizeStringArray(value.tags, 12),
-    category: normalizeLibraryAssetCategory(value.category),
-    path: normalizedPath,
-    mimeType,
-    ...(typeof value.sizeBytes === "number" && Number.isFinite(value.sizeBytes)
-      ? { sizeBytes: Math.max(0, Math.round(value.sizeBytes)) }
-      : {}),
-    ...(typeof value.sourceConversationId === "string" &&
-    value.sourceConversationId.trim()
-      ? { sourceConversationId: value.sourceConversationId.trim().slice(0, 160) }
-      : {}),
-    ...(typeof value.sourceMessageId === "string" && value.sourceMessageId.trim()
-      ? { sourceMessageId: value.sourceMessageId.trim().slice(0, 180) }
-      : {}),
-    linkedProjectIds: normalizeStringArray(value.linkedProjectIds, 100),
-    createdAt:
-      typeof value.createdAt === "string"
-        ? value.createdAt
-        : new Date().toISOString(),
-    updatedAt:
-      typeof value.updatedAt === "string"
-        ? value.updatedAt
-        : typeof value.createdAt === "string"
-          ? value.createdAt
-          : new Date().toISOString(),
-  };
-}
-
-function normalizeLibraryAssetCategory(value: unknown): LibraryAssetCategory {
-  return isLibraryAssetCategory(value) ? value : "other";
-}
-
-function isLibraryAssetCategory(value: unknown): value is LibraryAssetCategory {
-  return (
-    typeof value === "string" &&
-    LIBRARY_ASSET_CATEGORIES.has(value as LibraryAssetCategory)
-  );
-}
-
-function normalizeStringArray(value: unknown, limit: number) {
-  if (!Array.isArray(value)) {
-    return [];
-  }
-
-  return value
-    .filter((entry): entry is string => typeof entry === "string")
-    .map((entry) => entry.trim().slice(0, 80))
-    .filter(Boolean)
-    .slice(0, limit);
 }
 
 function normalizeLibraryReferenceImageFile(value: unknown) {
@@ -1286,91 +538,6 @@ function startConversationRun(
   };
 }
 
-function withLibraryAssetUrls(
-  libraryDirectory: string,
-  assets: GeneratedLibraryAsset[]
-) {
-  return assets.map((asset) => withLibraryAssetUrl(libraryDirectory, asset));
-}
-
-function withLibraryAssetUrl(
-  libraryDirectory: string,
-  asset: GeneratedLibraryAsset
-): GeneratedLibraryAsset {
-  return {
-    ...asset,
-    url: localFileUrl(
-      resolveLibraryAssetPath(libraryDirectory, asset.path),
-      asset.updatedAt
-    ),
-  };
-}
-
-function stripLibraryAssetPreviewUrl(asset: GeneratedLibraryAsset) {
-  return Object.fromEntries(
-    Object.entries(asset).filter(([key]) => key !== "url")
-  ) as GeneratedLibraryAsset;
-}
-
-function resolveLibraryAssetPath(libraryDirectory: string, relativePath: string) {
-  const normalizedPath = normalizeRelativePath(relativePath);
-
-  if (!normalizedPath || !normalizedPath.startsWith("assets/generated/")) {
-    throw new Error("Library asset path is invalid.");
-  }
-
-  const absolutePath = path.join(libraryDirectory, ...normalizedPath.split("/"));
-
-  assertInsideDirectory(absolutePath, libraryDirectory);
-  return absolutePath;
-}
-
-function resolveLibraryReferenceAttachmentPath(
-  libraryDirectory: string,
-  attachment: ChatImageAttachment
-) {
-  const normalizedPath = normalizeLibraryReferenceAttachmentRelativePath(
-    attachment.path
-  );
-
-  if (!normalizedPath || !isLibraryReferenceImageFile(normalizedPath)) {
-    throw new Error("Library reference image path is invalid.");
-  }
-
-  const absolutePath = path.join(libraryDirectory, ...normalizedPath.split("/"));
-
-  assertInsideDirectory(absolutePath, libraryDirectory);
-  return absolutePath;
-}
-
-function localFileUrl(filePath: string, version?: string, variant?: "sdr") {
-  const params = new URLSearchParams({ path: filePath });
-
-  if (variant) {
-    params.set("variant", variant);
-  }
-
-  if (version) {
-    params.set("v", version);
-  }
-
-  return `nepal-local://asset?${params.toString()}`;
-}
-
-function field<T>(
-  value: T,
-  origin: "ai" | "user",
-  confirmedByUser: boolean,
-  sourceIds?: string[]
-) {
-  return {
-    value,
-    origin,
-    confirmedByUser,
-    ...(sourceIds?.length ? { sourceIds } : {}),
-  };
-}
-
 function buildLibraryReply(reply: string, createdCount: number) {
   if (createdCount === 0) {
     return reply;
@@ -1379,57 +546,8 @@ function buildLibraryReply(reply: string, createdCount: number) {
   return `${reply}\n\n已生成 ${createdCount} 个素材，已经放进全局素材库。`;
 }
 
-function normalizeLibraryReferenceAttachmentRelativePath(value: unknown) {
-  if (typeof value !== "string") {
-    return "";
-  }
-
-  const normalized = normalizeRelativePath(value);
-  return normalized.startsWith("assets/references/") ? normalized : "";
-}
-
-function normalizeProjectId(value: unknown) {
-  if (typeof value !== "string") {
-    throw new TypeError("Project id is invalid.");
-  }
-
-  assertProjectId(value);
-  return value;
-}
-
-function normalizeLibraryAssetId(value: unknown) {
-  if (typeof value !== "string" || !/^[a-zA-Z0-9_-]{1,180}$/.test(value)) {
-    throw new TypeError("Library asset id is invalid.");
-  }
-
-  return value;
-}
-
-function createLibraryAssetId(now = new Date().toISOString()) {
-  return createTimestampedId("asset", now);
-}
-
 function createUploadId(now = new Date()) {
   return createTimestampedId("upload", now);
-}
-
-function extensionForMimeType(mimeType: string) {
-  switch (mimeType) {
-    case "image/jpeg":
-      return ".jpg";
-    case "image/png":
-      return ".png";
-    case "image/webp":
-      return ".webp";
-    default:
-      return "";
-  }
-}
-
-function isLibraryReferenceImageFile(fileName: string) {
-  return LIBRARY_REFERENCE_IMAGE_EXTENSIONS.has(
-    path.extname(fileName).toLowerCase()
-  );
 }
 
 function safeAssetBaseName(value: string) {
@@ -1463,8 +581,4 @@ function createProgressEvent(
 function compactProgressDetail(detail: string) {
   const normalized = detail.replace(/\s+/g, " ").trim();
   return normalized.length > 180 ? `${normalized.slice(0, 180)}...` : normalized;
-}
-
-function isNodeError(error: unknown): error is NodeJS.ErrnoException {
-  return error instanceof Error && "code" in error;
 }

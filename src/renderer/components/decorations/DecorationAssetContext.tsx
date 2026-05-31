@@ -1,7 +1,6 @@
-import { createContext, useContext, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { Asset } from "@shared/types";
-
-const DecorationAssetContext = createContext<Asset[]>([]);
+import { DecorationAssetContext } from "./decoration-asset-context";
 
 export function DecorationAssetProvider({
   assets,
@@ -15,8 +14,4 @@ export function DecorationAssetProvider({
       {children}
     </DecorationAssetContext.Provider>
   );
-}
-
-export function useDecorationAssets() {
-  return useContext(DecorationAssetContext);
 }

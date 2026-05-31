@@ -25,7 +25,7 @@ type CodexJsonTurnCollectedResult<TValue> = Omit<
   "threadId" | "sessionPath"
 >;
 
-type RunCodexJsonTurnInput<TValue> = {
+export type RunCodexJsonTurnInput<TValue> = {
   collectChangedFiles?: boolean;
   codexOptions?: CodexOptions;
   input: Input;
