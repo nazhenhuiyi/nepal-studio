@@ -13,6 +13,7 @@ PNG_COMPRESSION = [cv2.IMWRITE_PNG_COMPRESSION, 9]
 
 CANVAS_WIDTH = 720
 CANVAS_HEIGHT = 960
+PAPER_TONE_TARGET_RGB = np.uint8([[[248, 245, 238]]])
 
 ASSETS = {
     "apple-frame": {
@@ -124,6 +125,7 @@ def main() -> None:
         page = resize_to_cover(image, CANVAS_WIDTH, CANVAS_HEIGHT)
         page = clean_reserved_regions(page, config["regions"])
         page = sharpen(page)
+        page = normalize_paper_tone(page)
         cv2.imwrite(str(target_path), page, PNG_COMPRESSION)
         print(f"wrote {target_path.relative_to(ROOT)} {page.shape[1]}x{page.shape[0]}")
 
@@ -177,6 +179,44 @@ def clean_reserved_regions(
 def sharpen(image: np.ndarray) -> np.ndarray:
     blurred = cv2.GaussianBlur(image, (0, 0), 0.8)
     return cv2.addWeighted(image, 1.16, blurred, -0.16, 0)
+
+
+def normalize_paper_tone(image: np.ndarray) -> np.ndarray:
+    hsv = cv2.cvtColor(image, cv2.COLOR_BGR2HSV).astype(np.float32)
+    hue = hsv[:, :, 0]
+    saturation = hsv[:, :, 1]
+    value = hsv[:, :, 2]
+
+    warm_paper = np.exp(-((hue - 20.0) / 14.0) ** 2)
+    paper_saturation = 1.0 / (1.0 + np.exp((saturation - 220.0) / 13.0))
+    paper_brightness = 1.0 / (1.0 + np.exp((112.0 - value) / 12.0))
+    paper_mask = np.clip(warm_paper * paper_saturation * paper_brightness, 0, 1)
+    paper_mask = cv2.GaussianBlur(paper_mask, (0, 0), 2.0)
+    paper_mask = np.clip(paper_mask, 0, 1)
+    paper_mask_3d = paper_mask[:, :, np.newaxis]
+
+    lab = cv2.cvtColor(image, cv2.COLOR_BGR2LAB).astype(np.float32)
+    target_lab = cv2.cvtColor(PAPER_TONE_TARGET_RGB, cv2.COLOR_RGB2LAB).astype(
+        np.float32
+    )[0, 0]
+    strength = 0.94
+
+    lab[:, :, 0] = lab[:, :, 0] + 30.0 * paper_mask
+    lab[:, :, 1] = (
+        lab[:, :, 1] * (1 - paper_mask * strength)
+        + target_lab[1] * (paper_mask * strength)
+    )
+    lab[:, :, 2] = (
+        lab[:, :, 2] * (1 - paper_mask * strength)
+        + target_lab[2] * (paper_mask * strength)
+    )
+
+    corrected = cv2.cvtColor(np.clip(lab, 0, 255).astype(np.uint8), cv2.COLOR_LAB2BGR)
+    blended = image.astype(np.float32) * (1 - paper_mask_3d * 0.96) + corrected.astype(
+        np.float32
+    ) * (paper_mask_3d * 0.96)
+
+    return np.clip(blended, 0, 255).astype(np.uint8)
 
 
 if __name__ == "__main__":

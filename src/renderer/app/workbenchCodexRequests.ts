@@ -95,6 +95,7 @@ function buildProjectAssetImagePrompt(
       "If images are attached, use them only as visual references for the requested asset.",
     projectAssetCapabilityPromptHint(outputCapability),
     outputGuidance,
+    "For page-sized paper, letter paper, cards, labels, and background textures, prefer a clean warm-white paper base aligned with the app's mechanism pages; avoid yellowed kraft paper, aged parchment, or heavy sepia wash unless explicitly requested.",
     "Avoid readable text, dates, names, logos, watermarks, official document marks, UI, page hardware, and invented private memory facts. Nepal Studio will add editable text later.",
   ]
     .filter(Boolean)
@@ -156,7 +157,7 @@ function inferProjectAssetCapability(
 function projectAssetCapabilityPromptHint(capability: AssetCapability) {
   switch (capability) {
     case "background-scene":
-      return "Make it a complete rectangular background or paper texture suitable for page placement.";
+      return "Make it a complete rectangular background or paper texture suitable for page placement, with off-white paper as the default base.";
     case "magnet-card":
       return "Make it feel like a chunky handmade fridge magnet or small framed keepsake.";
     case "stamp":
