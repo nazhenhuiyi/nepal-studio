@@ -81,22 +81,22 @@ description: 在 Nepal Studio 记忆书项目中，把用户原始素材或用�
    - 主体之间要留出足够 padding；不要让外轮廓碰到 cell 边缘。
    - 不要让 `image_gen` 直接生成透明背景；最终透明通道由 OpenCV 去背得到。
 5. 如果用户要“多个 / N 个 / 一组 / 切分成一个个单元”：
-   - 可以先让 `image_gen` 生成规则 sheet 作为中间图，但不能把整张 sheet 当最终素材登记。
-   - 规则 sheet 必须是固定网格，例如 3 columns x 2 rows；整张图和每个 cell 都保持同一个 `#00ff00` chroma-key 背景。
-   - 优先使用本 skill 的 OpenCV sheet helper 同时完成网格裁切和去背，不要用 Pillow/Canvas 先垫不透明浅色底：
+   - 可以先让 `image_gen` 生成 sheet 作为中间图，但不能把整张 sheet 当最终素材登记。
+   - sheet 必须让每个主体彼此分开、留足 padding，并保持同一个 `#00ff00` chroma-key 背景，方便自动识别单元。
+   - 优先使用本 skill 的 OpenCV sheet helper 自动识别单元、裁切和去背，不要用 Pillow/Canvas 先垫不透明浅色底：
      ```bash
      python3 <this-skill-dir>/scripts/split-chroma-key-sheet-opencv.py \
        --input tmp/imagegen/<sheet>.png \
        --out-dir tmp/imagegen \
        --prefix <short-name> \
-       --cols 3 \
-       --rows 2 \
+       --expected-count <N> \
        --auto-key border \
        --despill \
        --crop-alpha \
        --force
      ```
-   - 如果不是规则网格，先用 OpenCV 连通区域或轮廓找单元，再对每个单元运行 `remove-chroma-key-opencv.py`；不要登记还带底色的裁切图。
+   - 如果用户没有明确数量，可先不传 `--expected-count`；但最终登记前仍要确认实际切出的数量和用户要求一致。
+   - 如果 auto 切分数量不对、主体触边或 alpha 检查失败，优先重生成主体更分散、背景更纯的 sheet；不要登记还带底色或误拆的裁切图。
    - 检查实际切出的数量、每张主体完整性、边缘、留白、四角透明和 alpha 像素；数量不对或 alpha 不对时继续修正，不能声称完成。
    - 走批量登记，一次性登记所有单元，拿到 N 个 asset id 后，才能说生成了 N 个可单独使用的素材；不要手动循环登记 N 次。
 6. 将最终图片保存到当前项目 `tmp/imagegen/<short-name>.<png|jpg|webp>`；批量单元则保存每个单元自己的文件。对最终 alpha PNG，文件必须真正带 alpha，四角透明，不能只是 PNG 格式的实心浅色方块。

@@ -152,10 +152,10 @@ srgba(51,51,51,104)
 对 Nepal Studio 的贴纸、邮票、邮戳、冰箱贴、纸偶和头像角色这类最终要自由叠放的素材，默认不要让图片模型直接输出透明背景，也不要先生成浅色纸底再凭亮度硬抠。推荐固定使用 `#00ff00` 作为 chroma-key 背景，然后用 OpenCV 生成最终 alpha PNG：
 
 ```text
-image_gen 生成规则 sheet / 单图
+image_gen 生成 sheet / 单图
 -> 背景必须是 flat #00ff00，无阴影、无渐变、无纹理
 -> 单图用 remove-chroma-key-opencv.py
--> 规则 sheet 用 split-chroma-key-sheet-opencv.py
+-> 多个小物 sheet 用 split-chroma-key-sheet-opencv.py 自动识别单元
 -> 检查有 alpha、透明像素 > 0、四角透明、无明显绿色边
 -> 只登记最终 alpha PNG
 ```
