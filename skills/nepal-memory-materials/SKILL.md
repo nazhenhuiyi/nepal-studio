@@ -17,7 +17,7 @@ description: 在 Nepal Studio 记忆书项目中作为独立的素材 skill 使�
 
 1. 读取项目状态、notes 和素材 metadata。
 2. 直接在素材 skill 内做轻量来源判断：用户给的、素材/metadata 给的、AI 先想象的分开记录即可。
-3. 需要写 asset 字段时，按 `nepal-memory-production-tools` 的内容写入 lane 处理。
+3. 需要写 asset 字段时，按 `nepal-memory-production-tools` 的内容写入流程处理。
 4. 默认不读取机制目录；首批素材开箱只做创作初读。若用户说“做一本”“生成一版”“帮我编”“先做出来看看”“生日祝福书”等，视为生成意图，切换到 `nepal-memory-arrangement` 并把素材初读压缩进本轮。
 
 ## 任务路由
@@ -33,7 +33,7 @@ description: 在 Nepal Studio 记忆书项目中作为独立的素材 skill 使�
 - 如果用户要求把素材立刻应用到已有页面，切换到 `nepal-memory-arrangement` 的页面修复流程。
 - 如果新素材改变整本节奏、需要插页或重排，切换到 `nepal-memory-arrangement`。
 - 如果素材标题、description、来源标记或未确认表达会影响送出，切换到 `nepal-memory-share` 做分享风险判断。
-- 对用户说人话：哪些素材值得成为重点、哪些只是补强、哪些最好先放着，以及为什么。不要展示后台 schema 或工具报告。
+- 对用户说人话：哪些素材值得成为重点、哪些只是补强、哪些最好先放着，以及为什么。不要展示后台字段或工具报告。
 
 ## 互调 handoff
 

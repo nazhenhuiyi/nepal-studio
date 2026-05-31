@@ -12,7 +12,7 @@ description: 在 Nepal Studio 记忆书项目中，把用户原始素材或用�
 
 ## 边界
 
-- 具体 app tool 名称、schema、fallback 和调用顺序以 `nepal-memory-production-tools` 的生成素材登记 lane 为准；本 skill 只决定生成意图、来源标记、image_gen prompt 和是否需要页面放置。
+- 具体 app tool 名称、参数、fallback 和调用顺序以 `nepal-memory-production-tools` 的生成素材登记流程为准；本 skill 只决定生成意图、来源标记、image_gen prompt 和是否需要页面放置。
 - 图片生成直接使用 Codex 内置 `image_gen` 工具；不要依赖另一个图片生成 skill，也不要在项目代码里自己调用 OpenAI Images API。
 - 当前 `image_gen` 工具只接收 `prompt` 参数；源图应来自本轮已附加的项目图片，尺寸、背景、风格和禁止项都写进 prompt。
 - `image_gen` 的默认输出位置不受项目控制；项目要引用的最终 PNG 必须复制/移动到当前项目内的 `tmp/imagegen/`。
@@ -21,7 +21,7 @@ description: 在 Nepal Studio 记忆书项目中，把用户原始素材或用�
 - 用户只上传为“参考图”的图片不能自动变成真实素材证据；它们只能影响风格、形状、材质或配色。
 - 如果保存、去背或文件检查命令返回 `process running with session ID`，必须继续 poll 到命令退出；不能停在半路就结束。
 - 未拿到登记工具返回的新 asset id 前，不能说素材已经进入当前项目素材库。
-- 不要直接手改 `project.json`。准备、登记和绑定都走生产工具 lane；如果生成后发现页面文案也要改，切到 `nepal-memory-arrangement` 的页面修复/生产工具流程写入。
+- 不要直接手改 `project.json`。准备、登记和绑定都走生产工具流程；如果生成后发现页面文案也要改，切到 `nepal-memory-arrangement` 的页面修复/生产工具流程写入。
 - 正式文字不要生成进图片里；日期、标题、人名和标注仍由 Nepal Studio 的可编辑文本层承载。
 - recipe 是通用视觉变体建议，不等于生成某个机关的零件。target slot 只决定登记后放到哪里，不能反过来把该 slot 的外观、硬件或交互结构写进图片 prompt。贴纸、邮票、邮戳和冰箱贴优先生成边缘清楚、留白充足、适合后续抠图的视觉素材；不要期待 image_gen 直接生成可靠透明底。
 
@@ -29,7 +29,7 @@ description: 在 Nepal Studio 记忆书项目中，把用户原始素材或用�
 
 如果要生成人物贴纸、人物邮票、生日封面、背景纸或任何从真人照片派生的礼物书道具，先读取 `references/image-generation-style-reference.md`。它决定“礼物感封面”和“可爱角色化”的默认审美边界：封面不默认用大人脸，人物不默认做高还原写真。
 
-1. 按生成素材登记 lane 准备素材变体 recipe：
+1. 按生成素材登记流程准备素材变体 recipe：
    - 传入 `sourceAssetId`
    - 传入 `recipeId`
    - 如果用户要放入机关，同时传 `target: { pageId, slotId }`
@@ -58,7 +58,7 @@ description: 在 Nepal Studio 记忆书项目中，把用户原始素材或用�
      ```
    - 验证最终 PNG 有 alpha 通道、四角透明、主体没有明显绿色边。
    - 如果本 skill 的 OpenCV helper 不可用或去背失败，不要使用系统 imagegen skill 的脚本，也不要切到项目内 OpenAI API；向用户说明失败并停止登记。
-6. 按生成素材登记 lane 登记生成结果：
+6. 按生成素材登记流程登记生成结果：
    - `sourceAssetId`
    - `recipeId`
    - `generatedFilePath`，使用 `tmp/imagegen/...` 项目内相对路径
@@ -67,13 +67,13 @@ description: 在 Nepal Studio 记忆书项目中，把用户原始素材或用�
    - 有目标 slot 时传同一个 `target`
    - 有页面装饰目标时传 `decorationTarget`，让登记工具把生成素材作为装饰贴到目标页或机关锚点；不要手改 `project.json`
 7. 确认登记工具返回了新 asset id 后，才能回复用户“已经进入素材库”或“已经贴到页面”。
-8. 如绑定到页面，先走预览验收 lane 检查默认态图片加载、遮挡和明显异常；如果目标是 `open-window`、`pull-tab` 或 `pocket`，再用 activated 稳定态检查生成素材是否真的露出。
+8. 如绑定到页面，先走预览验收流程检查默认态图片加载、遮挡和明显异常；如果目标是 `open-window`、`pull-tab` 或 `pocket`，再用 activated 稳定态检查生成素材是否真的露出。
    - 若出现 `requiresManualElectronCheck`、`interactionState.unsupported`、`fallback`、`通用画布预览` 或主内容默认态隐藏，不能说“已贴好可见”；必须真实 Electron 补查，或明确告诉用户页面放置还未完成验收。
 
 ## 项目生成素材工作流
 
-1. 如果用户请求或应用消息已经给出最终 `image_gen` prompt 和 metadata plan，跳过准备 lane，直接使用该 prompt 生成图片。
-2. 只有在没有最终 prompt/metadata plan、需要工具帮忙推断输出能力和素材信息时，才走准备 lane。
+1. 如果用户请求或应用消息已经给出最终 `image_gen` prompt 和 metadata plan，跳过准备流程，直接使用该 prompt 生成图片。
+2. 只有在没有最终 prompt/metadata plan、需要工具帮忙推断输出能力和素材信息时，才走准备流程。
 3. 直接调用内置 `image_gen` 工具生成图片；不要在 Electron、Node 或项目代码里调用 OpenAI Images API。
 4. 对贴纸、邮票、邮戳、冰箱贴、纸偶、头像角色等独立小物，如果最终要作为 alpha PNG 或可自由贴到页面上的装饰，prompt 必须要求主体放在 perfectly flat solid `#00ff00` chroma-key background 上：
    - 背景必须纯 `#00ff00`，无阴影、无渐变、无纹理、无纸张纤维、无地面和无光照变化。
@@ -100,7 +100,7 @@ description: 在 Nepal Studio 记忆书项目中，把用户原始素材或用�
    - 检查实际切出的数量、每张主体完整性、边缘、留白、四角透明和 alpha 像素；数量不对或 alpha 不对时继续修正，不能声称完成。
    - 走批量登记，一次性登记所有单元，拿到 N 个 asset id 后，才能说生成了 N 个可单独使用的素材；不要手动循环登记 N 次。
 6. 将最终图片保存到当前项目 `tmp/imagegen/<short-name>.<png|jpg|webp>`；批量单元则保存每个单元自己的文件。对最终 alpha PNG，文件必须真正带 alpha，四角透明，不能只是 PNG 格式的实心浅色方块。
-7. 按生成素材登记 lane 登记单图或批量单元：
+7. 按生成素材登记流程登记单图或批量单元：
    - `generatedFilePath` 使用项目内 `tmp/imagegen/...` 相对路径
    - 批量时使用 `generatedFilePaths`，传入所有单元文件路径
    - 传入实际用于 image_gen 的 `prompt`

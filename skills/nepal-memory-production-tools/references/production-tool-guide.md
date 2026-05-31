@@ -4,22 +4,22 @@
 
 ## 使用原则
 
-- 工具是护栏，不是方向盘。`validation` 通过只能说明结构能写入，不代表礼物有灵魂。
+- 工具是护栏，不是方向盘。结构检查通过只能说明内容能写入，不代表礼物有灵魂。
 - 先有 Gift Direction，再进入 Page[] 生产。不要为了调用工具而提前决定页数、模板或机关。
-- 用户看到的是礼物，不是工程流程。最终回复默认不要暴露工具名、schema、slot、fallback 或文件名。
-- 任何 fallback 文本都不能当真实预览或真实交互验收。
-- 具体参数以当前 app tool schema 为准；页面和素材字段结构以 app tool schema、`src/shared/types/*` 和 `src/shared/schemas/*` 为准。不要在运行时 skill 里另维护一份重复工具契约。
-- 其他 Nepal memory skills 只说 lane 和创作判断；具体工具名、fallback 判定和调用顺序只在这份 guide 里维护。
+- 用户看到的是礼物，不是工程流程。最终回复默认不要暴露工具名、内部字段、备用预览或文件名。
+- 任何备用预览文本都不能当真实预览或真实交互验收。
+- 具体参数以当前 app tools 返回的说明为准；运行时 skill 不另维护一份重复字段契约。
+- 其他 Nepal memory skills 只说创作判断和生产目标；具体写入、预览和失败判定在这份 guide 里处理。
 
-## Tool Lanes
+## 生产流程
 
-把 app tools 当成少数几条生产 lane，而不是一串同级按钮：
+把 app tools 当成少数几条生产流程，而不是一串同级按钮：
 
-- **读取/诊断 lane**：`getProjectSnapshot`、`getMechanismCatalog`、`getPagesSemanticSnapshot`、`getPageLayoutSnapshot`。先理解当前项目、机制、页面语义或 saved layout。
-- **内容写入 lane**：`applyProjectNotes`、`applyAssetMetadata`、`applyPageDraft`。只在素材判断、页面内容或 notes 已经成立后落盘；写入前的 Page[] validation 已并入 `getPagesSemanticSnapshot({ draftPages })`。
-- **窄修复 lane**：`applyPageLayoutPatch`。处理文字 layout 和装饰素材替换，不重写整本 Page[]。
-- **生成素材登记 lane**：`prepareAssetVariantRecipe`、`prepareProjectAssetGeneration`、`registerGeneratedAssetVariant`、`registerGeneratedProjectAsset`、`registerGeneratedProjectAssets`。图片由 `image_gen` 生成，app tools 只负责准备 recipe、登记和复制到项目素材库。
-- **预览验收 lane**：`renderPagesForReview`。用于页面预览、可见文字和交互后稳定态证据；不能代替真实 Electron 手动检查。
+- **读取/诊断**：`getProjectSnapshot`、`getMechanismCatalog`、`getPagesSemanticSnapshot`、`getPageLayoutSnapshot`。先理解当前项目、机制、页面语义或 saved layout。
+- **内容写入**：`applyProjectNotes`、`applyAssetMetadata`、`applyPageDraft`。只在素材判断、页面内容或 notes 已经成立后落盘；写入前的 Page[] validation 已并入 `getPagesSemanticSnapshot({ draftPages })`。
+- **窄修复**：`applyPageLayoutPatch`。处理文字 layout 和装饰素材替换，不重写整本 Page[]。
+- **生成素材登记**：`prepareAssetVariantRecipe`、`prepareProjectAssetGeneration`、`registerGeneratedAssetVariant`、`registerGeneratedProjectAsset`、`registerGeneratedProjectAssets`。图片由 `image_gen` 生成，app tools 只负责准备 recipe、登记和复制到项目素材库。
+- **预览验收**：`renderPagesForReview`。用于页面预览、可见文字和交互后稳定态证据；不能代替真实 Electron 手动检查。
 
 ## 常用工具
 
@@ -46,7 +46,7 @@
 - 写入前用 `{ draftPages }` 检查待写入的 Page[]；它会返回 semantic snapshot 和 validation，不再另跑独立 validation tool。
 - 写入后用 `{ pageIds }` 检查实际页面。
 - 用它找：schema issue、缺 slot、缺素材、素材 description 外露、元叙述、重复口号、未确认事实、字段漏填。
-- 通过后仍要做 Editorial Review；`needs-confirmation` 不一定是坏事，私人礼物里 AI 建议本来就需要用户确认。
+- 通过后仍要回到导演判断；`needs-confirmation` 不一定是坏事，私人礼物里 AI 建议本来就需要用户确认。
 
 ### applyPageDraft
 
@@ -118,7 +118,7 @@
 3. `getPagesSemanticSnapshot({ draftPages })`，同时看 Page[] 语义快照和 validation。
 4. validation 里若有 schema issue、缺 slot 或缺素材，停止写入并修 Page[]。
 5. 若本轮生成或承诺了页面用途素材，对照 placement plan 检查待写入 Page[] 里是否有对应 asset refs、defaultVisible 计划和受影响页；否则最终回复必须说“素材已入库，页面放置未完成”。
-6. 确认 `nepal-memory-arrangement` 已完成 Editorial Review；如发现说明感、素材报告感、泛礼物话、无意义机关或断裂双页组，标记风险并回到对应创作流程。
+6. 确认 `nepal-memory-arrangement` 已完成导演回看；如发现说明感、素材报告感、泛礼物话、无意义机关或断裂双页组，标记风险并回到对应创作流程。
 7. `applyPageDraft({ pages, arrangementMarkdown })`。
 8. `getPagesSemanticSnapshot({ pageIds })`。
 9. `renderPagesForReview({ pageIds })`；涉及页面用途素材时必须覆盖受影响页，确认放置真的可见或如实说明未完成。
