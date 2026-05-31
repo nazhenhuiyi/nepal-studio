@@ -2,7 +2,7 @@
 
 ## 背景
 
-最近的 Nepal Agent Eval 优化已经让 agent 生成记忆书时更守流程：会读取 skill、项目快照和机关目录，先做页面规划，再通过 `validateBookSemantic()`、`applyPageDraft()` 和 `renderPagesForReview()` 完成写入与预览自检。
+最近的 Nepal Agent Eval 优化已经让 agent 生成记忆书时更守流程：会读取 skill、项目快照和机关目录，先做页面规划，再通过 `getPagesSemanticSnapshot({ draftPages })`、`applyPageDraft()` 和 `renderPagesForReview()` 完成写入与预览自检。
 
 这套闭环能发现很多硬问题，例如直接写 `project.json`、素材引用丢失、字段结构错误、文案泄漏素材 description、render 后文字截断，以及交互页需要人工 Electron 验收。
 
@@ -244,7 +244,7 @@ getPagesSemanticSnapshot({ pageIds? })
 1. `getProjectSnapshot({ includeNotes: true, includeAssetMetadata: true })`
 2. `getMechanismCatalog()`
 3. agent 生成 `Memory Map` 和每页 `Quality Brief`
-4. `validateBookSemantic({ draftPages })`
+4. `getPagesSemanticSnapshot({ draftPages })`
 5. `getDraftPagesSemanticSnapshot({ draftPages })` 或本地等价 builder
 6. agent 根据 content snapshot 做一次文字质量自审
 7. `applyPageDraft({ pages, arrangementMarkdown })`

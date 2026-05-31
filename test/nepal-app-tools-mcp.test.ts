@@ -209,6 +209,7 @@ describe("Nepal app tools MCP bridge", () => {
                   items: expect.objectContaining({
                     properties: expect.objectContaining({
                       textNodes: expect.objectContaining({
+                        minItems: 1,
                         items: expect.objectContaining({
                           properties: expect.objectContaining({
                             binding: expect.any(Object),
@@ -217,7 +218,26 @@ describe("Nepal app tools MCP bridge", () => {
                           }),
                         }),
                       }),
+                      decorationReplacements: expect.objectContaining({
+                        minItems: 1,
+                        items: expect.objectContaining({
+                          anyOf: [
+                            { required: ["decorationId"] },
+                            { required: ["fromAssetId"] },
+                          ],
+                          properties: expect.objectContaining({
+                            fromAssetId: { type: "string" },
+                            toAssetId: { type: "string" },
+                          }),
+                          required: ["toAssetId"],
+                        }),
+                      }),
                     }),
+                    anyOf: [
+                      { required: ["textNodes"] },
+                      { required: ["decorationReplacements"] },
+                    ],
+                    required: ["pageId"],
                   }),
                 }),
               }),
@@ -249,34 +269,17 @@ describe("Nepal app tools MCP bridge", () => {
               required: ["userRequest", "generatedFilePaths"],
             }),
           }),
-          expect.objectContaining({
-            name: "replacePageDecorationAssets",
-            inputSchema: expect.objectContaining({
-              properties: expect.objectContaining({
-                preserveLayout: { const: true, type: "boolean" },
-                replacements: expect.objectContaining({
-                  items: expect.objectContaining({
-                    anyOf: [
-                      { required: ["decorationId"] },
-                      { required: ["fromAssetId"] },
-                    ],
-                    properties: expect.objectContaining({
-                      fromAssetId: { type: "string" },
-                      toAssetId: { type: "string" },
-                    }),
-                    required: ["toAssetId"],
-                  }),
-                  minItems: 1,
-                  type: "array",
-                }),
-              }),
-              required: ["pageId", "replacements"],
-            }),
-          }),
         ]),
       },
     });
     const tools = readTools(toolsListMessage);
+    expect(tools.map((tool) => tool.name)).not.toEqual(
+      expect.arrayContaining([
+        "getSelectedPageVisibleText",
+        "replacePageDecorationAssets",
+        "validateBookSemantic",
+      ])
+    );
     const getProjectSnapshotTool = tools.find(
       (tool) => tool.name === "getProjectSnapshot"
     );

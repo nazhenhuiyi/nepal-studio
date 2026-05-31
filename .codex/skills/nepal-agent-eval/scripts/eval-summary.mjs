@@ -13,10 +13,8 @@ const APP_TOOLS = [
   "getProjectSnapshot",
   "getMechanismCatalog",
   "getPagesSemanticSnapshot",
-  "validateBookSemantic",
   "applyPageDraft",
   "renderPagesForReview",
-  "getSelectedPageVisibleText",
 ];
 
 const TEXT_SKIP_KEYS = new Set([
@@ -178,7 +176,6 @@ function emptyToolTrace() {
     validatedDraft: false,
     appliedDraftViaTool: false,
     renderedReview: false,
-    selectedVisibleTextCalls: 0,
     toolTimeouts: [],
     toolErrors: [],
     shellCommands: [],
@@ -289,14 +286,16 @@ function readSession(sessionPath, summary) {
     summary.toolTrace.counts.getMechanismCatalog > 0;
   summary.toolTrace.usedSemanticSnapshot =
     summary.toolTrace.counts.getPagesSemanticSnapshot > 0;
-  summary.toolTrace.validatedDraft =
-    summary.toolTrace.counts.validateBookSemantic > 0;
+  summary.toolTrace.validatedDraft = summary.toolTrace.calls.some(
+    (call) =>
+      normalizeAppToolName(call.name) === "getPagesSemanticSnapshot" &&
+      call.argsSummary &&
+      Object.prototype.hasOwnProperty.call(call.argsSummary, "draftPages")
+  );
   summary.toolTrace.appliedDraftViaTool =
     summary.toolTrace.counts.applyPageDraft > 0;
   summary.toolTrace.renderedReview =
     summary.toolTrace.counts.renderPagesForReview > 0;
-  summary.toolTrace.selectedVisibleTextCalls =
-    summary.toolTrace.counts.getSelectedPageVisibleText;
 }
 
 function summarizeFunctionCall(payload, timestamp, line) {
@@ -1040,8 +1039,8 @@ function deriveHardGateCandidates(summary) {
       add(
         "missing_validate",
         "blocking",
-        "No validateBookSemantic call found in JSONL.",
-        "Page writes must be validated before applyPageDraft."
+        "No getPagesSemanticSnapshot({ draftPages }) call found in JSONL.",
+        "Page writes must be semantically snapshotted and validated before applyPageDraft."
       );
     }
     if (!summary.toolTrace.renderedReview) {
@@ -1143,12 +1142,11 @@ function renderMarkdown(summary) {
   lines.push(
     `- getPagesSemanticSnapshot: ${yesNo(summary.toolTrace.usedSemanticSnapshot)}`
   );
-  lines.push(`- validateBookSemantic: ${yesNo(summary.toolTrace.validatedDraft)}`);
+  lines.push(
+    `- draft semantic validation: ${yesNo(summary.toolTrace.validatedDraft)}`
+  );
   lines.push(`- applyPageDraft: ${yesNo(summary.toolTrace.appliedDraftViaTool)}`);
   lines.push(`- renderPagesForReview: ${yesNo(summary.toolTrace.renderedReview)}`);
-  lines.push(
-    `- getSelectedPageVisibleText calls: ${summary.toolTrace.selectedVisibleTextCalls}`
-  );
   lines.push(`- Tool timeouts: ${summary.toolTrace.toolTimeouts.length}`);
   lines.push(`- Tool errors: ${summary.toolTrace.toolErrors.length}`);
   lines.push(

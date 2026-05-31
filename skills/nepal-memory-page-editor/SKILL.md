@@ -22,7 +22,7 @@ description: 在 Nepal Studio 记忆书项目中作为独立的页面编辑 skil
 
 - 只改受影响页面，保留其他页面、素材、notes 和编排意图。
 - 视觉-only 修复使用 `nepal-memory-production-tools` 的 layout fast path，禁止生成整本 `Page[]`，禁止更新 `arrangementMarkdown`。
-- 仅替换已有 `layout.decorations` 的 assetRef/variant/title 时，走 `replacePageDecorationAssets` 窄修复；改内容 slot、主素材、template、页序或页面角色时才进入完整 Page[] 流程。
+- 仅替换已有 `layout.decorations` 的 assetRef/variant/title 时，走生产工具的装饰替换窄修复 lane；改内容 slot、主素材、template、页序或页面角色时才进入完整 Page[] 流程。
 - 文案、slot、素材绑定、template 或结构修复才进入完整页面草稿流程：先保留当前全部页面，只替换受影响页面对象，然后把合并后的完整 `Page[]` 交给生产流程。具体工具语义交给 `nepal-memory-production-tools`；不要只写页面子集。
 - 如果修复发现需要整本重排或新增节奏页，切换到 `nepal-memory-arrangement`。
 - 如果问题来自素材标题、description、metadata 或真实素材进入判断，切换到 `nepal-memory-materials`。

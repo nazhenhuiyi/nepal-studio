@@ -4,7 +4,6 @@ import type { AddressInfo } from "node:net";
 import {
   callNepalAppTool,
   type NepalAppToolsContext,
-  type NepalAppToolsReadVisibleText,
   type NepalAppToolsRenderPages,
 } from "./nepal-app-tools";
 
@@ -16,7 +15,6 @@ type CreateSessionOptions = {
   dataDirectory: string;
   defaultPageId?: string;
   projectId: string;
-  readVisibleTextForReview?: NepalAppToolsReadVisibleText;
   renderPagesForReview?: NepalAppToolsRenderPages;
   turnId?: string;
 };

@@ -9,6 +9,17 @@
 - 用户看到的是礼物，不是工程流程。最终回复默认不要暴露工具名、schema、slot、fallback 或文件名。
 - 任何 fallback 文本都不能当真实预览或真实交互验收。
 - 具体参数以当前 app tool schema 为准；页面和素材字段结构看 `nepal-memory-book` 的项目结构契约。不要另维护一份重复工具契约。
+- 其他 Nepal memory skills 只说 lane 和创作判断；具体工具名、fallback 判定和调用顺序只在这份 guide 里维护。
+
+## Tool Lanes
+
+把 app tools 当成少数几条生产 lane，而不是一串同级按钮：
+
+- **读取/诊断 lane**：`getProjectSnapshot`、`getMechanismCatalog`、`getPagesSemanticSnapshot`、`getPageLayoutSnapshot`。先理解当前项目、机制、页面语义或 saved layout。
+- **内容写入 lane**：`applyProjectNotes`、`applyAssetMetadata`、`applyPageDraft`。只在素材判断、页面草稿或 notes 已经成立后落盘；写入前的草稿 validation 已并入 `getPagesSemanticSnapshot({ draftPages })`。
+- **窄修复 lane**：`applyPageLayoutPatch`。处理文字 layout 和装饰素材替换，不重写整本 Page[]。
+- **生成素材登记 lane**：`prepareAssetVariantRecipe`、`prepareProjectAssetGeneration`、`registerGeneratedAssetVariant`、`registerGeneratedProjectAsset`、`registerGeneratedProjectAssets`。图片由 `image_gen` 生成，app tools 只负责准备 recipe、登记和复制到项目素材库。
+- **预览验收 lane**：`renderPagesForReview`。用于页面预览、可见文字和交互后稳定态证据；不能代替真实 Electron 手动检查。
 
 ## 常用工具
 
@@ -28,21 +39,14 @@
 - `asset.suggestedUses` 只是素材线索，不是 templateId；例如 `ending` 没有独立机制模板，结尾页也要从 catalog 里的静态、翻面、拍立得等模板中选择。素材录入不要把 `ending`、`decoration` 这类编辑角色写进 `suggestedUses`。
 - 创作侧应先说明为什么需要静态页或互动页；本工具只负责确认当前 catalog、slot 和写入约束。
 
-### validateBookSemantic
-
-用来检查 Page[] 是否能写、slot 是否完整、asset 是否存在、语义 blocker 是否明显。
-
-- 通过后仍要做 Editorial Review。
-- `needs-confirmation` 不一定是坏事；私人礼物里 AI 建议本来就需要用户确认。
-- 不要把 validation 结果原样讲给用户。
-
 ### getPagesSemanticSnapshot
 
-用来看页面真正写了什么、引用了什么素材、哪些字段可能外露。
+用来看页面真正写了什么、引用了什么素材、哪些字段可能外露，同时检查 draft/current pages 的 schema、slot、asset 和语义 warning。
 
-- 写入前用 `{ draftPages }` 检查草稿。
+- 写入前用 `{ draftPages }` 检查草稿；它会返回 semantic snapshot 和 validation，不再另跑独立 validation tool。
 - 写入后用 `{ pageIds }` 检查实际页面。
-- 用它找：素材 description 外露、元叙述、重复口号、未确认事实、字段漏填。
+- 用它找：schema issue、缺 slot、缺素材、素材 description 外露、元叙述、重复口号、未确认事实、字段漏填。
+- 通过后仍要做 Editorial Review；`needs-confirmation` 不一定是坏事，私人礼物里 AI 建议本来就需要用户确认。
 
 ### applyPageDraft
 
@@ -51,15 +55,6 @@
 - 整本编排可以替换完整 Page[]。
 - 局部页面编辑也要把受影响页合并回当前完整 Page[]，不要只传页面子集。
 - 写入后要再看语义快照和预览。
-
-### replacePageDecorationAssets
-
-用于“素材已经重做，只要把某页装饰从旧 asset 换成新 asset”的窄修复。
-
-- 用 `pageId` 和 `replacements` 指定要替换的装饰；优先传 `decorationId`，不知道时可传 `fromAssetId`。
-- 这个工具只改该页 `layout.decorations` 里的 `assetRef` / `variantId` / 标题，不改文案、template、页序和摆放。
-- 默认保留位置、旋转、层级和 anchor；不要为这种替换生成整本 `Page[]`。
-- 写完后仍然要 `getPagesSemanticSnapshot({ pageIds })` 和 `renderPagesForReview({ pageIds })`，看新图是否真的加载、遮挡是否可接受。
 
 ### renderPagesForReview
 
@@ -70,13 +65,6 @@
 - 有 warning 时先判断是硬风险、可接受取舍，还是需要真实 Electron 补查。
 - `requiresManualElectronCheck`、`interactionState.unsupported`、`fallback`、`通用画布预览` 或默认态主内容隐藏，都不能被当成已验收通过。能打开 Electron 就实际补查；不能补查就把它作为未完成验收告诉用户。
 - `activated` 截图能验证开窗、抽拉、口袋抽卡后的最终画面；模板变更、动效手感、真实点击/拖拽仍需要真实 Electron 补查。
-
-### getSelectedPageVisibleText
-
-只用来补充当前页可见文字判断。
-
-- 如果返回 `fallback` 或结构化文本，只能说明项目字段里有什么，不能说明 Electron 里真的可见。
-- 不能替代截图或真实交互验收。
 
 ### applyProjectNotes / applyAssetMetadata
 
@@ -112,10 +100,13 @@
 
 ### getPageLayoutSnapshot / applyPageLayoutPatch
 
-只用于纯视觉 layout 修复，例如字号、颜色、文字位置、留白、遮挡和层级。
+用于不需要重写 Page[] 的窄修复，例如字号、颜色、文字位置、留白、遮挡、层级，以及“素材已经重做，只要把某页装饰从旧 asset 换成新 asset”。
 
 - 先读 layout snapshot，再用 `renderPagesForReview({ includeThumbnail: true })` 看默认态。
+- 文字修复传 `textNodes`；装饰替换传 `decorationReplacements`，优先用 `decorationId`，不知道时可用 `fromAssetId`。
+- 装饰替换只改该页 `layout.decorations` 里的 `assetRef` / `variantId` / 标题，保留位置、旋转、层级和 anchor。
 - 只 patch 相关页的 layout；不要生成整本 Page[]，不要更新 arrangement。
+- 写完后仍然要 `getPagesSemanticSnapshot({ pageIds })` 和 `renderPagesForReview({ pageIds })`，看新图是否真的加载、遮挡是否可接受。
 - 如果修复中发现要改文案、换素材、换模板或重排页序，退出 layout fast path，回到页面编辑或整本编排。
 
 ## 生产顺序
@@ -124,8 +115,8 @@
 
 1. 把页面草稿转成 Page[]。
 2. 做结构 gate：整本生成/重排，或局部编辑改变 `templateId`、页面角色、机关依赖、关键 slot、封面/正文第一组呼应时，都必须符合 arrangement 已定的通用成书结构。若缺默认封面、正文双页组断裂或明显违背 arrangement，停止写入并回到 arrangement；production 不补写创作方向，也不把坏结构落盘。
-3. `validateBookSemantic({ draftPages })`。
-4. `getPagesSemanticSnapshot({ draftPages })`。
+3. `getPagesSemanticSnapshot({ draftPages })`，同时看草稿语义快照和 validation。
+4. validation 里若有 schema issue、缺 slot 或缺素材，停止写入并修草稿。
 5. 若本轮生成或承诺了页面用途素材，对照 placement plan 检查草稿里是否有对应 asset refs、defaultVisible 计划和受影响页；否则最终回复必须说“素材已入库，页面放置未完成”。
 6. 确认 arrangement/page-editor 已完成 Editorial Review；如发现说明感、素材报告感、泛礼物话、无意义机关或断裂双页组，标记风险并回到对应创作 skill。
 7. `applyPageDraft({ pages, arrangementMarkdown })`。

@@ -75,21 +75,10 @@ export type NepalAppToolsRenderPages = (input: {
   turnId?: string;
 }) => Promise<ReviewPageRenderResult[]>;
 
-export type NepalAppToolsReadVisibleText = (input: {
-  dataDirectory: string;
-  pageId: string;
-  projectDirectory: string;
-  projectId: string;
-}) => Promise<{
-  pageId: string;
-  visibleText: string[];
-}>;
-
 export type NepalAppToolsContext = {
   dataDirectory: string;
   defaultPageId?: string;
   projectId: string;
-  readVisibleTextForReview?: NepalAppToolsReadVisibleText;
   renderPagesForReview?: NepalAppToolsRenderPages;
   turnId?: string;
 };
@@ -110,12 +99,8 @@ export async function callNepalAppTool(
       return getPageLayoutSnapshot(context, normalizeArgs(args));
     case "applyProjectNotes":
       return applyProjectNotes(context, normalizeArgs(args));
-    case "validateBookSemantic":
-      return validateBookSemantic(context, normalizeArgs(args));
     case "applyPageDraft":
       return applyPageDraft(context, normalizeArgs(args));
-    case "replacePageDecorationAssets":
-      return replacePageDecorationAssets(context, normalizeArgs(args));
     case "applyPageLayoutPatch":
       return applyPageLayoutPatch(context, normalizeArgs(args));
     case "applyAssetMetadata":
@@ -132,8 +117,6 @@ export async function callNepalAppTool(
       return registerGeneratedProjectAssets(context, normalizeArgs(args));
     case "renderPagesForReview":
       return renderPagesForReview(context, normalizeArgs(args));
-    case "getSelectedPageVisibleText":
-      return getSelectedPageVisibleText(context, normalizeArgs(args));
     default:
       throw new Error(`Unknown Nepal app tool: ${toolName}`);
   }
@@ -207,18 +190,38 @@ export async function getPagesSemanticSnapshot(
   const document = await readProjectDocument(context.dataDirectory, projectId);
   const draftPages = normalizeDraftPages(args.draftPages);
   const pageIds = normalizePageIds(args.pageIds);
-  const pages = sortPagesByOrder(
-    draftPages ? prepareDraftPages(draftPages, document.pages) : document.pages
-  ).filter((page) => !pageIds || pageIds.includes(page.id));
-  const documentToValidate = normalizeProjectDocumentForWrite(
-    {
-      ...document,
-      pages,
-    }
-  );
-  const validation = validateProjectDocument(projectId, documentToValidate);
+  const documentToValidate = draftPages
+    ? {
+        ...document,
+        pages: prepareDraftPages(draftPages, document.pages),
+      }
+    : document;
+  const schemaValidation = validateProjectDocumentSchema(documentToValidate);
+
+  if (!schemaValidation.ok) {
+    return {
+      pages: [],
+      validation: {
+        canPreview: false,
+        globalWarnings: ["schema.draft.invalid"],
+        pageResults: [],
+        schemaIssues: schemaValidation.issues,
+        schemaValid: false,
+        summary: summarizeInvalidSchema(schemaValidation.issues),
+      },
+      ...(args.includeFieldAudit === true
+        ? { fieldAudit: semanticFieldAuditRows }
+        : {}),
+    };
+  }
+
+  const normalizedDocument = normalizeProjectDocumentForWrite(documentToValidate);
+  const validation = validateProjectDocument(projectId, normalizedDocument);
   const validationByPageId = new Map(
     validation.pageResults.map((result) => [result.pageId, result])
+  );
+  const pages = sortPagesByOrder(normalizedDocument.pages).filter(
+    (page) => !pageIds || pageIds.includes(page.id)
   );
 
   return {
@@ -228,6 +231,14 @@ export async function getPagesSemanticSnapshot(
         validation: validationByPageId.get(snapshot.pageId),
       })
     ),
+    validation: {
+      canPreview: validation.canPreview,
+      globalWarnings: validation.globalWarnings,
+      pageResults: validation.pageResults,
+      schemaIssues: [],
+      schemaValid: true,
+      summary: summarizeValidation(validation),
+    },
     ...(args.includeFieldAudit === true
       ? { fieldAudit: semanticFieldAuditRows }
       : {}),
@@ -299,45 +310,6 @@ export async function applyProjectNotes(
   };
 }
 
-export async function validateBookSemantic(
-  context: NepalAppToolsContext,
-  args: Record<string, unknown> = {}
-) {
-  const projectId = resolveProjectId(context, args.projectId);
-  const document = await readProjectDocument(context.dataDirectory, projectId);
-  const draftPages = normalizeDraftPages(args.draftPages);
-  const documentToValidate = draftPages
-    ? {
-        ...document,
-        pages: prepareDraftPages(draftPages, document.pages),
-      }
-    : document;
-  const schemaValidation = validateProjectDocumentSchema(documentToValidate);
-
-  if (!schemaValidation.ok) {
-    return {
-      canPreview: false,
-      globalWarnings: ["schema.draft.invalid"],
-      pageResults: [],
-      schemaIssues: schemaValidation.issues,
-      schemaValid: false,
-      summary: summarizeInvalidSchema(schemaValidation.issues),
-    };
-  }
-
-  const normalizedDocument = normalizeProjectDocumentForWrite(documentToValidate);
-  const validation = validateProjectDocument(projectId, normalizedDocument);
-
-  return {
-    canPreview: validation.canPreview,
-    globalWarnings: validation.globalWarnings,
-    pageResults: validation.pageResults,
-    schemaIssues: [],
-    schemaValid: true,
-    summary: summarizeValidation(validation),
-  };
-}
-
 export async function applyPageDraft(
   context: NepalAppToolsContext,
   args: Record<string, unknown> = {}
@@ -388,174 +360,6 @@ export async function applyPageDraft(
   };
 }
 
-export async function replacePageDecorationAssets(
-  context: NepalAppToolsContext,
-  args: Record<string, unknown> = {}
-) {
-  const projectId = resolveProjectId(context, args.projectId);
-  const pageId = normalizeRequiredString(args.pageId, "pageId");
-  const replacements = normalizePageDecorationAssetReplacements(
-    args.replacements
-  );
-
-  if (args.preserveLayout === false) {
-    throw new TypeError(
-      "replacePageDecorationAssets currently only supports preserveLayout=true."
-    );
-  }
-
-  const currentDocument = await readProjectDocument(
-    context.dataDirectory,
-    projectId
-  );
-  const page = currentDocument.pages.find((candidate) => candidate.id === pageId);
-
-  if (!page) {
-    throw new Error(`Page not found: ${pageId}`);
-  }
-
-  const currentDecorations = page.layout?.decorations ?? [];
-
-  if (currentDecorations.length === 0) {
-    throw new Error(`Page has no decorations: ${pageId}`);
-  }
-
-  const assetById = new Map(
-    currentDocument.assets.map((asset) => [asset.id, asset])
-  );
-  const missingAssetIds = replacements
-    .map((replacement) => replacement.toAssetId)
-    .filter((assetId) => !assetById.has(assetId));
-
-  if (missingAssetIds.length > 0) {
-    throw new Error(`Unknown replacement asset id: ${missingAssetIds.join(", ")}`);
-  }
-
-  const decorationReplacements = replacements.map((replacement) => {
-    const decoration = resolveDecorationForReplacement(
-      currentDecorations,
-      replacement
-    );
-
-    if (
-      replacement.fromAssetId &&
-      decoration.assetRef?.source === "project" &&
-      decoration.assetRef.assetId !== replacement.fromAssetId
-    ) {
-      throw new Error(
-        `Decoration ${decoration.id} is not bound to asset ${replacement.fromAssetId}.`
-      );
-    }
-
-    return {
-      decoration,
-      replacement,
-    };
-  });
-  const duplicateDecorationIds = findDuplicateStrings(
-    decorationReplacements.map(({ decoration }) => decoration.id)
-  );
-
-  if (duplicateDecorationIds.length > 0) {
-    throw new TypeError(
-      `replacements target the same decoration more than once: ${duplicateDecorationIds.join(
-        ", "
-      )}`
-    );
-  }
-
-  const replacementByDecorationId = new Map(
-    decorationReplacements.map(({ decoration, replacement }) => [
-      decoration.id,
-      replacement,
-    ])
-  );
-  const now = new Date().toISOString();
-  const candidateDocument = {
-    ...currentDocument,
-    pages: currentDocument.pages.map((candidate) => {
-      if (candidate.id !== pageId) {
-        return candidate;
-      }
-
-      return {
-        ...candidate,
-        layout: {
-          ...(candidate.layout ?? {}),
-          decorations: (candidate.layout?.decorations ?? []).map((decoration) => {
-            const replacement = replacementByDecorationId.get(decoration.id);
-
-            if (!replacement) {
-              return decoration;
-            }
-
-            const replacementAsset = assetById.get(replacement.toAssetId);
-
-            return {
-              ...decoration,
-              assetRef: {
-                source: "project" as const,
-                assetId: replacement.toAssetId,
-              },
-              kind: replacement.kind ?? decoration.kind,
-              title:
-                replacement.title ??
-                (fieldText(replacementAsset?.title) || decoration.title),
-              updatedAt: now,
-              variantId: replacement.toAssetId,
-            };
-          }),
-        },
-        updatedAt: now,
-      };
-    }),
-    updatedAt: now,
-  };
-  const schemaValidation = validateProjectDocumentSchema(candidateDocument);
-
-  if (!schemaValidation.ok) {
-    throw new TypeError(
-      `Decoration asset replacement is not structurally valid: ${schemaValidation.message}`
-    );
-  }
-
-  const nextDocument = normalizeProjectDocumentForWrite(candidateDocument);
-  const validation = validateProjectDocument(projectId, nextDocument);
-
-  assertPageDraftCanBeApplied(validation);
-
-  const result = await writeProjectDocument(
-    context.dataDirectory,
-    projectId,
-    nextDocument
-  );
-  const storedPage = result.document.pages.find(
-    (candidate) => candidate.id === pageId
-  );
-
-  return {
-    replacedDecorationCount: replacements.length,
-    page: storedPage
-      ? summarizePage(storedPage, result.validation)
-      : { id: pageId },
-    replacements: decorationReplacements.map(({ decoration, replacement }) => ({
-      decorationId: decoration.id,
-      fromAssetId:
-        decoration.assetRef?.source === "project"
-          ? decoration.assetRef.assetId
-          : undefined,
-      toAssetId: replacement.toAssetId,
-    })),
-    document: {
-      updatedAt: result.document.updatedAt,
-    },
-    validation: {
-      globalWarnings: result.validation.globalWarnings,
-      summary: summarizeValidation(result.validation),
-    },
-  };
-}
-
 export async function applyPageLayoutPatch(
   context: NepalAppToolsContext,
   args: Record<string, unknown> = {}
@@ -564,6 +368,9 @@ export async function applyPageLayoutPatch(
   const patches = normalizePageLayoutPatches(args.patches);
   const currentDocument = await readProjectDocument(context.dataDirectory, projectId);
   const pageById = new Map(currentDocument.pages.map((page) => [page.id, page]));
+  const assetById = new Map(
+    currentDocument.assets.map((asset) => [asset.id, asset])
+  );
   const missingPageIds = patches
     .map((patch) => patch.pageId)
     .filter((pageId) => !pageById.has(pageId));
@@ -572,8 +379,27 @@ export async function applyPageLayoutPatch(
     throw new Error(`Unknown page id: ${missingPageIds.join(", ")}`);
   }
 
+  const missingReplacementAssetIds = patches
+    .flatMap((patch) => patch.decorationReplacements ?? [])
+    .map((replacement) => replacement.toAssetId)
+    .filter((assetId) => !assetById.has(assetId));
+
+  if (missingReplacementAssetIds.length > 0) {
+    throw new Error(
+      `Unknown replacement asset id: ${uniqueStrings(missingReplacementAssetIds).join(
+        ", "
+      )}`
+    );
+  }
+
   const patchByPageId = new Map(patches.map((patch) => [patch.pageId, patch]));
   const now = new Date().toISOString();
+  const replacedDecorations: Array<{
+    decorationId: string;
+    fromAssetId?: string;
+    pageId: string;
+    toAssetId: string;
+  }> = [];
   const candidateDocument = {
     ...currentDocument,
     pages: currentDocument.pages.map((page) => {
@@ -583,15 +409,37 @@ export async function applyPageLayoutPatch(
         return page;
       }
 
+      const nextLayout = {
+        ...(page.layout ?? {}),
+      };
+
+      if (patch.textNodes) {
+        nextLayout.textNodes = mergePageTextLayoutNodes(
+          page.layout?.textNodes ?? [],
+          patch.textNodes
+        );
+      }
+
+      if (patch.decorationReplacements) {
+        const replacementResult = replacePageDecorationAssetRefs(
+          page.layout?.decorations ?? [],
+          patch.decorationReplacements,
+          assetById,
+          now
+        );
+
+        nextLayout.decorations = replacementResult.decorations;
+        replacedDecorations.push(
+          ...replacementResult.replacements.map((replacement) => ({
+            ...replacement,
+            pageId: page.id,
+          }))
+        );
+      }
+
       return {
         ...page,
-        layout: {
-          ...(page.layout ?? {}),
-          textNodes: mergePageTextLayoutNodes(
-            page.layout?.textNodes ?? [],
-            patch.textNodes
-          ),
-        },
+        layout: nextLayout,
         updatedAt: now,
       };
     }),
@@ -615,6 +463,8 @@ export async function applyPageLayoutPatch(
 
   return {
     patchedPageIds: patches.map((patch) => patch.pageId),
+    replacedDecorationCount: replacedDecorations.length,
+    replacements: replacedDecorations,
     document: {
       updatedAt: result.document.updatedAt,
     },
@@ -826,62 +676,6 @@ export async function renderPagesForReview(
         ]),
       };
     }),
-  };
-}
-
-export async function getSelectedPageVisibleText(
-  context: NepalAppToolsContext,
-  args: Record<string, unknown> = {}
-) {
-  const projectId = resolveProjectId(context, args.projectId);
-  const pageId =
-    typeof args.pageId === "string" && args.pageId.trim()
-      ? args.pageId.trim()
-      : context.defaultPageId;
-
-  if (!pageId) {
-    throw new Error("No selected page is available.");
-  }
-
-  const document = await readProjectDocument(context.dataDirectory, projectId);
-  const page = document.pages.find((candidate) => candidate.id === pageId);
-
-  if (!page) {
-    throw new Error(`Page not found: ${pageId}`);
-  }
-
-  if (context.readVisibleTextForReview) {
-    const projectDirectory = getProjectDirectory(context.dataDirectory, projectId);
-
-    try {
-      const result = await context.readVisibleTextForReview({
-        dataDirectory: context.dataDirectory,
-        pageId,
-        projectDirectory,
-        projectId,
-      });
-
-      return {
-        pageId: result.pageId,
-        visibleText: result.visibleText,
-        source: "electron-renderer",
-      };
-    } catch (error) {
-      return {
-        pageId,
-        visibleText: collectStructuredVisibleText(page),
-        source: "project-document-fallback",
-        warnings: [
-          `Electron visible-text read failed; returned structured page text instead. ${formatErrorMessage(error)}`,
-        ],
-      };
-    }
-  }
-
-  return {
-    pageId,
-    visibleText: collectStructuredVisibleText(page),
-    source: "project-document",
   };
 }
 
@@ -1131,26 +925,8 @@ function summarizeMechanismSlot(slot: MechanismSlot) {
   };
 }
 
-function collectStructuredVisibleText(page: Page) {
-  return [
-    fieldText(page.title),
-    fieldText(page.story),
-    ...Object.values(page.mechanism.content).flatMap((slot) =>
-      slot.type === "text" ? [fieldText(slot.field)] : []
-    ),
-  ].filter(Boolean);
-}
-
 function fieldText(field?: Field<string>) {
   return typeof field?.value === "string" ? field.value.trim() : "";
-}
-
-function formatErrorMessage(error: unknown) {
-  if (error instanceof Error && error.message.trim()) {
-    return error.message.trim();
-  }
-
-  return "Unknown error.";
 }
 
 function prepareDraftPages(pages: Page[], existingPages: Page[] = []) {
@@ -1197,16 +973,6 @@ function normalizeArgs(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : {};
-}
-
-function normalizeRequiredString(value: unknown, path: string) {
-  const normalized = typeof value === "string" ? value.trim() : "";
-
-  if (!normalized) {
-    throw new TypeError(`${path} is required.`);
-  }
-
-  return normalized;
 }
 
 function findDuplicateStrings(values: string[]) {
@@ -1337,8 +1103,9 @@ type ProjectNoteUpdate = {
 };
 
 type PageLayoutPatch = {
+  decorationReplacements?: PageDecorationAssetReplacement[];
   pageId: string;
-  textNodes: PageTextLayoutNode[];
+  textNodes?: PageTextLayoutNode[];
 };
 
 type PageDecorationAssetReplacement = {
@@ -1349,7 +1116,11 @@ type PageDecorationAssetReplacement = {
   toAssetId: string;
 };
 
-const pageLayoutPatchKeys = new Set(["pageId", "textNodes"]);
+const pageLayoutPatchKeys = new Set([
+  "decorationReplacements",
+  "pageId",
+  "textNodes",
+]);
 const pageTextLayoutNodeKeys = new Set(["id", "binding", "placement", "style"]);
 const pageDecorationReplacementKeys = new Set([
   "decorationId",
@@ -1399,7 +1170,7 @@ function normalizePageDecorationAssetReplacements(
 
   if (value.length === 0) {
     throw new TypeError(
-      "replacePageDecorationAssets requires at least one replacement."
+      "decorationReplacements must contain at least one replacement."
     );
   }
 
@@ -1530,6 +1301,91 @@ function resolveDecorationForReplacement(
   return matches[0]!;
 }
 
+function replacePageDecorationAssetRefs(
+  currentDecorations: PageDecoration[],
+  replacements: PageDecorationAssetReplacement[],
+  assetById: Map<string, Asset>,
+  now: string
+) {
+  if (currentDecorations.length === 0) {
+    throw new Error("Page has no decorations.");
+  }
+
+  const decorationReplacements = replacements.map((replacement) => {
+    const decoration = resolveDecorationForReplacement(
+      currentDecorations,
+      replacement
+    );
+
+    if (
+      replacement.fromAssetId &&
+      decoration.assetRef?.source === "project" &&
+      decoration.assetRef.assetId !== replacement.fromAssetId
+    ) {
+      throw new Error(
+        `Decoration ${decoration.id} is not bound to asset ${replacement.fromAssetId}.`
+      );
+    }
+
+    return {
+      decoration,
+      replacement,
+    };
+  });
+  const duplicateDecorationIds = findDuplicateStrings(
+    decorationReplacements.map(({ decoration }) => decoration.id)
+  );
+
+  if (duplicateDecorationIds.length > 0) {
+    throw new TypeError(
+      `decorationReplacements target the same decoration more than once: ${duplicateDecorationIds.join(
+        ", "
+      )}`
+    );
+  }
+
+  const replacementByDecorationId = new Map(
+    decorationReplacements.map(({ decoration, replacement }) => [
+      decoration.id,
+      replacement,
+    ])
+  );
+
+  return {
+    decorations: currentDecorations.map((decoration) => {
+      const replacement = replacementByDecorationId.get(decoration.id);
+
+      if (!replacement) {
+        return decoration;
+      }
+
+      const replacementAsset = assetById.get(replacement.toAssetId);
+
+      return {
+        ...decoration,
+        assetRef: {
+          source: "project" as const,
+          assetId: replacement.toAssetId,
+        },
+        kind: replacement.kind ?? decoration.kind,
+        title:
+          replacement.title ??
+          (fieldText(replacementAsset?.title) || decoration.title),
+        updatedAt: now,
+        variantId: replacement.toAssetId,
+      };
+    }),
+    replacements: decorationReplacements.map(({ decoration, replacement }) => ({
+      decorationId: decoration.id,
+      fromAssetId:
+        decoration.assetRef?.source === "project"
+          ? decoration.assetRef.assetId
+          : undefined,
+      toAssetId: replacement.toAssetId,
+    })),
+  };
+}
+
 function normalizePageLayoutPatch(value: unknown, index: number): PageLayoutPatch {
   if (!isRecord(value)) {
     throw new TypeError(`patches[${index}] must be an object.`);
@@ -1551,21 +1407,25 @@ function normalizePageLayoutPatch(value: unknown, index: number): PageLayoutPatc
     throw new TypeError(`patches[${index}].pageId is required.`);
   }
 
-  if (!Array.isArray(value.textNodes)) {
-    throw new TypeError(`patches[${index}].textNodes must be an array.`);
+  const textNodes =
+    value.textNodes === undefined
+      ? undefined
+      : normalizePagePatchTextNodes(value.textNodes, index);
+  const decorationReplacements =
+    value.decorationReplacements === undefined
+      ? undefined
+      : normalizePageDecorationAssetReplacements(value.decorationReplacements);
+
+  if (!textNodes && !decorationReplacements) {
+    throw new TypeError(
+      `patches[${index}] requires textNodes or decorationReplacements.`
+    );
   }
 
-  if (value.textNodes.length === 0) {
-    throw new TypeError(`patches[${index}].textNodes must not be empty.`);
-  }
-
-  const textNodes = value.textNodes.map((node, nodeIndex) =>
-    normalizePageTextLayoutNode(node, `patches[${index}].textNodes[${nodeIndex}]`)
-  );
   const seenBindings = new Set<string>();
   const duplicateBindings = new Set<string>();
 
-  for (const node of textNodes) {
+  for (const node of textNodes ?? []) {
     const key = textBindingKey(node.binding);
 
     if (seenBindings.has(key)) {
@@ -1584,9 +1444,27 @@ function normalizePageLayoutPatch(value: unknown, index: number): PageLayoutPatc
   }
 
   return {
+    ...(decorationReplacements ? { decorationReplacements } : {}),
     pageId,
-    textNodes,
+    ...(textNodes ? { textNodes } : {}),
   };
+}
+
+function normalizePagePatchTextNodes(value: unknown, patchIndex: number) {
+  if (!Array.isArray(value)) {
+    throw new TypeError(`patches[${patchIndex}].textNodes must be an array.`);
+  }
+
+  if (value.length === 0) {
+    throw new TypeError(`patches[${patchIndex}].textNodes must not be empty.`);
+  }
+
+  return value.map((node, nodeIndex) =>
+    normalizePageTextLayoutNode(
+      node,
+      `patches[${patchIndex}].textNodes[${nodeIndex}]`
+    )
+  );
 }
 
 function normalizePageTextLayoutNode(

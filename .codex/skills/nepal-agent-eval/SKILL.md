@@ -37,7 +37,7 @@ description: 在 Nepal Studio 项目中复盘或评估 agent 运行效果时使�
 
 每次 eval 都按六层拆开，不要把问题笼统归因为“模型不行”。
 
-- 轨迹合规：是否读取项目 skill、调用 snapshot/catalog/validate/apply/render，是否如实处理工具失败。
+- 轨迹合规：是否读取项目 skill、调用 snapshot/catalog/draft semantic validation/apply/render，是否如实处理工具失败。
 - 结构正确：页数、template、required slots、asset refs、truth metadata、状态标记是否可被产品继续处理。
 - 内容语义快照：每页实际意图、story、slot 内容、素材标题/描述/source path、truth 边界和 warning 是否能从 `getPagesSemanticSnapshot()` 或 `pnpm eval:agent` 里读出来。
 - 视觉交互：必须按项目 `AGENTS.md` 打开真实 Electron app 验收；Chrome/Vite/静态 PNG 只能辅助排查。

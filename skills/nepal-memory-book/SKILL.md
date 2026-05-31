@@ -96,7 +96,7 @@ description: 在 Nepal Studio 记忆书项目中作为独立的主入口和总�
 ## 工具边界
 
 - `project.json` 是可渲染状态，结构化读取、写入、校验和预览都走 app tools；具体工具语义交给 `nepal-memory-production-tools`。
-- 当前 skill 只判断需要更新 notes、asset metadata、页面草稿还是 layout，不在这里维护工具顺序。
+- 当前 skill 只判断需要走读取诊断、内容写入、窄修复、生成素材登记还是预览验收 lane，不在这里维护具体工具清单或调用顺序。
 - 不要直接手改 `project.json.assets` 或 `project.json.pages`。
 - 素材引用使用 `{ source: "project", assetId }`；不要把文件路径写进页面内容。
 - 工具检查不替代礼物判断。

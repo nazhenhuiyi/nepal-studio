@@ -94,6 +94,20 @@ const mechanismTemplateIds = [
 
 const pageDecorationKinds = ["postmark", "postage-stamp", "sticker", "tape"];
 
+const pageDecorationAssetReplacementSchema = {
+  type: "object",
+  properties: {
+    decorationId: { type: "string" },
+    fromAssetId: { type: "string" },
+    kind: { enum: pageDecorationKinds, type: "string" },
+    title: { type: "string" },
+    toAssetId: { type: "string" },
+  },
+  required: ["toAssetId"],
+  anyOf: [{ required: ["decorationId"] }, { required: ["fromAssetId"] }],
+  additionalProperties: false,
+};
+
 const pageLayoutPlacementSchema = {
   type: "object",
   properties: {
@@ -252,7 +266,7 @@ const tools = [
   {
     name: "getPagesSemanticSnapshot",
     description:
-      "Return read-only semantic content snapshots for current or draft pages: page copy, slot meaning, asset bindings, provenance, content warnings, and optional field audit rows.",
+      "Return read-only semantic content snapshots and validation for current or draft pages: page copy, slot meaning, asset bindings, provenance, content warnings, schema issues, and optional field audit rows.",
     inputSchema: {
       type: "object",
       properties: {
@@ -313,19 +327,6 @@ const tools = [
     },
   },
   {
-    name: "validateBookSemantic",
-    description:
-      "Run schema, project, and semantic validation for the current project or draft pages without writing to disk.",
-    inputSchema: {
-      type: "object",
-      properties: {
-        draftPages: { type: "array", items: { type: "object" } },
-        projectId: { type: "string" },
-      },
-      additionalProperties: false,
-    },
-  },
-  {
     name: "applyPageDraft",
     description:
       "Replace project.json pages through Nepal Studio after schema, asset, template, and slot validation.",
@@ -341,44 +342,9 @@ const tools = [
     },
   },
   {
-    name: "replacePageDecorationAssets",
-    description:
-      "Replace project asset references on existing page decorations while preserving decoration placement, anchors, text, and page copy. Use this after registering regenerated stickers/stamps/cutouts so Codex does not have to rebuild the full Page array.",
-    inputSchema: {
-      type: "object",
-      properties: {
-        pageId: { type: "string" },
-        preserveLayout: { type: "boolean", const: true },
-        projectId: { type: "string" },
-        replacements: {
-          type: "array",
-          minItems: 1,
-          items: {
-            type: "object",
-            properties: {
-              decorationId: { type: "string" },
-              fromAssetId: { type: "string" },
-              kind: { enum: pageDecorationKinds, type: "string" },
-              title: { type: "string" },
-              toAssetId: { type: "string" },
-            },
-            required: ["toAssetId"],
-            anyOf: [
-              { required: ["decorationId"] },
-              { required: ["fromAssetId"] },
-            ],
-            additionalProperties: false,
-          },
-        },
-      },
-      required: ["pageId", "replacements"],
-      additionalProperties: false,
-    },
-  },
-  {
     name: "applyPageLayoutPatch",
     description:
-      "Patch saved page text layout nodes for visual-only repairs. Merges text nodes by binding and only updates page.layout.textNodes plus timestamps.",
+      "Patch saved page layout for visual-only repairs or decoration asset replacement. Merges text nodes by binding and can replace existing page.layout.decorations asset refs while preserving placement.",
     inputSchema: {
       type: "object",
       properties: {
@@ -387,13 +353,23 @@ const tools = [
           items: {
             type: "object",
             properties: {
+              decorationReplacements: {
+                type: "array",
+                minItems: 1,
+                items: pageDecorationAssetReplacementSchema,
+              },
               pageId: { type: "string" },
               textNodes: {
                 type: "array",
+                minItems: 1,
                 items: pageTextLayoutNodeSchema,
               },
             },
-            required: ["pageId", "textNodes"],
+            required: ["pageId"],
+            anyOf: [
+              { required: ["textNodes"] },
+              { required: ["decorationReplacements"] },
+            ],
             additionalProperties: false,
           },
         },
@@ -608,19 +584,6 @@ const tools = [
           enum: ["default", "activated"],
         },
         pageIds: { type: "array", items: { type: "string" } },
-        projectId: { type: "string" },
-      },
-      additionalProperties: false,
-    },
-  },
-  {
-    name: "getSelectedPageVisibleText",
-    description:
-      "Return visible text from the selected page's real rendered Electron preview.",
-    inputSchema: {
-      type: "object",
-      properties: {
-        pageId: { type: "string" },
         projectId: { type: "string" },
       },
       additionalProperties: false,

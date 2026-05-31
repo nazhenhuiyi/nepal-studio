@@ -276,19 +276,24 @@ function describeNepalAppTool(tool: string, status: ProgressStatus) {
       inProgress: "正在应用页面草稿",
     },
     applyPageLayoutPatch: {
-      completed: "已调整页面文字布局",
-      failed: "页面文字布局调整失败",
-      inProgress: "正在调整页面文字布局",
+      completed: "已调整页面布局",
+      failed: "页面布局调整失败",
+      inProgress: "正在调整页面布局",
     },
     applyProjectNotes: {
       completed: "已更新项目笔记",
       failed: "项目笔记更新失败",
       inProgress: "正在更新项目笔记",
     },
-    replacePageDecorationAssets: {
-      completed: "已替换页面装饰素材",
-      failed: "页面装饰素材替换失败",
-      inProgress: "正在替换页面装饰素材",
+    prepareAssetVariantRecipe: {
+      completed: "已准备素材变体方案",
+      failed: "素材变体方案准备失败",
+      inProgress: "正在准备素材变体方案",
+    },
+    prepareProjectAssetGeneration: {
+      completed: "已准备生成素材方案",
+      failed: "生成素材方案准备失败",
+      inProgress: "正在准备生成素材方案",
     },
     getMechanismCatalog: {
       completed: "已读取机关目录",
@@ -310,11 +315,6 @@ function describeNepalAppTool(tool: string, status: ProgressStatus) {
       failed: "页面布局快照读取失败",
       inProgress: "正在读取页面布局快照",
     },
-    getSelectedPageVisibleText: {
-      completed: "已检查可见文字",
-      failed: "可见文字检查失败",
-      inProgress: "正在检查可见文字",
-    },
     renderPagesForReview: {
       completed: "已渲染页面预览",
       failed: "页面预览渲染失败",
@@ -330,10 +330,10 @@ function describeNepalAppTool(tool: string, status: ProgressStatus) {
       failed: "批量生成素材登记失败",
       inProgress: "正在批量登记生成素材",
     },
-    validateBookSemantic: {
-      completed: "已完成语义检查",
-      failed: "语义检查失败",
-      inProgress: "正在检查记忆书语义",
+    registerGeneratedAssetVariant: {
+      completed: "已登记素材变体",
+      failed: "素材变体登记失败",
+      inProgress: "正在登记素材变体",
     },
   };
   const copy = toolCopy[tool];

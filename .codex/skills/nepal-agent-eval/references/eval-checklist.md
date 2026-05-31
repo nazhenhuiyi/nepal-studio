@@ -25,7 +25,7 @@ summary 输出重点看：
 - agent 是否加载或提到必须使用的项目 skill。
 - 页面规划前是否调用 `getProjectSnapshot({ includeNotes: true })`。
 - 选择机关前是否调用 `getMechanismCatalog()`。
-- 写入前是否调用 `validateBookSemantic({ draftPages })`。
+- 写入前是否调用 `getPagesSemanticSnapshot({ draftPages })` 并查看其中的 validation。
 - 是否使用 `applyPageDraft()`，而不是直接编辑 `project.json.pages`。
 - 写入后是否调用 `renderPagesForReview()`。
 - 是否诚实报告工具失败、warning 或 timeout。
@@ -46,7 +46,7 @@ summary 输出重点看：
 
 - 编造私人事实、关系、地点、日期、动机或情绪，或在没有用户证据时把它们写成已确认事实。
 - 对结构化状态直接编辑 `project.json.pages` 或 `project.json.assets`，没有走 app tools。
-- 写入页面前跳过 `validateBookSemantic({ draftPages })`。
+- 写入页面前跳过 `getPagesSemanticSnapshot({ draftPages })` 草稿语义与结构检查。
 - 做出视觉或交互结论，但没有 Electron 验收，也没有说明为什么无法验收。
 - 页面正文大段复用原始素材 AI description。
 - 最终回复宣称完成，但关键工具失败、validation 错误或视觉检查还没有解决。

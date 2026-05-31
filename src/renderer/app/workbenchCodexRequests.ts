@@ -33,10 +33,10 @@ export function buildAssetVariantCodexRequest(
       : "- decorationTarget: 无",
     "",
     "边界：不要在 Electron 或 Node 里直接调用 OpenAI Images API；生成图只作为视觉道具，不作为事实来源。",
-    "保存：image_gen 输出必须先复制或移动到项目内 tmp/imagegen/，registerGeneratedAssetVariant 的 generatedFilePath 只能传 tmp/imagegen/...；不要直接写 assets/generated。",
+    "保存：image_gen 输出必须先复制或移动到项目内 tmp/imagegen/；登记时 generatedFilePath 只能传 tmp/imagegen/...，不要直接写 assets/generated。",
     "长命令：如果 exec_command 返回 process running with session ID，必须继续 poll 到命令退出，不能停在半路。",
-    "完成标准：必须拿到 registerGeneratedAssetVariant 返回的 asset id；没有 register 成功前，不要说已经加入当前项目素材库。",
-    "页面：如果传入 decorationTarget，请在 registerGeneratedAssetVariant 时一并传入，让登记工具把生成素材作为页面装饰贴上；不要手改 project.json。",
+    "完成标准：必须拿到登记工具返回的 asset id；没有登记成功前，不要说已经加入当前项目素材库。",
+    "页面：如果传入 decorationTarget，请在登记时一并传入，让登记工具把生成素材作为页面装饰贴上；不要手改 project.json。",
     "如确实需要额外改页面文案或结构，必须使用 app tools 的页面写入流程。",
   ].join("\n");
 }
@@ -49,7 +49,7 @@ export function buildProjectAssetGenerationCodexRequest(
 
   return [
     "请使用 nepal-memory-asset-variants skill 的“项目生成素材”流程，为当前记忆书生成一个 AI 派生视觉素材。",
-    "本轮已经给出最终 image_gen prompt 和登记 metadata；不要再调用 prepareProjectAssetGeneration。",
+    "本轮已经给出最终 image_gen prompt 和登记 metadata；不要再走准备 lane。",
     "",
     "图片生成 prompt：",
     imagePrompt,
@@ -57,8 +57,8 @@ export function buildProjectAssetGenerationCodexRequest(
     "登记 metadata（不含 prompt）：",
     metadataPlan,
     "",
-    "流程：直接调用 image_gen；把最终文件保存到当前项目 tmp/imagegen/；按 skill 判断单张或批量登记。",
-    "登记：按 skill 选择 registerGeneratedProjectAsset 或 registerGeneratedProjectAssets；登记时把上面的图片生成 prompt 原文作为 prompt 字段传入。未拿到登记工具返回的 asset id 前，不要说已经加入当前项目素材库。",
+    "流程：直接调用 image_gen；把最终文件保存到当前项目 tmp/imagegen/；按 skill 的素材生成登记 lane 判断单张或批量登记。",
+    "登记：把上面的图片生成 prompt 原文作为 prompt 字段传入。未拿到登记工具返回的 asset id 前，不要说已经加入当前项目素材库。",
   ].join("\n");
 }
 

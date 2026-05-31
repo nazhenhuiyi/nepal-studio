@@ -7,14 +7,11 @@ import {
   applyPageDraft,
   applyPageLayoutPatch,
   applyProjectNotes,
-  replacePageDecorationAssets,
   getMechanismCatalog,
   getPageLayoutSnapshot,
   getPagesSemanticSnapshot,
   getProjectSnapshot,
-  getSelectedPageVisibleText,
   renderPagesForReview,
-  validateBookSemantic,
   type NepalAppToolsContext,
 } from "../src/main/app-tools/nepal-app-tools";
 import { createNepalAppToolsSession } from "../src/main/app-tools/app-tools-http-server";
@@ -697,7 +694,7 @@ describe("Nepal app tools", () => {
     ).resolves.toBe(before);
   });
 
-  it("validates draft pages without writing them to project.json", async () => {
+  it("validates draft pages through the semantic snapshot without writing them to project.json", async () => {
     const fixture = await createAppToolsFixture();
     const originalPage = page({ id: "page-original", title: "旧页面" });
 
@@ -707,7 +704,7 @@ describe("Nepal app tools", () => {
       pages: [originalPage],
     });
 
-    const result = await validateBookSemantic(fixture.context, {
+    const result = await getPagesSemanticSnapshot(fixture.context, {
       draftPages: [page({ id: "page-draft", title: "草稿页面" })],
     });
     const document = await readProjectDocument(
@@ -715,7 +712,8 @@ describe("Nepal app tools", () => {
       fixture.projectId
     );
 
-    expect(result.pageResults[0]?.pageId).toBe("page-draft");
+    expect(result.validation.pageResults[0]?.pageId).toBe("page-draft");
+    expect(result.pages[0]?.pageId).toBe("page-draft");
     expect(document.pages.map((candidate) => candidate.id)).toEqual([
       "page-original",
     ]);
@@ -740,12 +738,12 @@ describe("Nepal app tools", () => {
       pages: [],
     });
 
-    const result = await validateBookSemantic(fixture.context, {
+    const result = await getPagesSemanticSnapshot(fixture.context, {
       draftPages: [malformedPage],
     });
 
-    expect(result.schemaValid).toBe(false);
-    expect(result.schemaIssues).toEqual(
+    expect(result.validation.schemaValid).toBe(false);
+    expect(result.validation.schemaIssues).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
           additionalProperty: "skin",
@@ -757,7 +755,7 @@ describe("Nepal app tools", () => {
         }),
       ])
     );
-    expect(result.schemaIssues).not.toEqual(
+    expect(result.validation.schemaIssues).not.toEqual(
       expect.arrayContaining([
         expect.objectContaining({ missingProperty: "createdAt" }),
         expect.objectContaining({ missingProperty: "updatedAt" }),
@@ -856,13 +854,16 @@ describe("Nepal app tools", () => {
       ],
     });
 
-    const result = await replacePageDecorationAssets(fixture.context, {
-      pageId: "page-1",
-      preserveLayout: true,
-      replacements: [
+    const result = await applyPageLayoutPatch(fixture.context, {
+      patches: [
         {
-          fromAssetId: "asset-old-sticker",
-          toAssetId: "asset-new-sticker",
+          pageId: "page-1",
+          decorationReplacements: [
+            {
+              fromAssetId: "asset-old-sticker",
+              toAssetId: "asset-new-sticker",
+            },
+          ],
         },
       ],
     });
@@ -877,6 +878,7 @@ describe("Nepal app tools", () => {
       {
         decorationId: "decoration-1",
         fromAssetId: "asset-old-sticker",
+        pageId: "page-1",
         toAssetId: "asset-new-sticker",
       },
     ]);
@@ -915,17 +917,27 @@ describe("Nepal app tools", () => {
     });
 
     await expect(
-      replacePageDecorationAssets(fixture.context, {
-        pageId: "page-1",
-        replacements: [{ fromAssetId: "asset-old", toAssetId: "asset-new" }],
+      applyPageLayoutPatch(fixture.context, {
+        patches: [
+          {
+            pageId: "page-1",
+            decorationReplacements: [
+              { fromAssetId: "asset-old", toAssetId: "asset-new" },
+            ],
+          },
+        ],
       })
     ).rejects.toThrow("Multiple page decorations are bound to asset asset-old");
 
     await expect(
-      replacePageDecorationAssets(fixture.context, {
-        pageId: "page-1",
-        replacements: [
-          { decorationId: "decoration-1", toAssetId: "asset-missing" },
+      applyPageLayoutPatch(fixture.context, {
+        patches: [
+          {
+            pageId: "page-1",
+            decorationReplacements: [
+              { decorationId: "decoration-1", toAssetId: "asset-missing" },
+            ],
+          },
         ],
       })
     ).rejects.toThrow("Unknown replacement asset id: asset-missing");
@@ -978,7 +990,7 @@ describe("Nepal app tools", () => {
     });
   });
 
-  it("rejects mismatched project ids and can fall back to structured visible text", async () => {
+  it("rejects mismatched project ids", async () => {
     const fixture = await createAppToolsFixture();
 
     await writeProjectDocument(fixture.dataDirectory, fixture.projectId, {
@@ -990,75 +1002,6 @@ describe("Nepal app tools", () => {
     await expect(
       getProjectSnapshot(fixture.context, { projectId: "other-project" })
     ).rejects.toThrow("does not match");
-
-    await expect(getSelectedPageVisibleText(fixture.context, {})).resolves.toEqual(
-      expect.objectContaining({
-        pageId: "page-1",
-        source: "project-document",
-        visibleText: expect.arrayContaining(["真实可见标题", "这一刻先别褪色"]),
-      })
-    );
-  });
-
-  it("reads rendered visible text without invoking screenshot review rendering", async () => {
-    const fixture = await createAppToolsFixture();
-
-    await writeProjectDocument(fixture.dataDirectory, fixture.projectId, {
-      ...baseDocument(),
-      assets: [asset("asset-photo")],
-      pages: [page()],
-    });
-
-    await expect(
-      getSelectedPageVisibleText(
-        {
-          ...fixture.context,
-          readVisibleTextForReview: async (input) => ({
-            pageId: input.pageId,
-            visibleText: ["真实渲染文字"],
-          }),
-          renderPagesForReview: async () => {
-            throw new Error("renderPagesForReview should not be called");
-          },
-        },
-        {}
-      )
-    ).resolves.toEqual({
-      pageId: "page-1",
-      source: "electron-renderer",
-      visibleText: ["真实渲染文字"],
-    });
-  });
-
-  it("falls back to structured visible text when rendered visible text fails", async () => {
-    const fixture = await createAppToolsFixture();
-
-    await writeProjectDocument(fixture.dataDirectory, fixture.projectId, {
-      ...baseDocument(),
-      assets: [asset("asset-photo")],
-      pages: [page({ title: "真实可见标题" })],
-    });
-
-    await expect(
-      getSelectedPageVisibleText(
-        {
-          ...fixture.context,
-          readVisibleTextForReview: async () => {
-            throw new Error("renderer timed out");
-          },
-        },
-        {}
-      )
-    ).resolves.toEqual({
-      pageId: "page-1",
-      source: "project-document-fallback",
-      visibleText: expect.arrayContaining(["真实可见标题", "这一刻先别褪色"]),
-      warnings: [
-        expect.stringContaining(
-          "Electron visible-text read failed; returned structured page text instead."
-        ),
-      ],
-    });
   });
 
   it("returns review quality warnings when rendering pages for review", async () => {

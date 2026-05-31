@@ -8,7 +8,6 @@ import { validateProjectDocument } from "@shared/validation/project-document";
 import type { Field, Page } from "@shared/types";
 import { collectReviewWarnings } from "./review-warnings";
 import type {
-  NepalAppToolsReadVisibleText,
   NepalAppToolsRenderPages,
   ReviewPageInteractionState,
   ReviewPageRenderResult,
@@ -114,27 +113,6 @@ export const renderPagesForReviewInElectron: NepalAppToolsRenderPages = async (
   return renderedPages;
 };
 
-export const readVisibleTextForReviewInElectron: NepalAppToolsReadVisibleText =
-  async (input) => {
-    const document = await readProjectDocument(input.dataDirectory, input.projectId);
-    const page = document.pages.find((candidate) => candidate.id === input.pageId);
-
-    if (!page) {
-      throw new Error(`Review page not found: ${input.pageId}`);
-    }
-
-    const runtimeResult = await loadSinglePageRuntimeResult({
-      pageId: page.id,
-      projectDirectory: input.projectDirectory,
-      projectId: input.projectId,
-    });
-
-    return {
-      pageId: runtimeResult.pageId,
-      visibleText: runtimeResult.visibleText,
-    };
-  };
-
 async function renderSinglePageForReview({
   includeThumbnail,
   interactionState,
@@ -193,33 +171,6 @@ async function renderSinglePageForReview({
       ...(thumbnailPath ? { thumbnailPath } : {}),
       visibleText: runtimeResult.visibleText,
     };
-  } finally {
-    reviewWindow.destroy();
-  }
-}
-
-async function loadSinglePageRuntimeResult({
-  pageId,
-  projectDirectory,
-  projectId,
-  interactionState = "default",
-}: {
-  pageId: string;
-  projectDirectory: string;
-  projectId: string;
-  interactionState?: ReviewPageInteractionState;
-}) {
-  const reviewWindow = createReviewWindow();
-
-  try {
-    await loadReviewPage(reviewWindow, {
-      pageId,
-      projectDirectory,
-      projectId,
-      interactionState,
-    });
-
-    return waitForReviewReady(reviewWindow);
   } finally {
     reviewWindow.destroy();
   }

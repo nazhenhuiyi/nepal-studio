@@ -13,6 +13,8 @@ description: 在 Nepal Studio 记忆书项目中作为独立的生产工具 skil
 
 读取本 skill 的 `references/production-tool-guide.md`，按里面的工具语义执行。
 
+本 skill 是唯一维护 app tool 具体名称和调用顺序的产品 skill。其他 Nepal memory skills 只描述要走的 tool lane 和创作边界，不复制工具清单。
+
 记住三句话：
 
 - 工具是护栏，不是方向盘。

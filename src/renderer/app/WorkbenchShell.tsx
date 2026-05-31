@@ -822,7 +822,7 @@ export function WorkbenchShell() {
     }
 
     setProjectAssetGenerationWarning(
-      "图片可能已经生成，但还没有登记进入项目素材库。请检查右侧 Codex 是否完成 registerGeneratedProjectAsset、registerGeneratedProjectAssets 或 registerGeneratedAssetVariant。"
+      "图片可能已经生成，但还没有登记进入项目素材库。请检查右侧 Codex 是否完成了素材登记。"
     );
   }
 

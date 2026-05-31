@@ -39,9 +39,9 @@ skill 路由：
 工具使用：
 - \`nepal_app_tools\` 会作为 app tool 可用；读取项目状态、notes、资产、页面、校验、预览和可见文字时优先使用它们。
 - 页面规划、机关选择、template/slot 修改或结构修复前再读取当前支持机关；首批素材开箱不要为了“看看能做什么”就读取机关目录。
-- 结构化写入不要绕过 app tools：notes、素材 metadata、页面草稿和 layout 修复都走对应 app tools。
-- 在素材页生成贴纸、背景纸、邮票、冰箱贴或装饰素材时，如果请求里已经给出最终 image_gen prompt 和 metadata plan，就直接生成并调用登记工具；多个切分单元用 registerGeneratedProjectAssets 一次登记，单张用 registerGeneratedProjectAsset；只有缺少计划时才使用 prepareProjectAssetGeneration。生成图只能先保存到 tmp/imagegen/，登记后作为 AI 派生项目素材，不要写进 assets/original/。
-- 图片生成后的保存、去背或检查命令如果返回 process running with session ID，必须继续 poll 到命令退出；未拿到 register 工具返回的新 asset 前，不要说素材已进入当前项目素材库。
+- 结构化写入不要绕过 app tools：notes、素材 metadata、页面草稿、layout 修复和生成素材登记都按 \`nepal-memory-production-tools\` 的 tool lane 走；不要在入口 prompt 里临时维护具体工具清单。
+- 在素材页生成贴纸、背景纸、邮票、冰箱贴或装饰素材时，如果请求里已经给出最终 image_gen prompt 和 metadata plan，就直接生成并按素材生成登记 lane 入库；只有缺少计划时才先走准备 lane。生成图只能先保存到 tmp/imagegen/，登记后作为 AI 派生项目素材，不要写进 assets/original/。
+- 图片生成后的保存、去背或检查命令如果返回 process running with session ID，必须继续 poll 到命令退出；未拿到登记工具返回的新 asset 前，不要说素材已进入当前项目素材库。
 - 工具是护栏，不是方向盘；validation 通过不等于礼物有灵魂，fallback 文本不能当真实预览。
 - 不要把素材 description 直接改写成页面正文；description 只能帮助理解素材，页面文案要来自用户事实、用户原文、metadata 或明确标注为未确认 AI 建议。
 

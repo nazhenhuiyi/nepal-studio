@@ -54,10 +54,10 @@ describe("workbench asset helpers", () => {
       userRequest: "生成生日贴纸",
     });
 
-    expect(prompt).toContain("不要再调用 prepareProjectAssetGeneration");
+    expect(prompt).toContain("不要再走准备 lane");
     expect(prompt).toContain("图片生成 prompt");
     expect(prompt).toContain("登记 metadata（不含 prompt）");
-    expect(prompt).toContain("按 skill 选择 registerGeneratedProjectAsset 或 registerGeneratedProjectAssets");
+    expect(prompt).toContain("按 skill 的素材生成登记 lane 判断单张或批量登记");
     expect(prompt).toContain("作为 prompt 字段传入");
     expect(prompt).toContain("#00ff00 chroma-key background");
     expect(prompt).toContain('"transparentBackground": true');
@@ -86,8 +86,8 @@ describe("workbench asset helpers", () => {
     });
 
     expect(prompt).toContain("process running with session ID");
-    expect(prompt).toContain("registerGeneratedAssetVariant 返回的 asset id");
-    expect(prompt).toContain("没有 register 成功前，不要说已经加入当前项目素材库");
+    expect(prompt).toContain("登记工具返回的 asset id");
+    expect(prompt).toContain("没有登记成功前，不要说已经加入当前项目素材库");
   });
 });
 

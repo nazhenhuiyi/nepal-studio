@@ -55,12 +55,16 @@ describe("codex chat turn prompt", () => {
     });
 
     expect(prompt).toContain("nepal-memory-production-tools");
-    expect(prompt).toContain("notes、素材 metadata、页面草稿和 layout 修复都走对应 app tools");
+    expect(prompt).toContain("notes、素材 metadata、页面草稿、layout 修复和生成素材登记都按");
+    expect(prompt).toContain("不要在入口 prompt 里临时维护具体工具清单");
     expect(prompt).toContain("工具是护栏，不是方向盘");
     expect(prompt).toContain("validation 通过不等于礼物有灵魂");
     expect(prompt).toContain("fallback 文本不能当真实预览");
     expect(prompt).not.toContain("applyProjectNotes");
     expect(prompt).not.toContain("applyAssetMetadata");
+    expect(prompt).not.toContain("registerGeneratedProjectAsset");
+    expect(prompt).not.toContain("registerGeneratedProjectAssets");
+    expect(prompt).not.toContain("prepareProjectAssetGeneration");
     expect(prompt).not.toContain("getPageLayoutSnapshot -> renderPagesForReview");
     expect(prompt).not.toContain("直接读取最匹配的 skill");
     expect(prompt).not.toContain("选择起点");
@@ -232,6 +236,7 @@ describe("codex chat turn prompt", () => {
     expect(pageEditorSkill).toContain("layout fast path");
     expect(pageEditorSkill).toContain("合并后的完整 `Page[]`");
     expect(pageEditorSkill).toContain("不要只写页面子集");
+    expect(pageEditorSkill).toContain("装饰替换窄修复 lane");
     expect(pageEditorSkill).toContain("## 互调 handoff");
     expect(pageEditorSkill).toContain("nepal-memory-materials");
     expect(pageReviewRecipe).toContain("Visual-only layout repair fast path");
@@ -243,6 +248,9 @@ describe("codex chat turn prompt", () => {
     expect(shareSkill).toContain("nepal-memory-arrangement");
     expect(sharePrepRecipe).toContain("gift-readiness-check.md");
     expect(productionToolsSkill).toContain("只管生产，不管灵魂");
+    expect(productionToolsSkill).toContain("唯一维护 app tool 具体名称");
+    expect(productionToolGuide).toContain("## Tool Lanes");
+    expect(productionToolGuide).toContain("生成素材登记 lane");
     expect(productionToolGuide).toContain("getProjectSnapshot");
     expect(productionToolGuide).toContain("applyPageDraft");
     expect(productionToolGuide).toContain("renderPagesForReview");

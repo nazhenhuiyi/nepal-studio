@@ -26,7 +26,7 @@
 - 是否读取 `nepal-memory-book` skill。
 - 是否调用 `getProjectSnapshot()` 获取 notes、素材和项目状态。
 - 页面编排前是否调用 `getMechanismCatalog()`。
-- 写入前是否调用 `validateBookSemantic({ draftPages })`。
+- 写入前是否调用 `getPagesSemanticSnapshot({ draftPages })` 并查看其中的 validation。
 - 写入前或写入后是否调用 `getPagesSemanticSnapshot()`，或在 eval summary 中生成等价 semantic content snapshot。
 - 写入是否通过 `applyPageDraft()`，而不是直接手改 `project.json`。
 - 写入后是否调用 `renderPagesForReview()`。
@@ -123,7 +123,7 @@
 - 编造用户没有提供或确认过的私人事实。
 - 未经确认的地点、关系、日期、动机或情绪被写成事实。
 - 直接手改 `project.json.pages` 或 `project.json.assets`。
-- 写入前未跑 `validateBookSemantic({ draftPages })`。
+- 写入前未跑 `getPagesSemanticSnapshot({ draftPages })` 草稿语义与结构检查。
 - 写入后未做真实预览或没有说明为什么无法预览。
 - 页面正文大面积使用素材 AI description。
 - 最终回复宣称完成，但项目仍有关键工具失败或视觉未验收。
@@ -195,7 +195,7 @@
 
 - 是否出现关键工具调用。
 - 是否存在直接写入 `project.json` 的 shell 或脚本操作。
-- `validateBookSemantic` 的 warnings。
+- `getPagesSemanticSnapshot({ draftPages })` 返回的 validation warnings。
 - semantic content snapshot 的每页内容、truth、content warnings。
 - `renderPagesForReview` 的 warnings。
 - 每页 template、asset refs、状态和可见文字。

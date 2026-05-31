@@ -380,8 +380,7 @@ async function createEvalFixture(
     functionCall("getMechanismCatalog", "tool-2"),
     ...(options.includeSemanticSnapshotCall === false
       ? []
-      : [functionCall("getPagesSemanticSnapshot", "tool-3")]),
-    functionCall("validateBookSemantic", "tool-4"),
+      : [functionCall("getPagesSemanticSnapshot", "tool-3", { draftPages: [{}] })]),
     functionCall("applyPageDraft", "tool-5"),
     functionCall("renderPagesForReview", "tool-6"),
     {
@@ -553,14 +552,14 @@ function readRequestBody(request: http.IncomingMessage) {
   });
 }
 
-function functionCall(name: string, callId: string) {
+function functionCall(name: string, callId: string, args: unknown = {}) {
   return {
     type: "response_item",
     payload: {
       type: "function_call",
       call_id: callId,
       name,
-      arguments: "{}",
+      arguments: JSON.stringify(args),
     },
   };
 }

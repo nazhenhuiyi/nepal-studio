@@ -1,5 +1,7 @@
 # 记忆书编排端到端回归记录（2026-05-25）
 
+> 维护备注（2026-05-31）：本文是历史回归记录，正文里的 `validateBookSemantic` 和 `getSelectedPageVisibleText` 是当时的工具形态。当前 app tools 已收敛为：草稿校验并入 `getPagesSemanticSnapshot({ draftPages })`，可见文字证据并入 `renderPagesForReview`。
+
 ## 背景
 
 这次回归接在素材录入 E2E 之后，目标是验证新版 `firstTurnPrompt`、`nepal-memory-book` skill 和 `nepal_app_tools` 在“编排一本小书”场景下是否稳定协作。
