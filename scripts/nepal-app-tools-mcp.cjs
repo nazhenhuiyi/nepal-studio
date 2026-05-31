@@ -92,6 +92,22 @@ const mechanismTemplateIds = [
   "stop-motion-fireworks",
 ];
 
+const pageDecorationKinds = ["postmark", "postage-stamp", "sticker", "tape"];
+
+const pageLayoutPlacementSchema = {
+  type: "object",
+  properties: {
+    height: { exclusiveMinimum: 0, type: "number" },
+    rotation: { type: "number" },
+    width: { exclusiveMinimum: 0, type: "number" },
+    x: { type: "number" },
+    y: { type: "number" },
+    zIndex: { type: "integer" },
+  },
+  required: ["x", "y", "width", "height", "rotation", "zIndex"],
+  additionalProperties: false,
+};
+
 const pageTextLayoutNodeSchema = {
   type: "object",
   properties: {
@@ -118,19 +134,7 @@ const pageTextLayoutNodeSchema = {
         },
       ],
     },
-    placement: {
-      type: "object",
-      properties: {
-        height: { exclusiveMinimum: 0, type: "number" },
-        rotation: { type: "number" },
-        width: { exclusiveMinimum: 0, type: "number" },
-        x: { type: "number" },
-        y: { type: "number" },
-        zIndex: { type: "integer" },
-      },
-      required: ["x", "y", "width", "height", "rotation", "zIndex"],
-      additionalProperties: false,
-    },
+    placement: pageLayoutPlacementSchema,
     style: {
       type: "object",
       properties: {
@@ -333,6 +337,41 @@ const tools = [
         projectId: { type: "string" },
       },
       required: ["pages"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "replacePageDecorationAssets",
+    description:
+      "Replace project asset references on existing page decorations while preserving decoration placement, anchors, text, and page copy. Use this after registering regenerated stickers/stamps/cutouts so Codex does not have to rebuild the full Page array.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        pageId: { type: "string" },
+        preserveLayout: { type: "boolean", const: true },
+        projectId: { type: "string" },
+        replacements: {
+          type: "array",
+          minItems: 1,
+          items: {
+            type: "object",
+            properties: {
+              decorationId: { type: "string" },
+              fromAssetId: { type: "string" },
+              kind: { enum: pageDecorationKinds, type: "string" },
+              title: { type: "string" },
+              toAssetId: { type: "string" },
+            },
+            required: ["toAssetId"],
+            anyOf: [
+              { required: ["decorationId"] },
+              { required: ["fromAssetId"] },
+            ],
+            additionalProperties: false,
+          },
+        },
+      },
+      required: ["pageId", "replacements"],
       additionalProperties: false,
     },
   },

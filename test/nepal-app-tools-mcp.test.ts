@@ -249,6 +249,30 @@ describe("Nepal app tools MCP bridge", () => {
               required: ["userRequest", "generatedFilePaths"],
             }),
           }),
+          expect.objectContaining({
+            name: "replacePageDecorationAssets",
+            inputSchema: expect.objectContaining({
+              properties: expect.objectContaining({
+                preserveLayout: { const: true, type: "boolean" },
+                replacements: expect.objectContaining({
+                  items: expect.objectContaining({
+                    anyOf: [
+                      { required: ["decorationId"] },
+                      { required: ["fromAssetId"] },
+                    ],
+                    properties: expect.objectContaining({
+                      fromAssetId: { type: "string" },
+                      toAssetId: { type: "string" },
+                    }),
+                    required: ["toAssetId"],
+                  }),
+                  minItems: 1,
+                  type: "array",
+                }),
+              }),
+              required: ["pageId", "replacements"],
+            }),
+          }),
         ]),
       },
     });

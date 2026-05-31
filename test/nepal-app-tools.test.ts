@@ -7,6 +7,7 @@ import {
   applyPageDraft,
   applyPageLayoutPatch,
   applyProjectNotes,
+  replacePageDecorationAssets,
   getMechanismCatalog,
   getPageLayoutSnapshot,
   getPagesSemanticSnapshot,
@@ -28,6 +29,7 @@ import type {
   Field,
   NepalProjectDocument,
   Page,
+  PageDecoration,
   SlotValue,
 } from "../src/shared/types";
 
@@ -826,6 +828,109 @@ describe("Nepal app tools", () => {
     expect(document.pages[1]?.updatedAt).toEqual(expect.any(String));
   });
 
+  it("replaces page decoration assets without rebuilding the page draft", async () => {
+    const fixture = await createAppToolsFixture();
+    const decoration = pageDecoration({
+      assetId: "asset-old-sticker",
+      id: "decoration-1",
+    });
+
+    await writeProjectDocument(fixture.dataDirectory, fixture.projectId, {
+      ...baseDocument(),
+      assets: [
+        asset("asset-photo"),
+        asset("asset-old-sticker", {
+          title: field("旧贴纸"),
+        }),
+        asset("asset-new-sticker", {
+          title: field("新透明贴纸"),
+        }),
+      ],
+      pages: [
+        {
+          ...page(),
+          layout: {
+            decorations: [decoration],
+          },
+        },
+      ],
+    });
+
+    const result = await replacePageDecorationAssets(fixture.context, {
+      pageId: "page-1",
+      preserveLayout: true,
+      replacements: [
+        {
+          fromAssetId: "asset-old-sticker",
+          toAssetId: "asset-new-sticker",
+        },
+      ],
+    });
+    const document = await readProjectDocument(
+      fixture.dataDirectory,
+      fixture.projectId
+    );
+    const storedDecoration = document.pages[0]?.layout?.decorations?.[0];
+
+    expect(result.replacedDecorationCount).toBe(1);
+    expect(result.replacements).toEqual([
+      {
+        decorationId: "decoration-1",
+        fromAssetId: "asset-old-sticker",
+        toAssetId: "asset-new-sticker",
+      },
+    ]);
+    expect(storedDecoration).toMatchObject({
+      anchor: decoration.anchor,
+      assetRef: {
+        assetId: "asset-new-sticker",
+        source: "project",
+      },
+      id: "decoration-1",
+      kind: "sticker",
+      placement: decoration.placement,
+      title: "新透明贴纸",
+      variantId: "asset-new-sticker",
+    });
+    expect(document.pages[0]?.title.value).toBe("京都桥上的合影");
+  });
+
+  it("rejects ambiguous or missing page decoration asset replacements", async () => {
+    const fixture = await createAppToolsFixture();
+
+    await writeProjectDocument(fixture.dataDirectory, fixture.projectId, {
+      ...baseDocument(),
+      assets: [asset("asset-photo"), asset("asset-old"), asset("asset-new")],
+      pages: [
+        {
+          ...page(),
+          layout: {
+            decorations: [
+              pageDecoration({ assetId: "asset-old", id: "decoration-1" }),
+              pageDecoration({ assetId: "asset-old", id: "decoration-2" }),
+            ],
+          },
+        },
+      ],
+    });
+
+    await expect(
+      replacePageDecorationAssets(fixture.context, {
+        pageId: "page-1",
+        replacements: [{ fromAssetId: "asset-old", toAssetId: "asset-new" }],
+      })
+    ).rejects.toThrow("Multiple page decorations are bound to asset asset-old");
+
+    await expect(
+      replacePageDecorationAssets(fixture.context, {
+        pageId: "page-1",
+        replacements: [
+          { decorationId: "decoration-1", toAssetId: "asset-missing" },
+        ],
+      })
+    ).rejects.toThrow("Unknown replacement asset id: asset-missing");
+  });
+
   it("rejects drafts with missing assets or unknown templates", async () => {
     const fixture = await createAppToolsFixture();
 
@@ -1221,6 +1326,36 @@ function emotionStaticPage({
       : {}),
     createdAt: now,
     updatedAt: now,
+  };
+}
+
+function pageDecoration({
+  assetId,
+  id,
+}: {
+  assetId: string;
+  id: string;
+}): PageDecoration {
+  return {
+    anchor: { type: "page" },
+    assetRef: {
+      assetId,
+      source: "project",
+    },
+    createdAt: now,
+    id,
+    kind: "sticker",
+    placement: {
+      height: 88,
+      rotation: -4,
+      width: 92,
+      x: 120,
+      y: 180,
+      zIndex: 12,
+    },
+    title: "旧贴纸标题",
+    updatedAt: now,
+    variantId: assetId,
   };
 }
 

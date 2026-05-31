@@ -24,7 +24,7 @@ import { PROJECT_NOTE_PATHS, type ProjectNotePath } from "@shared/data/project-n
 import { emotionStaticVariants } from "@shared/mechanisms/emotion-static";
 import { collectPageAssetRefs } from "@shared/mechanisms/asset-slots";
 import { mechanismTemplates } from "@shared/mechanisms/templates";
-import { ASSET_USES } from "@shared/types";
+import { ASSET_USES, PAGE_DECORATION_KINDS } from "@shared/types";
 import {
   buildPagesSemanticContentSnapshot,
   semanticFieldAuditRows,
@@ -37,6 +37,8 @@ import type {
   MechanismTemplate,
   MechanismTemplateId,
   Page,
+  PageDecoration,
+  PageDecorationKind,
   PageTextBinding,
   PageTextLayoutNode,
   ProjectValidation,
@@ -112,6 +114,8 @@ export async function callNepalAppTool(
       return validateBookSemantic(context, normalizeArgs(args));
     case "applyPageDraft":
       return applyPageDraft(context, normalizeArgs(args));
+    case "replacePageDecorationAssets":
+      return replacePageDecorationAssets(context, normalizeArgs(args));
     case "applyPageLayoutPatch":
       return applyPageLayoutPatch(context, normalizeArgs(args));
     case "applyAssetMetadata":
@@ -381,6 +385,174 @@ export async function applyPageDraft(
     },
     validation: result.validation,
     summary: summarizeValidation(result.validation),
+  };
+}
+
+export async function replacePageDecorationAssets(
+  context: NepalAppToolsContext,
+  args: Record<string, unknown> = {}
+) {
+  const projectId = resolveProjectId(context, args.projectId);
+  const pageId = normalizeRequiredString(args.pageId, "pageId");
+  const replacements = normalizePageDecorationAssetReplacements(
+    args.replacements
+  );
+
+  if (args.preserveLayout === false) {
+    throw new TypeError(
+      "replacePageDecorationAssets currently only supports preserveLayout=true."
+    );
+  }
+
+  const currentDocument = await readProjectDocument(
+    context.dataDirectory,
+    projectId
+  );
+  const page = currentDocument.pages.find((candidate) => candidate.id === pageId);
+
+  if (!page) {
+    throw new Error(`Page not found: ${pageId}`);
+  }
+
+  const currentDecorations = page.layout?.decorations ?? [];
+
+  if (currentDecorations.length === 0) {
+    throw new Error(`Page has no decorations: ${pageId}`);
+  }
+
+  const assetById = new Map(
+    currentDocument.assets.map((asset) => [asset.id, asset])
+  );
+  const missingAssetIds = replacements
+    .map((replacement) => replacement.toAssetId)
+    .filter((assetId) => !assetById.has(assetId));
+
+  if (missingAssetIds.length > 0) {
+    throw new Error(`Unknown replacement asset id: ${missingAssetIds.join(", ")}`);
+  }
+
+  const decorationReplacements = replacements.map((replacement) => {
+    const decoration = resolveDecorationForReplacement(
+      currentDecorations,
+      replacement
+    );
+
+    if (
+      replacement.fromAssetId &&
+      decoration.assetRef?.source === "project" &&
+      decoration.assetRef.assetId !== replacement.fromAssetId
+    ) {
+      throw new Error(
+        `Decoration ${decoration.id} is not bound to asset ${replacement.fromAssetId}.`
+      );
+    }
+
+    return {
+      decoration,
+      replacement,
+    };
+  });
+  const duplicateDecorationIds = findDuplicateStrings(
+    decorationReplacements.map(({ decoration }) => decoration.id)
+  );
+
+  if (duplicateDecorationIds.length > 0) {
+    throw new TypeError(
+      `replacements target the same decoration more than once: ${duplicateDecorationIds.join(
+        ", "
+      )}`
+    );
+  }
+
+  const replacementByDecorationId = new Map(
+    decorationReplacements.map(({ decoration, replacement }) => [
+      decoration.id,
+      replacement,
+    ])
+  );
+  const now = new Date().toISOString();
+  const candidateDocument = {
+    ...currentDocument,
+    pages: currentDocument.pages.map((candidate) => {
+      if (candidate.id !== pageId) {
+        return candidate;
+      }
+
+      return {
+        ...candidate,
+        layout: {
+          ...(candidate.layout ?? {}),
+          decorations: (candidate.layout?.decorations ?? []).map((decoration) => {
+            const replacement = replacementByDecorationId.get(decoration.id);
+
+            if (!replacement) {
+              return decoration;
+            }
+
+            const replacementAsset = assetById.get(replacement.toAssetId);
+
+            return {
+              ...decoration,
+              assetRef: {
+                source: "project" as const,
+                assetId: replacement.toAssetId,
+              },
+              kind: replacement.kind ?? decoration.kind,
+              title:
+                replacement.title ??
+                (fieldText(replacementAsset?.title) || decoration.title),
+              updatedAt: now,
+              variantId: replacement.toAssetId,
+            };
+          }),
+        },
+        updatedAt: now,
+      };
+    }),
+    updatedAt: now,
+  };
+  const schemaValidation = validateProjectDocumentSchema(candidateDocument);
+
+  if (!schemaValidation.ok) {
+    throw new TypeError(
+      `Decoration asset replacement is not structurally valid: ${schemaValidation.message}`
+    );
+  }
+
+  const nextDocument = normalizeProjectDocumentForWrite(candidateDocument);
+  const validation = validateProjectDocument(projectId, nextDocument);
+
+  assertPageDraftCanBeApplied(validation);
+
+  const result = await writeProjectDocument(
+    context.dataDirectory,
+    projectId,
+    nextDocument
+  );
+  const storedPage = result.document.pages.find(
+    (candidate) => candidate.id === pageId
+  );
+
+  return {
+    replacedDecorationCount: replacements.length,
+    page: storedPage
+      ? summarizePage(storedPage, result.validation)
+      : { id: pageId },
+    replacements: decorationReplacements.map(({ decoration, replacement }) => ({
+      decorationId: decoration.id,
+      fromAssetId:
+        decoration.assetRef?.source === "project"
+          ? decoration.assetRef.assetId
+          : undefined,
+      toAssetId: replacement.toAssetId,
+    })),
+    document: {
+      updatedAt: result.document.updatedAt,
+    },
+    validation: {
+      globalWarnings: result.validation.globalWarnings,
+      summary: summarizeValidation(result.validation),
+    },
   };
 }
 
@@ -1027,6 +1199,31 @@ function normalizeArgs(value: unknown): Record<string, unknown> {
     : {};
 }
 
+function normalizeRequiredString(value: unknown, path: string) {
+  const normalized = typeof value === "string" ? value.trim() : "";
+
+  if (!normalized) {
+    throw new TypeError(`${path} is required.`);
+  }
+
+  return normalized;
+}
+
+function findDuplicateStrings(values: string[]) {
+  const seen = new Set<string>();
+  const duplicates = new Set<string>();
+
+  for (const value of values) {
+    if (seen.has(value)) {
+      duplicates.add(value);
+    } else {
+      seen.add(value);
+    }
+  }
+
+  return Array.from(duplicates);
+}
+
 function normalizeDraftPages(value: unknown): Page[] | null {
   if (value === undefined || value === null) {
     return null;
@@ -1144,8 +1341,24 @@ type PageLayoutPatch = {
   textNodes: PageTextLayoutNode[];
 };
 
+type PageDecorationAssetReplacement = {
+  decorationId?: string;
+  fromAssetId?: string;
+  kind?: PageDecorationKind;
+  title?: string;
+  toAssetId: string;
+};
+
 const pageLayoutPatchKeys = new Set(["pageId", "textNodes"]);
 const pageTextLayoutNodeKeys = new Set(["id", "binding", "placement", "style"]);
+const pageDecorationReplacementKeys = new Set([
+  "decorationId",
+  "fromAssetId",
+  "kind",
+  "title",
+  "toAssetId",
+]);
+const pageDecorationKindSet = new Set<string>(PAGE_DECORATION_KINDS);
 
 function normalizePageLayoutPatches(value: unknown): PageLayoutPatch[] {
   if (!Array.isArray(value)) {
@@ -1175,6 +1388,146 @@ function normalizePageLayoutPatches(value: unknown): PageLayoutPatch[] {
   }
 
   return patches;
+}
+
+function normalizePageDecorationAssetReplacements(
+  value: unknown
+): PageDecorationAssetReplacement[] {
+  if (!Array.isArray(value)) {
+    throw new TypeError("replacements must be an array.");
+  }
+
+  if (value.length === 0) {
+    throw new TypeError(
+      "replacePageDecorationAssets requires at least one replacement."
+    );
+  }
+
+  const replacements = value.map((entry, index) =>
+    normalizePageDecorationAssetReplacement(entry, index)
+  );
+  const duplicateDecorationIds = findDuplicateStrings(
+    replacements
+      .map((replacement) => replacement.decorationId)
+      .filter((id): id is string => Boolean(id))
+  );
+  const duplicateFromAssetIds = findDuplicateStrings(
+    replacements
+      .filter((replacement) => !replacement.decorationId)
+      .map((replacement) => replacement.fromAssetId)
+      .filter((id): id is string => Boolean(id))
+  );
+
+  if (duplicateDecorationIds.length > 0) {
+    throw new TypeError(
+      `replacements contains duplicate decoration ids: ${duplicateDecorationIds.join(
+        ", "
+      )}`
+    );
+  }
+
+  if (duplicateFromAssetIds.length > 0) {
+    throw new TypeError(
+      `replacements contains duplicate source asset ids: ${duplicateFromAssetIds.join(
+        ", "
+      )}`
+    );
+  }
+
+  return replacements;
+}
+
+function normalizePageDecorationAssetReplacement(
+  value: unknown,
+  index: number
+): PageDecorationAssetReplacement {
+  if (!isRecord(value)) {
+    throw new TypeError(`replacements[${index}] must be an object.`);
+  }
+
+  const unknownKeys = Object.keys(value).filter(
+    (key) => !pageDecorationReplacementKeys.has(key)
+  );
+
+  if (unknownKeys.length > 0) {
+    throw new TypeError(
+      `replacements[${index}] contains unsupported fields: ${unknownKeys.join(
+        ", "
+      )}`
+    );
+  }
+
+  const decorationId =
+    typeof value.decorationId === "string" ? value.decorationId.trim() : "";
+  const fromAssetId =
+    typeof value.fromAssetId === "string" ? value.fromAssetId.trim() : "";
+  const toAssetId =
+    typeof value.toAssetId === "string" ? value.toAssetId.trim() : "";
+
+  if (!decorationId && !fromAssetId) {
+    throw new TypeError(
+      `replacements[${index}] requires decorationId or fromAssetId.`
+    );
+  }
+
+  if (!toAssetId) {
+    throw new TypeError(`replacements[${index}].toAssetId is required.`);
+  }
+
+  if (
+    value.kind !== undefined &&
+    (typeof value.kind !== "string" || !pageDecorationKindSet.has(value.kind))
+  ) {
+    throw new TypeError(`replacements[${index}].kind is invalid.`);
+  }
+
+  if (value.title !== undefined && typeof value.title !== "string") {
+    throw new TypeError(`replacements[${index}].title must be a string.`);
+  }
+
+  return {
+    ...(decorationId ? { decorationId } : {}),
+    ...(fromAssetId ? { fromAssetId } : {}),
+    ...(value.kind ? { kind: value.kind as PageDecorationKind } : {}),
+    ...(value.title !== undefined ? { title: value.title.trim() } : {}),
+    toAssetId,
+  };
+}
+
+function resolveDecorationForReplacement(
+  decorations: PageDecoration[],
+  replacement: PageDecorationAssetReplacement
+) {
+  if (replacement.decorationId) {
+    const decoration = decorations.find(
+      (candidate) => candidate.id === replacement.decorationId
+    );
+
+    if (!decoration) {
+      throw new Error(`Decoration not found: ${replacement.decorationId}`);
+    }
+
+    return decoration;
+  }
+
+  const matches = decorations.filter(
+    (decoration) =>
+      (decoration.assetRef?.source === "project" &&
+        decoration.assetRef.assetId === replacement.fromAssetId) ||
+      decoration.variantId === replacement.fromAssetId
+  );
+
+  if (matches.length === 0) {
+    throw new Error(`No page decoration is bound to asset: ${replacement.fromAssetId}`);
+  }
+
+  if (matches.length > 1) {
+    throw new Error(
+      `Multiple page decorations are bound to asset ${replacement.fromAssetId}; use decorationId.`
+    );
+  }
+
+  return matches[0]!;
 }
 
 function normalizePageLayoutPatch(value: unknown, index: number): PageLayoutPatch {

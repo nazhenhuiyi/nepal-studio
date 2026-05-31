@@ -285,6 +285,11 @@ function describeNepalAppTool(tool: string, status: ProgressStatus) {
       failed: "项目笔记更新失败",
       inProgress: "正在更新项目笔记",
     },
+    replacePageDecorationAssets: {
+      completed: "已替换页面装饰素材",
+      failed: "页面装饰素材替换失败",
+      inProgress: "正在替换页面装饰素材",
+    },
     getMechanismCatalog: {
       completed: "已读取机关目录",
       failed: "机关目录读取失败",
