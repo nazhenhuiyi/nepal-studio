@@ -7,6 +7,12 @@
 - 仓库自身使用的 Codex skill 直接放在 `.codex/skills/<skill-name>/`，例如 `.codex/skills/nepal-agent-eval`。
 - 如果新增内部 skill，放进 `.codex/skills/`；不要在 `skills/` 下创建同名目录。
 
+## 数据修复与兼容
+
+- 如果只是某个本地项目或某次 agent 运行写坏了 `project.json`、notes 或素材 metadata，优先直接修复那份项目数据；不要为了单次坏数据在应用代码里新增 schema 放宽、读入兼容、自动迁移或 fallback 逻辑。
+- 只有当这是明确的产品级格式演进、历史项目需要批量支持，或用户/维护者明确要求保留旧格式时，才把兼容或迁移逻辑写进代码。否则长期兼容债会让数据边界变模糊，后续更难维护。
+- 修坏数据时要先确认真实错误来源和影响范围；修完后用当前 schema、相关 app 读入路径或真实 Electron 窗口验证项目能正常打开。
+
 ## Electron 视觉验收
 
 - 这个项目是 Electron 应用。做界面、动效、机关预览等视觉验证时，必须打开并检查实际 Electron 应用窗口。
