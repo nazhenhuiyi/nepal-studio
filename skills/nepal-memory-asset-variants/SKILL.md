@@ -1,6 +1,6 @@
 ---
 name: nepal-memory-asset-variants
-description: 在 Nepal Studio 记忆书项目中，把用户原始素材或用户描述通过 Codex 内置 image_gen 工具变成可用于页面和机关的派生视觉素材时使用，例如纸偶、剪纸角色、风格化场景、小卡片、邮票卡、生日贴纸和装饰素材。负责保护事实边界、调用图片生成工具、登记派生 asset，并可绑定到指定页面 slot。
+description: 在 Nepal Studio 记忆书项目中，把用户原始素材或用户描述通过 Codex 内置 image_gen 工具变成可用于页面和机关的派生视觉素材时使用，例如纸偶、剪纸角色、风格化场景、小卡片、邮票卡、生日贴纸和装饰素材。负责大胆生成视觉想象、标记来源、调用图片生成工具、登记派生 asset，并可绑定到指定页面 slot。
 ---
 
 # Nepal Memory Asset Variants
@@ -12,7 +12,7 @@ description: 在 Nepal Studio 记忆书项目中，把用户原始素材或用�
 
 ## 边界
 
-- 具体 app tool 名称、schema、fallback 和调用顺序以 `nepal-memory-production-tools` 的生成素材登记 lane 为准；本 skill 只决定生成意图、事实边界、image_gen prompt 和是否需要页面放置。
+- 具体 app tool 名称、schema、fallback 和调用顺序以 `nepal-memory-production-tools` 的生成素材登记 lane 为准；本 skill 只决定生成意图、来源标记、image_gen prompt 和是否需要页面放置。
 - 图片生成直接使用 Codex 内置 `image_gen` 工具；不要依赖另一个图片生成 skill，也不要在项目代码里自己调用 OpenAI Images API。
 - 当前 `image_gen` 工具只接收 `prompt` 参数；源图应来自本轮已附加的项目图片，尺寸、背景、风格和禁止项都写进 prompt。
 - `image_gen` 的默认输出位置不受项目控制；项目要引用的最终 PNG 必须复制/移动到当前项目内的 `tmp/imagegen/`。

@@ -155,7 +155,7 @@
 
 不要写入 `status`；Nepal Studio 会从校验结果推导页面状态。
 
-最小合法 Page 草稿模板由 `nepal-memory-arrangement` 生成。生产、校验和写入流程交给 `nepal-memory-production-tools`。
+最小合法 Page 对象模板由 `nepal-memory-arrangement` 生成。生产、校验和写入流程交给 `nepal-memory-production-tools`。
 
 ## 素材绑定
 

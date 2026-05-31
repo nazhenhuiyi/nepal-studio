@@ -16,7 +16,7 @@
 把 app tools 当成少数几条生产 lane，而不是一串同级按钮：
 
 - **读取/诊断 lane**：`getProjectSnapshot`、`getMechanismCatalog`、`getPagesSemanticSnapshot`、`getPageLayoutSnapshot`。先理解当前项目、机制、页面语义或 saved layout。
-- **内容写入 lane**：`applyProjectNotes`、`applyAssetMetadata`、`applyPageDraft`。只在素材判断、页面草稿或 notes 已经成立后落盘；写入前的草稿 validation 已并入 `getPagesSemanticSnapshot({ draftPages })`。
+- **内容写入 lane**：`applyProjectNotes`、`applyAssetMetadata`、`applyPageDraft`。只在素材判断、页面内容或 notes 已经成立后落盘；写入前的 Page[] validation 已并入 `getPagesSemanticSnapshot({ draftPages })`。
 - **窄修复 lane**：`applyPageLayoutPatch`。处理文字 layout 和装饰素材替换，不重写整本 Page[]。
 - **生成素材登记 lane**：`prepareAssetVariantRecipe`、`prepareProjectAssetGeneration`、`registerGeneratedAssetVariant`、`registerGeneratedProjectAsset`、`registerGeneratedProjectAssets`。图片由 `image_gen` 生成，app tools 只负责准备 recipe、登记和复制到项目素材库。
 - **预览验收 lane**：`renderPagesForReview`。用于页面预览、可见文字和交互后稳定态证据；不能代替真实 Electron 手动检查。
@@ -41,9 +41,9 @@
 
 ### getPagesSemanticSnapshot
 
-用来看页面真正写了什么、引用了什么素材、哪些字段可能外露，同时检查 draft/current pages 的 schema、slot、asset 和语义 warning。
+用来看页面真正写了什么、引用了什么素材、哪些字段可能外露，同时检查待写入页面/current pages 的 schema、slot、asset 和语义 warning。
 
-- 写入前用 `{ draftPages }` 检查草稿；它会返回 semantic snapshot 和 validation，不再另跑独立 validation tool。
+- 写入前用 `{ draftPages }` 检查待写入的 Page[]；它会返回 semantic snapshot 和 validation，不再另跑独立 validation tool。
 - 写入后用 `{ pageIds }` 检查实际页面。
 - 用它找：schema issue、缺 slot、缺素材、素材 description 外露、元叙述、重复口号、未确认事实、字段漏填。
 - 通过后仍要做 Editorial Review；`needs-confirmation` 不一定是坏事，私人礼物里 AI 建议本来就需要用户确认。
@@ -113,11 +113,11 @@
 
 当 Gift Direction 已经成立后，按这个顺序走：
 
-1. 把页面草稿转成 Page[]。
+1. 把成品页面转成 Page[]。
 2. 做结构 gate：整本生成/重排，或局部编辑改变 `templateId`、页面角色、机关依赖、关键 slot、封面/正文第一组呼应时，都必须符合 arrangement 已定的通用成书结构。若缺默认封面、正文双页组断裂或明显违背 arrangement，停止写入并回到 arrangement；production 不补写创作方向，也不把坏结构落盘。
-3. `getPagesSemanticSnapshot({ draftPages })`，同时看草稿语义快照和 validation。
-4. validation 里若有 schema issue、缺 slot 或缺素材，停止写入并修草稿。
-5. 若本轮生成或承诺了页面用途素材，对照 placement plan 检查草稿里是否有对应 asset refs、defaultVisible 计划和受影响页；否则最终回复必须说“素材已入库，页面放置未完成”。
+3. `getPagesSemanticSnapshot({ draftPages })`，同时看 Page[] 语义快照和 validation。
+4. validation 里若有 schema issue、缺 slot 或缺素材，停止写入并修 Page[]。
+5. 若本轮生成或承诺了页面用途素材，对照 placement plan 检查待写入 Page[] 里是否有对应 asset refs、defaultVisible 计划和受影响页；否则最终回复必须说“素材已入库，页面放置未完成”。
 6. 确认 arrangement/page-editor 已完成 Editorial Review；如发现说明感、素材报告感、泛礼物话、无意义机关或断裂双页组，标记风险并回到对应创作 skill。
 7. `applyPageDraft({ pages, arrangementMarkdown })`。
 8. `getPagesSemanticSnapshot({ pageIds })`。

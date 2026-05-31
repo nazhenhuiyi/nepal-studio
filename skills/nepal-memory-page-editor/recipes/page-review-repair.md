@@ -1,16 +1,16 @@
 # Page Review And Repair Recipe
 
-用于修复页面草稿。修复对象不只有 validation，也包括文案干、机关不匹配、节奏太吵、默认态弱、素材 description 外露、遮挡、空白和用户反馈。
+用于修复成品页面。修复对象不只有 validation，也包括文案干、机关不匹配、节奏太吵、默认态弱、素材 description 外露、遮挡、空白和用户反馈。
 
 ## 先分类
 
 1. **Production blocker**：缺素材、未知 template、缺 required slot、schema 无效、无法预览。
-2. **Truth blocker**：未确认私人事实、GPS/视觉推断被写成真实故事、AI 代写信件正文。
+2. **Source blocker**：未确认私人事实、GPS/视觉推断或 AI 代写信件正文被标成已确认用户事实。
 3. **Visible text blocker**：素材 description 外露、识别报告式正文、重复/截断/遮挡。
 4. **Soul problem**：结构合法，但读起来像制作说明、素材报告、模板文案或通用礼物话，缺少“这个人写给这个人”的偏心视角。
 5. **Editorial problem**：机关太多、静态停顿缺失、文案干、主题词过载、结尾太吵、素材使用散。
 
-Production 和 Truth 先修；Visible text 是 hard gate；Soul problem 和 Editorial problem 即使 validation 通过也要修。
+Production 和 Source 先修；Visible text 是 hard gate；Soul problem 和 Editorial problem 即使 validation 通过也要修。
 
 ## 流程
 
@@ -48,7 +48,7 @@ Production 和 Truth 先修；Visible text 是 hard gate；Soul problem 和 Edit
 - 如果每页都在动，优先把受影响页改出一个安静页；若必须插入新页或重排节奏，切换到 `nepal-memory-arrangement`。
 - 如果主题词太多，保留全书隐喻，删掉页内重复口号。
 - 如果素材丰富感弱，先找安全的 per-asset caption 机制；找不到就保留单图并写明取舍。
-- 如果文案像说明书，把它压成动作、物件、时间或一句可确认短句。
+- 如果文案像说明书，把它压成动作、物件、时间、一句可确认短句，或更有画面感的 AI 候选句。
 - 如果结尾太复杂，改成静态、拍立得或短句收束。
 
 ## Soul Repair
@@ -63,8 +63,8 @@ Production 和 Truth 先修；Visible text 是 hard gate；Soul problem 和 Edit
 - 找 `sentimentalOpportunity`：这页有没有一个地方应该更动情、更直接、更煽情。
 - 删除元叙述：`这一页用来`、`为了避免像 PPT`、`作为素材`、`节奏`、`页面`、`机关`、`模板`。
 - 删除通用礼物话：`珍贵回忆`、`美好时光`、`每一刻都值得`，除非用户原话就是这样。
-- 不要删除情绪本身。把空话式煽情换成有证据的煽情，把“珍贵回忆”换成能让收礼人想起具体一刻的话。
-- 如果局部页面找不到私人锚点，别硬编；回到 brief、materials 或 arrangement，让用户确认这页该不该存在。
+- 不要删除情绪本身。把空话式煽情换成更具体、更有画面、更像礼物的煽情；AI 候选句可以先保留，只要来源标清。
+- 如果局部页面找不到私人锚点，先做成 AI 想象层明确的候选表达；如果仍然不成立，再回到 brief、materials 或 arrangement，让用户确认这页该不该存在。
 
 ## Description 外露修法
 

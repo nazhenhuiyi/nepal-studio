@@ -7,7 +7,7 @@ description: 在 Nepal Studio 记忆书项目中作为独立的生产工具 skil
 
 这个 skill 只管生产，不管灵魂。
 
-当任务重点是工具调用、写入、校验、预览失败、fallback、render warning、页面或素材保存方式时使用它。创作方向、素材取舍、文案口吻和 Gift Soul 应该先由对应创作 skill 决定。
+当任务重点是工具调用、写入、校验、预览失败、fallback、render warning、页面或素材保存方式时使用它。创作方向、素材取舍、文案口吻和核心心意应该先由对应创作 skill 决定。
 
 ## 使用方法
 
