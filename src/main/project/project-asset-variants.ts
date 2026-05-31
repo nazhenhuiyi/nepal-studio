@@ -2,7 +2,6 @@ import { copyFile, mkdir, rm, stat } from "node:fs/promises";
 import path from "node:path";
 import {
   getAssetRecipe,
-  renderAssetRecipePrompt,
   type AssetRecipe,
 } from "@shared/asset-recipes";
 import {
@@ -68,23 +67,15 @@ export async function prepareProjectAssetVariantRecipe(
   return {
     recipe: {
       id: recipe.id,
-      label: recipe.label,
-      description: recipe.description,
       outputCapability: recipe.outputCapability,
-      output: recipe.output,
-      prompt: renderAssetRecipePrompt(recipe, sourceAsset),
-      recommendedDecorationKind: recipe.recommendedDecorationKind,
-      recommendedTemplateIds: recipe.recommendedTemplateIds,
+      transparentBackground: recipe.transparentBackground,
     },
     sourceAsset: {
+      absoluteFilePath: sourceFilePath,
+      description: fieldText(sourceAsset.description),
       id: sourceAsset.id,
       type: sourceAsset.type,
       title: fieldText(sourceAsset.title) || sourceAsset.id,
-      description: fieldText(sourceAsset.description),
-      filePath: sourceAsset.file?.path ?? "",
-      absoluteFilePath: sourceFilePath,
-      mimeType: sourceAsset.file?.mimeType ?? "",
-      origin: sourceAsset.origin,
     },
     ...(target
       ? {
@@ -92,8 +83,6 @@ export async function prepareProjectAssetVariantRecipe(
             pageId: target.page.id,
             slotId: target.slot.id,
             slotLabel: target.slot.label,
-            templateId: target.page.mechanism.templateId,
-            acceptedCapabilities: target.slot.acceptedCapabilities ?? [],
           },
         }
       : {}),
@@ -118,14 +107,12 @@ export async function registerProjectAssetVariantFromFile(
   const document = await readProjectDocument(dataDirectory, normalizedProjectId);
   const { recipe, sourceAsset } = resolveVariantContext(document, normalizedInput);
 
-  if (recipe.output.transparentBackground) {
+  if (recipe.transparentBackground) {
     await assertPngHasUsableTransparency(sourcePath, "透明机关素材");
   }
 
   const fileStats = await stat(sourcePath);
   const now = new Date().toISOString();
-  const prompt =
-    normalizedInput.prompt || renderAssetRecipePrompt(recipe, sourceAsset);
   const variantId = createVariantAssetId(sourceAsset.id, recipe.id, now);
   const relativePath = path.posix.join(
     "assets",
@@ -140,10 +127,9 @@ export async function registerProjectAssetVariantFromFile(
     model: normalizedInput.model || "codex-image_gen",
     now,
     outputCapability: recipe.outputCapability,
-    prompt,
     recipeId: recipe.id,
     sourceAsset,
-    transparentBackground: recipe.output.transparentBackground,
+    transparentBackground: recipe.transparentBackground,
     variantId,
   });
 
@@ -202,7 +188,6 @@ type RegisterVariantInput = VariantInput & {
   decorationTarget?: DecorationTarget;
   generatedFilePath: string;
   model?: string;
-  prompt?: string;
 };
 
 type DecorationTarget = {
@@ -215,30 +200,20 @@ type DecorationTarget = {
 type ProjectAssetVariantRecipePreparation = {
   recipe: {
     id: AssetRecipe["id"];
-    label: string;
-    description: string;
     outputCapability: AssetCapability;
-    output: AssetRecipe["output"];
-    prompt: string;
-    recommendedDecorationKind?: AssetRecipe["recommendedDecorationKind"];
-    recommendedTemplateIds: AssetRecipe["recommendedTemplateIds"];
+    transparentBackground: boolean;
   };
   sourceAsset: {
     absoluteFilePath: string;
     description: string;
-    filePath: string;
     id: string;
-    mimeType: string;
-    origin: Asset["origin"];
     title: string;
     type: AssetType;
   };
   target?: {
-    acceptedCapabilities: AssetCapability[];
     pageId: string;
     slotId: string;
     slotLabel: string;
-    templateId: string;
   };
 };
 
@@ -272,7 +247,6 @@ function normalizeRegisterVariantInput(input: unknown): RegisterVariantInput {
   const generatedFilePath = normalizeRequiredString(input.generatedFilePath);
   const decorationTarget = normalizeDecorationTarget(input.decorationTarget);
   const model = normalizeOptionalString(input.model);
-  const prompt = normalizeOptionalString(input.prompt, 30_000);
 
   if (!generatedFilePath) {
     throw new TypeError("registerGeneratedAssetVariant requires generatedFilePath.");
@@ -283,7 +257,6 @@ function normalizeRegisterVariantInput(input: unknown): RegisterVariantInput {
     ...(decorationTarget ? { decorationTarget } : {}),
     generatedFilePath,
     ...(model ? { model } : {}),
-    ...(prompt ? { prompt } : {}),
   };
 }
 
@@ -396,7 +369,6 @@ function createVariantAsset({
   model,
   now,
   outputCapability,
-  prompt,
   recipeId,
   sourceAsset,
   transparentBackground,
@@ -407,7 +379,6 @@ function createVariantAsset({
   model: string;
   now: string;
   outputCapability: AssetCapability;
-  prompt: string;
   recipeId: string;
   sourceAsset: Asset;
   transparentBackground: boolean;
@@ -448,7 +419,6 @@ function createVariantAsset({
       sourceAssetIds: [sourceAsset.id],
       recipeId,
       model,
-      prompt,
       outputCapability,
       createdAt: now,
     },

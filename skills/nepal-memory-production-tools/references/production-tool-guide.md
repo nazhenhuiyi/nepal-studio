@@ -74,9 +74,9 @@
 
 ### prepareAssetVariantRecipe / registerGeneratedAssetVariant
 
-用于“素材变道具”的确定性半段。图片本身由 Codex 直接调用内置 `image_gen` 工具生成；这两个工具只负责读取 recipe、给出源图路径、复制最终 PNG、登记派生 asset 和可选绑定 slot。
+用于“素材变道具”的确定性半段。图片本身由 Codex 直接调用内置 `image_gen` 工具生成；这两个工具只负责读取 recipe、给出源图路径、复制最终 PNG、登记派生 asset 和可选绑定 slot。具体图片 prompt 由 `nepal-memory-asset-variants` skill 维护。
 
-- `prepareAssetVariantRecipe` 不写项目，只返回 prompt、源图路径和目标 slot 信息。
+- `prepareAssetVariantRecipe` 不写项目，只返回 recipe id、输出能力、透明要求、源图路径和目标 slot 信息。
 - `registerGeneratedAssetVariant` 只接收已经保存到项目内 `tmp/imagegen/` 的 PNG，例如 `tmp/imagegen/*.png`；不要登记 `$CODEX_HOME/generated_images/...`，也不要先复制到 `assets/generated/`。
 - 生成图是 `origin: "ai"` 的视觉道具，不是真实素材事实来源。
 - `image_gen` 当前只接收 `prompt` 参数；需要最终 alpha PNG 时，固定生成 flat `#00ff00` chroma-key background。单图只用 `nepal-memory-asset-variants/scripts/remove-chroma-key-opencv.py` 得到 alpha PNG；多个小物 sheet 用 `nepal-memory-asset-variants/scripts/split-chroma-key-sheet-opencv.py` 自动识别单元、切分并去背；最后只登记最终 alpha PNG，不要登记浅色底裁切图，也不要使用系统 imagegen skill 的脚本。
@@ -88,7 +88,7 @@
 
 用于素材页“生成项目素材”。图片仍由 Codex 内置 `image_gen` 生成；工具只负责必要时辅助规划，以及把 `tmp/imagegen/` 里的最终图片登记为当前项目素材。
 
-- 如果应用消息已经给出最终 `image_gen` prompt 和 metadata plan，跳过 `prepareProjectAssetGeneration`；单张生成调用 `registerGeneratedProjectAsset`，多个切分单元调用 `registerGeneratedProjectAssets`。
+- 如果应用消息已经给出登记 metadata plan，跳过 `prepareProjectAssetGeneration`；具体 `image_gen` prompt 由 `nepal-memory-asset-variants` skill 维护。单张生成调用 `registerGeneratedProjectAsset`，多个切分单元调用 `registerGeneratedProjectAssets`。
 - `prepareProjectAssetGeneration` 不写项目，只在缺少最终 prompt/metadata plan 时返回 prompt、输出能力、项目源图路径和素材 metadata plan。
 - `registerGeneratedProjectAsset` 只接收 `tmp/imagegen/` 下的单张 PNG/JPG/WebP；批量单元使用 `registerGeneratedProjectAssets`，一次传入所有 `generatedFilePaths`。
 - 贴纸、邮票、邮戳、冰箱贴、纸偶、头像角色等自由装饰默认走最终 alpha PNG：先生成干净边缘、留白充足的 `#00ff00` chroma-key 源图，再用 OpenCV 得到 alpha PNG 后登记。

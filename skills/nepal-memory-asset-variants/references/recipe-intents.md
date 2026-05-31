@@ -1,6 +1,6 @@
 # Recipe Intents
 
-这些说明只服务 agent 理解 recipe 用途；真实 recipe id、prompt、输出能力和目标 slot 仍以 app tool 返回为准。
+这些说明只服务 agent 理解 recipe 用途；真实 recipe id、输出能力和目标 slot 仍以 app tool 返回为准。生成 prompt 维护在 `recipe-prompts.md`。
 
 通用边界：recipe 是通用视觉变体建议，不等于生成某个机关的零件。target slot 只决定登记后放到哪里，不能把该 slot 的外观、硬件或交互结构写进图片 prompt。
 

@@ -124,7 +124,7 @@ prepareAssetVariantRecipe
 当前约束：
 
 - `image_gen` 输出先进入项目 `tmp/imagegen/`；`registerGeneratedAssetVariant` 再复制到规范的 `assets/generated/<sourceAssetId>/...`。不要把临时图直接放到 `assets/generated/` 根目录。
-- recipe prompt 描述的是通用视觉变体，不是“生成某个机关的零件”。例如 `photo-window-scene` 应生成可被不同页面裁切、遮罩、摆放或揭示的完整场景，不生成窗框、窗扇、铰链、口袋、抽拉片或按钮。
+- 素材变体 prompt 由 `nepal-memory-asset-variants` skill 维护，描述的是通用视觉变体，不是“生成某个机关的零件”。例如 `photo-window-scene` 应生成可被不同页面裁切、遮罩、摆放或揭示的完整场景，不生成窗框、窗扇、铰链、口袋、抽拉片或按钮。
 - 绑定到 `open-window`、`pull-tab` 或 `pocket` 后，优先用 `renderPagesForReview({ interactionState: "activated" })` 生成交互后稳定态截图，让 agent 看到素材实际露出后的页面，而不是依赖 Computer Use 人工点击作为常规证据。
 - 素材变体流程只负责生成、登记和可选绑定 asset。生成后若发现页面文案或结构需要调整，应切到页面编辑/整本编排工具，不直接手改 `project.json`。
 

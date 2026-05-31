@@ -245,7 +245,6 @@
         "sourceAssetIds",
         "recipeId",
         "model",
-        "prompt",
         "outputCapability",
         "createdAt"
       ],

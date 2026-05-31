@@ -1,10 +1,10 @@
 import { readFile } from "node:fs/promises";
 import { inflateSync } from "node:zlib";
-import { CHROMA_KEY_COLOR } from "@shared/asset-recipes";
 
 const PNG_SIGNATURE = Buffer.from([
   0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
 ]);
+const CHROMA_KEY_COLOR = "#00ff00";
 
 type PngAlphaStats = {
   cornerAlphas: [number, number, number, number];

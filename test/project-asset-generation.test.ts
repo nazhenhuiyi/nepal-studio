@@ -99,7 +99,6 @@ describe("project asset generation", () => {
       {
         generatedFilePath: "tmp/imagegen/sticker.png",
         outputCapability: "transparent-cutout",
-        prompt: "Cute handmade birthday sticker prompt",
         suggestedUses: ["decoration"],
         tags: ["生日", "贴纸"],
         title: "生日贴纸",
@@ -173,7 +172,6 @@ describe("project asset generation", () => {
         {
           generatedFilePath: "tmp/imagegen/sticker.png",
           outputCapability: "transparent-cutout",
-          prompt: "Cute handmade birthday sticker prompt",
           title: "生日贴纸",
           userRequest: "生成一个生日贴纸",
         }
@@ -280,7 +278,6 @@ describe("project asset generation", () => {
           "tmp/imagegen/magnet-03.png",
         ],
         outputCapability: "magnet-card",
-        prompt: "A clean sheet of three handmade birthday magnet units.",
         sourceAssetIds: ["source-photo"],
         tags: ["生日", "冰箱贴"],
         title: "生日头像冰箱贴",
@@ -334,7 +331,6 @@ describe("project asset generation", () => {
             { length: 21 },
             (_, index) => `tmp/imagegen/magnet-${index + 1}.png`
           ),
-          prompt: "A large batch of handmade magnets.",
           title: "批量冰箱贴",
           userRequest: "生成很多冰箱贴",
         }
@@ -360,7 +356,6 @@ describe("project asset generation", () => {
         fixture.projectId,
         {
           generatedFilePaths: ["tmp/imagegen/magnet-01.png", ""],
-          prompt: "Two handmade magnet units.",
           title: "批量冰箱贴",
           userRequest: "生成 2 个冰箱贴",
         }

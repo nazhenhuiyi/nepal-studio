@@ -412,7 +412,7 @@ const tools = [
   {
     name: "prepareAssetVariantRecipe",
     description:
-      "Prepare a project asset variant recipe for Codex image generation. Returns the source image path, rendered prompt, output constraints, and target slot info. This tool does not call image models or write project data.",
+      "Prepare a project asset variant recipe for Codex image generation. Returns the source image path, recipe id, output capability, transparency requirement, and target slot info. Codex should read the nepal-memory-asset-variants skill for the image prompt. This tool does not call image models or write project data.",
     inputSchema: {
       type: "object",
       properties: {
@@ -436,7 +436,7 @@ const tools = [
   {
     name: "prepareProjectAssetGeneration",
     description:
-      "Prepare a freeform project asset generation plan for Codex image generation. Returns a safe prompt, output constraints, source asset paths, and metadata plan. This tool does not call image models or write project data.",
+      "Prepare a freeform project asset generation plan. Returns output constraints, source asset paths, and metadata plan. Codex should read the nepal-memory-asset-variants skill for the image prompt. This tool does not call image models or write project data.",
     inputSchema: {
       type: "object",
       properties: {
@@ -444,7 +444,6 @@ const tools = [
         description: { type: "string" },
         outputCapability: { enum: assetCapabilities, type: "string" },
         projectId: { type: "string" },
-        prompt: { type: "string" },
         recipeId: { type: "string" },
         sourceAssetIds: { type: "array", items: { type: "string" } },
         suggestedUses: {
@@ -473,7 +472,6 @@ const tools = [
         model: { type: "string" },
         outputCapability: { enum: assetCapabilities, type: "string" },
         projectId: { type: "string" },
-        prompt: { type: "string" },
         recipeId: { type: "string" },
         sourceAssetIds: { type: "array", items: { type: "string" } },
         suggestedUses: {
@@ -507,7 +505,6 @@ const tools = [
         model: { type: "string" },
         outputCapability: { enum: assetCapabilities, type: "string" },
         projectId: { type: "string" },
-        prompt: { type: "string" },
         recipeId: { type: "string" },
         sourceAssetIds: { type: "array", items: { type: "string" } },
         suggestedUses: {
@@ -533,7 +530,6 @@ const tools = [
         generatedFilePath: { type: "string" },
         model: { type: "string" },
         projectId: { type: "string" },
-        prompt: { type: "string" },
         recipeId: { type: "string" },
         sourceAssetId: { type: "string" },
         decorationTarget: {

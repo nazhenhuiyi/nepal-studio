@@ -83,7 +83,11 @@ export type AssetDerivation = {
   sourceAssetIds: string[];
   recipeId: string;
   model: string;
-  prompt: string;
+  /**
+   * Legacy debug metadata. New generated project assets do not persist full
+   * image prompts in project.json; the prompt stays in the execution turn.
+   */
+  prompt?: string;
   outputCapability: AssetCapability;
   createdAt: string;
 };

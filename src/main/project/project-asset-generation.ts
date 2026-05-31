@@ -1,12 +1,7 @@
 import { copyFile, mkdir, rm, stat } from "node:fs/promises";
 import path from "node:path";
 import { isRecord } from "@shared/data/record";
-import {
-  CHROMA_KEY_CUTOUT_PROMPT,
-  CHROMA_KEY_NO_ALPHA_PROMPT,
-  CHROMA_KEY_SUBJECT_AVOIDANCE_PROMPT,
-  assetCapabilityDefaultsToAlphaOutput,
-} from "@shared/asset-recipes";
+import { assetCapabilityDefaultsToAlphaOutput } from "@shared/asset-recipes";
 import {
   ASSET_CAPABILITIES,
   ASSET_SUGGESTED_USES,
@@ -66,7 +61,6 @@ export async function prepareProjectAssetGeneration(
         transparentBackground: plan.transparentBackground,
       },
       outputCapability: plan.outputCapability,
-      prompt: plan.prompt,
       recipeId: plan.recipeId,
     },
     assetPlan: {
@@ -312,7 +306,6 @@ type ProjectAssetGenerationInput = {
   assetType?: AssetType;
   description?: string;
   outputCapability?: AssetCapability;
-  prompt?: string;
   recipeId?: string;
   sourceAssetIds: string[];
   suggestedUses?: AssetSuggestedUse[];
@@ -336,7 +329,6 @@ type ProjectAssetGenerationPlan = {
   assetType: AssetType;
   description: string;
   outputCapability: AssetCapability;
-  prompt: string;
   recipeId: string;
   sourceAssetIds: string[];
   suggestedUses: AssetSuggestedUse[];
@@ -360,7 +352,6 @@ type ProjectAssetGenerationPreparation = {
       transparentBackground: boolean;
     };
     outputCapability: AssetCapability;
-    prompt: string;
     recipeId: string;
   };
   sourceAssets: Array<{
@@ -380,16 +371,14 @@ function normalizeGenerationInput(input: unknown): ProjectAssetGenerationInput {
   }
 
   const userRequest = normalizeString(input.userRequest, 4_000);
-  const prompt = normalizeString(input.prompt, 30_000);
 
-  if (!userRequest && !prompt) {
-    throw new TypeError("Project asset generation requires userRequest or prompt.");
+  if (!userRequest) {
+    throw new TypeError("Project asset generation requires userRequest.");
   }
 
   return {
     sourceAssetIds: normalizeStringArray(input.sourceAssetIds, 12),
     userRequest,
-    ...(prompt ? { prompt } : {}),
     ...normalizeGenerationPlanFields(input),
   };
 }
@@ -512,13 +501,6 @@ function buildGenerationPlan(
     assetType: input.assetType ?? "decoration",
     description,
     outputCapability,
-    prompt: buildPrompt({
-      outputCapability,
-      prompt: input.prompt,
-      sourceAssets,
-      transparentBackground,
-      userRequest: input.userRequest,
-    }),
     recipeId: input.recipeId || DEFAULT_PROJECT_ASSET_GENERATION_RECIPE_ID,
     sourceAssetIds,
     suggestedUses:
@@ -537,53 +519,6 @@ function requiresUsableTransparency(plan: ProjectAssetGenerationPlan) {
   return (
     plan.transparentBackground || plan.outputCapability === "transparent-cutout"
   );
-}
-
-function buildPrompt({
-  outputCapability,
-  prompt,
-  sourceAssets,
-  transparentBackground,
-  userRequest,
-}: {
-  outputCapability: AssetCapability;
-  prompt?: string;
-  sourceAssets: Asset[];
-  transparentBackground: boolean;
-  userRequest: string;
-}) {
-  const sourceSummary =
-    sourceAssets.length > 0
-      ? `Use the attached project source images as visual references only: ${sourceAssets
-          .map((asset) => fieldText(asset.title) || asset.id)
-          .join(", ")}.`
-      : "If reference images are attached, use them for visual style, palette, material, or shape inspiration only.";
-  const basePrompt =
-    prompt ||
-    [
-      "Create a reusable decorative visual asset for a handmade digital memory book.",
-      `User request: ${userRequest}.`,
-      sourceSummary,
-    ].join(" ");
-  const outputInstruction =
-    outputCapability === "background-scene"
-      ? "Final output must be a complete rectangular visual asset that can be cropped, placed, or used as a page background."
-      : transparentBackground
-        ? [
-            "Final output must be a cutout-ready standalone visual object, with crisp outer contour, generous padding, and no busy surroundings.",
-            CHROMA_KEY_CUTOUT_PROMPT,
-            CHROMA_KEY_SUBJECT_AVOIDANCE_PROMPT,
-            CHROMA_KEY_NO_ALPHA_PROMPT,
-          ].join(" ")
-        : "Final output must be a complete non-transparent visual asset on an intentional rectangular, card, label, paper, or scene background. Do not leave accidental empty margins or a removable light square around the object.";
-
-  return [
-    basePrompt,
-    outputInstruction,
-    `Intended output capability: ${outputCapability}.`,
-    "Keep it decorative and giftable; do not create private memory facts, official documents, readable text, dates, names, logos, watermarks, UI, or page hardware.",
-    "Nepal Studio will add editable text and place the asset later.",
-  ].join(" ");
 }
 
 function createGeneratedProjectAsset({
@@ -627,7 +562,6 @@ function createGeneratedProjectAsset({
       sourceAssetIds: plan.sourceAssetIds,
       recipeId: plan.recipeId,
       model,
-      prompt: plan.prompt,
       outputCapability: plan.outputCapability,
       createdAt: now,
     },
@@ -695,7 +629,7 @@ function resolveGeneratedProjectAssetSourcePath(
 }
 
 function inferGenerationDefaults(input: ProjectAssetGenerationInput) {
-  const text = `${input.userRequest} ${input.prompt ?? ""}`.toLowerCase();
+  const text = input.userRequest.toLowerCase();
 
   if (/(background|scene|texture|paper|背景|纹理|底纸|信纸|场景)/u.test(text)) {
     return {

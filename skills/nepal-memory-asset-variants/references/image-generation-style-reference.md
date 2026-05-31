@@ -29,7 +29,7 @@
 封面 prompt 模板：
 
 ```text
-Handmade birthday gift-book cover, wrapped gift box with soft ribbon, tiny cake candle, cute fictional stamp and scrapbook stickers, warm paper texture, airy blank title area, charming Japanese stationery style, no readable text, no logos, no realistic human portrait. If referencing the uploaded person, include only a tiny simplified chibi sticker or gift tag inspired by their hair/color cues, not a large face.
+手作生日礼物书封面：包装好的礼物盒、柔软丝带、小蛋糕蜡烛、可爱的虚构邮票和 scrapbook 贴纸、温暖纸张质感、宽松留白标题区、迷人的日系文具风。不要生成可读文字、logo 或写实人像。如果参考本轮附加的人物，只把发型或颜色线索做成很小的简化 chibi 贴纸或礼物吊牌，不要让大脸成为主视觉。
 ```
 
 ## 人物可爱角色
@@ -56,7 +56,7 @@ Handmade birthday gift-book cover, wrapped gift box with soft ribbon, tiny cake 
 人物 prompt 模板：
 
 ```text
-Cute anime sticker mascot inspired by the uploaded person, keeping only broad cues: straight dark hair with bangs, white outfit, blue scrunchie, small foamy drink. Make the face softly rounded with simplified features, big expressive eyes, tiny nose and mouth, gentle blush, playful birthday mood. Full body or bust sticker with clean white outline, transparent-ready on chroma key green, handmade scrapbook style. Avoid realistic portrait likeness, exact facial proportions, realistic skin, cinematic photo lighting, and copying the restaurant background.
+根据本轮附加的人物生成可爱的动画贴纸主角，只保留宽泛线索：深色直发和刘海、白色衣服、蓝色发圈、小杯泡沫饮料。脸部要柔和圆润、五官简化，有大而有表情的眼睛、小鼻子和小嘴、淡淡腮红、俏皮生日氛围。做成全身或半身贴纸，干净白色描边，放在绿幕背景上方便后续透明抠图，整体是手作 scrapbook 风格。避免写实肖像相似度、精确五官比例、真实皮肤、电影感照片光效，也不要复制餐厅背景。
 ```
 
 ## 人物邮票/邮戳

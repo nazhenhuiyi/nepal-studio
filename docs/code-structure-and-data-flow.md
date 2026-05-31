@@ -337,7 +337,7 @@ MechanismInstance
 几个细字段读代码时很有用：
 
 - `Asset.file` 保存项目内文件路径，也可能带 `width/height/sizeBytes/exif`；EXIF 里可有拍摄时间、相机和 `gps`。
-- `Asset.capabilities` 描述素材能力，例如透明 cutout、纸娃娃、邮票、背景场景；`Asset.derivation` 记录 AI 派生素材的来源素材、recipe、model、prompt 和输出能力。
+- `Asset.capabilities` 描述素材能力，例如透明 cutout、纸娃娃、邮票、背景场景；`Asset.derivation` 记录 AI 派生素材的来源素材、recipe、model 和输出能力。旧项目可能还有 `derivation.prompt`，新登记不再把完整图片 prompt 写入 `project.json`。
 - `AssetUse` 是页面里实际引用图片的形状：`ref` 指向 project/builtin asset，可选 `crop` 和 `focus` 给渲染器做裁切与主体位置。
 - `Mechanism.settings` 当前用于 `emotionStaticVariant` 和 `songId`，分别服务 emotion-static 和 piano。
 - `Page.layout.textNodes[].style` 是 `PageTextStyle`，包含颜色、字体族、字号、字重、行高和对齐。
@@ -772,9 +772,9 @@ PageDetailPanel 切到 edit
 第一条是“原素材变机关道具”：
 
 - renderer 入口：`PageSlotEditor` 或素材操作调用 `requestProjectAssetVariant()`。
-- prompt 构建：`src/renderer/app/workbenchCodexRequests.ts`。
+- Workbench 请求构建：`src/renderer/app/workbenchCodexRequests.ts`；素材变体图片 prompt 本体在 runtime skill 里。
 - Codex 使用 `nepal-memory-asset-variants` skill，并依赖 Codex 运行时内置 `image_gen` 能力。
-- app tools `prepareAssetVariantRecipe` 返回 source image、recipe prompt、输出约束、目标 slot。
+- app tools `prepareAssetVariantRecipe` 返回 source image、recipe id、输出能力、透明要求和目标 slot；素材变体图片 prompt 由 `nepal-memory-asset-variants` skill 维护。
 - Codex 把生成图保存到项目 `tmp/imagegen/`。
 - app tools `registerGeneratedAssetVariant` 复制到 `assets/generated/<sourceAssetId>/...png`，创建 AI 派生 Asset。
 - 如果传了 target，就把新 asset 绑定到对应机制 slot。
@@ -783,7 +783,7 @@ PageDetailPanel 切到 edit
 第二条是“自由生成项目视觉素材”：
 
 - renderer 入口：素材工作区的生成面板调用 `requestProjectAssetGeneration()`。
-- prompt/metadata 由 `buildProjectAssetGenerationCodexRequest()` 预先生成。
+- metadata 由 `buildProjectAssetGenerationCodexRequest()` 预先生成；项目生成素材的图片 prompt 由 `nepal-memory-asset-variants` skill 维护。
 - app tools `prepareProjectAssetGeneration` 或直接登记流程校验输出类型、透明背景需求、source asset。
 - `registerGeneratedProjectAsset(s)` 复制到 `assets/generated/project/`，写入 `derivation`、`capabilities`、`suggestedUses` 等元数据。
 

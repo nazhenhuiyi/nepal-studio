@@ -1,9 +1,4 @@
-import {
-  CHROMA_KEY_CUTOUT_PROMPT,
-  CHROMA_KEY_NO_ALPHA_PROMPT,
-  CHROMA_KEY_SUBJECT_AVOIDANCE_PROMPT,
-  assetCapabilityDefaultsToAlphaOutput,
-} from "@shared/asset-recipes";
+import { assetCapabilityDefaultsToAlphaOutput } from "@shared/asset-recipes";
 import type { AssetCapability } from "@shared/types";
 import type { WorkbenchContextValue } from "./WorkbenchContext";
 
@@ -37,62 +32,17 @@ export function buildAssetVariantCodexRequest(
 export function buildProjectAssetGenerationCodexRequest(
   input: Parameters<WorkbenchContextValue["requestProjectAssetGeneration"]>[0]
 ) {
-  const imagePrompt = buildProjectAssetImagePrompt(input);
   const metadataPlan = buildProjectAssetGenerationMetadataPlan(input);
 
   return [
     "请使用 nepal-memory-asset-variants skill 的“项目生成素材”流程，为当前记忆书生成一个 AI 派生视觉素材。",
-    "本轮已经给出最终 image_gen prompt 和登记 metadata；不要再走准备 lane。",
-    "",
-    "图片生成 prompt：",
-    imagePrompt,
+    "本轮已经给出登记 metadata；不要再走准备流程。请按 skill 内的项目生成 prompt 参考文档组织 image_gen prompt。",
     "",
     "登记 metadata（不含 prompt）：",
     metadataPlan,
     "",
     "流程：直接调用 image_gen；按 skill 的项目生成素材流程保存、后处理和登记。",
-    "登记：把上面的图片生成 prompt 原文作为 prompt 字段传入。",
   ].join("\n");
-}
-
-function buildProjectAssetImagePrompt(
-  input: Parameters<WorkbenchContextValue["requestProjectAssetGeneration"]>[0]
-) {
-  const outputCapability = input.outputCapability ?? inferProjectAssetCapability(input);
-  const wantsAlpha = projectGenerationWantsAlpha(input, outputCapability);
-  const sourceGuidance = [
-    input.sourceAssetIds?.length
-      ? "Use the attached project-asset images as source visuals to preserve the user's selected subject."
-      : "",
-    input.referenceFiles?.length
-      ? "Use the attached reference images for style, palette, material, shape, or portrait guidance."
-      : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
-  const outputGuidance = wantsAlpha
-    ? [
-        "For stickers, stamps, postmarks, magnets, paper dolls, portrait characters, and other cutout-like assets: make the object suitable for final alpha PNG registration.",
-        CHROMA_KEY_CUTOUT_PROMPT,
-        CHROMA_KEY_SUBJECT_AVOIDANCE_PROMPT,
-        CHROMA_KEY_NO_ALPHA_PROMPT,
-        "Keep the outer contour crisp with generous padding and no busy surroundings.",
-      ].join(" ")
-    : "For rectangular cards, labels, scenes, textures, and background assets: keep the background intentional and non-transparent; do not create a removable pale square around a small object.";
-
-  return [
-    "Create the requested AI-derived visual asset or asset set for a handmade digital memory book.",
-    `User request: ${input.userRequest}`,
-    input.title ? `Asset title intent: ${input.title}.` : "",
-    sourceGuidance ||
-      "If images are attached, use them only as visual references for the requested asset.",
-    projectAssetCapabilityPromptHint(outputCapability),
-    outputGuidance,
-    "For page-sized paper, letter paper, cards, labels, and background textures, prefer a clean warm-white paper base aligned with the app's mechanism pages; avoid yellowed kraft paper, aged parchment, or heavy sepia wash unless explicitly requested.",
-    "Avoid readable text, dates, names, logos, watermarks, official document marks, UI, and page hardware. Nepal Studio will add editable text later.",
-  ]
-    .filter(Boolean)
-    .join(" ");
 }
 
 function buildProjectAssetGenerationMetadataPlan(
@@ -143,19 +93,4 @@ function inferProjectAssetCapability(
   }
 
   return "transparent-cutout";
-}
-
-function projectAssetCapabilityPromptHint(capability: AssetCapability) {
-  switch (capability) {
-    case "background-scene":
-      return "Make it a complete rectangular background or paper texture suitable for page placement, with off-white paper as the default base.";
-    case "magnet-card":
-      return "Make it feel like a chunky handmade fridge magnet or small framed keepsake.";
-    case "stamp":
-      return "Make it a fictional decorative stamp, postmark, or postage-inspired keepsake, clearly not an official postal item.";
-    case "label-card":
-      return "Make it a small handmade label card or decorative paper card.";
-    default:
-      return "Make it a standalone decorative object with a clear silhouette and handmade paper or marker texture.";
-  }
 }

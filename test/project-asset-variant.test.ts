@@ -64,7 +64,7 @@ describe("project asset variants", () => {
 
     expect(after).toEqual(before);
     expect(result.recipe.id).toBe("portrait-paper-doll");
-    expect(result.recipe.output.transparentBackground).toBe(true);
+    expect(result.recipe.transparentBackground).toBe(true);
     expect(result.sourceAsset.absoluteFilePath).toBe(
       path.join(fixture.projectDirectory, "assets/original/source-photo/source.png")
     );
@@ -106,10 +106,10 @@ describe("project asset variants", () => {
 
     expect(result.recipe.id).toBe("photo-window-scene");
     expect(result.recipe.outputCapability).toBe("background-scene");
-    expect(result.recipe.output.transparentBackground).toBe(false);
+    expect(result.recipe.transparentBackground).toBe(false);
   });
 
-  it("prepares birthday handmade object recipes with decoration metadata", async () => {
+  it("prepares birthday handmade object recipes with minimal output metadata", async () => {
     const fixture = await createProjectFixture({
       document: baseDocument({
         assets: [sourceAsset("source-photo")],
@@ -118,22 +118,18 @@ describe("project asset variants", () => {
     });
     const cases = [
       {
-        decorationKind: "sticker",
         outputCapability: "transparent-cutout",
         recipeId: "birthday-portrait-sticker",
       },
       {
-        decorationKind: "postage-stamp",
         outputCapability: "stamp",
         recipeId: "birthday-portrait-stamp",
       },
       {
-        decorationKind: "postmark",
         outputCapability: "stamp",
         recipeId: "birthday-postmark",
       },
       {
-        decorationKind: "sticker",
         outputCapability: "magnet-card",
         recipeId: "birthday-fridge-magnet",
       },
@@ -150,8 +146,7 @@ describe("project asset variants", () => {
       );
 
       expect(result.recipe.outputCapability).toBe(item.outputCapability);
-      expect(result.recipe.output.transparentBackground).toBe(true);
-      expect(result.recipe.recommendedDecorationKind).toBe(item.decorationKind);
+      expect(result.recipe.transparentBackground).toBe(true);
     }
   });
 
@@ -176,7 +171,6 @@ describe("project asset variants", () => {
       {
         generatedFilePath: "tmp/imagegen/paper-doll.png",
         model: "codex-image_gen",
-        prompt: "Custom prompt",
         recipeId: "portrait-paper-doll",
         sourceAssetId: "source-photo",
         target: { pageId: "page-pull", slotId: "pullCard" },
@@ -279,7 +273,6 @@ describe("project asset variants", () => {
         },
         generatedFilePath: "tmp/imagegen/birthday-magnet.png",
         model: "codex-image_gen",
-        prompt: "Birthday magnet prompt",
         recipeId: "birthday-fridge-magnet",
         sourceAssetId: "source-photo",
       }

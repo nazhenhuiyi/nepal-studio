@@ -15,20 +15,21 @@ description: 在 Nepal Studio 记忆书项目中，把用户原始素材或用�
 - 本 skill 只决定生成意图、来源标记、`image_gen` prompt 和是否需要页面放置；保存、登记、绑定和预览按 `nepal-memory-production-tools` 的生成素材流程执行。
 - 图片生成直接使用 Codex 内置 `image_gen` 工具，且当前只传 `prompt`；源图、尺寸、背景、风格和禁止项都写进 prompt。
 - 正式文字不要生成进图片里；日期、标题、人名和标注由 Nepal Studio 的可编辑文本层承载。
-- 需要理解、选择或解释 recipe 时读取 `references/recipe-intents.md`；不要在其他入口重复维护 recipe 意图。
+- 需要理解、选择或解释 recipe 时读取 `references/recipe-intents.md`；需要生成素材变体 prompt 时读取 `references/recipe-prompts.md`；需要自由生成项目素材 prompt 时读取 `references/project-generation-prompts.md`。不要在其他入口重复维护 recipe 意图或 prompt。
 - 贴纸、邮票、邮戳和冰箱贴优先生成边缘清楚、留白充足、适合后续抠图的视觉素材；不要期待 `image_gen` 直接生成可靠透明底。
 
 ## 素材变体工作流
 
 如果要生成人物贴纸、人物邮票、生日封面、背景纸或任何从真人照片派生的礼物书道具，先读取 `references/image-generation-style-reference.md`。它决定“礼物感封面”和“可爱角色化”的默认审美边界：封面不默认用大人脸，人物不默认做高还原写真。
 
-1. 按生成素材登记流程准备素材变体 recipe，读取返回的源图、prompt、输出能力和背景要求。
-2. 直接调用内置 `image_gen` 工具生成/编辑图片：
+1. 按生成素材登记流程准备素材变体 recipe，读取返回的源图、recipe id、输出能力和背景要求。
+2. 读取 `references/recipe-prompts.md`，按 recipe id 取对应模板，填入源素材标题和可用描述，组织最终 `image_gen` prompt。
+3. 直接调用内置 `image_gen` 工具生成/编辑图片：
    - 只传 `prompt`
    - prompt 必须明确引用本轮附加的源图
-   - prompt 必须包含 recipe 返回的风格、输出能力、禁止生成正式文字等要求
-3. 选择最合适的一张输出，保存到当前项目 `tmp/imagegen/`，再交给登记流程。
-4. 如果 recipe/output plan 要最终 alpha PNG，做 chroma-key 后处理：
+   - prompt 必须包含 recipe 模板里的风格、输出能力、禁止生成正式文字等要求
+4. 选择最合适的一张输出，保存到当前项目 `tmp/imagegen/`，再交给登记流程。
+5. 如果 recipe/output plan 要最终 alpha PNG，做 chroma-key 后处理：
    - prompt 中要求主体在 perfectly flat solid chroma-key background 上生成，默认使用 `#00ff00`；主体里不要出现该颜色。
    - 背景必须无阴影、无渐变、无纹理、无地面和无光照变化；主体边缘清楚，并留出 padding。
    - 运行本 skill 附带的 OpenCV helper 生成最终 alpha PNG：
@@ -42,13 +43,13 @@ description: 在 Nepal Studio 记忆书项目中，把用户原始素材或用�
      ```
    - 验证最终 PNG 有 alpha 通道、四角透明、主体没有明显绿色边。
    - 如果本 skill 的 OpenCV helper 不可用或去背失败，不要使用系统 imagegen skill 的脚本，也不要切到项目内 OpenAI API；向用户说明失败并停止登记。
-5. 按生成素材登记流程登记最终文件；如果用户要求放到页面，继续走对应页面放置和验收流程。
+6. 按生成素材登记流程登记最终文件；如果用户要求放到页面，继续走对应页面放置和验收流程。
 
 ## 项目生成素材工作流
 
-1. 如果用户请求或应用消息已经给出最终 `image_gen` prompt 和 metadata plan，跳过准备流程，直接使用该 prompt 生成图片。
-2. 只有在没有最终 prompt/metadata plan、需要工具帮忙推断输出能力和素材信息时，才走准备流程。
-3. 直接调用内置 `image_gen` 工具生成图片。
+1. 如果用户请求或应用消息已经给出登记 metadata plan，跳过准备流程；只有在缺少 metadata plan、需要工具帮忙推断输出能力和素材信息时，才走准备流程。
+2. 读取 `references/project-generation-prompts.md`，按用户请求、metadata、源图/参考图和输出能力组织最终 `image_gen` prompt。
+3. 直接调用内置 `image_gen` 工具生成图片，只传 `prompt`。
 4. 对贴纸、邮票、邮戳、冰箱贴、纸偶、头像角色等独立小物，如果最终要作为 alpha PNG 或可自由贴到页面上的装饰，prompt 必须要求主体放在 perfectly flat solid `#00ff00` chroma-key background 上：
    - 背景必须纯 `#00ff00`，无阴影、无渐变、无纹理、无纸张纤维、无地面和无光照变化。
    - 主体、白色贴纸边、邮票齿孔和内部装饰都不能使用接近 `#00ff00` 的绿色。
