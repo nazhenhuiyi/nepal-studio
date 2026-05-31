@@ -125,7 +125,7 @@
 - 素材登记 metadata：项目生成素材提示里不再输出 register 工具 schema 不接受的 `referenceFiles` 字段，避免 agent 原样复制 metadata 时触发 MCP schema invalid。
 - 设置入口：顶部“设置”按钮从无行为按钮改为禁用态，并给出“设置暂未开放”的 tooltip。
 - Electron 窗口显示：主窗口显示逻辑从只依赖 `ready-to-show` 改为 `ready-to-show`、`did-finish-load` 和 3 秒兜底显示；显示顺序改为先 `show/focus`，再尝试最大化。
-- 记忆页 readiness：`deriveBriefSignals` 现在仍优先读取标准 `brief.md` 栏目；当这些栏目为空时，会从 `arrangement.md`、`asset-index.md`、`plan.md` 的同义标题和关键行里派生对象、动机、用户原话、页面线索、视觉语气、事实边界和待确认项；真实记忆片段保持保守，只从明确记忆/已确认事实类标题或关键行派生。
+- 记忆页 readiness：`deriveBriefSignals` 现在仍优先读取标准 `brief.md` 栏目；当这些栏目为空时，会从 `arrangement.md`、`asset-index.md` 的同义标题和关键行里派生对象、动机、用户原话、页面线索、视觉语气、事实边界和待确认项；真实记忆片段保持保守，只从明确记忆/已确认事实类标题或关键行派生。
 
 修复后已重新运行：
 

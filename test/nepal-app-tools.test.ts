@@ -522,8 +522,8 @@ describe("Nepal app tools", () => {
           content: "# 礼物书创作底稿\n\n## 真实记忆\n\n- 用户确认：生日当天一起看海。\n",
         },
         {
-          path: "plan.md",
-          content: "# Plan\n\n- 下一步整理情绪弧线。\n",
+          path: "arrangement.md",
+          content: "# Arrangement\n\n- 下一步整理情绪弧线。\n",
         },
       ],
     });
@@ -534,7 +534,7 @@ describe("Nepal app tools", () => {
     expect(result.updatedNotes).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
-          path: "plan.md",
+          path: "arrangement.md",
           content: expect.stringContaining("情绪弧线"),
         }),
       ])

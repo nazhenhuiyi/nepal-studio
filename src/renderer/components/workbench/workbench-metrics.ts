@@ -382,7 +382,6 @@ const notePathPriority = [
   "brief.md",
   "arrangement.md",
   "asset-index.md",
-  "plan.md",
 ] as const;
 
 const fallbackBriefSignalHeadings: Record<BriefSignalName, readonly string[]> = {

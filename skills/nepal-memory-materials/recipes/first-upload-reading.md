@@ -17,7 +17,7 @@
    - `sourceLabelNeeds`：哪些关系、情绪、人物身份或与元数据冲突的地点/日期需要标为 AI 建议或等待用户确认。
    - `notRecommendedYet`：哪些素材暂时不建议用，或不建议单独成页。
 5. 提出 2-3 个礼物书方向，并给出明确推荐；如果方向很清楚，可以只给一个推荐方向和一个备选。
-6. 把初读沉淀到 `plan.md`，必要时更新 `asset-index.md` 或 `brief.md`，再按生产工具规则写入 notes。
+6. 把素材初读沉淀到 `asset-index.md`，必要时更新 `brief.md`；如果已经形成整本方向，再写入 `arrangement.md`。
 7. 除非用户有生成意图，否则不写 `project.json.pages`。
 8. 最后只问 1 个会影响创作的问题。
 

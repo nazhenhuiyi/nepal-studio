@@ -68,7 +68,7 @@
 
 ### applyProjectNotes / applyAssetMetadata
 
-- notes 只记录固定项目笔记：brief.md、asset-index.md、plan.md、arrangement.md，以及取舍和待确认问题。
+- notes 只记录固定项目笔记：brief.md、asset-index.md、arrangement.md，以及取舍和待确认问题。
 - asset metadata 只写素材字段和素材索引。
 - 不要直接手改 `project.json.assets` 或 `project.json.pages`。
 

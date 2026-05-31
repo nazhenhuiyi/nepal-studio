@@ -16,8 +16,8 @@
 5. 如果用户要求应用修改：
    - `replace` 或 `support`：切换到 `nepal-memory-arrangement` 的页面修复流程并修改受影响页面。
    - `insert` 或 `reframe`：切换到 `nepal-memory-arrangement` 并处理插页或重排。
-   - `hold`：在 `plan.md` 或素材索引里记录暂不进入的原因。
-6. 在 `arrangement.md` 或 `plan.md` 记录新材料为何进入或暂不进入。
+   - `hold`：在素材索引里记录暂不进入的原因。
+6. 在 `arrangement.md` 或 `asset-index.md` 记录新材料为何进入或暂不进入。
 
 ## 保护已有方向
 

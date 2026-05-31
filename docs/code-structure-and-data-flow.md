@@ -272,7 +272,6 @@ Arrangement 选页有一个默认策略：优先保留 `projectContext.pageId`�
         brief.md
         asset-index.md
         arrangement.md
-        plan.md
       assets/
         original/          # scaffold 时创建
         references/chat/   # 上传参考图时按需创建
@@ -389,7 +388,7 @@ sequenceDiagram
 
 - `project.json`：由 `createInitialProjectDocument()` 生成，初始空 assets/pages。
 - `metadata.json`：项目名称。
-- `notes/*.md`：固定四个 note 模板。
+- `notes/*.md`：固定三个 note 模板。
 - `assets/original/`。
 - `.codex/skills` 软链。
 

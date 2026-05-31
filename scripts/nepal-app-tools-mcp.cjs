@@ -11,7 +11,6 @@ const projectNotePaths = [
   "brief.md",
   "asset-index.md",
   "arrangement.md",
-  "plan.md",
 ];
 
 const originValues = ["user", "ai", "metadata"];
@@ -301,7 +300,7 @@ const tools = [
   {
     name: "applyProjectNotes",
     description:
-      "Update fixed project notes through Nepal Studio using safe note paths for memory context, asset index, arrangement, or plan drafts.",
+      "Update fixed project notes through Nepal Studio using safe note paths for memory context, asset index, or arrangement drafts.",
     inputSchema: {
       type: "object",
       properties: {

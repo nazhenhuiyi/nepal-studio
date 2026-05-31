@@ -301,7 +301,8 @@ project.nepal/
     original/
   notes/
     brief.md
-    plan.md
+    asset-index.md
+    arrangement.md
 ```
 
 后续如果需要 AI 装饰素材，再考虑增加 `assets/generated/`。

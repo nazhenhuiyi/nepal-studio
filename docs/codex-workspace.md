@@ -30,7 +30,6 @@ project.nepal/
     brief.md
     asset-index.md
     arrangement.md
-    plan.md
 ```
 
 P0 可以先实现：
@@ -42,7 +41,6 @@ assets/original/
 notes/brief.md
 notes/asset-index.md
 notes/arrangement.md
-notes/plan.md
 ```
 
 ## 文件职责
@@ -98,9 +96,9 @@ Asset {
 }
 ```
 
-### `notes/plan.md`
+### `notes/arrangement.md`
 
-页序、机关和 Codex 工作计划。
+整本编排、双页组、机关选择理由和页面文字方案。
 
 适合记录：
 
@@ -110,11 +108,7 @@ Asset {
 - 哪些页缺素材。
 - 哪些 AI 文案需要确认。
 - 光束阅读页、定格烟花页等灵感。
-- 技术或表现风险。
-- 下一步要问用户什么。
-- 当前缺什么素材。
-- 哪些地方不能编造。
-- 已经做过的修改。
+- 当前缺什么素材或需要用户确认什么。
 
 当页序被用户接受后，再写入 `project.json` 的 `pages`。
 
@@ -134,10 +128,10 @@ Markdown 是创作上下文，不是最终结构化状态。
 notes/brief.md 里的真实记忆
 -> Asset(type: 'text', origin: 'user')
 
-notes/plan.md 里的已确认页序
+notes/arrangement.md 里的已确认页序
 -> Page[]
 
-notes/plan.md 里的 AI 文案建议
+notes/arrangement.md 里的 AI 文案建议
 -> Field(origin: 'ai', confirmedByUser: false)
 
 用户确认 AI 文案
