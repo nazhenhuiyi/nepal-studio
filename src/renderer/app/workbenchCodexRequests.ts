@@ -12,7 +12,7 @@ export function buildAssetVariantCodexRequest(
 ) {
   return [
     "请使用 nepal-memory-asset-variants skill，把项目素材生成机关友好的派生道具。",
-    "源图已经作为本轮图片附件提供；具体生成、保存、透明抠图和登记流程以该 skill 为准。recipe 是通用视觉变体建议，不要因为 target 是某个 slot 就把该 slot 的外观或硬件生成进图片。",
+    "源图已经作为本轮图片附件提供；具体生成、保存、透明抠图和登记流程以该 skill 为准。",
     "",
     "输入：",
     `- sourceAssetId: ${input.sourceAssetId}`,
@@ -31,13 +31,6 @@ export function buildAssetVariantCodexRequest(
             : "- decorationPlacement: 使用登记工具默认位置",
         ].join("\n")
       : "- decorationTarget: 无",
-    "",
-    "边界：不要在 Electron 或 Node 里直接调用 OpenAI Images API；生成图只作为视觉道具，不作为事实来源。",
-    "保存：image_gen 输出必须先复制或移动到项目内 tmp/imagegen/；登记时 generatedFilePath 只能传 tmp/imagegen/...，不要直接写 assets/generated。",
-    "长命令：如果 exec_command 返回 process running with session ID，必须继续 poll 到命令退出，不能停在半路。",
-    "完成标准：必须拿到登记工具返回的 asset id；没有登记成功前，不要说已经加入当前项目素材库。",
-    "页面：如果传入 decorationTarget，请在登记时一并传入，让登记工具把生成素材作为页面装饰贴上；不要手改 project.json。",
-    "如确实需要额外改页面文案或结构，必须使用 app tools 的页面写入流程。",
   ].join("\n");
 }
 
@@ -57,8 +50,8 @@ export function buildProjectAssetGenerationCodexRequest(
     "登记 metadata（不含 prompt）：",
     metadataPlan,
     "",
-    "流程：直接调用 image_gen；把最终文件保存到当前项目 tmp/imagegen/；按 skill 的素材生成登记 lane 判断单张或批量登记。",
-    "登记：把上面的图片生成 prompt 原文作为 prompt 字段传入。未拿到登记工具返回的 asset id 前，不要说已经加入当前项目素材库。",
+    "流程：直接调用 image_gen；按 skill 的项目生成素材流程保存、后处理和登记。",
+    "登记：把上面的图片生成 prompt 原文作为 prompt 字段传入。",
   ].join("\n");
 }
 
@@ -72,7 +65,7 @@ function buildProjectAssetImagePrompt(
       ? "Use the attached project-asset images as source visuals to preserve the user's selected subject."
       : "",
     input.referenceFiles?.length
-      ? "Use the attached reference images only for style, palette, material, shape, or portrait guidance; do not treat them as memory evidence."
+      ? "Use the attached reference images for style, palette, material, shape, or portrait guidance."
       : "",
   ]
     .filter(Boolean)
@@ -96,7 +89,7 @@ function buildProjectAssetImagePrompt(
     projectAssetCapabilityPromptHint(outputCapability),
     outputGuidance,
     "For page-sized paper, letter paper, cards, labels, and background textures, prefer a clean warm-white paper base aligned with the app's mechanism pages; avoid yellowed kraft paper, aged parchment, or heavy sepia wash unless explicitly requested.",
-    "Avoid readable text, dates, names, logos, watermarks, official document marks, UI, page hardware, and invented private memory facts. Nepal Studio will add editable text later.",
+    "Avoid readable text, dates, names, logos, watermarks, official document marks, UI, and page hardware. Nepal Studio will add editable text later.",
   ]
     .filter(Boolean)
     .join(" ");
