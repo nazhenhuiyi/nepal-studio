@@ -64,64 +64,16 @@ describe("project document validation", () => {
       pages: [
         page({
           content: {
-            frontContent: { type: "text", field: field("表面", "user", true) },
-            backContent: { type: "text", field: field("背面", "ai", false) },
+            hiddenText: { type: "text", field: field("背面", "ai", false) },
           },
-          templateId: "flip",
+          templateId: "scratch-card",
         }),
       ],
     });
 
     expect(result.pageResults[0]).toMatchObject({
       computedStatus: "needs-confirmation",
-      unconfirmedFields: ["slot.backContent"],
-    });
-  });
-
-  it("warns when a user-origin slot is filled by unconfirmed AI text", () => {
-    const result = validateProjectDocument("project-1", {
-      ...baseDocument(),
-      pages: [
-        page({
-          content: {
-            envelopeLabel: { type: "text", field: field("给你") },
-            letterTitle: { type: "text", field: field("一封信") },
-            letterBody: { type: "text", field: field("AI 代写的信", "ai", false) },
-          },
-          templateId: "envelope",
-        }),
-      ],
-    });
-
-    expect(result.pageResults[0]).toMatchObject({
-      computedStatus: "needs-confirmation",
-      truthWarnings: ["slot.letterBody"],
-      unconfirmedFields: ["slot.letterBody"],
-    });
-  });
-
-  it("does not treat metadata fields as confirmed user-origin slot text", () => {
-    const result = validateProjectDocument("project-1", {
-      ...baseDocument(),
-      pages: [
-        page({
-          content: {
-            envelopeLabel: { type: "text", field: field("给你") },
-            letterTitle: { type: "text", field: field("一封信") },
-            letterBody: {
-              type: "text",
-              field: field("EXIF GPS：34.667966,135.430435", "metadata", true),
-            },
-          },
-          templateId: "envelope",
-        }),
-      ],
-    });
-
-    expect(result.pageResults[0]).toMatchObject({
-      computedStatus: "needs-confirmation",
-      truthWarnings: ["slot.letterBody"],
-      unconfirmedFields: [],
+      unconfirmedFields: ["slot.hiddenText"],
     });
   });
 
@@ -131,7 +83,7 @@ describe("project document validation", () => {
       pages: [
         page({
           content: {},
-          templateId: "flip",
+          templateId: "scratch-card",
         }),
       ],
     });
@@ -139,7 +91,7 @@ describe("project document validation", () => {
     expect(result.pageResults[0]).toMatchObject({
       canPreview: false,
       computedStatus: "missing-assets",
-      missingSlots: ["slot.frontContent", "slot.backContent"],
+      missingSlots: ["slot.hiddenText"],
     });
   });
 
@@ -281,10 +233,10 @@ describe("project document validation", () => {
     const duplicateTextPage = {
       ...page({
         content: {
-          frontContent: { type: "text", field: field("同一句话") },
-          backContent: { type: "text", field: field("同一句话") },
+          scratchTitle: { type: "text", field: field("同一句话") },
+          hiddenText: { type: "text", field: field("同一句话") },
         },
-        templateId: "flip",
+        templateId: "scratch-card",
       }),
       id: "page-duplicate",
     };
@@ -338,7 +290,7 @@ describe("project document validation", () => {
       ])
     );
     expect(result.pageResults[2].semanticWarnings).toContain(
-      "text.duplicate:slot.frontContent,slot.backContent"
+      "text.duplicate:slot.scratchTitle,slot.hiddenText"
     );
   });
 

@@ -16,7 +16,7 @@ describe("doodle renderer smoke", () => {
     );
 
     expect(html).toContain("canvas");
-    expect(html).toContain("通用画布预览");
+    expect(html).toContain('data-emotion-static-variant="apple-frame"');
   });
 
   it("renders light reveal text doodles inside the reveal layer", () => {
@@ -49,7 +49,7 @@ describe("doodle renderer smoke", () => {
     const html = renderToString(
       <MechanismPreview assets={[]} page={createPageWithTextLayout()} />
     );
-    const titleStart = html.indexOf('data-text-binding="pageField:title"');
+    const titleStart = html.indexOf('data-text-binding="mechanismSlot:headline"');
 
     expect(titleStart).toBeGreaterThan(-1);
     expect(html.slice(titleStart, titleStart + 300)).toContain("left:123px");
@@ -61,21 +61,21 @@ describe("doodle renderer smoke", () => {
     const html = renderToString(
       <MechanismPreview assets={[]} page={createPageWithTextLayout()} />
     );
-    const titleStart = html.indexOf('data-text-binding="pageField:title"');
+    const titleStart = html.indexOf('data-text-binding="mechanismSlot:headline"');
 
     expect(titleStart).toBeGreaterThan(-1);
     expect(html.slice(titleStart, titleStart + 600)).toContain("font-size:30px");
     expect(html.slice(titleStart, titleStart + 600)).toContain("Kaiti SC");
   });
 
-  it("renders default preview text without a tilt", () => {
+  it("renders default emotion static preview text with its preset tilt", () => {
     const html = renderToString(
       <MechanismPreview assets={[]} page={{ ...createPageWithDoodle(), doodles: [] }} />
     );
-    const titleStart = html.indexOf('data-text-binding="pageField:title"');
+    const titleStart = html.indexOf('data-text-binding="mechanismSlot:headline"');
 
     expect(titleStart).toBeGreaterThan(-1);
-    expect(html.slice(titleStart, titleStart + 300)).toContain("rotate(0deg)");
+    expect(html.slice(titleStart, titleStart + 300)).toContain("rotate(-0.5deg)");
   });
 
   it("renders cover image as the main cover visual", () => {
@@ -103,12 +103,12 @@ describe("doodle renderer smoke", () => {
     const html = renderToString(
       <MechanismPreview assets={[]} page={createPageWithDoodle()} />
     );
-    const titleStart = html.indexOf('data-text-binding="pageField:title"');
+    const titleStart = html.indexOf('data-text-binding="mechanismSlot:headline"');
     const doodleStart = html.indexOf("left:96px");
 
     expect(titleStart).toBeGreaterThan(-1);
     expect(doodleStart).toBeGreaterThan(-1);
-    expect(html.slice(titleStart, titleStart + 320)).toContain("z-index:124");
+    expect(html.slice(titleStart, titleStart + 320)).toContain("z-index:155");
     expect(html.slice(doodleStart, doodleStart + 260)).toContain("z-index:101");
   });
 
@@ -1031,9 +1031,18 @@ function createPageWithDoodle(): Page {
     ],
     mechanism: {
       id: "mechanism-1",
-      templateId: "flip",
+      templateId: "emotion-static",
       skin: { id: "default" },
-content: {},
+      content: {
+        headline: {
+          type: "text",
+          field: {
+            value: "第六页",
+            origin: "user",
+            confirmedByUser: true,
+          },
+        },
+      },
     },
     createdAt: now,
     updatedAt: now,
@@ -1208,7 +1217,7 @@ function createPageWithTextLayout(): Page {
       textNodes: [
         {
           id: "text-pageField-title",
-          binding: { type: "pageField", field: "title" },
+          binding: { type: "mechanismSlot", slotId: "headline" },
           placement: {
             x: 123,
             y: 234,

@@ -167,11 +167,10 @@ function createInvalidLegacyProjectDocument() {
         status: "preview-ready",
         mechanism: {
           id: "mechanism-1",
-          templateId: "flip",
+          templateId: "scratch-card",
           skin: { id: "default" },
 content: {
-            frontContent: { type: "text", field: field("正面") },
-            backContent: { type: "text", field: field("背面") },
+            hiddenText: { type: "text", field: field("背面") },
           },
         },
         createdAt: now,

@@ -26,8 +26,6 @@ export type EmotionStaticVariantId =
 
 export const MECHANISM_TEMPLATE_IDS = [
   "cover",
-  "flip",
-  "envelope",
   "pocket",
   "accordion",
   "pull-tab",
@@ -174,8 +172,6 @@ export type MechanismTemplate = {
   id: MechanismTemplateId;
   animationPattern:
     | "cover-open"
-    | "flip-card"
-    | "envelope-open"
     | "light-reveal"
     | "static";
   difficulty: 1 | 2 | 3;

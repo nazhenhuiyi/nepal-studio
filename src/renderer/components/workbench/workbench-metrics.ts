@@ -58,8 +58,6 @@ export const assetTypeLabels: Record<AssetType, string> = {
 
 export const assetUseLabels: Record<AssetSuggestedUse, string> = {
   cover: "封面",
-  flip: "翻翻页",
-  envelope: "信封页",
   pocket: "口袋",
   accordion: "风琴页",
   "pull-tab": "抽拉页",

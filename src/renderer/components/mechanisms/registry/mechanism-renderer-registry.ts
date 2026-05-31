@@ -33,8 +33,6 @@ export const mechanismPreviewCapabilityByTemplateId = {
   "birthday-cake": { renderer: "specialized", label: "专属画布预览" },
   cover: { renderer: "specialized", label: "专属画布预览" },
   "emotion-static": { renderer: "specialized", label: "专属画布预览" },
-  envelope: { renderer: "generic", label: "通用画布预览" },
-  flip: { renderer: "generic", label: "通用画布预览" },
   "film-projector": { renderer: "specialized", label: "专属画布预览" },
   "fortune-draw": { renderer: "specialized", label: "专属画布预览" },
   "light-reveal": { renderer: "specialized", label: "专属画布预览" },

@@ -13,7 +13,7 @@ description: 在 Nepal Studio 记忆书项目中作为独立的分享检查 skil
 
 1. 读取项目、页面语义和预览结果；具体工具语义交给 `nepal-memory-production-tools`。
 2. 重点检查封面、结尾、默认可见文字、明显遮挡、未确认事实和礼物感。
-3. 情绪质量看 `nepal-memory-book/references/emotional-quality-bar.md`，真实性边界看 `nepal-memory-book/references/truth-boundaries.md`，用户可见语言看 `nepal-memory-book/references/user-facing-language.md`。
+3. 情绪质量看 `../nepal-memory-book/references/emotional-quality-bar.md`，真实性边界看 `../nepal-memory-book/references/truth-boundaries.md`，用户可见语言看 `../nepal-memory-book/references/user-facing-language.md`。
 
 ## 任务路由
 

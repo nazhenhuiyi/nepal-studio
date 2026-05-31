@@ -17,7 +17,7 @@ description: 在 Nepal Studio 记忆书项目中，当用户要生成一本礼�
 
 ## 先做判断
 
-开始编排前，先读项目状态、notes 和素材 metadata。礼物编辑看 `nepal-memory-book/references/gift-book-editorial.md`，情绪质量看 `nepal-memory-book/references/emotional-quality-bar.md`，真实性看 `nepal-memory-book/references/truth-boundaries.md`，用户回复看 `nepal-memory-book/references/user-facing-language.md`。
+开始编排前，先读项目状态、notes 和素材 metadata。礼物编辑看 `../nepal-memory-book/references/gift-book-editorial.md`，情绪质量看 `../nepal-memory-book/references/emotional-quality-bar.md`，真实性看 `../nepal-memory-book/references/truth-boundaries.md`，用户回复看 `../nepal-memory-book/references/user-facing-language.md`。
 
 如果 Gift Soul 还说不清，先回到用户意图、素材初读或必要的追问：这本书给谁，为什么要送，最不想弄丢哪种感觉。若用户有生成意图且希望先出一版，不要用追问阻断；做一版低事实风险、可确认的草稿，并把最影响私人感的缺口写成下一轮问题。
 

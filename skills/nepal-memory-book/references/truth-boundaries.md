@@ -46,7 +46,7 @@ Nepal Studio 记忆书是私密作品。信任先于润色。
 
 ## 机关专项边界
 
-- `envelope.letterBody` 需要用户原文，或用户确认过的正文。
+- `love-letter-mailbox.letterBody` 如果写成私人情书、道歉、承诺或具体关系断言，需要用户原文或用户确认过的正文；没有确认时只能写成轻量祝福或明确标注为 AI 建议。
 - `light-reveal.revealText` 应保持简短，且不得引入未经确认的私人事实。
 - `piano.songId` 可以把通用旋律作为设计选择，但除非已确认，不要称它为“他们的歌”。
 - `fortune-draw.fortuneText` 可以写成一般祝愿，但事实性预测或私人断言需要确认。

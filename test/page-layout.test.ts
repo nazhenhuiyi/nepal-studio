@@ -997,7 +997,7 @@ function createPage(): Page {
     ],
     mechanism: {
       id: "mechanism-1",
-      templateId: "flip",
+      templateId: "emotion-static",
       skin: { id: "default" },
 content: {},
     },

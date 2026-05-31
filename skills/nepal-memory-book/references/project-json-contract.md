@@ -95,7 +95,7 @@
     "sourceIds": ["asset_nijojo_castle_tickets"]
   },
   "suggestedUses": {
-    "value": ["envelope", "calendar-tear", "film-projector"],
+    "value": ["love-letter-mailbox", "calendar-tear", "film-projector"],
     "origin": "ai",
     "confirmedByUser": false,
     "sourceIds": ["asset_nijojo_castle_tickets"]

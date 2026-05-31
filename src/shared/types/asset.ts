@@ -14,8 +14,6 @@ export type AssetType = (typeof ASSET_TYPES)[number];
 
 export const ASSET_SUGGESTED_USES = [
   "cover",
-  "flip",
-  "envelope",
   "pocket",
   "accordion",
   "pull-tab",

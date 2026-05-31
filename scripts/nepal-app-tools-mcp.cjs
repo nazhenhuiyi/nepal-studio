@@ -29,8 +29,6 @@ const assetTypes = [
 
 const assetSuggestedUses = [
   "cover",
-  "flip",
-  "envelope",
   "pocket",
   "accordion",
   "pull-tab",
@@ -72,8 +70,6 @@ const assetCapabilities = [
 
 const mechanismTemplateIds = [
   "cover",
-  "flip",
-  "envelope",
   "pocket",
   "accordion",
   "pull-tab",

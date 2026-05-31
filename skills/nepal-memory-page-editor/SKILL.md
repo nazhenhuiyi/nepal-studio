@@ -37,4 +37,4 @@ description: 在 Nepal Studio 记忆书项目中作为独立的页面编辑 skil
 
 读取 `recipes/page-review-repair.md`，必要时搭配：
 
-- 页面结构看 `nepal-memory-book/references/project-json-contract.md`，真实性边界看 `nepal-memory-book/references/truth-boundaries.md`，用户可见语言看 `nepal-memory-book/references/user-facing-language.md`，工具契约看 `nepal-memory-production-tools`。
+- 页面结构看 `../nepal-memory-book/references/project-json-contract.md`，真实性边界看 `../nepal-memory-book/references/truth-boundaries.md`，用户可见语言看 `../nepal-memory-book/references/user-facing-language.md`，工具契约看 `../nepal-memory-production-tools`。

@@ -94,8 +94,6 @@
           "items": {
             "enum": [
               "cover",
-              "flip",
-              "envelope",
               "pocket",
               "accordion",
               "pull-tab",
@@ -901,8 +899,6 @@
         "templateId": {
           "enum": [
             "cover",
-            "flip",
-            "envelope",
             "pocket",
             "accordion",
             "pull-tab",
