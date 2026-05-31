@@ -110,9 +110,7 @@ function buildProjectAssetGenerationMetadataPlan(
   const metadata = {
     userRequest: input.userRequest,
     sourceAssetIds: input.sourceAssetIds ?? [],
-    referenceFiles:
-      input.referenceFiles?.map((file) => file.name || "image") ?? [],
-    title: input.title || "由登记工具推断",
+    ...(input.title ? { title: input.title } : {}),
     outputCapability,
     transparentBackground: wantsAlpha,
   };

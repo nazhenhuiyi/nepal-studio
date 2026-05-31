@@ -200,11 +200,32 @@ function createMainWindow() {
       sandbox: false,
     },
   });
+  let didShowMainWindow = false;
 
-  mainWindow.once("ready-to-show", () => {
-    mainWindow.maximize();
+  const showMainWindow = () => {
+    if (didShowMainWindow || mainWindow.isDestroyed()) {
+      return;
+    }
+
     mainWindow.show();
-  });
+    mainWindow.focus();
+    didShowMainWindow = true;
+
+    if (!mainWindow.isMaximized()) {
+      mainWindow.maximize();
+    }
+  };
+
+  mainWindow.once("ready-to-show", showMainWindow);
+  mainWindow.webContents.once("did-finish-load", showMainWindow);
+  mainWindow.webContents.on(
+    "did-fail-load",
+    (_event, errorCode, errorDescription, validatedUrl) => {
+      console.error(
+        `Failed to load Nepal Studio window (${errorCode}): ${errorDescription} ${validatedUrl}`
+      );
+    }
+  );
 
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     void shell.openExternal(url);
@@ -216,6 +237,8 @@ function createMainWindow() {
   } else {
     void mainWindow.loadFile(join(currentDir, "../../dist/renderer/index.html"));
   }
+
+  setTimeout(showMainWindow, 3_000);
 }
 
 app.whenReady().then(() => {

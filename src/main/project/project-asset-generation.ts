@@ -499,7 +499,9 @@ function buildGenerationPlan(
       ? true
       : (input.transparentBackground ?? inference.transparentBackground);
   const sourceAssetIds = sourceAssets.map((asset) => asset.id);
-  const title = input.title || inferTitle(input.userRequest, outputCapability);
+  const title = isPlaceholderGenerationTitle(input.title)
+    ? inferTitle(input.userRequest, outputCapability)
+    : input.title || inferTitle(input.userRequest, outputCapability);
   const description =
     input.description ||
     (sourceAssets.length > 0
@@ -774,6 +776,16 @@ function inferTitle(userRequest: string, outputCapability: AssetCapability) {
   } satisfies Record<AssetCapability, string>;
 
   return titles[outputCapability];
+}
+
+function isPlaceholderGenerationTitle(title: string | undefined) {
+  if (!title) {
+    return false;
+  }
+
+  return /^(由登记工具推断|自动推断|工具推断|infer(?:red)? title)$/iu.test(
+    title.trim()
+  );
 }
 
 function suggestedUsesForCapability(

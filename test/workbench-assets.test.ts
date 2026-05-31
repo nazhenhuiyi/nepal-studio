@@ -61,6 +61,8 @@ describe("workbench asset helpers", () => {
     expect(prompt).toContain("作为 prompt 字段传入");
     expect(prompt).toContain("#00ff00 chroma-key background");
     expect(prompt).toContain('"transparentBackground": true');
+    expect(prompt).not.toContain('"referenceFiles"');
+    expect(prompt).not.toContain("由登记工具推断");
     expect(prompt).not.toContain("do not require a transparent background");
     expect(prompt).toContain("未拿到登记工具返回的 asset id 前，不要说已经加入当前项目素材库");
     expect(prompt).not.toContain('"prompt"');

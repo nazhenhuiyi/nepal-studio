@@ -22,6 +22,7 @@ import {
 } from "./BookReaderPage";
 import {
   createBookReaderModel,
+  positionForCatalogItem,
   type BookReaderCatalogItem,
 } from "./book-reader-model";
 import {
@@ -226,10 +227,11 @@ export function BookReaderOverlay({
   );
 
   const resetReaderSession = useCallback(() => {
+    setIsCatalogOpen(false);
+    setPageFlipState("read");
     setSessionKey((currentSessionKey) => currentSessionKey + 1);
     setResetFeedback(true);
-    window.setTimeout(() => getPageFlip()?.update(), 0);
-  }, [getPageFlip]);
+  }, []);
 
   useEffect(() => {
     const handleGlobalKeyDown = (event: globalThis.KeyboardEvent) => {
@@ -333,6 +335,7 @@ export function BookReaderOverlay({
                 style={bookStageStyle(scale)}
               >
                 <BookPageFlip
+                  key={`reader-session-${sessionKey}`}
                   ref={flipBookRef}
                   className="book-reader-pageflip"
                   drawShadow={!shouldReduceMotion}
@@ -341,7 +344,7 @@ export function BookReaderOverlay({
                   onChangeState={handlePageFlipState}
                   onFlip={handlePageFlipPage}
                   onInit={handlePageFlipBookState}
-                  onUpdate={handlePageFlipBookState}
+                  startPage={currentPageIndex}
                   startZIndex={20}
                   style={{}}
                 >
@@ -515,8 +518,12 @@ function progressLabelForPageIndex(bodyPageCount: number, pageIndex: number) {
   return `${pageRange} / ${bodyPageCount}`;
 }
 
-function pageIndexForCatalogItem(item: Extract<BookReaderCatalogItem, { kind: "body" }>) {
-  return item.pageNumber;
+function pageIndexForCatalogItem(
+  item: Extract<BookReaderCatalogItem, { kind: "body" }>
+) {
+  const position = positionForCatalogItem(item);
+
+  return position.kind === "open" ? position.spreadIndex * 2 : 0;
 }
 
 function isPageFlipBookState(value: unknown): value is PageFlipBookState {

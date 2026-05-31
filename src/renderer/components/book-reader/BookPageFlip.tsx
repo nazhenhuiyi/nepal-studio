@@ -42,6 +42,7 @@ type BookPageFlipProps = {
   onInit?: (event: PageFlipEvent) => void;
   onUpdate?: (event: PageFlipEvent) => void;
   startZIndex?: number;
+  startPage?: number;
   style?: CSSProperties;
 };
 
@@ -71,6 +72,7 @@ export const BookPageFlip = forwardRef<BookPageFlipHandle, BookPageFlipProps>(
       onFlip,
       onInit,
       onUpdate,
+      startPage = 0,
       startZIndex = 20,
       style,
     },
@@ -79,6 +81,7 @@ export const BookPageFlip = forwardRef<BookPageFlipHandle, BookPageFlipProps>(
     const rootRef = useRef<HTMLDivElement>(null);
     const pageFlipRef = useRef<PageFlip | null>(null);
     const settingsKeyRef = useRef<string | null>(null);
+    const initialStartPageRef = useRef(startPage);
     const pageElementsRef = useRef<HTMLElement[]>([]);
     const eventHandlersRef = useRef({
       onChangeState,
@@ -111,7 +114,7 @@ export const BookPageFlip = forwardRef<BookPageFlipHandle, BookPageFlipProps>(
         showCover: false,
         showPageCorners: false,
         size: "fixed" as const,
-        startPage: 0,
+        startPage: initialStartPageRef.current,
         startZIndex,
         swipeDistance: 0,
         useMouseEvents: false,

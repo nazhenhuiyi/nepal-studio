@@ -200,16 +200,31 @@ export function deriveBriefSignals(
       ? defaultBriefSignalMaxLength
       : options.maxLength;
   const sections = parseBriefSections(briefMarkdown);
+  const fallbackSections = parseLooseNoteSections(projectNotes);
+  const signalText = (
+    sectionName: BriefSectionName,
+    signalName: BriefSignalName
+  ) =>
+    briefSectionText(sections, sectionName, maxLength) ||
+    fallbackBriefSignalText(
+      fallbackSections,
+      projectNotes,
+      signalName,
+      maxLength
+    );
 
   return {
-    boundaries: briefSectionText(sections, "不能乱写", maxLength),
-    memorySummary: briefSectionText(sections, "真实记忆", maxLength),
-    motivation: briefSectionText(sections, "为什么想送", maxLength),
-    openQuestions: briefSectionText(sections, "仍待确认", maxLength),
-    pageIdeas: briefSectionText(sections, "可用于页面", maxLength),
-    recipientAndRelationship: briefSectionText(sections, "送给谁", maxLength),
-    userOriginalLines: briefSectionText(sections, "用户原话", maxLength),
-    voiceAndTone: briefSectionText(sections, "怎么说", maxLength),
+    boundaries: signalText("不能乱写", "boundaries"),
+    memorySummary: signalText("真实记忆", "memorySummary"),
+    motivation: signalText("为什么想送", "motivation"),
+    openQuestions: signalText("仍待确认", "openQuestions"),
+    pageIdeas: signalText("可用于页面", "pageIdeas"),
+    recipientAndRelationship: signalText(
+      "送给谁",
+      "recipientAndRelationship"
+    ),
+    userOriginalLines: signalText("用户原话", "userOriginalLines"),
+    voiceAndTone: signalText("怎么说", "voiceAndTone"),
   };
 }
 
@@ -338,7 +353,7 @@ function countMeaningfulNoteLines(markdown = "") {
 function meaningfulNoteLines(markdown = "") {
   return markdown
     .split(/\r?\n/u)
-    .map((line) => (/^#\s+/u.test(line.trim()) ? "" : cleanNoteText(line)))
+    .map((line) => (/^#+\s+/u.test(line.trim()) ? "" : cleanNoteText(line)))
     .filter((line) => hasMeaningfulNoteText(line));
 }
 
@@ -354,6 +369,81 @@ const briefSectionNames = [
 ] as const;
 
 type BriefSectionName = (typeof briefSectionNames)[number];
+
+type BriefSignalName = keyof BriefSignals;
+
+type LooseNoteSection = {
+  content: string;
+  heading: string;
+  path: string;
+};
+
+const notePathPriority = [
+  "brief.md",
+  "arrangement.md",
+  "asset-index.md",
+  "plan.md",
+] as const;
+
+const fallbackBriefSignalHeadings: Record<BriefSignalName, readonly string[]> = {
+  boundaries: [
+    "不能乱写",
+    "Truth Boundary",
+    "事实边界",
+    "真实性边界",
+    "边界",
+  ],
+  memorySummary: [
+    "真实记忆",
+    "Confirmed Facts",
+    "Memory Evidence",
+  ],
+  motivation: [
+    "为什么想送",
+    "这本书为什么值得送",
+    "Gift Book Direction",
+    "Current Creative Direction",
+    "创作方向",
+  ],
+  openQuestions: ["仍待确认", "待确认", "Open Questions", "待确认问题"],
+  pageIdeas: [
+    "可用于页面",
+    "翻阅节奏",
+    "本轮调整",
+    "Current Creative Direction",
+    "页面编排",
+    "Page Ideas",
+  ],
+  recipientAndRelationship: [
+    "送给谁",
+    "Confirmed Facts",
+    "Memory Context",
+  ],
+  userOriginalLines: ["用户原话"],
+  voiceAndTone: [
+    "怎么说",
+    "Current Creative Direction",
+    "本轮调整",
+    "视觉语气",
+    "Visual Tone",
+  ],
+};
+
+const fallbackBriefSignalLinePatterns: Record<
+  BriefSignalName,
+  readonly RegExp[]
+> = {
+  boundaries: [
+    /不能|不替|少编|低事实风险|未确认|不是真实|AI\s*视觉道具|避免/u,
+  ],
+  memorySummary: [/真实记忆|记忆片段|已确认|第一次|当时|那天|一起/u],
+  motivation: [/为什么值得送|为什么想送|希望|表达|心意|礼物视角/u],
+  openQuestions: [/待确认|未确认|建议/u],
+  pageIdeas: [/封面|双页|页面|页|翻阅|机关|节奏|收尾|结尾/u],
+  recipientAndRelationship: [/送给|做给|收礼|对象|关系|生日是/u],
+  userOriginalLines: [/用户原话|原话/u],
+  voiceAndTone: [/语气|视觉|风格|日系|动漫|生日感|可爱|温柔|祝福/u],
+};
 
 function parseBriefSections(markdown: string) {
   const sections = new Map<BriefSectionName, string[]>();
@@ -398,12 +488,120 @@ function parseBriefSections(markdown: string) {
   return sections;
 }
 
+function parseLooseNoteSections(projectNotes: ProjectNotes) {
+  const sections: LooseNoteSection[] = [];
+
+  notePathPriority.forEach((path) => {
+    const markdown = projectNotes[path];
+
+    if (!markdown) {
+      return;
+    }
+
+    let current: LooseNoteSection | null = null;
+
+    const flushCurrent = () => {
+      if (!current) {
+        return;
+      }
+
+      sections.push(current);
+    };
+
+    markdown.split(/\r?\n/u).forEach((line) => {
+      const headingMatch = /^#{1,3}\s+(.+?)\s*$/u.exec(line);
+
+      if (headingMatch) {
+        flushCurrent();
+        current = {
+          content: "",
+          heading: headingMatch[1].trim(),
+          path,
+        };
+        return;
+      }
+
+      if (current) {
+        current.content = `${current.content}\n${line}`;
+      }
+    });
+
+    flushCurrent();
+  });
+
+  return sections;
+}
+
 function briefSectionText(
   sections: Map<BriefSectionName, string[]>,
   sectionName: BriefSectionName,
   maxLength: number | null = defaultBriefSignalMaxLength
 ) {
   return noteExcerpt((sections.get(sectionName) ?? []).join("\n"), maxLength);
+}
+
+function fallbackBriefSignalText(
+  sections: LooseNoteSection[],
+  projectNotes: ProjectNotes,
+  signalName: BriefSignalName,
+  maxLength: number | null = defaultBriefSignalMaxLength
+) {
+  const lineText = fallbackBriefSignalLineText(projectNotes, signalName, maxLength);
+  const sectionText = noteExcerpt(
+    sections
+      .filter((section) =>
+        matchesBriefSignalHeading(section.heading, signalName)
+      )
+      .map((section) => section.content)
+      .join("\n"),
+    maxLength
+  );
+
+  if (signalName === "userOriginalLines") {
+    return lineText || sectionText;
+  }
+
+  return sectionText || lineText;
+}
+
+function fallbackBriefSignalLineText(
+  projectNotes: ProjectNotes,
+  signalName: BriefSignalName,
+  maxLength: number | null = defaultBriefSignalMaxLength
+) {
+  const patterns = fallbackBriefSignalLinePatterns[signalName];
+  const matchingLines = notePathPriority.flatMap((path) =>
+    meaningfulNoteLines(projectNotes[path] ?? "").filter((line) =>
+      patterns.some((pattern) => pattern.test(line))
+    )
+  );
+
+  return noteExcerpt(matchingLines.join("\n"), maxLength);
+}
+
+function matchesBriefSignalHeading(
+  heading: string,
+  signalName: BriefSignalName
+) {
+  const normalizedHeading = normalizeBriefHeading(heading);
+
+  return fallbackBriefSignalHeadings[signalName].some((alias) => {
+    const normalizedAlias = normalizeBriefHeading(alias);
+
+    return (
+      normalizedHeading === normalizedAlias ||
+      normalizedHeading.includes(normalizedAlias) ||
+      normalizedAlias.includes(normalizedHeading)
+    );
+  });
+}
+
+function normalizeBriefHeading(value: string) {
+  return cleanNoteText(value)
+    .toLocaleLowerCase()
+    .replace(/[：:]/gu, "")
+    .replace(/\s+/gu, " ")
+    .trim();
 }
 
 function noteExcerpt(

@@ -133,6 +133,33 @@ describe("project asset generation", () => {
     ).resolves.toEqual(transparentPng);
   });
 
+  it("treats generation title placeholders as missing metadata", async () => {
+    const fixture = await createProjectFixture({
+      document: baseDocument(),
+    });
+    await writeGeneratedImage(
+      fixture.projectDirectory,
+      "tmp/imagegen/background.png",
+      opaquePng
+    );
+
+    const result = await registerGeneratedProjectAssetFromFile(
+      fixture.dataDirectory,
+      fixture.projectId,
+      {
+        generatedFilePath: "tmp/imagegen/background.png",
+        outputCapability: "background-scene",
+        title: "由登记工具推断",
+        userRequest: "生成一张柔和生日背景纸，暖白底，适合作为祝福书页面背景",
+      }
+    );
+
+    expect(result.asset.title.value).toBe(
+      "生成一张柔和生日背景纸，暖白底，适合作为祝福书页"
+    );
+    expect(result.asset.title.value).not.toBe("由登记工具推断");
+  });
+
   it("rejects transparent-cutout registration when the PNG has no alpha cutout", async () => {
     const fixture = await createProjectFixture({
       document: baseDocument(),

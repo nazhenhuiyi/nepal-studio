@@ -19,3 +19,4 @@
 - [拍立得机关页调优经验](./polaroid-mechanism-adjustment-notes.md)
 - [素材录入端到端回归记录（2026-05-25）](./asset-intake-e2e-regression-2026-05-25.md)
 - [记忆书编排端到端回归记录（2026-05-25）](./arrangement-e2e-regression-2026-05-25.md)
+- [生日祝福书素材生成链路回归记录（2026-05-31）](./birthday-asset-generation-flow-qa-2026-05-31.md)

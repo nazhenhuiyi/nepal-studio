@@ -9,6 +9,12 @@ import {
 } from "lucide-react";
 import type { Ref } from "react";
 import { Button } from "@/components/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 export type WorkbenchSurface = "Book" | "Library";
 
@@ -111,10 +117,25 @@ export function AppHeader({
         </div>
 
         <div className="flex items-center rounded-md border border-border bg-background p-0.5 shadow-sm">
-          <Button variant="ghost" size="sm" type="button">
-            <Settings2 aria-hidden="true" />
-            设置
-          </Button>
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    type="button"
+                    disabled
+                    aria-label="设置暂未开放"
+                  >
+                    <Settings2 aria-hidden="true" />
+                    设置
+                  </Button>
+                </span>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">设置暂未开放</TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
         </div>
 
         <div className="flex items-center rounded-md border border-border bg-background p-0.5 shadow-sm">

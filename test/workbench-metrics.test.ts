@@ -58,7 +58,7 @@ describe("workbench metrics", () => {
     expect(readyById.get("visual_tone")).toBe(true);
   });
 
-  it("does not infer values from older freeform headings", () => {
+  it("derives signals from older freeform headings", () => {
     const notes: ProjectNotes = {
       "brief.md": `# Memory Context
 
@@ -81,10 +81,91 @@ describe("workbench metrics", () => {
     };
 
     expect(deriveBriefSignals(notes)).toMatchObject({
-      boundaries: "",
-      recipientAndRelationship: "",
-      voiceAndTone: "",
+      boundaries:
+        "已确认：夫妻关系、收礼对象、第一次去日本。 未确认：当天具体心情。",
+      recipientAndRelationship:
+        "梓淋和 TNT 是夫妻。 这本记忆书是梓淋做给 TNT 看的。",
+      voiceAndTone:
+        "礼物视角：丈夫梓淋做给妻子 TNT 翻看的第一次日本旅行记忆书。 语气：既要搞笑可爱，也要安静温柔。 收尾策略：优先使用用户原话作为安静温柔的核心。",
     });
+  });
+
+  it("fills empty brief fields from arrangement notes", () => {
+    const document = createInitialProjectDocument("2026-05-26T00:00:00.000Z");
+    const notes: ProjectNotes = {
+      "brief.md": `# 礼物书创作底稿
+
+## 送给谁
+
+## 为什么想送
+
+## 真实记忆
+
+## 用户原话
+
+## 可用于页面
+
+## 怎么说
+
+## 不能乱写
+
+## 仍待确认
+`,
+      "arrangement.md": `# Gift Book Direction
+
+## 这本书为什么值得送
+送给 TNT，生日是 5 月 9 日。用户明确希望这本生日祝福书表达：今后的每天都开开心心。私人记忆素材仍然很少，所以继续走低事实风险的生日祝福书：少编经历，多用生日氛围、动漫视觉和可确认祝福承接心意。
+
+## 本轮调整
+用户反馈写实封面太假、像大照片、生日感不够。封面已改为动漫感日系生日主视觉：蛋糕、蜡烛、气球、礼物和手作边框更明确，避免写真照出戏。
+
+## 素材怎么取舍
+Must use：TNT、5 月 9 日、用户原话“希望今后的每天都开开心心”。
+Supporting：旧贴纸继续保留在正文小装饰里，但不承担封面主视觉。
+新生成素材：TNT 动漫生日封面主视觉。它是 AI 视觉道具，不是真实照片。
+
+## 翻阅节奏
+封面：更像一本日系动漫生日祝福书的入口，第一眼先看到生日氛围。
+双页组 1：先许愿，再抽开心签。
+双页组 2：普通日子的祝福之后，最后定格成一张生日拍立得。
+
+## 待确认
+整本后续如果都想改成动漫路线，结尾拍立得也建议从写实写真改成动漫生日插画，以免风格前后不一致。
+`,
+    };
+
+    const signals = deriveBriefSignals(notes, { maxLength: null });
+
+    expect(signals.recipientAndRelationship).toContain("送给 TNT");
+    expect(signals.recipientAndRelationship).toContain("生日是 5 月 9 日");
+    expect(signals.userOriginalLines).toContain(
+      "希望今后的每天都开开心心"
+    );
+    expect(signals.voiceAndTone).toContain("动漫感日系生日主视觉");
+    expect(signals.boundaries).toContain("少编经历");
+    expect(signals.openQuestions).toContain("结尾拍立得");
+    expect(signals.memorySummary).toBe("");
+
+    const readyItems = getReadinessItems(document, null, notes);
+    const readyById = new Map(readyItems.map((item) => [item.id, item.ready]));
+
+    expect(readyById.get("recipient_relationship")).toBe(true);
+    expect(readyById.get("creator_motivation")).toBe(true);
+    expect(readyById.get("memory_evidence")).toBe(false);
+    expect(readyById.get("page_clues")).toBe(true);
+    expect(readyById.get("visual_tone")).toBe(true);
+  });
+
+  it("does not treat arbitrary quoted copy as user original lines", () => {
+    const notes: ProjectNotes = {
+      "arrangement.md": `# Arrangement
+
+## 本轮调整
+封面标题可以叫“今天要开心”，但这只是页面文案草稿。
+`,
+    };
+
+    expect(deriveBriefSignals(notes).userOriginalLines).toBe("");
   });
 
   it("can return full brief text for the main brief panel", () => {
