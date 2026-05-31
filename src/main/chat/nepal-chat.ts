@@ -509,6 +509,7 @@ async function runCodexChatTurn({
         ? { additionalDirectories: [skillsDirectory] }
         : {}),
     },
+    timeoutMs: CODEX_RUN_TIMEOUT_MS,
     timeoutMessage: `Codex 这轮运行超过 ${formatDuration(CODEX_RUN_TIMEOUT_MS)}，已自动停止。可以稍后重试，或先缩小本轮请求范围。`,
     workingDirectory: projectDirectory,
   });

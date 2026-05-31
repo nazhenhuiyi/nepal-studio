@@ -36,6 +36,7 @@ import {
   findNewestGeneratedVisualAsset,
   projectAssetAttachmentForImageGeneration,
 } from "@/app/workbench-asset-state";
+import { appendCodexTurnFailureMessage } from "@/app/workbench-chat-failure";
 import {
   areChatPanelStatesEqual,
   cloneProjectDocument,
@@ -642,16 +643,13 @@ export function WorkbenchShell() {
       const { document } = await reloadProjectData(context.projectId);
       return document;
     } catch (error) {
-      setMessages((currentMessages) => [
-        ...currentMessages,
-        {
-          id: `error-${Date.now()}`,
-          role: "assistant",
-          content: formatError(error, "Codex 对话失败。"),
-          createdAt: new Date().toISOString(),
-          conversationId,
-        },
-      ]);
+      await appendCodexTurnFailureMessage({
+        conversationId,
+        error,
+        projectId: context.projectId,
+        reloadProjectData,
+        setMessages,
+      });
       return null;
     } finally {
       if (liveProjectRefreshPromiseRef.current) {

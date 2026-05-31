@@ -35,6 +35,7 @@ export type RunCodexJsonTurnInput<TValue> = {
   parseResponse: (response: string) => TValue;
   resumeThreadId?: string;
   threadOptions: Omit<ThreadOptions, "workingDirectory">;
+  timeoutMs?: number;
   timeoutMessage: string;
   workingDirectory: string;
 };
@@ -49,6 +50,7 @@ export async function runCodexJsonTurn<TValue>({
   parseResponse,
   resumeThreadId,
   threadOptions,
+  timeoutMs = CODEX_RUN_TIMEOUT_MS,
   timeoutMessage,
   workingDirectory,
 }: RunCodexJsonTurnInput<TValue>): Promise<CodexJsonTurnResult<TValue>> {
@@ -56,7 +58,7 @@ export async function runCodexJsonTurn<TValue>({
   const abortController = new AbortController();
   const timeout = setTimeout(
     () => abortController.abort(),
-    CODEX_RUN_TIMEOUT_MS
+    timeoutMs
   );
 
   try {
@@ -142,7 +144,7 @@ export function formatDuration(milliseconds: number) {
   return `${minutes} 分钟`;
 }
 
-async function collectCodexJsonFromStream<TValue>(
+export async function collectCodexJsonFromStream<TValue>(
   events: AsyncIterable<ThreadEvent>,
   {
     collectChangedFiles,
@@ -160,6 +162,8 @@ async function collectCodexJsonFromStream<TValue>(
   let usage: Usage | null = null;
   let turnFailure: { message: string } | null = null;
   let streamError: { message: string } | null = null;
+  let turnCompleted = false;
+  let lastFailedNepalAppTool: { tool: string; message: string } | null = null;
   const changedFiles = new Set<string>();
 
   for await (const event of events) {
@@ -173,6 +177,15 @@ async function collectCodexJsonFromStream<TValue>(
       if (event.item.type === "agent_message") {
         finalResponse = event.item.text;
       } else if (
+        event.item.type === "mcp_tool_call" &&
+        event.item.server === "nepal_app_tools" &&
+        event.item.status === "failed"
+      ) {
+        lastFailedNepalAppTool = {
+          tool: event.item.tool,
+          message: event.item.error?.message ?? "unknown error",
+        };
+      } else if (
         collectChangedFiles &&
         event.item.type === "file_change" &&
         event.item.status === "completed"
@@ -183,6 +196,8 @@ async function collectCodexJsonFromStream<TValue>(
       }
     } else if (event.type === "turn.completed") {
       usage = event.usage;
+      turnCompleted = true;
+      break;
     } else if (event.type === "turn.failed") {
       turnFailure = event.error;
       break;
@@ -196,7 +211,15 @@ async function collectCodexJsonFromStream<TValue>(
   }
 
   if (!finalResponse.trim()) {
-    throw new Error(streamError?.message ?? "Codex 没有返回最终回复。");
+    throw new Error(
+      appendLastFailedNepalAppToolDiagnostic(
+        streamError?.message ??
+          (turnCompleted
+            ? "Codex turn 已结束但没有返回最终回复。"
+            : "Codex 没有返回最终回复。"),
+        lastFailedNepalAppTool
+      )
+    );
   }
 
   return {
@@ -204,6 +227,17 @@ async function collectCodexJsonFromStream<TValue>(
     usage,
     changedFiles: [...changedFiles],
   };
+}
+
+function appendLastFailedNepalAppToolDiagnostic(
+  message: string,
+  failedTool: { tool: string; message: string } | null
+) {
+  if (!failedTool) {
+    return message;
+  }
+
+  return `${message} 最后失败的 app tool: ${failedTool.tool}: ${failedTool.message}`;
 }
 
 function requireCodexThreadId(threadId: string | null): string {
