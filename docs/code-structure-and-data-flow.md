@@ -891,7 +891,7 @@ sequenceDiagram
 - `WorkbenchShell.handleOpenFinishedBookPreview()` clone 当前 document。
 - `BookReaderOverlay` 用 `BookPageFlip`/`BookReaderPage` 呈现翻书体验。
 - `createBookReaderModel()` 会先按 `page.order` 排序；如果第一张 cover 页面存在，就把它当封面，正文从 cover 后面开始，否则生成一个标题封面。
-- 打开后的第一页是 inside cover；正文页按左右页翻页，正文数量为偶数时会追加 trailing blank，空正文会显示空白页原因。
+- 打开封面后直接显示正文展开页：第 1 页在左、第 2 页在右；正文数量为奇数时追加 trailing blank，空正文会显示空白展开页。
 - 目录来自 `catalogItems`，可跳回封面或跳到正文页；左右箭头、目录、重置按钮共同维护 `isClosed/currentPageIndex/pageFlipState/sessionKey`。
 - `surface: "preview"` 时是 dialog，可关闭；`surface: "published"` 时 role 是 main，没有关闭按钮。
 

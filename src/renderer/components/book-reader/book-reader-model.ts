@@ -58,9 +58,6 @@ export type BookReaderPosition =
 
 export type BookReaderSlot =
   | {
-      kind: "inside-cover";
-    }
-  | {
       kind: "body";
       bodyPage: BookBodyPage;
     }
@@ -146,18 +143,15 @@ export function getBookReaderSpread(
 ): BookReaderSpread {
   const boundedSpreadIndex = clampSpreadIndex(model, spreadIndex);
 
-  if (boundedSpreadIndex === 0) {
+  if (model.bodyPageCount === 0) {
     return {
       index: 0,
-      left: { kind: "inside-cover" },
-      right:
-        model.bodyPages[0] === undefined
-          ? { kind: "blank", reason: "empty-body" }
-          : { kind: "body", bodyPage: model.bodyPages[0] },
+      left: { kind: "blank", reason: "empty-body" },
+      right: { kind: "blank", reason: "trailing" },
     };
   }
 
-  const leftPageNumber = boundedSpreadIndex * 2;
+  const leftPageNumber = boundedSpreadIndex * 2 + 1;
   const rightPageNumber = leftPageNumber + 1;
 
   return {
@@ -165,6 +159,12 @@ export function getBookReaderSpread(
     left: bodySlotForPageNumber(model, leftPageNumber),
     right: bodySlotForPageNumber(model, rightPageNumber),
   };
+}
+
+export function getBookReaderOpenSlots(model: BookReaderModel) {
+  return Array.from({ length: model.totalSpreads }, (_, index) =>
+    getBookReaderSpread(model, index)
+  ).flatMap((spread) => [spread.left, spread.right]);
 }
 
 export function getVisibleBodyPageNumbers(
@@ -270,9 +270,33 @@ export function positionForCatalogItem(
 
   return {
     kind: "open",
-    spreadIndex:
-      item.pageNumber === 1 ? 0 : Math.floor(item.pageNumber / 2),
+    spreadIndex: Math.floor((item.pageNumber - 1) / 2),
   };
+}
+
+export function openPageIndexForCatalogItem(
+  item: Extract<BookReaderCatalogItem, { kind: "body" }>
+) {
+  return Math.floor((item.pageNumber - 1) / 2) * 2;
+}
+
+export function getBookReaderOpenPageCount(model: BookReaderModel) {
+  return model.totalSpreads * 2;
+}
+
+export function getBookReaderLastOpenPageIndex(model: BookReaderModel) {
+  return Math.max(0, getBookReaderOpenPageCount(model) - 2);
+}
+
+export function clampBookReaderOpenPageIndex(
+  model: BookReaderModel,
+  pageIndex: number
+) {
+  if (!Number.isFinite(pageIndex)) {
+    return 0;
+  }
+
+  return clampSpreadIndex(model, Math.floor(pageIndex / 2)) * 2;
 }
 
 export function progressLabelForPosition(
@@ -303,6 +327,16 @@ export function progressLabelForPosition(
   return `${pageRange} / ${model.bodyPageCount}`;
 }
 
+export function progressLabelForOpenPageIndex(
+  model: BookReaderModel,
+  pageIndex: number
+) {
+  return progressLabelForPosition(model, {
+    kind: "open",
+    spreadIndex: clampBookReaderOpenPageIndex(model, pageIndex) / 2,
+  });
+}
+
 function bodySlotForPageNumber(
   model: BookReaderModel,
   pageNumber: number
@@ -323,7 +357,7 @@ function clampSpreadIndex(model: BookReaderModel, spreadIndex: number) {
 }
 
 function totalSpreadCount(bodyPageCount: number) {
-  return Math.max(1, Math.ceil((bodyPageCount + 1) / 2));
+  return Math.max(1, Math.ceil(bodyPageCount / 2));
 }
 
 function comparePageOrder(left: Page, right: Page) {

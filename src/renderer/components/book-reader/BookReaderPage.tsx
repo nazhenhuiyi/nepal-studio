@@ -93,19 +93,6 @@ export function BookReaderClosedCover({
   );
 }
 
-export function InsideCoverPage({ document }: { document: NepalProjectDocument }) {
-  const paperPreset = getCanvasPaperPreset(document.theme?.paperPresetId);
-
-  return (
-    <BookReaderPageShell
-      className="book-reader-inside-cover"
-      style={paperPreset.variables}
-    >
-      <div aria-hidden="true" className="book-reader-endpaper" />
-    </BookReaderPageShell>
-  );
-}
-
 export function BlankReaderPage({
   document,
   empty,

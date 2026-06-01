@@ -1,11 +1,17 @@
 import { describe, expect, it } from "vitest";
 import {
+  clampBookReaderOpenPageIndex,
   createBookReaderModel,
+  getBookReaderLastOpenPageIndex,
+  getBookReaderOpenSlots,
   getBookReaderSpread,
   getNextBookReaderPosition,
   getPreviousBookReaderPosition,
+  openPageIndexForCatalogItem,
   positionForCatalogItem,
+  progressLabelForOpenPageIndex,
   progressLabelForPosition,
+  type BookReaderCatalogItem,
 } from "../src/renderer/components/book-reader/book-reader-model";
 import type {
   Field,
@@ -52,31 +58,32 @@ describe("book reader model", () => {
     expect(model.bodyPages).toHaveLength(1);
   });
 
-  it("builds realistic spreads with inside cover, body pages, and trailing blanks", () => {
+  it("builds spreads with the first body page on the left", () => {
     const model = createBookReaderModel({
       document: createDocument([
         createPage("cover", 1, "cover"),
         createPage("p1", 2, "emotion-static"),
         createPage("p2", 3, "pocket"),
         createPage("p3", 4, "accordion"),
-        createPage("p4", 5, "scratch-card"),
       ]),
       projectTitle: "书",
     });
 
-    expect(model.totalSpreads).toBe(3);
+    expect(model.totalSpreads).toBe(2);
     expect(getBookReaderSpread(model, 0)).toMatchObject({
-      left: { kind: "inside-cover" },
-      right: { kind: "body", bodyPage: { pageNumber: 1 } },
+      left: { kind: "body", bodyPage: { pageNumber: 1 } },
+      right: { kind: "body", bodyPage: { pageNumber: 2 } },
     });
     expect(getBookReaderSpread(model, 1)).toMatchObject({
-      left: { kind: "body", bodyPage: { pageNumber: 2 } },
-      right: { kind: "body", bodyPage: { pageNumber: 3 } },
-    });
-    expect(getBookReaderSpread(model, 2)).toMatchObject({
-      left: { kind: "body", bodyPage: { pageNumber: 4 } },
+      left: { kind: "body", bodyPage: { pageNumber: 3 } },
       right: { kind: "blank", reason: "trailing" },
     });
+    expect(getBookReaderOpenSlots(model)).toMatchObject([
+      { kind: "body", bodyPage: { pageNumber: 1 } },
+      { kind: "body", bodyPage: { pageNumber: 2 } },
+      { kind: "body", bodyPage: { pageNumber: 3 } },
+      { kind: "blank", reason: "trailing" },
+    ]);
   });
 
   it("keeps empty books openable with a quiet empty-body spread", () => {
@@ -88,8 +95,8 @@ describe("book reader model", () => {
     expect(model.bodyPageCount).toBe(0);
     expect(model.totalSpreads).toBe(1);
     expect(getBookReaderSpread(model, 0)).toMatchObject({
-      left: { kind: "inside-cover" },
-      right: { kind: "blank", reason: "empty-body" },
+      left: { kind: "blank", reason: "empty-body" },
+      right: { kind: "blank", reason: "trailing" },
     });
     expect(
       progressLabelForPosition(model, { kind: "open", spreadIndex: 0 })
@@ -101,6 +108,7 @@ describe("book reader model", () => {
       document: createDocument([
         createPage("p1", 1, "emotion-static"),
         createPage("p2", 2, "pocket"),
+        createPage("p3", 3, "accordion"),
       ]),
       projectTitle: "书",
     });
@@ -119,7 +127,7 @@ describe("book reader model", () => {
     });
   });
 
-  it("jumps catalog odd pages to the previous even-page spread", () => {
+  it("maps catalog items and page-flip indices to their two-page spread", () => {
     const model = createBookReaderModel({
       document: createDocument([
         createPage("p1", 1, "emotion-static"),
@@ -131,23 +139,30 @@ describe("book reader model", () => {
       projectTitle: "书",
     });
     const itemFive = model.catalogItems.find(
-      (item) => item.kind === "body" && item.pageNumber === 5
+      (item): item is Extract<BookReaderCatalogItem, { kind: "body" }> =>
+        item.kind === "body" && item.pageNumber === 5
     );
     const itemTwo = model.catalogItems.find(
-      (item) => item.kind === "body" && item.pageNumber === 2
+      (item): item is Extract<BookReaderCatalogItem, { kind: "body" }> =>
+        item.kind === "body" && item.pageNumber === 2
     );
 
     expect(itemFive && positionForCatalogItem(itemFive)).toEqual({
       kind: "open",
       spreadIndex: 2,
     });
+    expect(itemFive && openPageIndexForCatalogItem(itemFive)).toBe(4);
     expect(itemTwo && positionForCatalogItem(itemTwo)).toEqual({
       kind: "open",
-      spreadIndex: 1,
+      spreadIndex: 0,
     });
+    expect(itemTwo && openPageIndexForCatalogItem(itemTwo)).toBe(0);
+    expect(getBookReaderLastOpenPageIndex(model)).toBe(4);
+    expect(clampBookReaderOpenPageIndex(model, 5)).toBe(4);
     expect(progressLabelForPosition(model, { kind: "open", spreadIndex: 2 })).toBe(
-      "4-5 / 5"
+      "5 / 5"
     );
+    expect(progressLabelForOpenPageIndex(model, 4)).toBe("5 / 5");
   });
 });
 

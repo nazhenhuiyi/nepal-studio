@@ -18,12 +18,16 @@ import {
   BlankReaderPage,
   BookReaderClosedCover,
   BookReaderPage,
-  InsideCoverPage,
 } from "./BookReaderPage";
 import {
+  clampBookReaderOpenPageIndex,
   createBookReaderModel,
-  positionForCatalogItem,
+  getBookReaderLastOpenPageIndex,
+  getBookReaderOpenSlots,
+  openPageIndexForCatalogItem,
+  progressLabelForOpenPageIndex,
   type BookReaderCatalogItem,
+  type BookReaderSlot,
 } from "./book-reader-model";
 import {
   BookFlipPage,
@@ -70,43 +74,25 @@ export function BookReaderOverlay({
   const [isCatalogOpen, setIsCatalogOpen] = useState(false);
   const [sessionKey, setSessionKey] = useState(0);
   const [resetFeedback, setResetFeedback] = useState(false);
-  const lastOpenPageIndex = getLastOpenPageIndex(model.bodyPageCount);
+  const lastOpenPageIndex = getBookReaderLastOpenPageIndex(model);
   const progressLabel = isClosed
     ? "封面"
-    : progressLabelForPageIndex(model.bodyPageCount, currentPageIndex);
+    : progressLabelForOpenPageIndex(model, currentPageIndex);
   const isTurning = pageFlipState !== "read";
   const nextEnabled =
     isClosed || (!isTurning && currentPageIndex < lastOpenPageIndex);
   const previousEnabled = !isClosed && !isTurning;
   const flipPages = useMemo(() => {
-    const pages = [
-      <BookFlipPage key={`inside-cover-${sessionKey}`}>
-        <InsideCoverPage document={document} />
-      </BookFlipPage>,
-      ...model.bodyPages.map((bodyPage) => (
-        <BookFlipPage key={`body-${sessionKey}-${bodyPage.page.id}`}>
-          <BookReaderPage
-            bodyPage={bodyPage}
-            document={document}
-            projectRootPath={projectRootPath}
-          />
-        </BookFlipPage>
-      )),
-    ];
-
-    if (shouldAddTrailingBlank(model.bodyPageCount)) {
-      pages.push(
-        <BookFlipPage key={`blank-${sessionKey}`}>
-          <BlankReaderPage
-            document={document}
-            empty={model.bodyPageCount === 0}
-          />
-        </BookFlipPage>
-      );
-    }
-
-    return pages;
-  }, [document, model.bodyPageCount, model.bodyPages, projectRootPath, sessionKey]);
+    return getBookReaderOpenSlots(model).map((slot, index) => (
+      <BookFlipPage key={flipSlotKey(slot, index, sessionKey)}>
+        {renderFlipSlot({
+          document,
+          projectRootPath,
+          slot,
+        })}
+      </BookFlipPage>
+    ));
+  }, [document, model, projectRootPath, sessionKey]);
 
   useEffect(() => {
     rootRef.current?.focus();
@@ -124,17 +110,17 @@ export function BookReaderOverlay({
 
   useEffect(() => {
     setCurrentPageIndex((pageIndex) =>
-      clampOpenPageIndex(model.bodyPageCount, pageIndex)
+      clampBookReaderOpenPageIndex(model, pageIndex)
     );
-  }, [model.bodyPageCount]);
+  }, [model]);
 
   const getPageFlip = useCallback(() => flipBookRef.current, []);
 
   const syncPageIndex = useCallback(
     (pageIndex: number) => {
-      setCurrentPageIndex(clampOpenPageIndex(model.bodyPageCount, pageIndex));
+      setCurrentPageIndex(clampBookReaderOpenPageIndex(model, pageIndex));
     },
-    [model.bodyPageCount]
+    [model]
   );
 
   const handlePageFlipPage = useCallback(
@@ -163,7 +149,7 @@ export function BookReaderOverlay({
 
   const turnToOpenPage = useCallback(
     (pageIndex: number) => {
-      const nextPageIndex = clampOpenPageIndex(model.bodyPageCount, pageIndex);
+      const nextPageIndex = clampBookReaderOpenPageIndex(model, pageIndex);
 
       setHasOpenedBook(true);
       setIsClosed(false);
@@ -174,7 +160,7 @@ export function BookReaderOverlay({
         getPageFlip()?.turnToPage(nextPageIndex);
       }, 0);
     },
-    [getPageFlip, model.bodyPageCount]
+    [getPageFlip, model]
   );
 
   const goNext = useCallback(() => {
@@ -221,7 +207,7 @@ export function BookReaderOverlay({
         return;
       }
 
-      turnToOpenPage(pageIndexForCatalogItem(item));
+      turnToOpenPage(openPageIndexForCatalogItem(item));
     },
     [turnToOpenPage]
   );
@@ -400,6 +386,38 @@ export function BookReaderOverlay({
   return createPortal(overlay, documentBody());
 }
 
+function flipSlotKey(
+  slot: BookReaderSlot,
+  index: number,
+  sessionKey: number
+) {
+  return slot.kind === "body"
+    ? `body-${sessionKey}-${slot.bodyPage.page.id}`
+    : `blank-${sessionKey}-${index}-${slot.reason}`;
+}
+
+function renderFlipSlot({
+  document,
+  projectRootPath,
+  slot,
+}: {
+  document: NepalProjectDocument;
+  projectRootPath?: string;
+  slot: BookReaderSlot;
+}) {
+  if (slot.kind === "body") {
+    return (
+      <BookReaderPage
+        bodyPage={slot.bodyPage}
+        document={document}
+        projectRootPath={projectRootPath}
+      />
+    );
+  }
+
+  return <BlankReaderPage document={document} empty={slot.reason === "empty-body"} />;
+}
+
 function useBookReaderScale(viewportRef: RefObject<HTMLDivElement>) {
   const [scale, setScale] = useState(0.72);
 
@@ -456,74 +474,6 @@ function bookStageMotionClassName(hidden: boolean, reducedMotion: boolean) {
     hidden ? "book-reader-stage-motion--hidden" : "",
     reducedMotion ? "book-reader-stage-motion--reduced" : "",
   ].join(" ");
-}
-
-function shouldAddTrailingBlank(bodyPageCount: number) {
-  return bodyPageCount % 2 === 0;
-}
-
-function getOpenPageCount(bodyPageCount: number) {
-  return 1 + bodyPageCount + (shouldAddTrailingBlank(bodyPageCount) ? 1 : 0);
-}
-
-function getLastOpenPageIndex(bodyPageCount: number) {
-  return Math.max(0, getOpenPageCount(bodyPageCount) - 2);
-}
-
-function clampOpenPageIndex(bodyPageCount: number, pageIndex: number) {
-  if (!Number.isFinite(pageIndex)) {
-    return 0;
-  }
-
-  return Math.max(
-    0,
-    Math.min(getLastOpenPageIndex(bodyPageCount), Math.floor(pageIndex))
-  );
-}
-
-function visibleBodyPageNumbersForPageIndex(
-  bodyPageCount: number,
-  pageIndex: number
-) {
-  const leftPageIndex = clampOpenPageIndex(bodyPageCount, pageIndex);
-  const rightPageIndex = leftPageIndex + 1;
-
-  return [leftPageIndex, rightPageIndex].filter(
-    (visiblePageIndex) =>
-      visiblePageIndex >= 1 && visiblePageIndex <= bodyPageCount
-  );
-}
-
-function progressLabelForPageIndex(bodyPageCount: number, pageIndex: number) {
-  if (bodyPageCount === 0) {
-    return "还没有正文页";
-  }
-
-  const visiblePageNumbers = visibleBodyPageNumbersForPageIndex(
-    bodyPageCount,
-    pageIndex
-  );
-
-  if (visiblePageNumbers.length === 0) {
-    return "还没有正文页";
-  }
-
-  const firstPageNumber = visiblePageNumbers[0];
-  const lastPageNumber = visiblePageNumbers[visiblePageNumbers.length - 1];
-  const pageRange =
-    firstPageNumber === lastPageNumber
-      ? `${firstPageNumber}`
-      : `${firstPageNumber}-${lastPageNumber}`;
-
-  return `${pageRange} / ${bodyPageCount}`;
-}
-
-function pageIndexForCatalogItem(
-  item: Extract<BookReaderCatalogItem, { kind: "body" }>
-) {
-  const position = positionForCatalogItem(item);
-
-  return position.kind === "open" ? position.spreadIndex * 2 : 0;
 }
 
 function isPageFlipBookState(value: unknown): value is PageFlipBookState {
