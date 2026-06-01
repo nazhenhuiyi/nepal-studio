@@ -4,23 +4,35 @@ import type {
   MechanismSlot,
   Page,
   PageTextBinding,
+  PageTextExpression,
   PageTextStyle,
   SlotValue,
 } from "@shared/types";
 import {
+  defaultEmotionStaticTextStyle,
   defaultPageTextPlacement,
   isSameTextBinding,
+  resolvePageTextStyle,
   textBindingKey,
   textNodeId,
 } from "@/components/mechanisms/canvas/page-layout";
 import { normalizePageTextStyle } from "@/components/mechanisms/canvas/page-text-style";
+import { normalizePageTextExpression } from "@shared/page-text-expression";
 
 export type PageTextEditorItem = {
   binding: PageTextBinding;
   group: "页面文字" | "机关文字";
+  expression: PageTextExpression;
   key: string;
   label: string;
   required?: boolean;
+  style: PageTextStyle;
+  value: string;
+};
+
+export type PageTextEditorDraftCommit = {
+  canEditExpression?: boolean;
+  expression: PageTextExpression;
   style: PageTextStyle;
   value: string;
 };
@@ -42,6 +54,7 @@ export function collectPageTextEditorItems(page: Page): PageTextEditorItem[] {
     return {
       binding,
       group: "页面文字" as const,
+      expression: readPageTextExpression(page, binding),
       key: textBindingKey(binding),
       label,
       required: field === "title" || field === "story",
@@ -77,6 +90,7 @@ export function collectPageTextEditorItems(page: Page): PageTextEditorItem[] {
     return {
       binding,
       group: "机关文字" as const,
+      expression: readPageTextExpression(page, binding),
       key: textBindingKey(binding),
       label: slot.label,
       required: slot.required,
@@ -110,9 +124,16 @@ export function readPageTextStyle(
   page: Page,
   binding: PageTextBinding
 ): PageTextStyle {
+  return resolvePageTextStyle(page, binding, defaultEditorTextStyle(page, binding));
+}
+
+export function readPageTextExpression(
+  page: Page,
+  binding: PageTextBinding
+): PageTextExpression {
   return (
     page.layout?.textNodes?.find((node) => isSameTextBinding(node.binding, binding))
-      ?.style ?? {}
+      ?.expression ?? {}
   );
 }
 
@@ -155,6 +176,50 @@ export function updatePageTextValue(
   }
 
   return { ...page, story: nextField, updatedAt: updatedAt ?? page.updatedAt };
+}
+
+export function commitPageTextEditorDraft(
+  page: Page,
+  binding: PageTextBinding,
+  draft: PageTextEditorDraftCommit,
+  updatedAt?: string
+): Page {
+  let nextPage = page;
+  const normalizedDraftStyle = normalizePageTextStyle(draft.style);
+  const normalizedCurrentStyle = normalizePageTextStyle(
+    readPageTextStyle(page, binding)
+  );
+  const normalizedDraftExpression = normalizePageTextExpression(draft.expression);
+  const normalizedCurrentExpression = normalizePageTextExpression(
+    readPageTextExpression(page, binding)
+  );
+
+  if (draft.value !== readPageTextValue(page, binding)) {
+    nextPage = updatePageTextValue(nextPage, binding, draft.value, updatedAt);
+  }
+
+  if (!sameJson(normalizedDraftStyle, normalizedCurrentStyle)) {
+    nextPage = updatePageTextStyle(
+      nextPage,
+      binding,
+      normalizedDraftStyle,
+      updatedAt
+    );
+  }
+
+  if (
+    draft.canEditExpression &&
+    !sameJson(normalizedDraftExpression, normalizedCurrentExpression)
+  ) {
+    nextPage = updatePageTextExpression(
+      nextPage,
+      binding,
+      normalizedDraftExpression,
+      updatedAt
+    );
+  }
+
+  return nextPage;
 }
 
 export function updatePageTextStyle(
@@ -200,6 +265,66 @@ export function updatePageTextStyle(
     },
     updatedAt: updatedAt ?? page.updatedAt,
   };
+}
+
+export function updatePageTextExpression(
+  page: Page,
+  binding: PageTextBinding,
+  expression: PageTextExpression,
+  updatedAt?: string
+): Page {
+  const textNodes = page.layout?.textNodes ?? [];
+  const normalizedExpression = normalizePageTextExpression(expression);
+  let didReplace = false;
+  const nextTextNodes = textNodes.map((node) => {
+    if (!isSameTextBinding(node.binding, binding)) {
+      return node;
+    }
+
+    didReplace = true;
+
+    return {
+      ...node,
+      expression:
+        Object.keys(normalizedExpression).length > 0
+          ? normalizedExpression
+          : undefined,
+    };
+  });
+
+  if (!didReplace && Object.keys(normalizedExpression).length > 0) {
+    nextTextNodes.push({
+      binding,
+      expression: normalizedExpression,
+      id: textNodeId(binding),
+      placement: defaultPageTextPlacement(page, binding),
+    });
+  }
+
+  if (!didReplace && Object.keys(normalizedExpression).length === 0) {
+    return updatedAt ? { ...page, updatedAt } : page;
+  }
+
+  return {
+    ...page,
+    layout: {
+      ...page.layout,
+      textNodes: nextTextNodes,
+    },
+    updatedAt: updatedAt ?? page.updatedAt,
+  };
+}
+
+function defaultEditorTextStyle(page: Page, binding: PageTextBinding): PageTextStyle {
+  if (page.mechanism.templateId === "emotion-static") {
+    return defaultEmotionStaticTextStyle(page, binding);
+  }
+
+  return {};
+}
+
+function sameJson(first: unknown, second: unknown) {
+  return JSON.stringify(first) === JSON.stringify(second);
 }
 
 function createUserTextField(value: string, existingField?: Field<string>) {

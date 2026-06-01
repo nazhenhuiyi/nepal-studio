@@ -340,7 +340,7 @@ MechanismInstance
 - `Asset.capabilities` 描述素材能力，例如透明 cutout、纸娃娃、邮票、背景场景；`Asset.derivation` 记录 AI 派生素材的来源素材、recipe、model 和输出能力。旧项目可能还有 `derivation.prompt`，新登记不再把完整图片 prompt 写入 `project.json`。
 - `AssetUse` 是页面里实际引用图片的形状：`ref` 指向 project/builtin asset，可选 `crop` 和 `focus` 给渲染器做裁切与主体位置。
 - `Mechanism.settings` 当前用于 `emotionStaticVariant` 和 `songId`，分别服务 emotion-static 和 piano。
-- `Page.layout.textNodes[].style` 是 `PageTextStyle`，包含颜色、字体族、字号、字重、行高和对齐。
+- `Page.layout.textNodes[].style` 是 `PageTextStyle`，包含颜色、字体族、字号、字重、行高和对齐；`Page.layout.textNodes[].expression` 用于静态页文字 preset 和局部 emphasis 短语，渲染层会按文字颜色派生荧光笔、手绘下划线、手绘画圈等重点效果。
 
 `Field<T>` 是真实性边界的关键：
 

@@ -24,7 +24,12 @@ import { PROJECT_NOTE_PATHS, type ProjectNotePath } from "@shared/data/project-n
 import { emotionStaticVariants } from "@shared/mechanisms/emotion-static";
 import { collectPageAssetRefs } from "@shared/mechanisms/asset-slots";
 import { mechanismTemplates } from "@shared/mechanisms/templates";
-import { ASSET_USES, PAGE_DECORATION_KINDS } from "@shared/types";
+import {
+  ASSET_USES,
+  PAGE_DECORATION_KINDS,
+  PAGE_TEXT_EMPHASIS_TREATMENTS,
+  PAGE_TEXT_EXPRESSION_PRESETS,
+} from "@shared/types";
 import {
   buildPagesSemanticContentSnapshot,
   semanticFieldAuditRows,
@@ -890,6 +895,12 @@ function summarizeMechanismTemplate(template: MechanismTemplate) {
               label: variant.label,
               description: variant.description,
             })),
+            textExpression: {
+              presets: PAGE_TEXT_EXPRESSION_PRESETS,
+              emphasisTreatments: PAGE_TEXT_EMPHASIS_TREATMENTS,
+              guidance:
+                "Use layout.textNodes[].expression for emotion-static emphasis; choose at most one primary emphasis and one or two lighter emphasis phrases. Prefer color-following warm-marker, rough-underline, rough-circle, and quiet-aside over whole-paragraph highlighting.",
+            },
           },
         }
       : {}),
@@ -1121,7 +1132,13 @@ const pageLayoutPatchKeys = new Set([
   "pageId",
   "textNodes",
 ]);
-const pageTextLayoutNodeKeys = new Set(["id", "binding", "placement", "style"]);
+const pageTextLayoutNodeKeys = new Set([
+  "id",
+  "binding",
+  "placement",
+  "style",
+  "expression",
+]);
 const pageDecorationReplacementKeys = new Set([
   "decorationId",
   "fromAssetId",
@@ -1547,7 +1564,7 @@ function mergePageTextLayoutNodes(
     }
 
     if (!replacedBindings.has(key)) {
-      nextNodes.push(patch);
+      nextNodes.push(mergePageTextLayoutNode(node, patch));
       replacedBindings.add(key);
     }
   }
@@ -1558,6 +1575,43 @@ function mergePageTextLayoutNodes(
       .filter(([key]) => !replacedBindings.has(key))
       .map(([, node]) => node),
   ];
+}
+
+function mergePageTextLayoutNode(
+  currentNode: PageTextLayoutNode,
+  patchNode: PageTextLayoutNode
+): PageTextLayoutNode {
+  const nextNode: PageTextLayoutNode = {
+    ...currentNode,
+    ...patchNode,
+    expression:
+      patchNode.expression === undefined
+        ? currentNode.expression
+        : patchNode.expression,
+  };
+
+  if (patchNode.style === undefined) {
+    if (currentNode.style === undefined) {
+      delete nextNode.style;
+    } else {
+      nextNode.style = currentNode.style;
+    }
+
+    return nextNode;
+  }
+
+  const mergedStyle = {
+    ...(currentNode.style ?? {}),
+    ...patchNode.style,
+  };
+
+  if (Object.keys(mergedStyle).length > 0) {
+    nextNode.style = mergedStyle;
+  } else {
+    delete nextNode.style;
+  }
+
+  return nextNode;
 }
 
 function textBindingKey(binding: PageTextBinding) {

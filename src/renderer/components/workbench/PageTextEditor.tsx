@@ -5,7 +5,17 @@ import {
   useState,
   type MutableRefObject,
 } from "react";
-import { Check, FileText, RotateCcw, Trash2 } from "lucide-react";
+import {
+  Check,
+  Circle,
+  FileText,
+  Highlighter,
+  MessageCircle,
+  RotateCcw,
+  Sparkles,
+  Trash2,
+  Underline,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Textarea } from "@/components/ui/textarea";
@@ -13,9 +23,13 @@ import { cn } from "@/lib/utils";
 import type {
   Page,
   PageTextBinding,
+  PageTextEmphasisTreatment,
+  PageTextExpression,
   PageTextFontFamily,
   PageTextStyle,
 } from "@shared/types";
+import { isEmotionStaticTextSlotId } from "@shared/mechanisms/emotion-static";
+import { normalizePageTextExpression } from "@shared/page-text-expression";
 import { textBindingKey } from "@/components/mechanisms/canvas/page-layout";
 import {
   normalizePageTextStyle,
@@ -24,9 +38,8 @@ import {
 } from "@/components/mechanisms/canvas/page-text-style";
 import {
   collectPageTextEditorItems,
+  commitPageTextEditorDraft,
   preferredPageTextBinding,
-  updatePageTextStyle,
-  updatePageTextValue,
   type PageTextEditorItem,
 } from "./page-text-editor-data";
 
@@ -37,6 +50,7 @@ type PageTextEditorProps = {
 };
 
 type PageTextDraft = {
+  expression: PageTextExpression;
   style: PageTextStyle;
   value: string;
 };
@@ -76,6 +90,29 @@ const textAlignOptions: Array<{
   { label: "中", value: "center" },
   { label: "右", value: "right" },
 ];
+const expressionPresetOptions: Array<{
+  label: string;
+  value: NonNullable<PageTextExpression["preset"]> | "default";
+}> = [
+  { label: "跟随页面", value: "default" },
+  { label: "温柔一点", value: "soft-letter" },
+  { label: "更明亮", value: "birthday-bright" },
+  { label: "更安静", value: "quiet-confession" },
+  { label: "更淡一点", value: "farewell-muted" },
+  { label: "更轻快", value: "playful-note" },
+];
+const emphasisTreatmentOptions: Array<{
+  label: string;
+  value: PageTextEmphasisTreatment;
+}> = [
+  { label: "荧光笔", value: "warm-marker" },
+  { label: "同色加重", value: "coral-strong" },
+  { label: "重点放大", value: "hero-underline" },
+  { label: "手绘下划线", value: "rough-underline" },
+  { label: "手绘画圈", value: "rough-circle" },
+  { label: "低声一点", value: "quiet-aside" },
+  { label: "轻贴纸", value: "soft-label" },
+];
 const defaultTextColor = "#2f261f";
 
 export function PageTextEditor({
@@ -95,9 +132,17 @@ export function PageTextEditor({
   const [draftStyle, setDraftStyle] = useState<PageTextStyle>(
     () => activeItem?.style ?? {}
   );
+  const [draftExpression, setDraftExpression] = useState<PageTextExpression>(
+    () => activeItem?.expression ?? {}
+  );
+  const [draftSelection, setDraftSelection] = useState({ end: 0, start: 0 });
   const draftCacheRef = useRef<Record<string, PageTextDraft>>({});
   const normalizedDraftStyle = normalizePageTextStyle(draftStyle);
   const normalizedActiveStyle = normalizePageTextStyle(activeItem?.style ?? {});
+  const normalizedDraftExpression = normalizePageTextExpression(draftExpression);
+  const normalizedActiveExpression = normalizePageTextExpression(
+    activeItem?.expression ?? {}
+  );
   const fontSizeValue = draftStyle.fontSize ?? normalizedDraftStyle.fontSize ?? 18;
   const lineHeightValue =
     draftStyle.lineHeight ?? normalizedDraftStyle.lineHeight ?? 1.35;
@@ -105,8 +150,19 @@ export function PageTextEditor({
   const hasTextChanges = Boolean(activeItem && draftValue !== activeItem.value);
   const hasStyleChanges =
     JSON.stringify(normalizedDraftStyle) !== JSON.stringify(normalizedActiveStyle);
-  const hasUnsavedChanges = Boolean(activeItem && (hasTextChanges || hasStyleChanges));
+  const hasExpressionChanges =
+    JSON.stringify(normalizedDraftExpression) !==
+    JSON.stringify(normalizedActiveExpression);
+  const hasUnsavedChanges = Boolean(
+    activeItem && (hasTextChanges || hasStyleChanges || hasExpressionChanges)
+  );
   const filledCount = items.filter((item) => item.value.trim()).length;
+  const canEditExpression = Boolean(
+    activeItem &&
+      page.mechanism.templateId === "emotion-static" &&
+      activeItem.binding.type === "mechanismSlot" &&
+      isEmotionStaticTextSlotId(activeItem.binding.slotId)
+  );
 
   useEffect(() => {
     draftCacheRef.current = {};
@@ -133,24 +189,38 @@ export function PageTextEditor({
     lastExplicitPreferredKeyRef.current = explicitPreferredKey;
 
     if (activeItem) {
-      cacheTextDraft(draftCacheRef, activeItem.key, draftValue, draftStyle);
+      cacheTextDraft(
+        draftCacheRef,
+        activeItem.key,
+        draftValue,
+        draftStyle,
+        draftExpression
+      );
     }
 
     if (items.some((item) => item.key === explicitPreferredKey)) {
       setActiveKey(explicitPreferredKey);
     }
-  }, [activeItem, draftStyle, draftValue, explicitPreferredKey, items]);
+  }, [activeItem, draftExpression, draftStyle, draftValue, explicitPreferredKey, items]);
 
   useEffect(() => {
     const cachedDraft = activeItem ? draftCacheRef.current[activeItem.key] : undefined;
 
     setDraftValue(cachedDraft?.value ?? activeItem?.value ?? "");
     setDraftStyle(cachedDraft?.style ?? activeItem?.style ?? {});
+    setDraftExpression(cachedDraft?.expression ?? activeItem?.expression ?? {});
+    setDraftSelection({ end: 0, start: 0 });
   }, [activeItem]);
 
   function selectTextItem(nextKey: string) {
     if (activeItem) {
-      cacheTextDraft(draftCacheRef, activeItem.key, draftValue, draftStyle);
+      cacheTextDraft(
+        draftCacheRef,
+        activeItem.key,
+        draftValue,
+        draftStyle,
+        draftExpression
+      );
     }
 
     setActiveKey(nextKey);
@@ -162,16 +232,15 @@ export function PageTextEditor({
     }
 
     const now = new Date().toISOString();
-    const nextPageWithText = updatePageTextValue(
+    const nextPage = commitPageTextEditorDraft(
       page,
       activeItem.binding,
-      draftValue,
-      now
-    );
-    const nextPage = updatePageTextStyle(
-      nextPageWithText,
-      activeItem.binding,
-      normalizedDraftStyle,
+      {
+        canEditExpression,
+        expression: normalizedDraftExpression,
+        style: normalizedDraftStyle,
+        value: draftValue,
+      },
       now
     );
 
@@ -187,10 +256,93 @@ export function PageTextEditor({
       draftCacheRef,
       activeItem.key,
       activeItem.value,
-      activeItem.style
+      activeItem.style,
+      activeItem.expression
     );
     setDraftValue(activeItem.value);
     setDraftStyle(activeItem.style);
+    setDraftExpression(activeItem.expression);
+  }
+
+  function updateExpressionPreset(
+    preset: NonNullable<PageTextExpression["preset"]> | "default"
+  ) {
+    setDraftExpression((currentExpression) => ({
+      ...currentExpression,
+      preset: preset === "default" ? undefined : preset,
+    }));
+  }
+
+  function updateEmphasisText(index: number, text: string) {
+    setDraftExpression((currentExpression) => ({
+      ...currentExpression,
+      emphasis: (currentExpression.emphasis ?? []).map((emphasis, emphasisIndex) =>
+        emphasisIndex === index ? { ...emphasis, text } : emphasis
+      ),
+    }));
+  }
+
+  function updateEmphasisTreatment(
+    index: number,
+    treatment: PageTextEmphasisTreatment
+  ) {
+    setDraftExpression((currentExpression) => ({
+      ...currentExpression,
+      emphasis: (currentExpression.emphasis ?? []).map((emphasis, emphasisIndex) =>
+        emphasisIndex === index ? { ...emphasis, treatment } : emphasis
+      ),
+    }));
+  }
+
+  function removeEmphasis(index: number) {
+    setDraftExpression((currentExpression) => ({
+      ...currentExpression,
+      emphasis: (currentExpression.emphasis ?? []).filter(
+        (_, emphasisIndex) => emphasisIndex !== index
+      ),
+    }));
+  }
+
+  function addEmphasis(treatment: PageTextEmphasisTreatment, text = "") {
+    const selectedPhrase = selectedDraftPhrase();
+    const emphasisText = selectedPhrase?.text || text;
+
+    setDraftExpression((currentExpression) => ({
+      ...currentExpression,
+      emphasis: [
+        ...(currentExpression.emphasis ?? []),
+        {
+          ...(selectedPhrase?.occurrence && selectedPhrase.occurrence !== 1
+            ? { occurrence: selectedPhrase.occurrence }
+            : {}),
+          text: emphasisText,
+          treatment,
+        },
+      ],
+    }));
+  }
+
+  function selectedDraftPhrase() {
+    const start = Math.min(draftSelection.start, draftSelection.end);
+    const end = Math.max(draftSelection.start, draftSelection.end);
+
+    if (start === end) {
+      return null;
+    }
+
+    const selectedText = draftValue.slice(start, end);
+    const text = selectedText.trim();
+
+    if (!text) {
+      return null;
+    }
+
+    const phraseStart = start + selectedText.search(/\S/);
+
+    return {
+      occurrence: occurrenceAtSelection(draftValue, text, phraseStart),
+      text,
+    };
   }
 
   return (
@@ -247,6 +399,12 @@ export function PageTextEditor({
               style={styleForPageText(normalizedDraftStyle)}
               value={draftValue}
               onChange={(event) => setDraftValue(event.target.value)}
+              onSelect={(event) =>
+                setDraftSelection({
+                  end: event.currentTarget.selectionEnd,
+                  start: event.currentTarget.selectionStart,
+                })
+              }
             />
             <div className="grid gap-3 rounded-md border border-border bg-muted/20 p-3">
               <div className="flex items-center justify-between gap-3">
@@ -455,6 +613,142 @@ export function PageTextEditor({
                 }
               />
             </div>
+            {canEditExpression ? (
+              <div className="grid gap-3 rounded-md border border-border bg-muted/20 p-3">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="m-0 text-xs font-medium text-muted-foreground">
+                    重点表达
+                  </p>
+                  <span className="text-xs text-muted-foreground">
+                    {(draftExpression.emphasis ?? []).filter((item) => item.text.trim())
+                      .length}{" "}
+                    个重点
+                  </span>
+                </div>
+                <label className="grid gap-1 text-xs text-muted-foreground">
+                  整体语气
+                  <select
+                    className="h-8 rounded-md border border-input bg-background px-2 text-xs text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
+                    value={draftExpression.preset ?? "default"}
+                    onChange={(event) =>
+                      updateExpressionPreset(
+                        event.target.value as
+                          | NonNullable<PageTextExpression["preset"]>
+                          | "default"
+                      )
+                    }
+                  >
+                    {expressionPresetOptions.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    size="sm"
+                    type="button"
+                    variant="outline"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => addEmphasis("warm-marker")}
+                  >
+                    <Highlighter className="size-3" aria-hidden="true" />
+                    荧光笔
+                  </Button>
+                  <Button
+                    size="sm"
+                    type="button"
+                    variant="outline"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => addEmphasis("rough-underline")}
+                  >
+                    <Underline className="size-3" aria-hidden="true" />
+                    手绘下划线
+                  </Button>
+                  <Button
+                    size="sm"
+                    type="button"
+                    variant="outline"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => addEmphasis("rough-circle")}
+                  >
+                    <Circle className="size-3" aria-hidden="true" />
+                    手绘画圈
+                  </Button>
+                  <Button
+                    size="sm"
+                    type="button"
+                    variant="outline"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => addEmphasis("quiet-aside")}
+                  >
+                    <MessageCircle className="size-3" aria-hidden="true" />
+                    低声一点
+                  </Button>
+                </div>
+                <div className="grid gap-2">
+                  {(draftExpression.emphasis ?? []).length > 0 ? (
+                    (draftExpression.emphasis ?? []).map((emphasis, index) => (
+                      <div
+                        className="grid gap-2 rounded-md border border-border bg-background/80 p-2"
+                        key={index}
+                      >
+                        <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_120px_28px]">
+                          <input
+                            className="h-8 min-w-0 rounded-md border border-input bg-background px-2 text-xs text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
+                            placeholder="输入要强调的短语"
+                            value={emphasis.text}
+                            onChange={(event) =>
+                              updateEmphasisText(index, event.target.value)
+                            }
+                          />
+                          <select
+                            className="h-8 rounded-md border border-input bg-background px-2 text-xs text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
+                            value={emphasis.treatment}
+                            onChange={(event) =>
+                              updateEmphasisTreatment(
+                                index,
+                                event.target.value as PageTextEmphasisTreatment
+                              )
+                            }
+                          >
+                            {emphasisTreatmentOptions.map((option) => (
+                              <option key={option.value} value={option.value}>
+                                {option.label}
+                              </option>
+                            ))}
+                          </select>
+                          <Button
+                            aria-label="删除重点短语"
+                            size="icon"
+                            type="button"
+                            variant="ghost"
+                            onClick={() => removeEmphasis(index)}
+                          >
+                            <Trash2 className="size-3" aria-hidden="true" />
+                          </Button>
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="rounded-md border border-dashed border-border px-3 py-2 text-xs text-muted-foreground">
+                      选中文字后点上方按钮，或先添加空重点再填写短语。
+                    </div>
+                  )}
+                </div>
+                <Button
+                  size="sm"
+                  type="button"
+                  variant="outline"
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => addEmphasis("soft-label")}
+                >
+                  <Sparkles className="size-3" aria-hidden="true" />
+                  添加轻贴纸
+                </Button>
+              </div>
+            ) : null}
             <div className="grid gap-3 border-t border-border pt-4">
               <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
                 <span>{draftValue.trim().length} 字</span>
@@ -531,15 +825,40 @@ function colorForColorInput(color?: string) {
   return `#${red}${red}${green}${green}${blue}${blue}`.toLowerCase();
 }
 
+function occurrenceAtSelection(text: string, phrase: string, phraseStart: number) {
+  let occurrence = 0;
+  let fromIndex = 0;
+
+  while (fromIndex <= text.length) {
+    const index = text.indexOf(phrase, fromIndex);
+
+    if (index < 0 || index > phraseStart) {
+      return Math.max(1, occurrence + 1);
+    }
+
+    occurrence += 1;
+
+    if (index === phraseStart) {
+      return occurrence;
+    }
+
+    fromIndex = index + phrase.length;
+  }
+
+  return Math.max(1, occurrence);
+}
+
 function cacheTextDraft(
   draftCacheRef: MutableRefObject<Record<string, PageTextDraft>>,
   key: string,
   value: string,
-  style: PageTextStyle
+  style: PageTextStyle,
+  expression: PageTextExpression
 ) {
   draftCacheRef.current = {
     ...draftCacheRef.current,
     [key]: {
+      expression,
       style,
       value,
     },

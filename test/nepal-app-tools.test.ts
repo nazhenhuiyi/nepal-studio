@@ -254,6 +254,10 @@ describe("Nepal app tools", () => {
                 y: 240,
                 zIndex: 55,
               },
+              expression: {
+                preset: "birthday-bright",
+                emphasis: [{ text: "柔软", treatment: "warm-marker" }],
+              },
             },
           ],
         }),
@@ -282,6 +286,9 @@ describe("Nepal app tools", () => {
           textNodes: [
             expect.objectContaining({
               binding: { type: "mechanismSlot", slotId: "headline" },
+              expression: expect.objectContaining({
+                preset: "birthday-bright",
+              }),
             }),
           ],
         },
@@ -396,6 +403,13 @@ describe("Nepal app tools", () => {
                 lineHeight: 1.52,
                 textAlign: "left",
               },
+              expression: {
+                preset: "quiet-confession",
+                emphasis: [
+                  { text: "让这一页", treatment: "warm-marker" },
+                  { text: "停一下", treatment: "hero-underline" },
+                ],
+              },
             },
           ],
         },
@@ -430,12 +444,146 @@ describe("Nepal app tools", () => {
       }),
       expect.objectContaining({
         binding: { type: "mechanismSlot", slotId: "body" },
+        expression: expect.objectContaining({
+          emphasis: expect.arrayContaining([
+            expect.objectContaining({ treatment: "hero-underline" }),
+          ]),
+        }),
         placement: expect.objectContaining({ x: 318, y: 404 }),
       }),
     ]);
     await expect(readFile(arrangementPath, "utf8")).resolves.toBe(
       arrangementBefore
     );
+  });
+
+  it("merges partial text layout patches with existing style and expression", async () => {
+    const fixture = await createAppToolsFixture();
+    const existingHeadlinePlacement = {
+      height: 40,
+      rotation: 0,
+      width: 220,
+      x: 20,
+      y: 20,
+      zIndex: 50,
+    };
+    const existingBodyPlacement = {
+      height: 100,
+      rotation: 0,
+      width: 260,
+      x: 24,
+      y: 90,
+      zIndex: 50,
+    };
+
+    await writeProjectDocument(fixture.dataDirectory, fixture.projectId, {
+      ...baseDocument(),
+      assets: [asset("asset-photo")],
+      pages: [
+        emotionStaticPage({
+          id: "page-emotion",
+          textNodes: [
+            {
+              id: "text-mechanismSlot-headline",
+              binding: { type: "mechanismSlot", slotId: "headline" },
+              expression: {
+                preset: "birthday-bright",
+              },
+              placement: existingHeadlinePlacement,
+              style: {
+                color: "#111111",
+                fontSize: 24,
+                lineHeight: 1.3,
+              },
+            },
+            {
+              id: "text-mechanismSlot-body",
+              binding: { type: "mechanismSlot", slotId: "body" },
+              expression: {
+                emphasis: [{ text: "停一下", treatment: "warm-marker" }],
+                preset: "quiet-confession",
+              },
+              placement: existingBodyPlacement,
+              style: {
+                color: "#2f261f",
+                fontSize: 28,
+                lineHeight: 1.5,
+              },
+            },
+          ],
+        }),
+      ],
+    });
+
+    await applyPageLayoutPatch(fixture.context, {
+      patches: [
+        {
+          pageId: "page-emotion",
+          textNodes: [
+            {
+              id: "text-mechanismSlot-headline",
+              binding: { type: "mechanismSlot", slotId: "headline" },
+              expression: {
+                emphasis: [{ text: "柔软", treatment: "rough-circle" }],
+              },
+              placement: {
+                ...existingHeadlinePlacement,
+                x: 48,
+              },
+            },
+            {
+              id: "text-mechanismSlot-body",
+              binding: { type: "mechanismSlot", slotId: "body" },
+              placement: {
+                ...existingBodyPlacement,
+                y: 120,
+              },
+              style: {
+                color: "#2459bc",
+              },
+            },
+          ],
+        },
+      ],
+    });
+    const document = await readProjectDocument(
+      fixture.dataDirectory,
+      fixture.projectId
+    );
+    const patchedPage = document.pages.find((candidate) => candidate.id === "page-emotion");
+    const headlineNode = patchedPage?.layout?.textNodes?.find(
+      (node) =>
+        node.binding.type === "mechanismSlot" &&
+        node.binding.slotId === "headline"
+    );
+    const bodyNode = patchedPage?.layout?.textNodes?.find(
+      (node) =>
+        node.binding.type === "mechanismSlot" && node.binding.slotId === "body"
+    );
+
+    expect(headlineNode).toMatchObject({
+      expression: {
+        emphasis: [{ text: "柔软", treatment: "rough-circle" }],
+      },
+      placement: expect.objectContaining({ x: 48 }),
+      style: {
+        color: "#111111",
+        fontSize: 24,
+        lineHeight: 1.3,
+      },
+    });
+    expect(bodyNode).toMatchObject({
+      expression: {
+        emphasis: [{ text: "停一下", treatment: "warm-marker" }],
+        preset: "quiet-confession",
+      },
+      placement: expect.objectContaining({ y: 120 }),
+      style: {
+        color: "#2459bc",
+        fontSize: 28,
+        lineHeight: 1.5,
+      },
+    });
   });
 
   it("rejects invalid page layout patches without writing", async () => {
@@ -495,6 +643,24 @@ describe("Nepal app tools", () => {
               {
                 ...validNode,
                 style: { color: "warm brown" },
+              },
+            ],
+          },
+        ],
+      })
+    ).rejects.toThrow("Page layout patch is not structurally valid");
+    await expect(
+      applyPageLayoutPatch(fixture.context, {
+        patches: [
+          {
+            pageId: "page-emotion",
+            textNodes: [
+              {
+                ...validNode,
+                expression: {
+                  emphasis: [{ text: "", treatment: "glow" }],
+                  preset: "loud",
+                },
               },
             ],
           },

@@ -103,7 +103,8 @@
 用于不需要重写 Page[] 的窄修复，例如字号、颜色、文字位置、留白、遮挡、层级，以及“素材已经重做，只要把某页装饰从旧 asset 换成新 asset”。
 
 - 先读 layout snapshot，再用 `renderPagesForReview({ includeThumbnail: true })` 看默认态。
-- 文字修复传 `textNodes`；装饰替换传 `decorationReplacements`，优先用 `decorationId`，不知道时可用 `fromAssetId`。
+- 文字修复传 `textNodes`；静态页文字情绪可在 `textNodes[].expression` 写 `preset` 和少量 `emphasis` 短语；装饰替换传 `decorationReplacements`，优先用 `decorationId`，不知道时可用 `fromAssetId`。
+- 静态页 expression 只做重点表达：最多 1 个主重点和 1-2 个轻重点，不要整段都高亮；短语用原文匹配，重复短语可加 `occurrence`。常用 treatment：`warm-marker` 跟随字色荧光笔，`rough-underline` 手绘下划线，`rough-circle` 手绘画圈，`quiet-aside` 低声。
 - 装饰替换只改该页 `layout.decorations` 里的 `assetRef` / `variantId` / 标题，保留位置、旋转、层级和 anchor。
 - 只 patch 相关页的 layout；不要生成整本 Page[]，不要更新 arrangement。
 - 写完后仍然要 `getPagesSemanticSnapshot({ pageIds })` 和 `renderPagesForReview({ pageIds })`，看新图是否真的加载、遮挡是否可接受。

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   collectPageTextEditorItems,
+  commitPageTextEditorDraft,
+  updatePageTextExpression,
   updatePageTextStyle,
   updatePageTextValue,
 } from "../src/renderer/components/workbench/page-text-editor-data";
@@ -405,6 +407,153 @@ describe("page text editor data helpers", () => {
     });
   });
 
+  it("saves text expression on the text layout node", () => {
+    const page = createLightRevealPage();
+    const nextPage = updatePageTextExpression(
+      page,
+      { type: "mechanismSlot", slotId: "darkLayerText" },
+      {
+        emphasis: [
+          { text: "明面", treatment: "warm-marker" },
+          { occurrence: 2, text: "短句", treatment: "hero-underline" },
+        ],
+        preset: "quiet-confession",
+      },
+      "2026-05-17T00:00:01.000Z"
+    );
+    const textNode = nextPage.layout?.textNodes?.find(
+      (node) =>
+        node.binding.type === "mechanismSlot" &&
+        node.binding.slotId === "darkLayerText"
+    );
+
+    expect(textNode).toMatchObject({
+      expression: {
+        emphasis: [
+          { text: "明面", treatment: "warm-marker" },
+          { occurrence: 2, text: "短句", treatment: "hero-underline" },
+        ],
+        preset: "quiet-confession",
+      },
+    });
+    expect(nextPage.updatedAt).toBe("2026-05-17T00:00:01.000Z");
+  });
+
+  it("reads emotion static default typography as the editor style", () => {
+    const items = collectPageTextEditorItems(createEmotionStaticPage());
+    const headline = items.find((item) => item.key === "mechanismSlot:headline");
+    const body = items.find((item) => item.key === "mechanismSlot:body");
+
+    expect(headline?.style).toMatchObject({
+      color: "#2f251d",
+      fontFamily: "xiaolai",
+      fontSize: 34,
+      lineHeight: 1.28,
+      textAlign: "center",
+    });
+    expect(body?.style).toMatchObject({
+      color: "#3d3026",
+      fontSize: 28,
+      lineHeight: 1.52,
+      textAlign: "left",
+    });
+  });
+
+  it("merges saved emotion static color with default typography in the editor", () => {
+    const page = createEmotionStaticPage({
+      textNodes: [
+        {
+          id: "text-mechanismSlot-headline",
+          binding: { type: "mechanismSlot", slotId: "headline" },
+          placement: {
+            height: 86,
+            rotation: 0,
+            width: 460,
+            x: 130,
+            y: 248,
+            zIndex: 55,
+          },
+          style: { color: "#2459bc" },
+        },
+      ],
+    });
+    const headline = collectPageTextEditorItems(page).find(
+      (item) => item.key === "mechanismSlot:headline"
+    );
+
+    expect(headline?.style).toMatchObject({
+      color: "#2459bc",
+      fontFamily: "xiaolai",
+      fontSize: 34,
+      lineHeight: 1.28,
+      textAlign: "center",
+    });
+  });
+
+  it("commits expression changes without clearing saved static typography", () => {
+    const page = createEmotionStaticPage({
+      textNodes: [
+        {
+          id: "text-mechanismSlot-headline",
+          binding: { type: "mechanismSlot", slotId: "headline" },
+          placement: {
+            height: 86,
+            rotation: 0,
+            width: 460,
+            x: 130,
+            y: 248,
+            zIndex: 55,
+          },
+          style: { color: "#2459bc" },
+        },
+      ],
+    });
+    const headline = collectPageTextEditorItems(page).find(
+      (item) => item.key === "mechanismSlot:headline"
+    );
+
+    expect(headline).toBeDefined();
+
+    const nextPage = commitPageTextEditorDraft(
+      page,
+      { type: "mechanismSlot", slotId: "headline" },
+      {
+        canEditExpression: true,
+        expression: {
+          emphasis: [{ text: "生日快乐", treatment: "warm-marker" }],
+        },
+        style: headline?.style ?? {},
+        value: headline?.value ?? "",
+      },
+      "2026-05-17T00:00:01.000Z"
+    );
+    const textNode = nextPage.layout?.textNodes?.find(
+      (node) =>
+        node.binding.type === "mechanismSlot" && node.binding.slotId === "headline"
+    );
+
+    expect(textNode?.style).toEqual({ color: "#2459bc" });
+    expect(textNode?.expression).toEqual({
+      emphasis: [{ text: "生日快乐", treatment: "warm-marker" }],
+    });
+  });
+
+  it("normalizes empty text expression values before saving", () => {
+    const page = createLightRevealPage();
+    const nextPage = updatePageTextExpression(
+      page,
+      { type: "mechanismSlot", slotId: "darkLayerText" },
+      {
+        emphasis: [{ text: " ", treatment: "warm-marker" }],
+        preset: "unknown",
+      } as never,
+      "2026-05-17T00:00:01.000Z"
+    );
+
+    expect(nextPage.layout?.textNodes?.[0]?.expression).toBeUndefined();
+    expect(nextPage.updatedAt).toBe("2026-05-17T00:00:01.000Z");
+  });
+
   it("creates an optional mechanism text slot when saving", () => {
     const page = createLightRevealPage();
     const nextPage = updatePageTextValue(
@@ -469,6 +618,53 @@ content: {
           type: "text",
           field: {
             value: "显露文字",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+      },
+    },
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+function createEmotionStaticPage(layout?: Page["layout"]): Page {
+  const now = "2026-05-17T00:00:00.000Z";
+
+  return {
+    id: "page-emotion-static",
+    order: 0,
+    title: { value: "生日信", origin: "ai", confirmedByUser: false },
+    chapter: { value: "生日", origin: "ai", confirmedByUser: false },
+    story: { value: "今天想认真写一句话。", origin: "ai", confirmedByUser: false },
+    ...(layout ? { layout } : {}),
+    mechanism: {
+      id: "mechanism-emotion-static",
+      templateId: "emotion-static",
+      skin: { id: "default" },
+      settings: { emotionStaticVariant: "letter" },
+      content: {
+        body: {
+          type: "text",
+          field: {
+            value: "今天不想只说祝你快乐。\n我很庆幸，这个世界有你。",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        headline: {
+          type: "text",
+          field: {
+            value: "宝子，生日快乐。",
+            origin: "ai",
+            confirmedByUser: false,
+          },
+        },
+        tinyNote: {
+          type: "text",
+          field: {
+            value: "写给我最爱的人",
             origin: "ai",
             confirmedByUser: false,
           },

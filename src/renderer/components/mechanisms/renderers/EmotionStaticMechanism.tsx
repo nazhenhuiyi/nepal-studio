@@ -17,8 +17,10 @@ import {
   slotText,
 } from "../data/mechanism-data";
 import {
+  defaultEmotionStaticTextExpression,
   defaultEmotionStaticTextStyle,
   defaultPageTextPlacement,
+  resolvePageTextExpression,
   resolvePageTextPlacement,
   resolvePageTextStyle,
 } from "../canvas/page-layout";
@@ -240,6 +242,11 @@ function createEmotionStaticTextNodes(
         page,
         binding,
         defaultEmotionStaticTextStyle(page, binding)
+      ),
+      expression: resolvePageTextExpression(
+        page,
+        binding,
+        defaultEmotionStaticTextExpression(page, binding)
       ),
       text: slotText(slots, slot.id),
       variant: slot.textLayerVariant,

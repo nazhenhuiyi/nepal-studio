@@ -522,6 +522,56 @@
         },
         "style": {
           "$ref": "#/$defs/pageTextStyle"
+        },
+        "expression": {
+          "$ref": "#/$defs/pageTextExpression"
+        }
+      }
+    },
+    "pageTextExpression": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "preset": {
+          "enum": [
+            "soft-letter",
+            "birthday-bright",
+            "quiet-confession",
+            "farewell-muted",
+            "playful-note"
+          ]
+        },
+        "emphasis": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/pageTextEmphasis"
+          }
+        }
+      }
+    },
+    "pageTextEmphasis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text", "treatment"],
+      "properties": {
+        "text": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "treatment": {
+          "enum": [
+            "warm-marker",
+            "coral-strong",
+            "hero-underline",
+            "rough-underline",
+            "rough-circle",
+            "quiet-aside",
+            "soft-label"
+          ]
+        },
+        "occurrence": {
+          "type": "integer",
+          "minimum": 1
         }
       }
     },

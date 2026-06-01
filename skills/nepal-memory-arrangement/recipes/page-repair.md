@@ -34,7 +34,7 @@
 当用户只反馈字号、颜色、文字位置、留白、遮挡、文字层或静态页排版时，先判断是否不需要改文案、素材、机制模板、内容位、页序或 notes。满足这个条件时走轻量路径：
 
 1. 使用 `nepal-memory-production-tools` 的 layout fast path 读取 layout 和默认态预览。
-2. 只更新相关页的 layout text nodes。
+2. 只更新相关页的 layout text nodes；静态页需要重音、低声、荧光笔、手绘下划线或手绘画圈时，写 `layout.textNodes[].expression`。
 3. 写入后只检查被改的页面；必要时再做真实可见文字或截图补查。
 
 这个路径禁止生成整本 `Page[]`、禁止更新 `arrangementMarkdown`。如果修复中发现需要改文案、换机关、换素材或重排页序，再退出 fast path，回到完整页面修复流程；需要整本重排时回到 `page-arrangement.md`。

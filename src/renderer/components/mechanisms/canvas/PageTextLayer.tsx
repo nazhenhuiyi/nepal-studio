@@ -1,10 +1,14 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import rough from "roughjs";
 import { cn } from "@/lib/utils";
 import type {
   PageLayoutPlacement,
   PageTextBinding,
+  PageTextEmphasisTreatment,
+  PageTextExpression,
   PageTextStyle,
 } from "@shared/types";
+import { normalizePageTextExpression } from "@shared/page-text-expression";
 import { textBindingKey } from "./page-layout";
 import { styleForPageText } from "./page-text-style";
 
@@ -81,6 +85,7 @@ export type PageTextLayerNode = {
   hidden?: boolean;
   label: string;
   placement: PageLayoutPlacement;
+  expression?: PageTextExpression;
   style?: PageTextStyle;
   text: string;
   variant: PageTextLayerVariant;
@@ -239,6 +244,41 @@ const variantStyles: Partial<Record<PageTextLayerVariant, CSSProperties>> = {
   },
 };
 
+const expressionPresetClassNames: Record<
+  NonNullable<PageTextExpression["preset"]>,
+  string
+> = {
+  "birthday-bright": "drop-shadow-[0_1px_0_rgba(255,248,214,0.82)]",
+  "farewell-muted": "opacity-90 saturate-[0.86]",
+  "playful-note": "drop-shadow-[0_1px_0_rgba(255,255,255,0.78)]",
+  "quiet-confession": "drop-shadow-[0_1px_0_rgba(255,252,230,0.8)]",
+  "soft-letter": "drop-shadow-[0_1px_0_rgba(255,252,230,0.72)]",
+};
+
+const emphasisTreatmentClassNames: Record<PageTextEmphasisTreatment, string> = {
+  "coral-strong": "font-bold text-[color:var(--page-text-strong-color)]",
+  "hero-underline":
+    "inline-block bg-[linear-gradient(transparent_70%,var(--page-text-underline-background)_0)] px-[0.06em] text-[1.1em] font-bold leading-[1.04] text-[color:var(--page-text-strong-color)]",
+  "rough-circle":
+    "relative isolate inline-block px-[0.08em] font-bold text-[color:var(--page-text-strong-color)]",
+  "rough-underline":
+    "relative isolate inline-block px-[0.04em] font-bold text-[color:var(--page-text-strong-color)]",
+  "quiet-aside": "text-[0.9em] font-medium text-[color:var(--page-text-muted-color)]",
+  "soft-label":
+    "relative isolate inline-block px-[0.14em] font-semibold text-[color:var(--page-text-strong-color)]",
+  "warm-marker":
+    "relative isolate inline-block px-[0.08em] font-semibold text-[color:var(--page-text-strong-color)]",
+};
+
+const roughGenerator = rough.generator({
+  options: {
+    bowing: 1.8,
+    curveStepCount: 10,
+    maxRandomnessOffset: 1.4,
+    roughness: 1.25,
+  },
+});
+
 export function PageTextLayer({
   className,
   layerName = "page",
@@ -275,6 +315,11 @@ function RenderedTextNode({ node }: { node: PageTextLayerNode }) {
     ...variantStyles[node.variant],
   };
   const nodeTextStyle = styleForPageText(node.style);
+  const expression = normalizePageTextExpression(node.expression);
+  const nodeExpressionColorStyle =
+    (expression.emphasis?.length ?? 0) > 0
+      ? textExpressionColorStyle(node.style?.color)
+      : {};
 
   return (
     <div
@@ -287,9 +332,513 @@ function RenderedTextNode({ node }: { node: PageTextLayerNode }) {
       data-text-binding={textBindingKey(node.binding)}
       style={style}
     >
-      <span className="block w-full" style={nodeTextStyle}>
-        {node.text}
+      <span
+        className={cn(
+          "block w-full",
+          expression.preset ? expressionPresetClassNames[expression.preset] : ""
+        )}
+        data-text-expression-preset={expression.preset}
+        style={{ ...nodeTextStyle, ...nodeExpressionColorStyle }}
+      >
+        {renderExpressiveText(node.text, expression)}
       </span>
     </div>
   );
+}
+
+type EmphasisRange = {
+  end: number;
+  start: number;
+  treatment: PageTextEmphasisTreatment;
+};
+
+function renderExpressiveText(
+  text: string,
+  expression: PageTextExpression
+): ReactNode {
+  const ranges = collectEmphasisRanges(text, expression);
+
+  if (ranges.length === 0) {
+    return text;
+  }
+
+  const segments: ReactNode[] = [];
+  let cursor = 0;
+
+  ranges.forEach((range, index) => {
+    if (cursor < range.start) {
+      segments.push(text.slice(cursor, range.start));
+    }
+
+    segments.push(
+      <span
+        className={emphasisTreatmentClassNames[range.treatment]}
+        data-text-emphasis-treatment={range.treatment}
+        key={`${range.start}-${range.end}-${index}`}
+      >
+        {roughTextMark(range.treatment, range.start, range.end)}
+        {text.slice(range.start, range.end)}
+      </span>
+    );
+    cursor = range.end;
+  });
+
+  if (cursor < text.length) {
+    segments.push(text.slice(cursor));
+  }
+
+  return segments;
+}
+
+function collectEmphasisRanges(
+  text: string,
+  expression: PageTextExpression
+): EmphasisRange[] {
+  const ranges: EmphasisRange[] = [];
+
+  for (const emphasis of expression.emphasis ?? []) {
+    const needle = emphasis.text.trim();
+
+    if (!needle) {
+      continue;
+    }
+
+    const start = findOccurrence(text, needle, emphasis.occurrence ?? 1);
+
+    if (start < 0) {
+      continue;
+    }
+
+    const range = {
+      end: start + needle.length,
+      start,
+      treatment: emphasis.treatment,
+    };
+
+    if (ranges.some((current) => rangesOverlap(current, range))) {
+      continue;
+    }
+
+    ranges.push(range);
+  }
+
+  return ranges.sort((first, second) => first.start - second.start);
+}
+
+function findOccurrence(text: string, needle: string, occurrence: number) {
+  const targetOccurrence = Math.max(1, Math.round(occurrence));
+  let foundCount = 0;
+  let fromIndex = 0;
+
+  while (fromIndex <= text.length) {
+    const index = text.indexOf(needle, fromIndex);
+
+    if (index < 0) {
+      return -1;
+    }
+
+    foundCount += 1;
+
+    if (foundCount === targetOccurrence) {
+      return index;
+    }
+
+    fromIndex = index + needle.length;
+  }
+
+  return -1;
+}
+
+function rangesOverlap(first: EmphasisRange, second: EmphasisRange) {
+  return first.start < second.end && second.start < first.end;
+}
+
+function roughTextMark(
+  treatment: PageTextEmphasisTreatment,
+  start: number,
+  end: number
+) {
+  if (!roughMarkTreatments.has(treatment)) {
+    return null;
+  }
+
+  const paths = roughTextMarkPaths(treatment, stableRoughSeed(treatment, start, end));
+  const className = roughTextMarkClassNames[treatment];
+
+  if (!className) {
+    return null;
+  }
+
+  return (
+    <svg
+      aria-hidden="true"
+      className={className}
+      focusable="false"
+      preserveAspectRatio="none"
+      viewBox="0 0 100 100"
+    >
+      {paths.map((path, index) => (
+        <path
+          d={path.d}
+          fill={path.fill ?? "none"}
+          key={`${path.d}-${index}`}
+          stroke={path.stroke}
+          strokeWidth={path.strokeWidth}
+        />
+      ))}
+    </svg>
+  );
+}
+
+const roughMarkTreatments = new Set<PageTextEmphasisTreatment>([
+  "rough-circle",
+  "rough-underline",
+  "soft-label",
+  "warm-marker",
+]);
+
+const roughTextMarkClassNames: Partial<Record<PageTextEmphasisTreatment, string>> = {
+  "rough-circle":
+    "pointer-events-none absolute -inset-x-[0.18em] -inset-y-[0.28em] z-10 h-[calc(100%+0.56em)] w-[calc(100%+0.36em)] overflow-visible",
+  "rough-underline":
+    "pointer-events-none absolute -bottom-[0.28em] left-[-0.1em] z-0 h-[0.82em] w-[calc(100%+0.2em)] overflow-visible",
+  "soft-label":
+    "pointer-events-none absolute -inset-x-[0.12em] -inset-y-[0.16em] -z-10 h-[calc(100%+0.32em)] w-[calc(100%+0.24em)] overflow-visible",
+  "warm-marker":
+    "pointer-events-none absolute -inset-x-[0.08em] bottom-[0.02em] -z-10 h-[0.92em] w-[calc(100%+0.16em)] overflow-visible",
+};
+
+function roughTextMarkPaths(treatment: PageTextEmphasisTreatment, seed: number) {
+  const commonStrokeOptions = {
+    fixedDecimalPlaceDigits: 2,
+    roughness: 1.25,
+    seed,
+    stroke: "var(--page-text-strong-color)",
+  };
+
+  if (treatment === "rough-circle") {
+    return roughGenerator.toPaths(
+      roughGenerator.ellipse(50, 51, 94, 70, {
+        ...commonStrokeOptions,
+        bowing: 1.8,
+        stroke: "var(--page-text-mark-stroke)",
+        strokeWidth: 2.25,
+      })
+    );
+  }
+
+  if (treatment === "rough-underline") {
+    const underlineStrokes: Array<{
+      points: Array<[number, number]>;
+      seedOffset: number;
+      strokeWidth: number;
+    }> = [
+      {
+        points: [
+          [4, 60],
+          [28, 67],
+          [55, 60],
+          [96, 65],
+        ],
+        seedOffset: 0,
+        strokeWidth: 2.15,
+      },
+      {
+        points: [
+          [3, 69],
+          [31, 76],
+          [58, 68],
+          [97, 72],
+        ],
+        seedOffset: 101,
+        strokeWidth: 2.35,
+      },
+      {
+        points: [
+          [5, 78],
+          [26, 83],
+          [52, 77],
+          [94, 81],
+        ],
+        seedOffset: 211,
+        strokeWidth: 1.95,
+      },
+    ];
+
+    return underlineStrokes.flatMap(({ points, seedOffset, strokeWidth }) =>
+      roughGenerator.toPaths(
+        roughGenerator.curve(points, {
+          ...commonStrokeOptions,
+          bowing: 1.35,
+          roughness: 1.45,
+          seed: seed + seedOffset,
+          stroke: "var(--page-text-underline-stroke)",
+          strokeWidth,
+        })
+      )
+    );
+  }
+
+  if (treatment === "soft-label") {
+    return roughGenerator.toPaths(
+      roughGenerator.rectangle(3, 13, 94, 74, {
+        ...commonStrokeOptions,
+        fill: "var(--page-text-label-background)",
+        fillStyle: "solid",
+        roughness: 1.45,
+        stroke: "var(--page-text-label-border)",
+        strokeWidth: 1.15,
+      })
+    );
+  }
+
+  return roughGenerator.toPaths(
+    roughGenerator.rectangle(3, 25, 94, 52, {
+      ...commonStrokeOptions,
+      fill: "var(--page-text-marker-background)",
+      fillStyle: "solid",
+      roughness: 1.55,
+      stroke: "var(--page-text-marker-border)",
+      strokeWidth: 1,
+    })
+  );
+}
+
+function stableRoughSeed(
+  treatment: PageTextEmphasisTreatment,
+  start: number,
+  end: number
+) {
+  let seed = 17;
+
+  for (const character of treatment) {
+    seed = (seed * 31 + character.charCodeAt(0)) % 2147483647;
+  }
+
+  return (seed + start * 97 + end * 193) % 2147483647;
+}
+
+type ExpressionColorStyle = CSSProperties & {
+  "--page-text-label-background"?: string;
+  "--page-text-label-border"?: string;
+  "--page-text-mark-stroke"?: string;
+  "--page-text-marker-background"?: string;
+  "--page-text-marker-border"?: string;
+  "--page-text-muted-color"?: string;
+  "--page-text-strong-color"?: string;
+  "--page-text-underline-background"?: string;
+  "--page-text-underline-stroke"?: string;
+};
+
+type RgbColor = {
+  blue: number;
+  green: number;
+  red: number;
+};
+
+type HslColor = {
+  hue: number;
+  lightness: number;
+  saturation: number;
+};
+
+const defaultExpressionColor = "#35281d";
+const expressionColorAnchor: RgbColor = { blue: 18, green: 23, red: 31 };
+const neutralAnnotationPalette = {
+  labelBackground: { blue: 201, green: 228, red: 241 },
+  labelBorder: { blue: 103, green: 162, red: 194 },
+  markerBackground: { blue: 135, green: 205, red: 230 },
+  markerBorder: { blue: 65, green: 154, red: 196 },
+  roughCircle: { blue: 84, green: 97, red: 181 },
+  underline: { blue: 121, green: 146, red: 90 },
+};
+
+function textExpressionColorStyle(color?: string): ExpressionColorStyle {
+  const baseColor =
+    parseHexColor(color) ?? parseHexColor(defaultExpressionColor) ?? expressionColorAnchor;
+  const annotationColors = annotationPaletteForTextColor(baseColor);
+  const strongColor = mixRgbColor(baseColor, expressionColorAnchor, 0.18);
+
+  return {
+    "--page-text-label-background": rgbaColor(annotationColors.labelBackground, 0.22),
+    "--page-text-label-border": rgbaColor(annotationColors.labelBorder, 0.38),
+    "--page-text-mark-stroke": rgbaColor(annotationColors.roughCircle, 0.82),
+    "--page-text-marker-background": rgbaColor(
+      annotationColors.markerBackground,
+      0.28
+    ),
+    "--page-text-marker-border": rgbaColor(annotationColors.markerBorder, 0.32),
+    "--page-text-muted-color": rgbaColor(baseColor, 0.72),
+    "--page-text-strong-color": hexColor(strongColor),
+    "--page-text-underline-background": rgbaColor(annotationColors.underline, 0.2),
+    "--page-text-underline-stroke": rgbaColor(annotationColors.underline, 0.78),
+  };
+}
+
+function annotationPaletteForTextColor(baseColor: RgbColor) {
+  const hslColor = rgbToHslColor(baseColor);
+
+  if (hslColor.saturation < 0.18 || hslColor.lightness < 0.22) {
+    return neutralAnnotationPalette;
+  }
+
+  const complementStroke = hslToRgbColor({
+    hue: (hslColor.hue + 180) % 360,
+    lightness: clampNumber(hslColor.lightness + 0.16, 0.4, 0.58),
+    saturation: clampNumber(hslColor.saturation * 0.56, 0.32, 0.58),
+  });
+  const splitWarm = hslToRgbColor({
+    hue: (hslColor.hue + 156) % 360,
+    lightness: clampNumber(hslColor.lightness + 0.32, 0.62, 0.76),
+    saturation: clampNumber(hslColor.saturation * 0.42, 0.24, 0.42),
+  });
+  const splitQuiet = hslToRgbColor({
+    hue: (hslColor.hue + 204) % 360,
+    lightness: clampNumber(hslColor.lightness + 0.2, 0.48, 0.64),
+    saturation: clampNumber(hslColor.saturation * 0.38, 0.22, 0.4),
+  });
+
+  return {
+    labelBackground: splitWarm,
+    labelBorder: splitQuiet,
+    markerBackground: splitWarm,
+    markerBorder: complementStroke,
+    roughCircle: complementStroke,
+    underline: splitQuiet,
+  };
+}
+
+function parseHexColor(color?: string): RgbColor | null {
+  const trimmedColor = color?.trim();
+
+  if (!trimmedColor) {
+    return null;
+  }
+
+  const shorthandMatch = /^#([0-9a-fA-F])([0-9a-fA-F])([0-9a-fA-F])$/.exec(
+    trimmedColor
+  );
+
+  if (shorthandMatch) {
+    const [, red, green, blue] = shorthandMatch;
+
+    return {
+      blue: Number.parseInt(`${blue}${blue}`, 16),
+      green: Number.parseInt(`${green}${green}`, 16),
+      red: Number.parseInt(`${red}${red}`, 16),
+    };
+  }
+
+  const hexMatch = /^#([0-9a-fA-F]{2})([0-9a-fA-F]{2})([0-9a-fA-F]{2})$/.exec(
+    trimmedColor
+  );
+
+  if (!hexMatch) {
+    return null;
+  }
+
+  const [, red, green, blue] = hexMatch;
+
+  return {
+    blue: Number.parseInt(blue, 16),
+    green: Number.parseInt(green, 16),
+    red: Number.parseInt(red, 16),
+  };
+}
+
+function mixRgbColor(first: RgbColor, second: RgbColor, secondWeight: number): RgbColor {
+  const firstWeight = 1 - secondWeight;
+
+  return {
+    blue: Math.round(first.blue * firstWeight + second.blue * secondWeight),
+    green: Math.round(first.green * firstWeight + second.green * secondWeight),
+    red: Math.round(first.red * firstWeight + second.red * secondWeight),
+  };
+}
+
+function rgbToHslColor(color: RgbColor): HslColor {
+  const red = color.red / 255;
+  const green = color.green / 255;
+  const blue = color.blue / 255;
+  const max = Math.max(red, green, blue);
+  const min = Math.min(red, green, blue);
+  const delta = max - min;
+  const lightness = (max + min) / 2;
+
+  if (delta === 0) {
+    return { hue: 0, lightness, saturation: 0 };
+  }
+
+  const saturation =
+    lightness > 0.5 ? delta / (2 - max - min) : delta / (max + min);
+  let hue = 0;
+
+  if (max === red) {
+    hue = (green - blue) / delta + (green < blue ? 6 : 0);
+  } else if (max === green) {
+    hue = (blue - red) / delta + 2;
+  } else {
+    hue = (red - green) / delta + 4;
+  }
+
+  return {
+    hue: hue * 60,
+    lightness,
+    saturation,
+  };
+}
+
+function hslToRgbColor(color: HslColor): RgbColor {
+  const hue = ((color.hue % 360) + 360) % 360;
+  const saturation = clampNumber(color.saturation, 0, 1);
+  const lightness = clampNumber(color.lightness, 0, 1);
+  const chroma = (1 - Math.abs(2 * lightness - 1)) * saturation;
+  const huePrime = hue / 60;
+  const secondComponent = chroma * (1 - Math.abs((huePrime % 2) - 1));
+  const match = lightness - chroma / 2;
+  let red = 0;
+  let green = 0;
+  let blue = 0;
+
+  if (huePrime >= 0 && huePrime < 1) {
+    red = chroma;
+    green = secondComponent;
+  } else if (huePrime < 2) {
+    red = secondComponent;
+    green = chroma;
+  } else if (huePrime < 3) {
+    green = chroma;
+    blue = secondComponent;
+  } else if (huePrime < 4) {
+    green = secondComponent;
+    blue = chroma;
+  } else if (huePrime < 5) {
+    red = secondComponent;
+    blue = chroma;
+  } else {
+    red = chroma;
+    blue = secondComponent;
+  }
+
+  return {
+    blue: Math.round((blue + match) * 255),
+    green: Math.round((green + match) * 255),
+    red: Math.round((red + match) * 255),
+  };
+}
+
+function clampNumber(value: number, min: number, max: number) {
+  return Math.min(Math.max(value, min), max);
+}
+
+function rgbaColor(color: RgbColor, alpha: number) {
+  return `rgba(${color.red}, ${color.green}, ${color.blue}, ${alpha})`;
+}
+
+function hexColor(color: RgbColor) {
+  return `#${hexChannel(color.red)}${hexChannel(color.green)}${hexChannel(color.blue)}`;
+}
+
+function hexChannel(value: number) {
+  return Math.min(Math.max(value, 0), 255).toString(16).padStart(2, "0");
 }

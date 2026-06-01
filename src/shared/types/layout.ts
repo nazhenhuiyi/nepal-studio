@@ -67,6 +67,28 @@ export type PageTextFontWeight = (typeof PAGE_TEXT_FONT_WEIGHTS)[number];
 export const PAGE_TEXT_ALIGNMENTS = ["left", "center", "right"] as const;
 export type PageTextAlignment = (typeof PAGE_TEXT_ALIGNMENTS)[number];
 
+export const PAGE_TEXT_EXPRESSION_PRESETS = [
+  "soft-letter",
+  "birthday-bright",
+  "quiet-confession",
+  "farewell-muted",
+  "playful-note",
+] as const;
+export type PageTextExpressionPreset =
+  (typeof PAGE_TEXT_EXPRESSION_PRESETS)[number];
+
+export const PAGE_TEXT_EMPHASIS_TREATMENTS = [
+  "warm-marker",
+  "coral-strong",
+  "hero-underline",
+  "rough-underline",
+  "rough-circle",
+  "quiet-aside",
+  "soft-label",
+] as const;
+export type PageTextEmphasisTreatment =
+  (typeof PAGE_TEXT_EMPHASIS_TREATMENTS)[number];
+
 export type PageTextStyle = {
   color?: string;
   fontFamily?: PageTextFontFamily;
@@ -76,11 +98,23 @@ export type PageTextStyle = {
   textAlign?: PageTextAlignment;
 };
 
+export type PageTextEmphasis = {
+  text: string;
+  treatment: PageTextEmphasisTreatment;
+  occurrence?: number;
+};
+
+export type PageTextExpression = {
+  preset?: PageTextExpressionPreset;
+  emphasis?: PageTextEmphasis[];
+};
+
 export type PageTextLayoutNode = {
   id: string;
   binding: PageTextBinding;
   placement: PageLayoutPlacement;
   style?: PageTextStyle;
+  expression?: PageTextExpression;
 };
 
 export type PageLayout = {

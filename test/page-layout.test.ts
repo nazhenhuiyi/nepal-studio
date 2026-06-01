@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   applyCanvasNodePlacement,
   clampPlacementToCanvas,
+  defaultEmotionStaticTextExpression,
   defaultEmotionStaticTextStyle,
   deletePageDecoration,
   normalizePlacementRotation,
   resolveCurrentPageTextPlacement,
+  resolvePageTextExpression,
   resolvePageTextStyle,
   scalePlacementFromCorner,
   updateEmotionStaticVariantForPage,
@@ -755,7 +757,51 @@ content: {},
         binding,
         defaultEmotionStaticTextStyle(customStyledPage, binding)
       )
-    ).toEqual({ color: "#123456" });
+    ).toEqual({
+      color: "#123456",
+      fontFamily: "xiaolai",
+      fontSize: 34,
+      fontWeight: 600,
+      lineHeight: 1.28,
+      textAlign: "center",
+      });
+  });
+
+  it("merges saved emotion static emphasis with the default expression preset", () => {
+    const binding = { type: "mechanismSlot" as const, slotId: "body" };
+    const page: Page = {
+      ...createPage(),
+      layout: {
+        textNodes: [
+          {
+            id: "text-mechanismSlot-body",
+            binding,
+            expression: {
+              emphasis: [{ text: "世界有你", treatment: "hero-underline" }],
+            },
+            placement: getEmotionStaticTextPlacement("letter", "body"),
+          },
+        ],
+      },
+      mechanism: {
+        id: "mechanism-emotion-static",
+        templateId: "emotion-static",
+        skin: { id: "default" },
+        settings: { emotionStaticVariant: "letter" },
+        content: {},
+      },
+    };
+
+    expect(
+      resolvePageTextExpression(
+        page,
+        binding,
+        defaultEmotionStaticTextExpression(page, binding)
+      )
+    ).toEqual({
+      emphasis: [{ text: "世界有你", treatment: "hero-underline" }],
+      preset: "soft-letter",
+    });
   });
 
   it("retargets saved emotion static text placements when changing variants", () => {

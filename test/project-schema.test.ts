@@ -16,6 +16,8 @@ import {
   PAGE_DECORATION_KINDS,
   PAGE_DOODLE_CANVAS_PRESETS,
   PAGE_TEXT_ALIGNMENTS,
+  PAGE_TEXT_EMPHASIS_TREATMENTS,
+  PAGE_TEXT_EXPRESSION_PRESETS,
   PAGE_TEXT_FONT_FAMILIES,
   PAGE_TEXT_FONT_WEIGHTS,
   SKETCH_TOOLS,
@@ -97,6 +99,12 @@ describe("project document schema", () => {
     );
     expect(schema.$defs.pageTextStyle.properties.textAlign.enum).toEqual(
       PAGE_TEXT_ALIGNMENTS
+    );
+    expect(schema.$defs.pageTextExpression.properties.preset.enum).toEqual(
+      PAGE_TEXT_EXPRESSION_PRESETS
+    );
+    expect(schema.$defs.pageTextEmphasis.properties.treatment.enum).toEqual(
+      PAGE_TEXT_EMPHASIS_TREATMENTS
     );
     expect(schema.$defs.pageDoodleCanvas.properties.preset.enum).toEqual(
       PAGE_DOODLE_CANVAS_PRESETS
@@ -444,6 +452,15 @@ content: {
                   lineHeight: 1.45,
                   textAlign: "center",
                 },
+                expression: {
+                  preset: "birthday-bright",
+                  emphasis: [
+                    {
+                      text: "生日快乐",
+                      treatment: "hero-underline",
+                    },
+                  ],
+                },
               },
               {
                 id: "text-mechanismSlot-revealText",
@@ -518,6 +535,58 @@ content: {},
             templateId: "emotion-static",
             skin: { id: "default" },
 content: {},
+          },
+          createdAt: now,
+          updatedAt: now,
+        },
+      ],
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    expect(validate(project)).toBe(false);
+  });
+
+  it("rejects invalid page text expression values", () => {
+    const ajv = new Ajv2020({ allErrors: true });
+    addFormats(ajv);
+    const validate = ajv.compile(schema);
+    const now = "2026-05-17T00:00:00.000Z";
+    const project = {
+      schemaVersion: 1,
+      assets: [],
+      pages: [
+        {
+          id: "page-invalid-expression",
+          order: 0,
+          title: field("布局页"),
+          chapter: field("章节"),
+          story: field("故事"),
+          layout: {
+            textNodes: [
+              {
+                id: "text-mechanismSlot-body",
+                binding: { type: "mechanismSlot", slotId: "body" },
+                placement: {
+                  x: 0,
+                  y: 0,
+                  width: 100,
+                  height: 40,
+                  rotation: 0,
+                  zIndex: 1,
+                },
+                expression: {
+                  preset: "shouting",
+                  emphasis: [{ text: "", treatment: "sparkly" }],
+                },
+              },
+            ],
+          },
+          mechanism: {
+            id: "mechanism-1",
+            templateId: "emotion-static",
+            skin: { id: "default" },
+            content: {},
           },
           createdAt: now,
           updatedAt: now,

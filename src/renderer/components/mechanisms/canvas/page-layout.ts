@@ -4,6 +4,7 @@ import type {
   PageDecoration,
   PageLayoutPlacement,
   PageTextBinding,
+  PageTextExpression,
   PageTextLayoutNode,
   PageTextStyle,
 } from "@shared/types";
@@ -14,6 +15,7 @@ import {
   resolveEmotionStaticVariantId,
   type EmotionStaticTextSlotId,
 } from "@shared/mechanisms/emotion-static";
+import { normalizePageTextExpression } from "@shared/page-text-expression";
 import { clamp } from "@/lib/math";
 import { getAccordionTextPlacement } from "../presets/accordion-skins";
 import {
@@ -598,10 +600,29 @@ export function resolvePageTextStyle(
   binding: PageTextBinding,
   fallbackStyle: PageTextStyle = {}
 ): PageTextStyle {
-  return (
-    page.layout?.textNodes?.find((node) => isSameTextBinding(node.binding, binding))
-      ?.style ?? fallbackStyle
-  );
+  const savedStyle = page.layout?.textNodes?.find((node) =>
+    isSameTextBinding(node.binding, binding)
+  )?.style;
+
+  return savedStyle ? { ...fallbackStyle, ...savedStyle } : fallbackStyle;
+}
+
+export function resolvePageTextExpression(
+  page: Page,
+  binding: PageTextBinding,
+  fallbackExpression: PageTextExpression = {}
+): PageTextExpression {
+  const savedExpression = page.layout?.textNodes?.find((node) =>
+    isSameTextBinding(node.binding, binding)
+  )?.expression;
+  const normalizedFallback = normalizePageTextExpression(fallbackExpression);
+  const normalizedSaved = normalizePageTextExpression(savedExpression);
+
+  return {
+    ...normalizedFallback,
+    ...normalizedSaved,
+    emphasis: normalizedSaved.emphasis ?? normalizedFallback.emphasis,
+  };
 }
 
 export function defaultPageTextPlacement(
@@ -1459,6 +1480,23 @@ export function defaultEmotionStaticTextStyle(
   const variantId = resolveEmotionStaticVariantId(page.mechanism.settings);
 
   return getEmotionStaticTextStyle(variantId, slotId);
+}
+
+export function defaultEmotionStaticTextExpression(
+  page: Page,
+  binding: PageTextBinding
+): PageTextExpression {
+  const slotId = emotionStaticTextSlotId(binding);
+
+  if (!slotId) {
+    return {};
+  }
+
+  const variantId = resolveEmotionStaticVariantId(page.mechanism.settings);
+
+  return {
+    preset: variantId === "quote" ? "quiet-confession" : "soft-letter",
+  };
 }
 
 function clonePlacement(placement: PageLayoutPlacement): PageLayoutPlacement {
