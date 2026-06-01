@@ -7,10 +7,9 @@ import type {
   MechanismTemplateId,
   Origin,
   Page,
-  SlotValue,
 } from "./types";
 
-export type SemanticFieldSnapshot<T> = {
+type FieldSnapshot<T> = {
   confirmedByUser: boolean;
   origin: Origin;
   sourceIds?: string[];
@@ -18,33 +17,15 @@ export type SemanticFieldSnapshot<T> = {
   value: T;
 };
 
-export type SemanticAssetSnapshot = {
-  assetDescription: string | null;
-  assetDescriptionField?: SemanticFieldSnapshot<string>;
-  assetId: string;
-  assetTags: string[];
-  assetTitle: string | null;
-  assetTitleField?: SemanticFieldSnapshot<string>;
-  filePath?: string;
-  order?: number;
-  origin?: Asset["origin"];
-  role: string;
-  sourcePath: string;
-  suggestedUses: Asset["suggestedUses"]["value"];
+export type SemanticContentAsset = {
+  id: string;
+  missing?: true;
+  source: "project" | "builtin";
+  summary?: string | null;
+  tags?: string[];
+  title: string | null;
   type?: Asset["type"];
 };
-
-export type SemanticBuiltinAssetSnapshot = {
-  builtinId: string;
-  order?: number;
-  role: string;
-  source: "builtin";
-  sourcePath: string;
-};
-
-export type SemanticAssetContent =
-  | SemanticAssetSnapshot
-  | SemanticBuiltinAssetSnapshot;
 
 export type SemanticContentWarningSeverity =
   | "blocker"
@@ -52,36 +33,34 @@ export type SemanticContentWarningSeverity =
   | "note"
   | "positive";
 
-export type SemanticContentWarning = {
+export type SemanticWarning = {
   assetId?: string;
   code: string;
-  message: string;
-  pageId: string;
   severity: SemanticContentWarningSeverity;
-  sourcePath?: string;
+  target?: string;
+  text: string;
+};
+
+export type SemanticTemplateContent = {
+  [key: string]: unknown;
+  kind: string;
 };
 
 export type PageSemanticContentSnapshot = {
-  assetRefs: string[];
-  chapter: SemanticFieldSnapshot<string>;
-  content: Record<string, unknown>;
-  pageId: string;
-  pageTitle: SemanticFieldSnapshot<string>;
+  content: SemanticTemplateContent;
   order: number;
-  story: SemanticFieldSnapshot<string>;
-  templateId: MechanismTemplateId;
-  truth: {
-    aiCopyNeedingConfirmation: Array<SemanticFieldSnapshot<string>>;
-    assetFactsUsed: Array<{
-      assetDescription: string | null;
-      assetId: string;
-      assetTitle: string | null;
-    }>;
-    confirmedFactsUsed: string[];
-    forbiddenInferenceRisks: string[];
+  page: {
+    chapter: string;
+    story: string;
+    title: string;
   };
-  warningDetails: SemanticContentWarning[];
-  warnings: string[];
+  pageId: string;
+  template: {
+    id: MechanismTemplateId;
+    meaning: string;
+    name: string;
+  };
+  warnings: SemanticWarning[];
 };
 
 export type SemanticFieldAuditRow = {
@@ -100,7 +79,7 @@ export const semanticFieldAuditRows: SemanticFieldAuditRow[] = [
     currentName: "title",
     currentPath: "page.title",
     semanticQuality: "good",
-    snapshotName: "pageTitle",
+    snapshotName: "page.title",
   },
   {
     action: "reuse",
@@ -108,7 +87,7 @@ export const semanticFieldAuditRows: SemanticFieldAuditRow[] = [
     currentName: "story",
     currentPath: "page.story",
     semanticQuality: "good",
-    snapshotName: "story",
+    snapshotName: "page.story",
   },
   {
     action: "reuse",
@@ -116,7 +95,7 @@ export const semanticFieldAuditRows: SemanticFieldAuditRow[] = [
     currentName: "chapter",
     currentPath: "page.chapter",
     semanticQuality: "medium",
-    snapshotName: "chapter",
+    snapshotName: "page.chapter",
   },
   {
     action: "reuse",
@@ -124,7 +103,7 @@ export const semanticFieldAuditRows: SemanticFieldAuditRow[] = [
     currentName: "templateId",
     currentPath: "page.mechanism.templateId",
     semanticQuality: "good",
-    snapshotName: "templateId",
+    snapshotName: "template.id",
   },
   {
     action: "snapshot-only mapping",
@@ -132,7 +111,7 @@ export const semanticFieldAuditRows: SemanticFieldAuditRow[] = [
     currentName: "content",
     currentPath: "page.mechanism.content",
     semanticQuality: "medium",
-    snapshotName: "content.<semanticSlotName>",
+    snapshotName: "content",
   },
   {
     action: "reuse",
@@ -148,7 +127,7 @@ export const semanticFieldAuditRows: SemanticFieldAuditRow[] = [
     currentName: "cardNote",
     currentPath: "page.mechanism.content.cardNote",
     semanticQuality: "medium",
-    snapshotName: "content.pocketCardSharedNote",
+    snapshotName: "content.pocketItems[].cardNote",
   },
   {
     action: "reuse",
@@ -156,7 +135,7 @@ export const semanticFieldAuditRows: SemanticFieldAuditRow[] = [
     currentName: "description",
     currentPath: "assets[].description",
     semanticQuality: "good",
-    snapshotName: "assetDescription",
+    snapshotName: "content.<slotId>.summary",
   },
   {
     action: "clarify",
@@ -164,7 +143,7 @@ export const semanticFieldAuditRows: SemanticFieldAuditRow[] = [
     currentName: "suggestedUses",
     currentPath: "assets[].suggestedUses",
     semanticQuality: "risky",
-    snapshotName: "assetSuggestedUses",
+    snapshotName: "fieldAudit only",
   },
   {
     action: "snapshot-only mapping",
@@ -172,7 +151,7 @@ export const semanticFieldAuditRows: SemanticFieldAuditRow[] = [
     currentName: "slot.<id>",
     currentPath: "validation.pageResults[].semanticWarnings",
     semanticQuality: "medium",
-    snapshotName: "warningDetails[].sourcePath",
+    snapshotName: "warnings[].target",
   },
 ];
 
@@ -181,8 +160,23 @@ type SnapshotContext = {
   page: Page;
 };
 
-type TextSnapshotWithRole = SemanticFieldSnapshot<string> & {
+type TextSnapshotWithRole = FieldSnapshot<string> & {
   role: string;
+  target: string;
+};
+
+type ProjectAssetFact = {
+  assetDescription: string | null;
+  assetId: string;
+};
+
+type InternalSemanticWarning = SemanticWarning & {
+  sourcePath?: string;
+};
+
+type OrderedAsset = {
+  asset: SemanticContentAsset;
+  order: number;
 };
 
 const genericCopyPhrases = [
@@ -230,86 +224,50 @@ export function buildPageSemanticContentSnapshot(page: Page, assets: Asset[]) {
     assetById: new Map(assets.map((asset) => [asset.id, asset])),
     page,
   };
+  const template = getMechanismTemplate(page.mechanism.templateId);
   const textFields = collectTextSnapshots(context);
   const content = buildTemplateContent(context);
-  const assetRefs = collectProjectAssetSnapshots(context).map(
-    (asset) => asset.assetId
-  );
+  const assetFacts = collectProjectAssetFacts(context);
   const warningDetails = collectSemanticContentWarnings(
     context,
     textFields,
-    assetRefs
+    assetFacts
   );
 
   return {
-    assetRefs,
-    chapter: fieldSnapshot(page.chapter, "page.chapter"),
     content,
-    pageId: page.id,
-    pageTitle: fieldSnapshot(page.title, "page.title"),
     order: page.order,
-    story: fieldSnapshot(page.story, "page.story"),
-    templateId: page.mechanism.templateId,
-    truth: {
-      aiCopyNeedingConfirmation: textFields
-        .filter((field) => field.origin === "ai" || !field.confirmedByUser)
-        .map((field) => ({
-          confirmedByUser: field.confirmedByUser,
-          origin: field.origin,
-          ...(field.sourceIds ? { sourceIds: field.sourceIds } : {}),
-          sourcePath: field.sourcePath,
-          value: field.value,
-        })),
-      assetFactsUsed: collectProjectAssetSnapshots(context).map((asset) => ({
-        assetDescription: asset.assetDescription,
-        assetId: asset.assetId,
-        assetTitle: asset.assetTitle,
-      })),
-      confirmedFactsUsed: uniqueStrings(
-        textFields
-          .filter(
-            (field) =>
-              field.confirmedByUser && field.origin !== "ai" && field.value.trim()
-          )
-          .map((field) => field.value.trim())
-      ),
-      forbiddenInferenceRisks: warningDetails
-        .filter((warning) => warning.severity === "blocker")
-        .map((warning) => warning.code),
+    page: {
+      chapter: fieldText(page.chapter),
+      story: fieldText(page.story),
+      title: fieldText(page.title),
     },
-    warningDetails,
-    warnings: warningDetails.map((warning) => warning.code),
+    pageId: page.id,
+    template: {
+      id: page.mechanism.templateId,
+      meaning: template?.description ?? "",
+      name: template?.name ?? page.mechanism.templateId,
+    },
+    warnings: warningDetails.map(publicWarning),
   } satisfies PageSemanticContentSnapshot;
 }
 
-function buildTemplateContent(context: SnapshotContext): Record<string, unknown> {
+function buildTemplateContent(context: SnapshotContext): SemanticTemplateContent {
   switch (context.page.mechanism.templateId) {
-    case "cover":
-      return compactRecord({
-        bookTitle: textSlot(context, "bookTitle"),
-        coverImage: assetSlot(context, "coverImage", "coverImage"),
-        openingHint: textSlot(context, "openingHint"),
-        subtitle: textSlot(context, "subtitle"),
-      });
-    case "polaroid":
-      return compactRecord({
-        backNote: textSlot(context, "backNote"),
-        dateLabel: textSlot(context, "dateLabel"),
-        photo: assetSlot(context, "photoAsset", "photo"),
-        photoCaption: textSlot(context, "photoCaption"),
-        shutterHint: textSlot(context, "shutterHint"),
-      });
     case "accordion": {
-      const foldCaptions = lineSnapshots(textSlot(context, "foldCaptions"));
-      const items = assetGroup(context, "accordionItems", "fold");
+      const foldCaptions = lineValues(textSlot(context, "foldCaptions"));
+      const items = assetGroup(context, "accordionItems");
 
       return compactRecord({
+        accordionItems: items.map((item) =>
+          compactRecord({
+            asset: item.asset,
+            foldCaption: foldCaptions[item.order],
+            order: item.order,
+          })
+        ),
         closingNote: textSlot(context, "closingNote"),
-        foldCaptions,
-        folds: items.map((asset, index) => ({
-          ...asset,
-          foldCaption: foldCaptions[index] ?? null,
-        })),
+        kind: "accordion",
         pullHint: textSlot(context, "pullHint"),
       });
     }
@@ -317,84 +275,76 @@ function buildTemplateContent(context: SnapshotContext): Record<string, unknown>
       const sharedNote = textSlot(context, "cardNote");
 
       return compactRecord({
-        cards: assetGroup(context, "pocketItems", "card").map((asset) => ({
-          ...asset,
-          sharedNote,
-        })),
-        pocketCardSharedNote: sharedNote,
+        kind: "pocket",
         pocketHint: textSlot(context, "pocketHint"),
+        pocketItems: assetGroup(context, "pocketItems").map((item) =>
+          compactRecord({
+            asset: item.asset,
+            cardNote: sharedNote,
+            order: item.order,
+          })
+        ),
         pocketLabel: textSlot(context, "pocketLabel"),
       });
     }
-    case "film-projector":
-      return compactRecord({
-        filmLines: lineSnapshots(textSlot(context, "filmLines")),
-        playHint: textSlot(context, "playHint"),
-        projectedPhoto: assetSlot(context, "projectedPhoto", "projectedPhoto"),
-      });
-    case "stop-motion-fireworks":
-      return compactRecord({
-        finalSealText: textSlot(context, "finalSealText"),
-        freezeNote: textSlot(context, "freezeNote"),
-        launchHint: textSlot(context, "launchHint"),
-        summaryIntro: textSlot(context, "summaryIntro"),
-        summaryItems: assetGroup(context, "summaryItems", "summaryItem"),
-      });
     default:
-      return {
-        slots: genericSlotSnapshots(context),
-      };
+      return compactRecord({
+        kind: context.page.mechanism.templateId,
+        ...slotContent(context),
+        settings: settingContent(context),
+      });
   }
 }
 
-function genericSlotSnapshots(context: SnapshotContext) {
+function slotContent(context: SnapshotContext) {
   const template = getMechanismTemplate(context.page.mechanism.templateId);
-  const slots = template?.contentSlots ?? [];
+  const fields: Record<string, unknown> = {};
 
-  return slots.map((slot) => {
-    const value = context.page.mechanism.content[slot.id];
-    const sourcePath = `mechanism.content.${slot.id}`;
-
+  for (const slot of template?.contentSlots ?? []) {
     if (slot.type === "text") {
-      return {
-        id: slot.id,
-        label: slot.label,
-        purpose: slot.purpose,
-        type: slot.type,
-        value: textSlot(context, slot.id),
-      };
+      fields[slot.id] = textSlot(context, slot.id);
+      continue;
     }
 
     if (slot.type === "asset") {
-      return {
-        id: slot.id,
-        label: slot.label,
-        purpose: slot.purpose,
-        type: slot.type,
-        value: assetSlot(context, slot.id, slot.id),
-      };
+      fields[slot.id] = assetSlot(context, slot.id);
+      continue;
     }
 
-    return {
-      id: slot.id,
-      label: slot.label,
-      purpose: slot.purpose,
-      type: slot.type,
-      value:
-        value?.type === "assetGroup"
-          ? assetGroup(context, slot.id, slot.id)
-          : [],
-      sourcePath,
-    };
+    fields[slot.id] = assetGroup(context, slot.id).map((item) => ({
+      asset: item.asset,
+      order: item.order,
+    }));
+  }
+
+  return compactRecord(fields);
+}
+
+function settingContent(context: SnapshotContext) {
+  return compactRecord({
+    emotionStaticVariant: context.page.mechanism.settings?.emotionStaticVariant,
+    songId: context.page.mechanism.settings?.songId,
   });
 }
 
 function collectTextSnapshots(context: SnapshotContext): TextSnapshotWithRole[] {
   const page = context.page;
   const pageFields: TextSnapshotWithRole[] = [
-    { ...fieldSnapshot(page.title, "page.title"), role: "pageTitle" },
-    { ...fieldSnapshot(page.chapter, "page.chapter"), role: "chapter" },
-    { ...fieldSnapshot(page.story, "page.story"), role: "story" },
+    {
+      ...fieldSnapshot(page.title, "page.title"),
+      role: "pageTitle",
+      target: "页面标题",
+    },
+    {
+      ...fieldSnapshot(page.chapter, "page.chapter"),
+      role: "chapter",
+      target: "章节",
+    },
+    {
+      ...fieldSnapshot(page.story, "page.story"),
+      role: "story",
+      target: "页面故事",
+    },
   ];
   const template = getMechanismTemplate(page.mechanism.templateId);
   const slotFields =
@@ -403,8 +353,16 @@ function collectTextSnapshots(context: SnapshotContext): TextSnapshotWithRole[] 
         return [];
       }
 
-      const snapshot = textSlot(context, slot.id);
-      return snapshot ? [{ ...snapshot, role: slot.id }] : [];
+      const value = page.mechanism.content[slot.id];
+      return value?.type === "text"
+        ? [
+            {
+              ...fieldSnapshot(value.field, `mechanism.content.${slot.id}.field`),
+              role: slot.id,
+              target: slot.label,
+            },
+          ]
+        : [];
     }) ?? [];
   const unknownSlotFields = Object.entries(page.mechanism.content).flatMap(
     ([slotId, value]): TextSnapshotWithRole[] => {
@@ -420,6 +378,7 @@ function collectTextSnapshots(context: SnapshotContext): TextSnapshotWithRole[] 
                 `mechanism.content.${slotId}.field`
               ),
               role: slotId,
+              target: `内容槽位 ${slotId}`,
             },
           ]
         : [];
@@ -434,10 +393,10 @@ function collectTextSnapshots(context: SnapshotContext): TextSnapshotWithRole[] 
 function collectSemanticContentWarnings(
   context: SnapshotContext,
   textFields: TextSnapshotWithRole[],
-  assetRefs: string[]
+  assetFacts: ProjectAssetFact[]
 ) {
-  const warnings: SemanticContentWarning[] = [];
-  const anchorTerms = collectAnchorTerms(context, assetRefs);
+  const warnings: InternalSemanticWarning[] = [];
+  const anchorTerms = collectAnchorTerms(context, assetFacts);
   const anchoredTextFields = textFields.filter((field) =>
     hasMemoryAnchor(field.value, anchorTerms)
   );
@@ -452,11 +411,11 @@ function collectSemanticContentWarnings(
       !hasMemoryAnchor(field.value, anchorTerms)
     ) {
       pushWarning(warnings, {
-        code: `copy.genericPhrase:${context.page.id},${field.sourcePath}`,
-        message: "Copy reads as generic memory-book language without a concrete anchor.",
-        pageId: context.page.id,
+        code: `copy.genericPhrase:${context.page.id},${field.role}`,
         severity: "warning",
         sourcePath: field.sourcePath,
+        target: field.target,
+        text: "这句文案偏通用，缺少具体的人、地点、日期或素材事实。",
       });
     }
 
@@ -465,16 +424,16 @@ function collectSemanticContentWarnings(
       styleChoicePatterns.some((pattern) => pattern.test(field.value))
     ) {
       pushWarning(warnings, {
-        code: `copy.unconfirmedStyleChoice:${context.page.id},${field.sourcePath}`,
-        message: "Stylized AI wording should be confirmed by the user.",
-        pageId: context.page.id,
+        code: `copy.unconfirmedStyleChoice:${context.page.id},${field.role}`,
         severity: "note",
         sourcePath: field.sourcePath,
+        target: field.target,
+        text: `“${truncateText(field.value, 36)}” 是 AI 风格化表达，建议让用户确认。`,
       });
     }
   }
 
-  for (const asset of collectProjectAssetSnapshots(context)) {
+  for (const asset of assetFacts) {
     const normalizedDescription = normalizeText(asset.assetDescription);
 
     if (normalizedDescription.length < 24) {
@@ -492,10 +451,10 @@ function collectSemanticContentWarnings(
         pushWarning(warnings, {
           assetId: asset.assetId,
           code: `copy.assetDescriptionParaphrase:${context.page.id},${asset.assetId}`,
-          message: "Page copy appears to reuse the asset description as memory copy.",
-          pageId: context.page.id,
           severity: "blocker",
           sourcePath: field.sourcePath,
+          target: field.target,
+          text: "页面文案疑似直接复用素材描述，容易把图片说明当成记忆故事。",
         });
       }
     }
@@ -516,30 +475,29 @@ function collectSemanticContentWarnings(
   if (textFields.length > 0 && usableAnchorFields.length === 0) {
     pushWarning(warnings, {
       code: `copy.missingMemoryAnchor:${context.page.id}`,
-      message: "No page text appears to name a specific person, place, date, or asset fact.",
-      pageId: context.page.id,
       severity: "warning",
+      text: "页面文案没有明显具体记忆锚点。",
     });
   }
 
   usableAnchorFields.slice(0, 3).forEach((field) => {
     pushWarning(warnings, {
-      code: `copy.goodMemoryAnchor:${context.page.id},${field.sourcePath}`,
-      message: "Copy contains a concrete memory anchor.",
-      pageId: context.page.id,
+      code: `copy.goodMemoryAnchor:${context.page.id},${field.role}`,
       severity: "positive",
       sourcePath: field.sourcePath,
+      target: field.target,
+      text: "页面文案包含具体记忆锚点。",
     });
   });
 
   return warnings;
 }
 
-function collectAnchorTerms(context: SnapshotContext, assetRefs: string[]) {
+function collectAnchorTerms(context: SnapshotContext, assetFacts: ProjectAssetFact[]) {
   const terms: string[] = [];
 
-  for (const assetId of assetRefs) {
-    const asset = context.assetById.get(assetId);
+  for (const fact of assetFacts) {
+    const asset = context.assetById.get(fact.assetId);
 
     if (!asset) {
       continue;
@@ -583,83 +541,77 @@ function hasMemoryAnchor(value: string, anchorTerms: string[]) {
   });
 }
 
-function collectProjectAssetSnapshots(context: SnapshotContext) {
-  const snapshots: SemanticAssetSnapshot[] = [];
+function collectProjectAssetFacts(context: SnapshotContext) {
+  const facts: ProjectAssetFact[] = [];
 
-  for (const [slotId, slotValue] of Object.entries(context.page.mechanism.content)) {
-    assetUsesForSlotValue(slotValue).forEach((assetUse, index) => {
-      const snapshot = assetSnapshot(
-        context,
-        assetUse,
-        `mechanism.content.${slotId}.${slotAssetPathSegment(slotValue, index)}`,
-        slotId,
-        index
-      );
-
-      if (snapshot && "assetId" in snapshot) {
-        snapshots.push(snapshot);
+  for (const slotValue of Object.values(context.page.mechanism.content)) {
+    assetUsesForSlotValue(slotValue).forEach((assetUse) => {
+      if (assetUse.ref.source !== "project") {
+        return;
       }
+
+      const asset = context.assetById.get(assetUse.ref.assetId);
+      if (!asset) {
+        facts.push({
+          assetDescription: null,
+          assetId: assetUse.ref.assetId,
+        });
+        return;
+      }
+
+      facts.push({
+        assetDescription: asset.description ? fieldText(asset.description) : null,
+        assetId: asset.id,
+      });
     });
   }
 
-  return snapshots;
+  return facts;
 }
 
 function textSlot(context: SnapshotContext, slotId: string) {
   const value = context.page.mechanism.content[slotId];
 
-  return value?.type === "text"
-    ? fieldSnapshot(value.field, `mechanism.content.${slotId}.field`)
-    : null;
+  if (value?.type !== "text") {
+    return undefined;
+  }
+
+  const text = fieldText(value.field);
+  return text || undefined;
 }
 
-function assetSlot(context: SnapshotContext, slotId: string, role: string) {
+function assetSlot(context: SnapshotContext, slotId: string) {
   const value = context.page.mechanism.content[slotId];
 
   if (value?.type !== "asset") {
-    return null;
+    return undefined;
   }
 
-  return assetSnapshot(
-    context,
-    value.asset,
-    `mechanism.content.${slotId}.asset`,
-    role
-  );
+  return assetSnapshot(context, value.asset);
 }
 
-function assetGroup(context: SnapshotContext, slotId: string, role: string) {
+function assetGroup(context: SnapshotContext, slotId: string) {
   const value = context.page.mechanism.content[slotId];
 
   if (value?.type !== "assetGroup") {
-    return [];
+    return [] satisfies OrderedAsset[];
   }
 
-  return value.assets.map((assetUse, index) =>
-    assetSnapshot(
-      context,
-      assetUse,
-      `mechanism.content.${slotId}.assets[${index}]`,
-      role,
-      index
-    )
-  );
+  return value.assets.map((assetUse, index) => ({
+    asset: assetSnapshot(context, assetUse),
+    order: index,
+  }));
 }
 
 function assetSnapshot(
   context: SnapshotContext,
-  assetUse: AssetUse,
-  sourcePath: string,
-  role: string,
-  order?: number
-): SemanticAssetContent | null {
+  assetUse: AssetUse
+): SemanticContentAsset {
   if (assetUse.ref.source === "builtin") {
     return {
-      builtinId: assetUse.ref.id,
-      order,
-      role,
+      id: assetUse.ref.id,
       source: "builtin",
-      sourcePath,
+      title: assetUse.ref.id,
     };
   }
 
@@ -667,69 +619,42 @@ function assetSnapshot(
 
   if (!asset) {
     return {
-      assetDescription: null,
-      assetId: assetUse.ref.assetId,
-      assetTags: [],
-      assetTitle: null,
-      order,
-      role,
-      sourcePath,
-      suggestedUses: [],
+      id: assetUse.ref.assetId,
+      missing: true,
+      source: "project",
+      title: null,
     };
   }
 
-  const title = fieldSnapshot(asset.title, `assets.${asset.id}.title`);
-  const description = asset.description
-    ? fieldSnapshot(asset.description, `assets.${asset.id}.description`)
-    : undefined;
-
-  return {
-    assetDescription: description?.value ?? null,
-    ...(description ? { assetDescriptionField: description } : {}),
-    assetId: asset.id,
-    assetTags: asset.tags.value,
-    assetTitle: title.value,
-    assetTitleField: title,
-    filePath: asset.file?.path,
-    order,
-    origin: asset.origin,
-    role,
-    sourcePath,
-    suggestedUses: asset.suggestedUses.value,
+  const tags = asset.tags.value.filter(Boolean);
+  return compactRecord({
+    id: asset.id,
+    source: "project",
+    summary: asset.description ? fieldText(asset.description) || null : null,
+    tags: tags.length > 0 ? tags : undefined,
+    title: fieldText(asset.title) || null,
     type: asset.type,
-  };
+  });
 }
 
-function lineSnapshots(snapshot: SemanticFieldSnapshot<string> | null) {
-  if (!snapshot) {
+function lineValues(value: string | undefined) {
+  if (!value) {
     return [];
   }
 
-  return snapshot.value
+  return value
     .split(/\r?\n/u)
     .map((line) => line.trim())
-    .filter(Boolean)
-    .map((value, index) => ({
-      ...snapshot,
-      sourcePath: `${snapshot.sourcePath}.lines[${index}]`,
-      value,
-    }));
+    .filter(Boolean);
 }
 
-function genericCopy<T>(value: T): T {
-  return value;
-}
-
-function fieldSnapshot<T>(
-  field: Field<T>,
-  sourcePath: string
-): SemanticFieldSnapshot<T> {
+function fieldSnapshot<T>(field: Field<T>, sourcePath: string): FieldSnapshot<T> {
   return {
     confirmedByUser: field.confirmedByUser,
     origin: field.origin,
     ...(field.sourceIds ? { sourceIds: [...field.sourceIds] } : {}),
     sourcePath,
-    value: genericCopy(field.value),
+    value: field.value,
   };
 }
 
@@ -737,29 +662,48 @@ function fieldText(field?: Field<string>) {
   return typeof field?.value === "string" ? field.value.trim() : "";
 }
 
-function slotAssetPathSegment(slotValue: SlotValue, index: number) {
-  return slotValue.type === "assetGroup" ? `assets[${index}]` : "asset";
-}
-
-function compactRecord(record: Record<string, unknown>) {
+function compactRecord<T extends Record<string, unknown>>(record: T) {
   return Object.fromEntries(
     Object.entries(record).filter(([, value]) => {
       if (value === null || value === undefined) {
         return false;
       }
 
-      return !Array.isArray(value) || value.length > 0;
+      if (
+        typeof value === "object" &&
+        !Array.isArray(value) &&
+        Object.keys(value).length === 0
+      ) {
+        return false;
+      }
+
+      return true;
     })
-  );
+  ) as T;
 }
 
 function pushWarning(
-  warnings: SemanticContentWarning[],
-  warning: SemanticContentWarning
+  warnings: InternalSemanticWarning[],
+  warning: InternalSemanticWarning
 ) {
   if (!warnings.some((candidate) => candidate.code === warning.code)) {
     warnings.push(warning);
   }
+}
+
+function publicWarning(warning: InternalSemanticWarning): SemanticWarning {
+  return {
+    ...(warning.assetId ? { assetId: warning.assetId } : {}),
+    code: warning.code,
+    severity: warning.severity,
+    ...(warning.target ? { target: warning.target } : {}),
+    text: warning.text,
+  };
+}
+
+function truncateText(value: string, maxLength: number) {
+  const text = value.trim();
+  return text.length <= maxLength ? text : `${text.slice(0, maxLength - 1)}…`;
 }
 
 function normalizeText(value: unknown) {

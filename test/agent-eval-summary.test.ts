@@ -78,21 +78,17 @@ describe("agent eval summary script", () => {
         snapshotCount: number;
         pages: Array<{
           content: {
-            photo?: {
-              assetId: string;
-              assetTitle: string;
+            photoAsset?: {
+              id: string;
+              title: string;
             };
-            photoCaption?: {
-              sourcePath: string;
-              value: string;
-            };
+            photoCaption?: string;
           };
           pageId: string;
-          truth: {
-            forbiddenInferenceRisks: string[];
+          template: {
+            id: string;
           };
-          warningDetails?: Array<{ code: string; severity: string }>;
-          warnings: string[];
+          warnings: Array<{ code: string; severity: string }>;
         }>;
       };
       structure: {
@@ -145,25 +141,21 @@ describe("agent eval summary script", () => {
       pages: [
         {
           pageId: "page-1",
-          content: {
-            photo: {
-              assetId: "asset-described",
-              assetTitle: "桥上的照片",
-            },
-            photoCaption: {
-              sourcePath: "mechanism.content.photoCaption.field",
-              value: describedPhotoText,
-            },
+          template: {
+            id: "polaroid",
           },
-          truth: {
-            forbiddenInferenceRisks: [
-              "copy.assetDescriptionParaphrase:page-1,asset-described",
-            ],
+          content: {
+            kind: "polaroid",
+            photoAsset: {
+              id: "asset-described",
+              title: "桥上的照片",
+            },
+            photoCaption: describedPhotoText,
           },
         },
       ],
     });
-    expect(summary.semanticContent.pages[0]?.warningDetails).toEqual(
+    expect(summary.semanticContent.pages[0]?.warnings).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
           code: "copy.assetDescriptionParaphrase:page-1,asset-described",
@@ -421,59 +413,35 @@ async function createEvalFixture(
 function semanticSnapshotFixture() {
   return {
     pageId: "page-1",
-    templateId: "polaroid",
     order: 0,
-    pageTitle: {
-      value: "桥上的照片",
-      origin: "user",
-      confirmedByUser: true,
-      sourcePath: "page.title",
+    page: {
+      chapter: "照片",
+      story: "故事",
+      title: "桥上的照片",
     },
-    story: {
-      value: "故事",
-      origin: "user",
-      confirmedByUser: true,
-      sourcePath: "page.story",
+    template: {
+      id: "polaroid",
+      meaning: "展示一张照片和短句。",
+      name: "拍立得页",
     },
-    assetRefs: ["asset-described"],
     content: {
-      photo: {
-        assetId: "asset-described",
-        assetTitle: "桥上的照片",
-        assetDescription: describedPhotoText,
-        role: "photo",
-        sourcePath: "mechanism.content.photoAsset.asset",
+      kind: "polaroid",
+      photoAsset: {
+        id: "asset-described",
+        source: "project",
+        summary: describedPhotoText,
+        title: "桥上的照片",
+        type: "photo",
       },
-      photoCaption: {
-        value: describedPhotoText,
-        origin: "user",
-        confirmedByUser: true,
-        sourcePath: "mechanism.content.photoCaption.field",
-      },
+      photoCaption: describedPhotoText,
     },
-    truth: {
-      confirmedFactsUsed: ["故事"],
-      aiCopyNeedingConfirmation: [],
-      assetFactsUsed: [
-        {
-          assetId: "asset-described",
-          assetTitle: "桥上的照片",
-          assetDescription: describedPhotoText,
-        },
-      ],
-      forbiddenInferenceRisks: [
-        "copy.assetDescriptionParaphrase:page-1,asset-described",
-      ],
-    },
-    warnings: ["copy.assetDescriptionParaphrase:page-1,asset-described"],
-    warningDetails: [
+    warnings: [
       {
         assetId: "asset-described",
         code: "copy.assetDescriptionParaphrase:page-1,asset-described",
-        message: "Page copy appears to reuse the asset description as memory copy.",
-        pageId: "page-1",
         severity: "blocker",
-        sourcePath: "mechanism.content.photoCaption.field",
+        target: "照片说明",
+        text: "页面文案疑似直接复用素材描述，容易把图片说明当成记忆故事。",
       },
     ],
   };
@@ -482,43 +450,28 @@ function semanticSnapshotFixture() {
 function positiveSemanticSnapshotFixture() {
   return {
     pageId: "page-positive",
-    templateId: "pocket",
     order: 0,
-    pageTitle: {
-      value: "口袋页",
-      origin: "user",
-      confirmedByUser: true,
-      sourcePath: "page.title",
+    page: {
+      chapter: "口袋",
+      story: "京都旅行里的桥边合影。",
+      title: "口袋页",
     },
-    story: {
-      value: "京都旅行里的桥边合影。",
-      origin: "user",
-      confirmedByUser: true,
-      sourcePath: "page.story",
+    template: {
+      id: "pocket",
+      meaning: "收纳一组素材。",
+      name: "口袋页",
     },
-    assetRefs: [],
     content: {
-      pocketLabel: {
-        value: "口袋",
-        origin: "user",
-        confirmedByUser: true,
-        sourcePath: "mechanism.content.pocketLabel.field",
-      },
+      kind: "pocket",
+      pocketItems: [],
+      pocketLabel: "口袋",
     },
-    truth: {
-      confirmedFactsUsed: ["京都旅行里的桥边合影。"],
-      aiCopyNeedingConfirmation: [],
-      assetFactsUsed: [],
-      forbiddenInferenceRisks: [],
-    },
-    warnings: ["copy.goodMemoryAnchor:page-positive,page.story"],
-    warningDetails: [
+    warnings: [
       {
-        code: "copy.goodMemoryAnchor:page-positive,page.story",
-        message: "Copy contains a concrete memory anchor.",
-        pageId: "page-positive",
+        code: "copy.goodMemoryAnchor:page-positive,story",
         severity: "positive",
-        sourcePath: "page.story",
+        target: "页面故事",
+        text: "页面文案包含具体记忆锚点。",
       },
     ],
   };

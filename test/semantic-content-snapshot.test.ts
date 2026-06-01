@@ -5,7 +5,7 @@ import type { Asset, Field, Page, SlotValue } from "../src/shared/types";
 const now = "2026-05-25T00:00:00.000Z";
 
 describe("semantic content snapshots", () => {
-  it("summarizes pocket labels, cards, asset facts, source paths, and provenance", () => {
+  it("summarizes pocket labels, items, lightweight assets, and readable warnings", () => {
     const snapshot = buildPageSemanticContentSnapshot(
       pocketPage(),
       [
@@ -22,47 +22,72 @@ describe("semantic content snapshots", () => {
       ]
     );
     const content = snapshot.content as {
-      cards: Array<{
-        assetDescription: string;
-        assetId: string;
-        assetTitle: string;
-        sharedNote: FieldSnapshot;
-        sourcePath: string;
+      kind: "pocket";
+      pocketHint: string;
+      pocketItems: Array<{
+        asset: {
+          id: string;
+          source: "project";
+          summary: string;
+          tags: string[];
+          title: string;
+          type: "photo";
+        };
+        cardNote: string;
+        order: number;
       }>;
-      pocketLabel: FieldSnapshot;
+      pocketLabel: string;
     };
 
     expect(snapshot.pageId).toBe("page-pocket");
-    expect(snapshot.templateId).toBe("pocket");
-    expect(content.pocketLabel).toMatchObject({
-      value: "园区 Pose 连击",
-      origin: "ai",
-      confirmedByUser: false,
-      sourcePath: "mechanism.content.pocketLabel.field",
+    expect(snapshot.template).toMatchObject({
+      id: "pocket",
+      name: "口袋页",
     });
-    expect(content.cards).toHaveLength(2);
-    expect(content.cards[0]).toMatchObject({
-      assetId: "asset-pose-1",
-      assetTitle: "主题园区举手合影",
-      assetDescription: "出镜者在彩色主题园区布景前举手。",
-      sourcePath: "mechanism.content.pocketItems.assets[0]",
-      sharedNote: {
-        value: "同一组园区 pose，被收进一个口袋。",
+    expect(snapshot.page).toMatchObject({
+      chapter: "收纳",
+      story: "大阪旅行里，主题园区和问号方块前的 pose 被放在一起。",
+      title: "Pose 连击收藏袋",
+    });
+    expect(content).toMatchObject({
+      kind: "pocket",
+      pocketHint: "点击抽出照片卡",
+      pocketLabel: "园区 Pose 连击",
+    });
+    expect(content.pocketItems).toHaveLength(2);
+    expect(content.pocketItems[0]).toMatchObject({
+      asset: {
+        id: "asset-pose-1",
+        source: "project",
+        summary: "出镜者在彩色主题园区布景前举手。",
+        tags: ["大阪旅行", "主题园区", "pose"],
+        title: "主题园区举手合影",
+        type: "photo",
       },
+      cardNote: "同一组园区 pose，被收进一个口袋。",
+      order: 0,
     });
-    expect(snapshot.truth.aiCopyNeedingConfirmation).toEqual(
+    expect(JSON.stringify(snapshot)).not.toMatch(
+      /confirmedByUser|origin|sourcePath|sourceIds/u
+    );
+    expect(snapshot.warnings).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
-          sourcePath: "mechanism.content.pocketLabel.field",
-          value: "园区 Pose 连击",
+          code: "copy.unconfirmedStyleChoice:page-pocket,pocketLabel",
+          severity: "note",
+          target: "口袋标签",
+          text: expect.stringContaining("建议让用户确认"),
         }),
       ])
     );
-    expect(snapshot.warnings).toContain(
-      "copy.unconfirmedStyleChoice:page-pocket,mechanism.content.pocketLabel.field"
-    );
-    expect(snapshot.warnings).toContain(
-      "copy.goodMemoryAnchor:page-pocket,page.story"
+    expect(snapshot.warnings).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "copy.goodMemoryAnchor:page-pocket,story",
+          severity: "positive",
+          target: "页面故事",
+        }),
+      ])
     );
   });
 
@@ -86,28 +111,67 @@ describe("semantic content snapshots", () => {
 
     expect(snapshot.warnings).toEqual(
       expect.arrayContaining([
-        "copy.assetDescriptionParaphrase:page-polaroid,asset-described",
-        "copy.genericPhrase:page-polaroid,page.story",
-        "copy.missingMemoryAnchor:page-polaroid",
+        expect.objectContaining({
+          code: "copy.assetDescriptionParaphrase:page-polaroid,asset-described",
+          severity: "blocker",
+          target: "照片短句",
+          text: expect.stringContaining("素材描述"),
+        }),
+        expect.objectContaining({
+          code: "copy.genericPhrase:page-polaroid,story",
+          severity: "warning",
+          target: "页面故事",
+        }),
+        expect.objectContaining({
+          code: "copy.missingMemoryAnchor:page-polaroid",
+          severity: "warning",
+        }),
       ])
     );
-    expect(
-      snapshot.warningDetails.find((warning) =>
-        warning.code.startsWith("copy.assetDescriptionParaphrase")
-      )
-    ).toMatchObject({
-      severity: "blocker",
-      sourcePath: "mechanism.content.photoCaption.field",
+  });
+
+  it("keeps open-window mechanism content as explicit semantic structure", () => {
+    const snapshot = buildPageSemanticContentSnapshot(openWindowPage(), [
+      asset("asset-window", {
+        title: field("宿舍窗外的夜景"),
+        description: field("窗外有夜色、灯光和远处的建筑。", "metadata", true),
+        tags: field(["宿舍", "夜景"], "metadata", true),
+      }),
+    ]);
+    const content = snapshot.content as {
+      insideNote: string;
+      kind: "open-window";
+      leftDoorText: string;
+      openHint: string;
+      rightDoorText: string;
+      windowImage: {
+        id: string;
+        summary: string;
+        title: string;
+      };
+      windowTitle: string;
+    };
+
+    expect(snapshot.template).toMatchObject({
+      id: "open-window",
+      name: "开窗页",
     });
+    expect(content).toMatchObject({
+      insideNote: "那晚的灯一直亮到很晚。",
+      kind: "open-window",
+      leftDoorText: "推开",
+      openHint: "点击打开窗",
+      rightDoorText: "就看见",
+      windowImage: {
+        id: "asset-window",
+        summary: "窗外有夜色、灯光和远处的建筑。",
+        title: "宿舍窗外的夜景",
+      },
+      windowTitle: "窗外那晚",
+    });
+    expect(snapshot.content).not.toHaveProperty("slots");
   });
 });
-
-type FieldSnapshot = {
-  confirmedByUser: boolean;
-  origin: string;
-  sourcePath: string;
-  value: string;
-};
 
 function pocketPage(): Page {
   return {
@@ -153,6 +217,31 @@ function polaroidPage({
       content: {
         photoAsset: assetSlot("asset-described"),
         photoCaption: textSlot(photoCaption),
+      },
+      skin: { id: "default" },
+    },
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+function openWindowPage(): Page {
+  return {
+    id: "page-window",
+    order: 2,
+    title: field("窗外那晚"),
+    chapter: field("看见"),
+    story: field("宿舍窗外的夜景，是那次聊天后一起记住的画面。"),
+    mechanism: {
+      id: "mechanism-window",
+      templateId: "open-window",
+      content: {
+        insideNote: textSlot(field("那晚的灯一直亮到很晚。")),
+        leftDoorText: textSlot(field("推开")),
+        openHint: textSlot(field("点击打开窗")),
+        rightDoorText: textSlot(field("就看见")),
+        windowImage: assetSlot("asset-window"),
+        windowTitle: textSlot(field("窗外那晚")),
       },
       skin: { id: "default" },
     },

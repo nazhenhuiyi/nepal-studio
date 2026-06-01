@@ -145,9 +145,7 @@ describe("Nepal app tools", () => {
     expect(catalog.templates).toHaveLength(1);
     expect(catalog.templates[0]).toMatchObject({
       id: "light-reveal",
-      directorGuidance: expect.objectContaining({
-        pageRole: expect.any(String),
-      }),
+      description: expect.any(String),
       contentSlots: expect.arrayContaining([
         expect.objectContaining({
           id: "revealText",
@@ -157,6 +155,8 @@ describe("Nepal app tools", () => {
         }),
       ]),
     });
+    expect(catalog.templates[0]).not.toHaveProperty("directorGuidance");
+    expect(catalog.templates[0]).not.toHaveProperty("aiEditingGuide");
     expect(() =>
       getMechanismCatalog({ templateIds: ["not-a-template"] })
     ).toThrow("Unknown mechanism template id");
@@ -205,12 +205,19 @@ describe("Nepal app tools", () => {
 
     expect(current.pages[0]).toMatchObject({
       pageId: "page-1",
-      templateId: "polaroid",
+      template: {
+        id: "polaroid",
+        name: "拍立得页",
+      },
       content: {
-        photo: {
-          assetId: "asset-photo",
-          assetTitle: "京都桥上的合影",
-          sourcePath: "mechanism.content.photoAsset.asset",
+        kind: "polaroid",
+        photoAsset: {
+          id: "asset-photo",
+          source: "project",
+          summary: "两个人站在京都桥边合影。",
+          tags: ["京都", "桥"],
+          title: "京都桥上的合影",
+          type: "photo",
         },
       },
       validation: {
@@ -225,7 +232,11 @@ describe("Nepal app tools", () => {
     expect(draft.pages[0]).toMatchObject({
       pageId: "page-draft",
       warnings: expect.arrayContaining([
-        "copy.genericPhrase:page-draft,mechanism.content.photoCaption.field",
+        expect.objectContaining({
+          code: "copy.genericPhrase:page-draft,photoCaption",
+          severity: "warning",
+          target: "照片短句",
+        }),
       ]),
     });
     expect(stored.pages.map((candidate) => candidate.id)).toEqual(["page-1"]);

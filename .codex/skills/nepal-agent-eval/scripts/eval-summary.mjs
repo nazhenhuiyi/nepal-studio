@@ -698,20 +698,28 @@ function assignSemanticContent(
   summary.semanticContent.pages = pages;
   summary.semanticContent.snapshotCount = pages.length;
   summary.semanticContent.warnings = pages.flatMap((page) => {
+    if (Array.isArray(page.warnings) && page.warnings.length > 0) {
+      return page.warnings.map((warning) =>
+        typeof warning === "object" && warning !== null
+          ? {
+              pageId: page.pageId,
+              templateId: page.template?.id ?? page.templateId,
+              ...warning,
+            }
+          : {
+              code: String(warning),
+              pageId: page.pageId,
+              severity: "unknown",
+              templateId: page.template?.id ?? page.templateId,
+            }
+      );
+    }
+
     if (Array.isArray(page.warningDetails)) {
       return page.warningDetails.map((warning) => ({
         pageId: page.pageId,
-        templateId: page.templateId,
+        templateId: page.template?.id ?? page.templateId,
         ...warning,
-      }));
-    }
-
-    if (Array.isArray(page.warnings)) {
-      return page.warnings.map((warning) => ({
-        code: String(warning),
-        pageId: page.pageId,
-        severity: "unknown",
-        templateId: page.templateId,
       }));
     }
 
@@ -735,24 +743,30 @@ function summarizeOfflineSemanticContent(document) {
         typeof page?.mechanism?.templateId === "string"
           ? page.mechanism.templateId
           : null,
-      pageTitle: {
-        sourcePath: "page.title",
-        value: readFieldText(page?.title) ?? "",
+      page: {
+        chapter: readFieldText(page?.chapter) ?? "",
+        story: readFieldText(page?.story) ?? "",
+        title: readFieldText(page?.title) ?? "",
       },
-      story: {
-        sourcePath: "page.story",
-        value: readFieldText(page?.story) ?? "",
+      template: {
+        id:
+          typeof page?.mechanism?.templateId === "string"
+            ? page.mechanism.templateId
+            : null,
+        meaning: "",
+        name:
+          typeof page?.mechanism?.templateId === "string"
+            ? page.mechanism.templateId
+            : "",
       },
-      assetRefs: collectAssetIds(page),
-      content: {},
-      truth: {
-        aiCopyNeedingConfirmation: [],
-        assetFactsUsed: [],
-        confirmedFactsUsed: [],
-        forbiddenInferenceRisks: [],
+      content: {
+        kind:
+          typeof page?.mechanism?.templateId === "string"
+            ? page.mechanism.templateId
+            : "unknown",
+        slots: [],
       },
       warnings: [],
-      warningDetails: [],
     }));
 }
 
@@ -943,12 +957,24 @@ function findAssetDescriptionLeakCandidatesFromSemantic(semanticContent) {
   const candidates = [];
 
   for (const page of semanticContent.pages) {
-    const assetFacts = new Map(
-      (page.truth?.assetFactsUsed ?? []).map((asset) => [asset.assetId, asset])
-    );
-    const warnings = Array.isArray(page.warningDetails)
-      ? page.warningDetails
-      : [];
+    const assetFacts = new Map([
+      ...(page.truth?.assetFactsUsed ?? []).map((asset) => [asset.assetId, asset]),
+      ...collectSemanticContentAssets(page.content).map((asset) => [
+        asset.id,
+        {
+          assetDescription: asset.summary,
+          assetId: asset.id,
+          assetTitle: asset.title,
+        },
+      ]),
+    ]);
+    const warnings = Array.isArray(page.warnings)
+      ? page.warnings.filter(
+          (warning) => typeof warning === "object" && warning !== null
+        )
+      : Array.isArray(page.warningDetails)
+        ? page.warningDetails
+        : [];
 
     for (const warning of warnings) {
       if (
@@ -977,6 +1003,33 @@ function findAssetDescriptionLeakCandidatesFromSemantic(semanticContent) {
 function parseAssetIdFromCopyWarning(code) {
   const parts = String(code ?? "").split(",");
   return parts.length > 1 ? parts.at(-1) ?? null : null;
+}
+
+function collectSemanticContentAssets(value, assets = []) {
+  if (!value || typeof value !== "object") {
+    return assets;
+  }
+
+  if (
+    typeof value.id === "string" &&
+    (value.source === "project" || value.source === "builtin")
+  ) {
+    assets.push(value);
+    return assets;
+  }
+
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      collectSemanticContentAssets(item, assets);
+    }
+    return assets;
+  }
+
+  for (const child of Object.values(value)) {
+    collectSemanticContentAssets(child, assets);
+  }
+
+  return assets;
 }
 
 function deriveQualitySignals(summary) {
@@ -1191,8 +1244,9 @@ function renderMarkdown(summary) {
     lines.push("| order | pageId | templateId | content focus | warnings |");
     lines.push("| ---: | --- | --- | --- | ---: |");
     for (const page of summary.semanticContent.pages) {
+      const templateId = page.template?.id ?? page.templateId ?? "";
       lines.push(
-        `| ${page.order} | ${page.pageId ?? ""} | ${page.templateId ?? ""} | ${escapeTable(contentFocus(page))} | ${pageContentWarningCount(page)} |`
+        `| ${page.order} | ${page.pageId ?? ""} | ${templateId} | ${escapeTable(contentFocus(page))} | ${pageContentWarningCount(page)} |`
       );
     }
     lines.push("");
@@ -1372,30 +1426,64 @@ function listOrNone(values) {
 }
 
 function contentFocus(page) {
-  if (page.templateId === "pocket") {
-    const label = page.content?.pocketLabel?.value;
-    const cardCount = page.content?.cards?.length ?? 0;
+  const templateId = page.template?.id ?? page.templateId;
+
+  if (templateId === "pocket") {
+    const label = page.content?.pocketLabel ?? page.content?.label;
+    const cardCount =
+      page.content?.pocketItems?.length ?? page.content?.cards?.length ?? 0;
     return `${label ?? "pocket"} (${cardCount} card${cardCount === 1 ? "" : "s"})`;
   }
-  if (page.templateId === "accordion") {
-    return `${page.content?.folds?.length ?? 0} fold(s)`;
+  if (templateId === "accordion") {
+    return `${
+      page.content?.accordionItems?.length ?? page.content?.folds?.length ?? 0
+    } fold(s)`;
   }
-  if (page.templateId === "polaroid") {
-    return page.content?.photoCaption?.value ?? page.pageTitle?.value ?? "";
+  if (templateId === "polaroid") {
+    return (
+      page.content?.photoCaption ??
+      page.content?.photo?.caption ??
+      page.page?.title ??
+      ""
+    );
   }
-  if (page.templateId === "film-projector") {
-    return `${page.content?.filmLines?.length ?? 0} film line(s)`;
+  if (templateId === "film-projector") {
+    return `${lineCount(page.content?.filmLines)} film line(s)`;
   }
-  if (page.templateId === "stop-motion-fireworks") {
+  if (templateId === "stop-motion-fireworks") {
     return `${page.content?.summaryItems?.length ?? 0} summary item(s)`;
   }
-  if (page.templateId === "cover") {
-    return page.content?.bookTitle?.value ?? page.pageTitle?.value ?? "";
+  if (templateId === "cover") {
+    return page.content?.bookTitle ?? page.page?.title ?? "";
   }
-  return page.pageTitle?.value ?? "";
+  return page.page?.title ?? page.pageTitle?.value ?? "";
+}
+
+function lineCount(value) {
+  if (Array.isArray(value)) {
+    return value.length;
+  }
+
+  if (typeof value !== "string") {
+    return 0;
+  }
+
+  return value
+    .split(/\r?\n/u)
+    .map((line) => line.trim())
+    .filter(Boolean).length;
 }
 
 function pageContentWarningCount(page) {
+  if (
+    Array.isArray(page.warnings) &&
+    page.warnings.some((warning) => typeof warning === "object" && warning !== null)
+  ) {
+    return page.warnings.filter(
+      (warning) => warning.severity !== "positive"
+    ).length;
+  }
+
   if (Array.isArray(page.warningDetails) && page.warningDetails.length > 0) {
     return page.warningDetails.filter(
       (warning) => warning.severity !== "positive"

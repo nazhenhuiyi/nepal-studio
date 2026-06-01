@@ -278,7 +278,7 @@ const tools = [
   {
     name: "getMechanismCatalog",
     description:
-      "Return supported Nepal Studio mechanism templates, slot contracts, usage guidance, skins, and settings options. templateIds must be mechanism template ids, not asset suggestedUses or page roles like ending.",
+      "Return supported Nepal Studio mechanism templates with concise capability descriptions, slot contracts, skins, and settings options. templateIds must be mechanism template ids, not asset suggestedUses or page roles like ending.",
     inputSchema: {
       type: "object",
       properties: {
@@ -296,7 +296,7 @@ const tools = [
   {
     name: "getPagesSemanticSnapshot",
     description:
-      "Return read-only semantic content snapshots and validation for current or draft pages: page copy, slot meaning, asset bindings, provenance, content warnings, schema issues, and optional field audit rows.",
+      "Return read-only semantic page snapshots and validation for current or draft pages: page text, mechanism-aware content structure, lightweight asset facts, content warnings, schema issues, and optional field audit rows.",
     inputSchema: {
       type: "object",
       properties: {
