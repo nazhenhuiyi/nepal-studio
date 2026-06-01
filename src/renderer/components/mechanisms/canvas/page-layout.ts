@@ -1,5 +1,6 @@
 import type {
   EmotionStaticVariantId,
+  MechanismTemplateId,
   Page,
   PageDecoration,
   PageLayoutPlacement,
@@ -56,7 +57,15 @@ const genericTextPlacements = {
 } satisfies Record<string, PageLayoutPlacement>;
 
 const coverTextPlacements = {
-  hint: {
+  bookTitle: {
+    height: 126,
+    rotation: 0,
+    width: 568,
+    x: 76,
+    y: 598,
+    zIndex: 44,
+  },
+  openingHint: {
     height: 42,
     rotation: 0,
     width: 260,
@@ -72,34 +81,10 @@ const coverTextPlacements = {
     y: 742,
     zIndex: 45,
   },
-  title: {
-    height: 126,
-    rotation: 0,
-    width: 568,
-    x: 76,
-    y: 598,
-    zIndex: 44,
-  },
 } satisfies Record<string, PageLayoutPlacement>;
 
 const lightRevealTextPlacements = {
-  hint: {
-    height: 48,
-    rotation: 0,
-    width: 230,
-    x: 16,
-    y: 894,
-    zIndex: 44,
-  },
-  reveal: {
-    height: 170,
-    rotation: 0,
-    width: 300,
-    x: 256,
-    y: 236,
-    zIndex: 62,
-  },
-  surface: {
+  darkLayerText: {
     height: 154,
     rotation: 0,
     width: 310,
@@ -107,10 +92,26 @@ const lightRevealTextPlacements = {
     y: 614,
     zIndex: 38,
   },
+  revealHint: {
+    height: 48,
+    rotation: 0,
+    width: 230,
+    x: 16,
+    y: 894,
+    zIndex: 44,
+  },
+  revealText: {
+    height: 170,
+    rotation: 0,
+    width: 300,
+    x: 256,
+    y: 236,
+    zIndex: 62,
+  },
 } satisfies Record<string, PageLayoutPlacement>;
 
 const pullTabTextPlacements = {
-  card: {
+  pullCardText: {
     height: 148,
     rotation: -1,
     width: 112,
@@ -118,7 +119,7 @@ const pullTabTextPlacements = {
     y: 346,
     zIndex: 42,
   },
-  hint: {
+  pullHint: {
     height: 64,
     rotation: -1,
     width: 300,
@@ -129,29 +130,21 @@ const pullTabTextPlacements = {
 } satisfies Record<string, PageLayoutPlacement>;
 
 const fortuneDrawTextPlacements = {
-  caption: {
-    height: 58,
-    rotation: -1,
-    width: 300,
-    x: 210,
-    y: 770,
-    zIndex: 48,
-  },
-  fortune: {
-    height: 286,
-    rotation: 0,
-    width: 58,
-    x: 331,
-    y: 48,
-    zIndex: 34,
-  },
-  hint: {
+  drawHint: {
     height: 40,
     rotation: 0,
     width: 286,
     x: 217,
     y: 820,
     zIndex: 49,
+  },
+  fortuneText: {
+    height: 286,
+    rotation: 0,
+    width: 58,
+    x: 331,
+    y: 48,
+    zIndex: 34,
   },
 } satisfies Record<string, PageLayoutPlacement>;
 
@@ -164,15 +157,7 @@ const polaroidTextPlacements = {
     y: 570,
     zIndex: 47,
   },
-  caption: {
-    height: 58,
-    rotation: -1.2,
-    width: 154,
-    x: 239,
-    y: 696,
-    zIndex: 47,
-  },
-  date: {
+  dateLabel: {
     height: 34,
     rotation: 2.5,
     width: 86,
@@ -180,7 +165,15 @@ const polaroidTextPlacements = {
     y: 750,
     zIndex: 47,
   },
-  hint: {
+  photoCaption: {
+    height: 58,
+    rotation: -1.2,
+    width: 154,
+    x: 239,
+    y: 696,
+    zIndex: 47,
+  },
+  shutterHint: {
     height: 38,
     rotation: -1,
     width: 270,
@@ -199,15 +192,7 @@ const retroGachaponTextPlacements = {
     y: 690,
     zIndex: 61,
   },
-  hint: {
-    height: 38,
-    rotation: -1,
-    width: 256,
-    x: 232,
-    y: 840,
-    zIndex: 78,
-  },
-  label: {
+  machineLabel: {
     height: 48,
     rotation: -0.8,
     width: 172,
@@ -215,10 +200,18 @@ const retroGachaponTextPlacements = {
     y: 463,
     zIndex: 76,
   },
+  pullHint: {
+    height: 38,
+    rotation: -1,
+    width: 256,
+    x: 232,
+    y: 840,
+    zIndex: 78,
+  },
 } satisfies Record<string, PageLayoutPlacement>;
 
 const scratchCardTextPlacements = {
-  date: {
+  dateLabel: {
     height: 34,
     rotation: -1.2,
     width: 150,
@@ -234,7 +227,7 @@ const scratchCardTextPlacements = {
     y: 425,
     zIndex: 52,
   },
-  hint: {
+  scratchHint: {
     height: 38,
     rotation: -1,
     width: 250,
@@ -242,7 +235,7 @@ const scratchCardTextPlacements = {
     y: 706,
     zIndex: 78,
   },
-  prize: {
+  prizeText: {
     height: 36,
     rotation: 1.2,
     width: 188,
@@ -250,7 +243,7 @@ const scratchCardTextPlacements = {
     y: 535,
     zIndex: 52,
   },
-  title: {
+  scratchTitle: {
     height: 66,
     rotation: -0.8,
     width: 444,
@@ -261,23 +254,7 @@ const scratchCardTextPlacements = {
 } satisfies Record<string, PageLayoutPlacement>;
 
 const luckyWheelTextPlacements = {
-  hint: {
-    height: 38,
-    rotation: -1,
-    width: 256,
-    x: 232,
-    y: 780,
-    zIndex: 78,
-  },
-  options: {
-    height: 280,
-    rotation: 0,
-    width: 376,
-    x: 172,
-    y: 336,
-    zIndex: 50,
-  },
-  result: {
+  resultText: {
     height: 76,
     rotation: -0.8,
     width: 332,
@@ -285,7 +262,23 @@ const luckyWheelTextPlacements = {
     y: 532,
     zIndex: 70,
   },
-  title: {
+  spinHint: {
+    height: 38,
+    rotation: -1,
+    width: 256,
+    x: 232,
+    y: 780,
+    zIndex: 78,
+  },
+  wheelOptions: {
+    height: 280,
+    rotation: 0,
+    width: 376,
+    x: 172,
+    y: 336,
+    zIndex: 50,
+  },
+  wheelTitle: {
     height: 66,
     rotation: -0.8,
     width: 500,
@@ -296,7 +289,7 @@ const luckyWheelTextPlacements = {
 } satisfies Record<string, PageLayoutPlacement>;
 
 const likeButtonTextPlacements = {
-  hint: {
+  likeHint: {
     height: 38,
     rotation: -1,
     width: 260,
@@ -304,7 +297,7 @@ const likeButtonTextPlacements = {
     y: 788,
     zIndex: 78,
   },
-  prompt: {
+  likePrompt: {
     height: 44,
     rotation: -1.2,
     width: 304,
@@ -312,7 +305,7 @@ const likeButtonTextPlacements = {
     y: 292,
     zIndex: 76,
   },
-  response: {
+  likeResponse: {
     height: 58,
     rotation: -0.8,
     width: 416,
@@ -320,7 +313,7 @@ const likeButtonTextPlacements = {
     y: 644,
     zIndex: 82,
   },
-  title: {
+  likeTitle: {
     height: 58,
     rotation: -0.8,
     width: 500,
@@ -331,21 +324,21 @@ const likeButtonTextPlacements = {
 } satisfies Record<string, PageLayoutPlacement>;
 
 const wishBottleTextPlacements = {
-  hint: {
-    height: 34,
-    rotation: -0.6,
-    width: 252,
-    x: 234,
-    y: 846,
-    zIndex: 82,
-  },
-  label: {
+  bottleLabel: {
     height: 40,
     rotation: -0.8,
     width: 172,
     x: 274,
     y: 642,
     zIndex: 78,
+  },
+  openHint: {
+    height: 34,
+    rotation: -0.6,
+    width: 252,
+    x: 234,
+    y: 846,
+    zIndex: 82,
   },
   signature: {
     height: 34,
@@ -366,7 +359,7 @@ const wishBottleTextPlacements = {
 } satisfies Record<string, PageLayoutPlacement>;
 
 const birthdayCakeTextPlacements = {
-  hint: {
+  cakeHint: {
     height: 38,
     rotation: -1,
     width: 276,
@@ -374,7 +367,7 @@ const birthdayCakeTextPlacements = {
     y: 808,
     zIndex: 82,
   },
-  title: {
+  cakeTitle: {
     height: 78,
     rotation: -1.2,
     width: 420,
@@ -401,7 +394,7 @@ const pocketTextPlacements = {
     y: 716,
     zIndex: 56,
   },
-  hint: {
+  pocketHint: {
     height: 34,
     rotation: 0,
     width: 236,
@@ -409,7 +402,7 @@ const pocketTextPlacements = {
     y: 906,
     zIndex: 62,
   },
-  label: {
+  pocketLabel: {
     height: 46,
     rotation: -1.4,
     width: 254,
@@ -420,7 +413,7 @@ const pocketTextPlacements = {
 } satisfies Record<string, PageLayoutPlacement>;
 
 const stopMotionFireworksTextPlacements = {
-  finalSeal: {
+  finalSealText: {
     height: 48,
     rotation: -2,
     width: 128,
@@ -428,23 +421,7 @@ const stopMotionFireworksTextPlacements = {
     y: 497,
     zIndex: 84,
   },
-  hint: {
-    height: 40,
-    rotation: -1,
-    width: 228,
-    x: 246,
-    y: 792,
-    zIndex: 82,
-  },
-  intro: {
-    height: 86,
-    rotation: -0.5,
-    width: 580,
-    x: 70,
-    y: 82,
-    zIndex: 72,
-  },
-  note: {
+  freezeNote: {
     height: 76,
     rotation: 0.7,
     width: 408,
@@ -452,18 +429,26 @@ const stopMotionFireworksTextPlacements = {
     y: 668,
     zIndex: 74,
   },
+  launchHint: {
+    height: 40,
+    rotation: -1,
+    width: 228,
+    x: 246,
+    y: 792,
+    zIndex: 82,
+  },
+  summaryIntro: {
+    height: 86,
+    rotation: -0.5,
+    width: 580,
+    x: 70,
+    y: 82,
+    zIndex: 72,
+  },
 } satisfies Record<string, PageLayoutPlacement>;
 
 const filmProjectorTextPlacements = {
-  hint: {
-    height: 40,
-    rotation: -2,
-    width: 198,
-    x: 68,
-    y: 818,
-    zIndex: 90,
-  },
-  line: {
+  filmLines: {
     height: 112,
     rotation: -0.4,
     width: 390,
@@ -471,17 +456,17 @@ const filmProjectorTextPlacements = {
     y: 526,
     zIndex: 92,
   },
+  playHint: {
+    height: 40,
+    rotation: -2,
+    width: 198,
+    x: 68,
+    y: 818,
+    zIndex: 90,
+  },
 } satisfies Record<string, PageLayoutPlacement>;
 
 const openWindowTextPlacements = {
-  hint: {
-    height: 40,
-    rotation: -1,
-    width: 230,
-    x: 245,
-    y: 815,
-    zIndex: 78,
-  },
   insideNote: {
     height: 52,
     rotation: -0.8,
@@ -490,7 +475,7 @@ const openWindowTextPlacements = {
     y: 699,
     zIndex: 72,
   },
-  leftDoor: {
+  leftDoorText: {
     height: 136,
     rotation: -1,
     width: 64,
@@ -498,7 +483,15 @@ const openWindowTextPlacements = {
     y: 390,
     zIndex: 82,
   },
-  rightDoor: {
+  openHint: {
+    height: 40,
+    rotation: -1,
+    width: 230,
+    x: 245,
+    y: 815,
+    zIndex: 78,
+  },
+  rightDoorText: {
     height: 136,
     rotation: 1,
     width: 64,
@@ -506,7 +499,7 @@ const openWindowTextPlacements = {
     y: 390,
     zIndex: 82,
   },
-  title: {
+  windowTitle: {
     height: 72,
     rotation: -0.7,
     width: 480,
@@ -517,7 +510,7 @@ const openWindowTextPlacements = {
 } satisfies Record<string, PageLayoutPlacement>;
 
 const pianoTextPlacements = {
-  caption: {
+  captionText: {
     height: 36,
     rotation: -1.2,
     width: 300,
@@ -525,7 +518,7 @@ const pianoTextPlacements = {
     y: 464,
     zIndex: 86,
   },
-  hint: {
+  playHint: {
     height: 38,
     rotation: -2,
     width: 142,
@@ -550,6 +543,47 @@ const pianoTextPlacements = {
     zIndex: 74,
   },
 } satisfies Record<string, PageLayoutPlacement>;
+
+type PageTextField = Extract<
+  PageTextBinding,
+  { type: "pageField" }
+>["field"];
+
+const fixedMechanismTextPlacements: Partial<
+  Record<MechanismTemplateId, Record<string, PageLayoutPlacement>>
+> = {
+  "birthday-cake": birthdayCakeTextPlacements,
+  cover: coverTextPlacements,
+  "film-projector": filmProjectorTextPlacements,
+  "fortune-draw": fortuneDrawTextPlacements,
+  "light-reveal": lightRevealTextPlacements,
+  "like-button": likeButtonTextPlacements,
+  "lucky-wheel": luckyWheelTextPlacements,
+  "open-window": openWindowTextPlacements,
+  piano: {
+    captionText: pianoTextPlacements.captionText,
+    playHint: pianoTextPlacements.playHint,
+    songTitle: pianoTextPlacements.songTitle,
+  },
+  pocket: pocketTextPlacements,
+  polaroid: polaroidTextPlacements,
+  "pull-tab": pullTabTextPlacements,
+  "retro-gachapon": retroGachaponTextPlacements,
+  "scratch-card": scratchCardTextPlacements,
+  "stop-motion-fireworks": stopMotionFireworksTextPlacements,
+  "wish-bottle": wishBottleTextPlacements,
+};
+
+const fixedPageFieldTextPlacements: Partial<
+  Record<MechanismTemplateId, Partial<Record<PageTextField, PageLayoutPlacement>>>
+> = {
+  "open-window": {
+    title: openWindowTextPlacements.windowTitle,
+  },
+  piano: {
+    title: pianoTextPlacements.title,
+  },
+};
 
 export function applyCanvasNodePlacement(
   page: Page,
@@ -629,148 +663,16 @@ export function defaultPageTextPlacement(
   page: Page,
   binding: PageTextBinding
 ): PageLayoutPlacement {
-  if (page.mechanism.templateId === "light-reveal") {
-    const lightRevealPlacement = defaultLightRevealTextPlacement(binding);
+  const fixedPlacement = defaultFixedTextPlacement(page, binding);
 
-    if (lightRevealPlacement) {
-      return clonePlacement(lightRevealPlacement);
-    }
+  if (fixedPlacement) {
+    return clonePlacement(fixedPlacement);
   }
 
-  if (page.mechanism.templateId === "cover") {
-    const coverPlacement = defaultCoverTextPlacement(binding);
+  const dynamicPlacement = defaultDynamicTextPlacement(page, binding);
 
-    if (coverPlacement) {
-      return clonePlacement(coverPlacement);
-    }
-  }
-
-  if (page.mechanism.templateId === "pull-tab") {
-    const pullTabPlacement = defaultPullTabTextPlacement(binding);
-
-    if (pullTabPlacement) {
-      return clonePlacement(pullTabPlacement);
-    }
-  }
-
-  if (page.mechanism.templateId === "fortune-draw") {
-    const fortuneDrawPlacement = defaultFortuneDrawTextPlacement(binding);
-
-    if (fortuneDrawPlacement) {
-      return clonePlacement(fortuneDrawPlacement);
-    }
-  }
-
-  if (page.mechanism.templateId === "polaroid") {
-    const polaroidPlacement = defaultPolaroidTextPlacement(binding);
-
-    if (polaroidPlacement) {
-      return clonePlacement(polaroidPlacement);
-    }
-  }
-
-  if (page.mechanism.templateId === "retro-gachapon") {
-    const retroGachaponPlacement = defaultRetroGachaponTextPlacement(binding);
-
-    if (retroGachaponPlacement) {
-      return clonePlacement(retroGachaponPlacement);
-    }
-  }
-
-  if (page.mechanism.templateId === "scratch-card") {
-    const scratchCardPlacement = defaultScratchCardTextPlacement(binding);
-
-    if (scratchCardPlacement) {
-      return clonePlacement(scratchCardPlacement);
-    }
-  }
-
-  if (page.mechanism.templateId === "lucky-wheel") {
-    const luckyWheelPlacement = defaultLuckyWheelTextPlacement(binding);
-
-    if (luckyWheelPlacement) {
-      return clonePlacement(luckyWheelPlacement);
-    }
-  }
-
-  if (page.mechanism.templateId === "like-button") {
-    const likeButtonPlacement = defaultLikeButtonTextPlacement(binding);
-
-    if (likeButtonPlacement) {
-      return clonePlacement(likeButtonPlacement);
-    }
-  }
-
-  if (page.mechanism.templateId === "wish-bottle") {
-    const wishBottlePlacement = defaultWishBottleTextPlacement(binding);
-
-    if (wishBottlePlacement) {
-      return clonePlacement(wishBottlePlacement);
-    }
-  }
-
-  if (page.mechanism.templateId === "birthday-cake") {
-    const birthdayCakePlacement = defaultBirthdayCakeTextPlacement(binding);
-
-    if (birthdayCakePlacement) {
-      return clonePlacement(birthdayCakePlacement);
-    }
-  }
-
-  if (page.mechanism.templateId === "pocket") {
-    const pocketPlacement = defaultPocketTextPlacement(binding);
-
-    if (pocketPlacement) {
-      return clonePlacement(pocketPlacement);
-    }
-  }
-
-  if (page.mechanism.templateId === "accordion") {
-    const accordionPlacement = defaultAccordionTextPlacement(page, binding);
-
-    if (accordionPlacement) {
-      return clonePlacement(accordionPlacement);
-    }
-  }
-
-  if (page.mechanism.templateId === "stop-motion-fireworks") {
-    const fireworksPlacement = defaultStopMotionFireworksTextPlacement(binding);
-
-    if (fireworksPlacement) {
-      return clonePlacement(fireworksPlacement);
-    }
-  }
-
-  if (page.mechanism.templateId === "film-projector") {
-    const filmProjectorPlacement = defaultFilmProjectorTextPlacement(binding);
-
-    if (filmProjectorPlacement) {
-      return clonePlacement(filmProjectorPlacement);
-    }
-  }
-
-  if (page.mechanism.templateId === "open-window") {
-    const openWindowPlacement = defaultOpenWindowTextPlacement(page, binding);
-
-    if (openWindowPlacement) {
-      return clonePlacement(openWindowPlacement);
-    }
-  }
-
-  if (page.mechanism.templateId === "piano") {
-    const pianoPlacement = defaultPianoTextPlacement(binding);
-
-    if (pianoPlacement) {
-      return clonePlacement(pianoPlacement);
-    }
-  }
-
-  if (page.mechanism.templateId === "emotion-static") {
-    const emotionStaticPlacement = defaultEmotionStaticTextPlacement(page, binding);
-
-    if (emotionStaticPlacement) {
-      return clonePlacement(emotionStaticPlacement);
-    }
+  if (dynamicPlacement) {
+    return clonePlacement(dynamicPlacement);
   }
 
   if (binding.type === "pageField") {
@@ -1081,287 +983,23 @@ function withOptionalUpdatedAt(page: Page, updatedAt?: string) {
   return updatedAt ? { ...page, updatedAt } : page;
 }
 
-function defaultLightRevealTextPlacement(binding: PageTextBinding) {
-  if (
-    binding.type === "mechanismSlot" &&
-    binding.slotId === "darkLayerText"
-  ) {
-    return lightRevealTextPlacements.surface;
+function defaultFixedTextPlacement(page: Page, binding: PageTextBinding) {
+  const templateId = page.mechanism.templateId;
+
+  if (binding.type === "pageField") {
+    return fixedPageFieldTextPlacements[templateId]?.[binding.field];
   }
 
-  if (binding.type === "mechanismSlot" && binding.slotId === "revealText") {
-    return lightRevealTextPlacements.reveal;
-  }
-
-  if (binding.type === "mechanismSlot" && binding.slotId === "revealHint") {
-    return lightRevealTextPlacements.hint;
-  }
-
-  return null;
+  return fixedMechanismTextPlacements[templateId]?.[binding.slotId];
 }
 
-function defaultOpenWindowTextPlacement(
-  page: Page,
-  binding: PageTextBinding
-) {
-  if (binding.type === "pageField" && binding.field === "title") {
-    return openWindowTextPlacements.title;
+function defaultDynamicTextPlacement(page: Page, binding: PageTextBinding) {
+  if (page.mechanism.templateId === "accordion") {
+    return defaultAccordionTextPlacement(page, binding);
   }
 
-  if (binding.type !== "mechanismSlot") {
-    return null;
-  }
-
-  if (binding.slotId === "windowTitle") {
-    return openWindowTextPlacements.title;
-  }
-
-  if (binding.slotId === "leftDoorText") {
-    return openWindowTextPlacements.leftDoor;
-  }
-
-  if (binding.slotId === "rightDoorText") {
-    return openWindowTextPlacements.rightDoor;
-  }
-
-  if (binding.slotId === "insideNote") {
-    return openWindowTextPlacements.insideNote;
-  }
-
-  if (binding.slotId === "openHint") {
-    return openWindowTextPlacements.hint;
-  }
-
-  return null;
-}
-
-function defaultPullTabTextPlacement(binding: PageTextBinding) {
-  if (binding.type === "mechanismSlot" && binding.slotId === "pullCardText") {
-    return pullTabTextPlacements.card;
-  }
-
-  if (binding.type === "mechanismSlot" && binding.slotId === "pullHint") {
-    return pullTabTextPlacements.hint;
-  }
-
-  return null;
-}
-
-function defaultFortuneDrawTextPlacement(binding: PageTextBinding) {
-  if (binding.type !== "mechanismSlot") {
-    return null;
-  }
-
-  if (binding.slotId === "fortuneText") {
-    return fortuneDrawTextPlacements.fortune;
-  }
-
-  if (binding.slotId === "drawHint") {
-    return fortuneDrawTextPlacements.hint;
-  }
-
-  return null;
-}
-
-function defaultPolaroidTextPlacement(binding: PageTextBinding) {
-  if (binding.type !== "mechanismSlot") {
-    return null;
-  }
-
-  if (binding.slotId === "photoCaption") {
-    return polaroidTextPlacements.caption;
-  }
-
-  if (binding.slotId === "dateLabel") {
-    return polaroidTextPlacements.date;
-  }
-
-  if (binding.slotId === "backNote") {
-    return polaroidTextPlacements.backNote;
-  }
-
-  if (binding.slotId === "shutterHint") {
-    return polaroidTextPlacements.hint;
-  }
-
-  return null;
-}
-
-function defaultCoverTextPlacement(binding: PageTextBinding) {
-  if (binding.type !== "mechanismSlot") {
-    return null;
-  }
-
-  if (binding.slotId === "bookTitle") {
-    return coverTextPlacements.title;
-  }
-
-  if (binding.slotId === "subtitle") {
-    return coverTextPlacements.subtitle;
-  }
-
-  if (binding.slotId === "openingHint") {
-    return coverTextPlacements.hint;
-  }
-
-  return null;
-}
-
-function defaultRetroGachaponTextPlacement(binding: PageTextBinding) {
-  if (binding.type !== "mechanismSlot") {
-    return null;
-  }
-
-  if (binding.slotId === "machineLabel") {
-    return retroGachaponTextPlacements.label;
-  }
-
-  if (binding.slotId === "pullHint") {
-    return retroGachaponTextPlacements.hint;
-  }
-
-  if (binding.slotId === "capsuleText") {
-    return retroGachaponTextPlacements.capsuleText;
-  }
-
-  return null;
-}
-
-function defaultScratchCardTextPlacement(binding: PageTextBinding) {
-  if (binding.type !== "mechanismSlot") {
-    return null;
-  }
-
-  if (binding.slotId === "scratchTitle") {
-    return scratchCardTextPlacements.title;
-  }
-
-  if (binding.slotId === "scratchHint") {
-    return scratchCardTextPlacements.hint;
-  }
-
-  if (binding.slotId === "hiddenText") {
-    return scratchCardTextPlacements.hiddenText;
-  }
-
-  if (binding.slotId === "dateLabel") {
-    return scratchCardTextPlacements.date;
-  }
-
-  if (binding.slotId === "prizeText") {
-    return scratchCardTextPlacements.prize;
-  }
-
-  return null;
-}
-
-function defaultLuckyWheelTextPlacement(binding: PageTextBinding) {
-  if (binding.type !== "mechanismSlot") {
-    return null;
-  }
-
-  if (binding.slotId === "wheelTitle") {
-    return luckyWheelTextPlacements.title;
-  }
-
-  if (binding.slotId === "spinHint") {
-    return luckyWheelTextPlacements.hint;
-  }
-
-  if (binding.slotId === "wheelOptions") {
-    return luckyWheelTextPlacements.options;
-  }
-
-  if (binding.slotId === "resultText") {
-    return luckyWheelTextPlacements.result;
-  }
-
-  return null;
-}
-
-function defaultLikeButtonTextPlacement(binding: PageTextBinding) {
-  if (binding.type !== "mechanismSlot") {
-    return null;
-  }
-
-  if (binding.slotId === "likeTitle") {
-    return likeButtonTextPlacements.title;
-  }
-
-  if (binding.slotId === "likePrompt") {
-    return likeButtonTextPlacements.prompt;
-  }
-
-  if (binding.slotId === "likeResponse") {
-    return likeButtonTextPlacements.response;
-  }
-
-  if (binding.slotId === "likeHint") {
-    return likeButtonTextPlacements.hint;
-  }
-
-  return null;
-}
-
-function defaultWishBottleTextPlacement(binding: PageTextBinding) {
-  if (binding.type !== "mechanismSlot") {
-    return null;
-  }
-
-  if (binding.slotId === "wishText") {
-    return wishBottleTextPlacements.wishText;
-  }
-
-  if (binding.slotId === "bottleLabel") {
-    return wishBottleTextPlacements.label;
-  }
-
-  if (binding.slotId === "openHint") {
-    return wishBottleTextPlacements.hint;
-  }
-
-  if (binding.slotId === "signature") {
-    return wishBottleTextPlacements.signature;
-  }
-
-  return null;
-}
-
-function defaultBirthdayCakeTextPlacement(binding: PageTextBinding) {
-  if (binding.type !== "mechanismSlot") {
-    return null;
-  }
-
-  if (binding.slotId === "cakeTitle") {
-    return birthdayCakeTextPlacements.title;
-  }
-
-  if (binding.slotId === "wishText") {
-    return birthdayCakeTextPlacements.wishText;
-  }
-
-  if (binding.slotId === "cakeHint") {
-    return birthdayCakeTextPlacements.hint;
-  }
-
-  return null;
-}
-
-function defaultPocketTextPlacement(binding: PageTextBinding) {
-  if (binding.type !== "mechanismSlot") {
-    return null;
-  }
-
-  if (binding.slotId === "pocketLabel") {
-    return pocketTextPlacements.label;
-  }
-
-  if (binding.slotId === "cardNote") {
-    return pocketTextPlacements.cardNote;
-  }
-
-  if (binding.slotId === "pocketHint") {
-    return pocketTextPlacements.hint;
+  if (page.mechanism.templateId === "emotion-static") {
+    return defaultEmotionStaticTextPlacement(page, binding);
   }
 
   return null;
@@ -1386,70 +1024,6 @@ function defaultAccordionTextPlacement(page: Page, binding: PageTextBinding) {
 
   if (binding.slotId === "pullHint") {
     return getAccordionTextPlacement(page.mechanism.skin.id, "hint");
-  }
-
-  return null;
-}
-
-function defaultStopMotionFireworksTextPlacement(binding: PageTextBinding) {
-  if (binding.type !== "mechanismSlot") {
-    return null;
-  }
-
-  if (binding.slotId === "summaryIntro") {
-    return stopMotionFireworksTextPlacements.intro;
-  }
-
-  if (binding.slotId === "freezeNote") {
-    return stopMotionFireworksTextPlacements.note;
-  }
-
-  if (binding.slotId === "launchHint") {
-    return stopMotionFireworksTextPlacements.hint;
-  }
-
-  if (binding.slotId === "finalSealText") {
-    return stopMotionFireworksTextPlacements.finalSeal;
-  }
-
-  return null;
-}
-
-function defaultFilmProjectorTextPlacement(binding: PageTextBinding) {
-  if (binding.type !== "mechanismSlot") {
-    return null;
-  }
-
-  if (binding.slotId === "filmLines") {
-    return filmProjectorTextPlacements.line;
-  }
-
-  if (binding.slotId === "playHint") {
-    return filmProjectorTextPlacements.hint;
-  }
-
-  return null;
-}
-
-function defaultPianoTextPlacement(binding: PageTextBinding) {
-  if (binding.type === "pageField" && binding.field === "title") {
-    return pianoTextPlacements.title;
-  }
-
-  if (binding.type !== "mechanismSlot") {
-    return null;
-  }
-
-  if (binding.slotId === "captionText") {
-    return pianoTextPlacements.caption;
-  }
-
-  if (binding.slotId === "songTitle") {
-    return pianoTextPlacements.songTitle;
-  }
-
-  if (binding.slotId === "playHint") {
-    return pianoTextPlacements.hint;
   }
 
   return null;
