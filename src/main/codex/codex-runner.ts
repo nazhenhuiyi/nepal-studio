@@ -11,6 +11,7 @@ import type {
 import type { ChatImageAttachment, RunProgressEvent } from "@shared/types";
 
 export const CODEX_RUN_TIMEOUT_MS = 30 * 60_000;
+const CODEX_RUN_IDLE_TIMEOUT_MS = 10 * 60_000;
 
 export type CodexTurnResult = {
   reply: string;
@@ -52,22 +53,22 @@ export async function runCodexTurn({
 }: RunCodexTurnInput): Promise<CodexTurnResult> {
   const { Codex } = await import("@openai/codex-sdk");
   const abortController = new AbortController();
-  const timeout = setTimeout(
-    () => abortController.abort(),
-    timeoutMs
+  const abortWithMessage = (message: string) =>
+    abortController.abort(new Error(message));
+  const timeout = setTimeout(abortWithMessage, timeoutMs, timeoutMessage);
+  const idleTimeoutMessage = `Codex 已超过 ${formatDuration(CODEX_RUN_IDLE_TIMEOUT_MS)}没有返回新进展，已自动停止。可以稍后重试。`;
+  const idleTimeout = setTimeout(
+    abortWithMessage,
+    CODEX_RUN_IDLE_TIMEOUT_MS,
+    idleTimeoutMessage
   );
 
   try {
     const codex = new Codex(mergeCodexOptions(getCodexOptions(), codexOptions));
+    const runThreadOptions = { ...threadOptions, workingDirectory };
     const thread = resumeThreadId
-      ? codex.resumeThread(resumeThreadId, {
-          ...threadOptions,
-          workingDirectory,
-        })
-      : codex.startThread({
-          ...threadOptions,
-          workingDirectory,
-        });
+      ? codex.resumeThread(resumeThreadId, runThreadOptions)
+      : codex.startThread(runThreadOptions);
     const streamedTurn = await thread.runStreamed(input, {
       signal: abortController.signal,
     });
@@ -75,7 +76,10 @@ export async function runCodexTurn({
       streamedTurn.events,
       {
         collectChangedFiles,
-        mapProgressEvent,
+        mapProgressEvent: (event) => {
+          idleTimeout.refresh();
+          return mapProgressEvent(event);
+        },
         onProgress,
       }
     );
@@ -93,12 +97,15 @@ export async function runCodexTurn({
     };
   } catch (error) {
     if (abortController.signal.aborted) {
-      throw new Error(timeoutMessage);
+      const reason = abortController.signal.reason;
+
+      throw reason instanceof Error ? reason : new Error(timeoutMessage);
     }
 
     throw error;
   } finally {
     clearTimeout(timeout);
+    clearTimeout(idleTimeout);
   }
 }
 
@@ -233,11 +240,13 @@ function appendLastFailedNepalAppToolDiagnostic(
 }
 
 function requireCodexThreadId(threadId: string | null): string {
-  if (!threadId?.trim()) {
+  const normalizedThreadId = threadId?.trim();
+
+  if (!normalizedThreadId) {
     throw new Error("Codex 没有返回会话线程 ID。");
   }
 
-  return threadId;
+  return normalizedThreadId;
 }
 
 function getCodexOptions(): CodexOptions {
@@ -284,14 +293,12 @@ function mergeCodexEnv(
   baseEnv: CodexOptions["env"],
   overrideEnv: CodexOptions["env"]
 ) {
-  if (!baseEnv && !overrideEnv) {
-    return undefined;
-  }
-
-  return {
-    ...(baseEnv ?? {}),
-    ...(overrideEnv ?? {}),
-  };
+  return baseEnv || overrideEnv
+    ? {
+        ...(baseEnv ?? {}),
+        ...(overrideEnv ?? {}),
+      }
+    : undefined;
 }
 
 function readRecordProperty(
@@ -310,13 +317,15 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 export async function findCodexSessionJsonlPath(threadId: string | null) {
-  if (!threadId?.trim()) {
+  const normalizedThreadId = threadId?.trim();
+
+  if (!normalizedThreadId) {
     return undefined;
   }
 
   return findFileBySuffix(
     getCodexSessionsDirectory(),
-    `${threadId.trim()}.jsonl`
+    `${normalizedThreadId}.jsonl`
   );
 }
 
