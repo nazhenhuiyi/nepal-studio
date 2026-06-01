@@ -441,15 +441,26 @@ const tools = [
     },
   },
   {
-    name: "prepareAssetVariantRecipe",
+    name: "prepareAssetGeneration",
     description:
-      "Prepare a project asset variant recipe for Codex image generation. Returns the source image path, recipe id, output capability, transparency requirement, and target slot info. Codex should read the nepal-memory-asset-variants skill for the image prompt. This tool does not call image models or write project data.",
+      "Prepare image generation for either a recipe-based asset variant or a freeform project asset. With recipeId, pass sourceAssetIds with exactly one project asset and the tool returns the recipe output constraints and source image path. Without recipeId, pass explicit outputCapability and metadata. This tool does not call image models, infer intent from request text, or write project data.",
     inputSchema: {
       type: "object",
       properties: {
+        assetType: { enum: assetTypes, type: "string" },
+        description: { type: "string" },
+        outputCapability: { enum: assetCapabilities, type: "string" },
         projectId: { type: "string" },
         recipeId: { type: "string" },
-        sourceAssetId: { type: "string" },
+        sourceAssetIds: { type: "array", items: { type: "string" } },
+        suggestedUses: {
+          type: "array",
+          items: { enum: assetSuggestedUses, type: "string" },
+        },
+        tags: { type: "array", items: { type: "string" } },
+        title: { type: "string" },
+        transparentBackground: { type: "boolean" },
+        userRequest: { type: "string" },
         target: {
           type: "object",
           properties: {
@@ -460,109 +471,25 @@ const tools = [
           additionalProperties: false,
         },
       },
-      required: ["sourceAssetId", "recipeId"],
+      anyOf: [
+        {
+          required: ["recipeId", "sourceAssetIds"],
+        },
+        {
+          required: ["userRequest", "outputCapability"],
+        },
+      ],
       additionalProperties: false,
     },
   },
   {
-    name: "prepareProjectAssetGeneration",
+    name: "registerGeneratedAssets",
     description:
-      "Prepare a freeform project asset generation plan. Returns output constraints, source asset paths, and metadata plan. Codex should read the nepal-memory-asset-variants skill for the image prompt. This tool does not call image models or write project data.",
+      "Register one or more generated image files as AI-derived project assets. Use recipeId plus sourceAssetIds for recipe-based variants, or explicit outputCapability and metadata for freeform project assets. Files must already be saved inside the active project tmp/imagegen directory. Recipe-based registration currently accepts exactly one generated file and may bind it to a target slot or decoration.",
     inputSchema: {
       type: "object",
       properties: {
         assetType: { enum: assetTypes, type: "string" },
-        description: { type: "string" },
-        outputCapability: { enum: assetCapabilities, type: "string" },
-        projectId: { type: "string" },
-        recipeId: { type: "string" },
-        sourceAssetIds: { type: "array", items: { type: "string" } },
-        suggestedUses: {
-          type: "array",
-          items: { enum: assetSuggestedUses, type: "string" },
-        },
-        tags: { type: "array", items: { type: "string" } },
-        title: { type: "string" },
-        transparentBackground: { type: "boolean" },
-        userRequest: { type: "string" },
-      },
-      required: ["userRequest"],
-      additionalProperties: false,
-    },
-  },
-  {
-    name: "registerGeneratedProjectAsset",
-    description:
-      "Register an already generated image as an AI-derived project asset, copy it into assets/generated, and keep derivation metadata. Use this after Codex creates the image with image_gen and saves the final PNG/JPG/WebP inside the active project tmp/imagegen directory.",
-    inputSchema: {
-      type: "object",
-      properties: {
-        assetType: { enum: assetTypes, type: "string" },
-        description: { type: "string" },
-        generatedFilePath: { type: "string" },
-        model: { type: "string" },
-        outputCapability: { enum: assetCapabilities, type: "string" },
-        projectId: { type: "string" },
-        recipeId: { type: "string" },
-        sourceAssetIds: { type: "array", items: { type: "string" } },
-        suggestedUses: {
-          type: "array",
-          items: { enum: assetSuggestedUses, type: "string" },
-        },
-        tags: { type: "array", items: { type: "string" } },
-        title: { type: "string" },
-        transparentBackground: { type: "boolean" },
-        userRequest: { type: "string" },
-      },
-      required: ["userRequest", "generatedFilePath"],
-      additionalProperties: false,
-    },
-  },
-  {
-    name: "registerGeneratedProjectAssets",
-    description:
-      "Register multiple already generated project asset unit images in one operation, copy them into assets/generated, and keep shared derivation metadata. Use this after Codex creates a batch or sheet with image_gen, splits it into individual PNG/JPG/WebP files inside the active project tmp/imagegen directory, and needs all units added as separate AI-derived project assets.",
-    inputSchema: {
-      type: "object",
-      properties: {
-        assetType: { enum: assetTypes, type: "string" },
-        description: { type: "string" },
-        generatedFilePaths: {
-          type: "array",
-          items: { type: "string" },
-          minItems: 1,
-          maxItems: 20,
-        },
-        model: { type: "string" },
-        outputCapability: { enum: assetCapabilities, type: "string" },
-        projectId: { type: "string" },
-        recipeId: { type: "string" },
-        sourceAssetIds: { type: "array", items: { type: "string" } },
-        suggestedUses: {
-          type: "array",
-          items: { enum: assetSuggestedUses, type: "string" },
-        },
-        tags: { type: "array", items: { type: "string" } },
-        title: { type: "string" },
-        transparentBackground: { type: "boolean" },
-        userRequest: { type: "string" },
-      },
-      required: ["userRequest", "generatedFilePaths"],
-      additionalProperties: false,
-    },
-  },
-  {
-    name: "registerGeneratedAssetVariant",
-    description:
-      "Register an already generated PNG as a derived project asset, copy it into assets/generated, and optionally bind it into a target mechanism slot. Use this after Codex creates the image with the image_gen tool and saves the final PNG inside the active project tmp/imagegen directory.",
-    inputSchema: {
-      type: "object",
-      properties: {
-        generatedFilePath: { type: "string" },
-        model: { type: "string" },
-        projectId: { type: "string" },
-        recipeId: { type: "string" },
-        sourceAssetId: { type: "string" },
         decorationTarget: {
           type: "object",
           properties: {
@@ -583,6 +510,26 @@ const tools = [
           required: ["pageId", "kind"],
           additionalProperties: false,
         },
+        description: { type: "string" },
+        generatedFilePaths: {
+          type: "array",
+          items: { type: "string" },
+          minItems: 1,
+          maxItems: 20,
+        },
+        model: { type: "string" },
+        outputCapability: { enum: assetCapabilities, type: "string" },
+        projectId: { type: "string" },
+        recipeId: { type: "string" },
+        sourceAssetIds: { type: "array", items: { type: "string" } },
+        suggestedUses: {
+          type: "array",
+          items: { enum: assetSuggestedUses, type: "string" },
+        },
+        tags: { type: "array", items: { type: "string" } },
+        title: { type: "string" },
+        transparentBackground: { type: "boolean" },
+        userRequest: { type: "string" },
         target: {
           type: "object",
           properties: {
@@ -593,7 +540,15 @@ const tools = [
           additionalProperties: false,
         },
       },
-      required: ["sourceAssetId", "recipeId", "generatedFilePath"],
+      required: ["generatedFilePaths"],
+      anyOf: [
+        {
+          required: ["recipeId", "sourceAssetIds"],
+        },
+        {
+          required: ["userRequest", "outputCapability"],
+        },
+      ],
       additionalProperties: false,
     },
   },

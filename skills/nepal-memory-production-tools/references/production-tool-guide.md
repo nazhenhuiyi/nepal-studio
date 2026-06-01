@@ -18,7 +18,7 @@
 - **读取/诊断**：`getProjectSnapshot`、`getMechanismCatalog`、`getPagesSemanticSnapshot`、`getPageLayoutSnapshot`。先理解当前项目、机制、页面语义或 saved layout。
 - **内容写入**：`applyProjectNotes`、`applyAssetMetadata`、`applyPageDraft`。只在素材判断、页面内容或 notes 已经成立后落盘；写入前的 Page[] validation 已并入 `getPagesSemanticSnapshot({ draftPages })`。
 - **窄修复**：`applyPageLayoutPatch`。处理文字 layout 和装饰素材替换，不重写整本 Page[]。
-- **生成素材登记**：`prepareAssetVariantRecipe`、`prepareProjectAssetGeneration`、`registerGeneratedAssetVariant`、`registerGeneratedProjectAsset`、`registerGeneratedProjectAssets`。图片由 `image_gen` 生成，app tools 只负责准备 recipe、登记和复制到项目素材库。
+- **生成素材登记**：`prepareAssetGeneration`、`registerGeneratedAssets`。图片由 `image_gen` 生成，app tools 只负责准备 source/recipe/metadata、登记和复制到项目素材库。
 - **预览验收**：`renderPagesForReview`。用于页面预览、可见文字和交互后稳定态证据；不能代替真实 Electron 手动检查。
 
 ## 常用工具
@@ -72,27 +72,22 @@
 - asset metadata 只写素材字段和素材索引。
 - 不要直接手改 `project.json.assets` 或 `project.json.pages`。
 
-### prepareAssetVariantRecipe / registerGeneratedAssetVariant
+### prepareAssetGeneration / registerGeneratedAssets
 
-用于“素材变道具”的确定性半段。图片本身由 Codex 直接调用内置 `image_gen` 工具生成；这两个工具只负责读取 recipe、给出源图路径、复制最终 PNG、登记派生 asset 和可选绑定 slot。具体图片 prompt 由 `nepal-memory-asset-variants` skill 维护。
+用于生成素材的确定性半段。图片本身由 Codex 直接调用内置 `image_gen` 工具生成；这两个工具只负责读取 recipe 或显式 metadata、给出源图路径、复制最终图片、登记派生 asset 和可选绑定 slot/装饰。具体图片 prompt 由 `nepal-memory-asset-variants` skill 维护。
 
-- `prepareAssetVariantRecipe` 不写项目，只返回 recipe id、输出能力、透明要求、源图路径和目标 slot 信息。
-- `registerGeneratedAssetVariant` 只接收已经保存到项目内 `tmp/imagegen/` 的 PNG，例如 `tmp/imagegen/*.png`；不要登记 `$CODEX_HOME/generated_images/...`，也不要先复制到 `assets/generated/`。
+- recipe-based 素材变道具：`prepareAssetGeneration` 传 `recipeId` 和 `sourceAssetIds: [assetId]`；`registerGeneratedAssets` 同样传 `recipeId`、`sourceAssetIds`、`generatedFilePaths: ["tmp/imagegen/*.png"]`，可带 `target` 或 `decorationTarget`。
+- 自由项目素材：Codex/skill 显式选择 `outputCapability`，`registerGeneratedAssets` 传 `generatedFilePaths`、`userRequest`、`outputCapability` 和 metadata；多个切分单元一次传入同一个 `generatedFilePaths` 数组。
+- `prepareAssetGeneration` 不写项目，只返回输出约束、源图路径、recipe/source 信息或素材 metadata plan。
+- `registerGeneratedAssets` 只接收已经保存到项目内 `tmp/imagegen/` 的最终图片；不要登记 `$CODEX_HOME/generated_images/...`，也不要先复制到 `assets/generated/`。
 - 生成图是 `origin: "ai"` 的视觉道具，不是真实素材事实来源。
 - `image_gen` 当前只接收 `prompt` 参数；需要最终 alpha PNG 时，固定生成 flat `#00ff00` chroma-key background。单图只用 `nepal-memory-asset-variants/scripts/remove-chroma-key-opencv.py` 得到 alpha PNG；多个小物 sheet 用 `nepal-memory-asset-variants/scripts/split-chroma-key-sheet-opencv.py` 自动识别单元、切分并去背；最后只登记最终 alpha PNG，不要登记浅色底裁切图，也不要使用系统 imagegen skill 的脚本。
 - 最终 alpha PNG 登记前必须检查：有 alpha 通道、存在透明像素、四角透明、主体无明显绿色边。登记工具会拒绝没有透明像素或四角不透明的 alpha 输出 PNG。
 - 如果保存、去背或检查命令返回 `process running with session ID`，继续 poll 到命令退出；没拿到 register 返回的新 asset 前，不要宣称已入库。
 - 如果生成素材放入页面后发现文案、页面故事或 template 也要调整，退出素材变体流程，按 `nepal-memory-arrangement` 的页面修复或整本编排流程写入；不要直接手改 `project.json`。
-
-### prepareProjectAssetGeneration / registerGeneratedProjectAsset / registerGeneratedProjectAssets
-
-用于素材页“生成项目素材”。图片仍由 Codex 内置 `image_gen` 生成；工具只负责必要时辅助规划，以及把 `tmp/imagegen/` 里的最终图片登记为当前项目素材。
-
-- 如果应用消息已经给出登记 metadata plan，跳过 `prepareProjectAssetGeneration`；具体 `image_gen` prompt 由 `nepal-memory-asset-variants` skill 维护。单张生成调用 `registerGeneratedProjectAsset`，多个切分单元调用 `registerGeneratedProjectAssets`。
-- `prepareProjectAssetGeneration` 不写项目，只在缺少最终 prompt/metadata plan 时返回 prompt、输出能力、项目源图路径和素材 metadata plan。
-- `registerGeneratedProjectAsset` 只接收 `tmp/imagegen/` 下的单张 PNG/JPG/WebP；批量单元使用 `registerGeneratedProjectAssets`，一次传入所有 `generatedFilePaths`。
+- `outputCapability` 必须由调用方或 Codex 根据 skill 显式选择；不要依赖工具从 `userRequest` 文本推断。
 - 贴纸、邮票、邮戳、冰箱贴、纸偶、头像角色等自由装饰默认走最终 alpha PNG：先生成干净边缘、留白充足的 `#00ff00` chroma-key 源图，再用 OpenCV 得到 alpha PNG 后登记。
-- 用户要多个小物时，整张 sheet 只是中间图；必须用 auto sheet helper 切成单独 PNG，并调用 `registerGeneratedProjectAssets` 一次性登记所有单元。用户明确数量时，切分命令要传 `--expected-count`；没有拿到对应数量的 asset id 前，不要说完成了多个素材。
+- 用户要多个小物时，整张 sheet 只是中间图；必须用 auto sheet helper 切成单独 PNG，并调用 `registerGeneratedAssets` 一次性登记所有单元。用户明确数量时，切分命令要传 `--expected-count`；没有拿到对应数量的 asset id 前，不要说完成了多个素材。
 - 生成素材默认是 `origin: "ai"`、`type: "decoration"` 的视觉资产。它可以进入页面装饰或编排，但不能当真实照片、聊天、票据或私人事实。
 - 参考图只影响风格、配色、材质或形状；只有明确传入 `sourceAssetIds` 时，derivation 才记录项目素材来源。
 - 如果保存或检查命令返回 `process running with session ID`，继续 poll 到命令退出；没拿到 register 返回的新 asset 前，不要宣称已进入当前项目素材库。

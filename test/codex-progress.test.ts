@@ -128,7 +128,7 @@ describe("Codex progress mapper", () => {
             id: "tool-4",
             type: "mcp_tool_call",
             server: "nepal_app_tools",
-            tool: "registerGeneratedAssetVariant",
+            tool: "registerGeneratedAssets",
             status: "completed",
           },
         } as ThreadEvent,
@@ -138,7 +138,7 @@ describe("Codex progress mapper", () => {
       id: "progress_tool-4",
       kind: "tool",
       status: "completed",
-      title: "已登记素材变体",
+      title: "已登记生成素材",
       projectDataChanged: true,
     });
     expect(

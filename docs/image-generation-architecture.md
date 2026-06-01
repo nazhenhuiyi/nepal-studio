@@ -22,7 +22,7 @@ renderer 发起项目素材生成请求
 -> Codex 使用 nepal-memory-asset-variants skill 组织 image_gen prompt
 -> image_gen 输出保存到当前项目 tmp/imagegen/
 -> app tools 校验路径、格式和透明背景要求
--> registerGeneratedAssetVariant / registerGeneratedProjectAsset(s)
+-> registerGeneratedAssets
 -> 复制到 assets/generated/ 并写入 project.json
 ```
 

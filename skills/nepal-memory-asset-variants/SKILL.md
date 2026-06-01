@@ -22,7 +22,7 @@ description: 在 Nepal Studio 记忆书项目中，把用户原始素材或用�
 
 如果要生成人物贴纸、人物邮票、生日封面、窗后/星空内容画面或任何从真人照片派生的礼物书道具，先读取 `references/image-generation-style-reference.md`。它决定“礼物感封面”和“可爱角色化”的默认审美边界：封面不默认用大人脸，人物不默认做高还原写真。
 
-1. 按生成素材登记流程准备素材变体 recipe，读取返回的源图、recipe id、输出能力和背景要求。
+1. 调用 `prepareAssetGeneration` 准备素材变体 recipe，传 `recipeId` 和 `sourceAssetIds: [assetId]`，读取返回的源图、recipe id、输出能力和背景要求。
 2. 读取 `references/recipe-prompts.md`，按 recipe id 取对应模板，填入源素材标题和可用描述，组织最终 `image_gen` prompt。
 3. 直接调用内置 `image_gen` 工具生成/编辑图片：
    - 只传 `prompt`
@@ -43,12 +43,12 @@ description: 在 Nepal Studio 记忆书项目中，把用户原始素材或用�
      ```
    - 验证最终 PNG 有 alpha 通道、四角透明、主体没有明显绿色边。
    - 如果本 skill 的 OpenCV helper 不可用或去背失败，不要使用系统 imagegen skill 的脚本，也不要切到项目内 OpenAI API；向用户说明失败并停止登记。
-6. 按生成素材登记流程登记最终文件；如果用户要求放到页面，继续走对应页面放置和验收流程。
+6. 调用 `registerGeneratedAssets` 登记最终文件；如果用户要求放到页面，继续走对应页面放置和验收流程。
 
 ## 项目生成素材工作流
 
-1. 如果用户请求或应用消息已经给出登记 metadata plan，跳过准备流程；只有在缺少 metadata plan、需要工具帮忙推断输出能力和素材信息时，才走准备流程。
-2. 读取 `references/project-generation-prompts.md`，按用户请求、metadata、源图/参考图和输出能力组织最终 `image_gen` prompt。
+1. 如果用户请求或应用消息已经给出登记 metadata plan，跳过准备流程；如果缺少 `outputCapability`，由本 skill 根据用户意图先选定，再把它作为显式 metadata 传给 `prepareAssetGeneration` 或 `registerGeneratedAssets`。准备工具只校验和补路径，不做文本推断。
+2. 读取 `references/project-generation-prompts.md`，按用户请求、metadata、源图/参考图和显式输出能力组织最终 `image_gen` prompt。
 3. 直接调用内置 `image_gen` 工具生成图片，只传 `prompt`。
 4. 对贴纸、邮票、邮戳、冰箱贴、纸偶、头像角色等独立小物，如果最终要作为 alpha PNG 或可自由贴到页面上的装饰，prompt 必须要求主体放在 perfectly flat solid `#00ff00` chroma-key background 上：
    - 背景必须纯 `#00ff00`，无阴影、无渐变、无纹理、无纸张纤维、无地面和无光照变化。
@@ -73,7 +73,7 @@ description: 在 Nepal Studio 记忆书项目中，把用户原始素材或用�
    - 如果用户没有明确数量，可先不传 `--expected-count`；但登记前仍要确认实际切出的数量和用户要求一致。
    - 如果 auto 切分数量不对、主体触边或 alpha 检查失败，优先重生成主体更分散、背景更纯的 sheet；不要登记还带底色或误拆的裁切图。
    - 检查实际切出的数量、每张主体完整性、边缘、留白、四角透明和 alpha 像素。
-6. 将最终单图或批量单元保存到当前项目 `tmp/imagegen/`，按生成素材登记流程登记；如果用户要求放到页面，继续走页面放置流程。
+6. 将最终单图或批量单元保存到当前项目 `tmp/imagegen/`，调用 `registerGeneratedAssets` 登记；如果用户要求放到页面，继续走页面放置流程。
 
 ## 回复用户
 

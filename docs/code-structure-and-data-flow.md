@@ -605,8 +605,7 @@ conversation 状态由 main 侧根据 turn 结果判断：
 - `applyAssetMetadata`：更新素材标题、描述、标签、建议用途等；可同时写 `notes/asset-index.md`。
 - `applyPageDraft`：替换 pages，先 schema + validation，缺 slot/asset 会拒绝；可同时写 `notes/arrangement.md`。
 - `applyPageLayoutPatch`：只 patch textNodes 或装饰 asset replacement。
-- `prepareAssetVariantRecipe`、`registerGeneratedAssetVariant`：项目素材变机关道具的准备和登记。
-- `prepareProjectAssetGeneration`、`registerGeneratedProjectAsset(s)`：自由生成项目素材的准备和登记。
+- `prepareAssetGeneration`、`registerGeneratedAssets`：项目素材生成的准备和登记。
 - `renderPagesForReview`：用真实 Electron renderer 截图检查页面。
 
 这层是 agent 的生产写入 API：读写集中、路径受限、schema 受限、validation 可见。它不是 OS 级权限边界。
@@ -773,26 +772,26 @@ PageDetailPanel 切到 edit
 - renderer 入口：`PageSlotEditor` 或素材操作调用 `requestProjectAssetVariant()`。
 - Workbench 请求构建：`src/renderer/app/workbenchCodexRequests.ts`；素材变体图片 prompt 本体在 runtime skill 里。
 - Codex 使用 `nepal-memory-asset-variants` skill，并依赖 Codex 运行时内置 `image_gen` 能力。
-- app tools `prepareAssetVariantRecipe` 返回 source image、recipe id、输出能力、透明要求和目标 slot；素材变体图片 prompt 由 `nepal-memory-asset-variants` skill 维护。
+- app tool `prepareAssetGeneration` 返回 source image、recipe id、输出能力、透明要求和目标 slot；素材变体图片 prompt 由 `nepal-memory-asset-variants` skill 维护。
 - Codex 把生成图保存到项目 `tmp/imagegen/`。
-- app tools `registerGeneratedAssetVariant` 复制到 `assets/generated/<sourceAssetId>/...png`，创建 AI 派生 Asset。
+- app tool `registerGeneratedAssets` 复制生成图，创建 AI 派生 Asset。
 - 如果传了 target，就把新 asset 绑定到对应机制 slot。
-- 如果传了 `decorationTarget`，`registerGeneratedAssetVariant` 会把新 asset 作为页面装饰贴上；MCP schema 和 TS 登记实现现在都暴露这条路径。
+- 如果传了 `decorationTarget`，`registerGeneratedAssets` 会把新 asset 作为页面装饰贴上；MCP schema 和 TS 登记实现现在都暴露这条路径。
 
 第二条是“自由生成项目视觉素材”：
 
 - renderer 入口：素材工作区的生成面板调用 `requestProjectAssetGeneration()`。
-- metadata 由 `buildProjectAssetGenerationCodexRequest()` 预先生成；项目生成素材的图片 prompt 由 `nepal-memory-asset-variants` skill 维护。
-- app tools `prepareProjectAssetGeneration` 或直接登记流程校验输出类型、透明背景需求、source asset。
-- `registerGeneratedProjectAsset(s)` 复制到 `assets/generated/project/`，写入 `derivation`、`capabilities`、`suggestedUses` 等元数据。
+- metadata 草案由 `buildProjectAssetGenerationCodexRequest()` 预先生成；项目生成素材的图片 prompt 和缺失的输出能力判断由 `nepal-memory-asset-variants` skill / Codex 维护。
+- app tool `prepareAssetGeneration` 或直接登记流程只接收显式 `outputCapability`，校验输出类型、透明背景需求、source asset。
+- `registerGeneratedAssets` 复制到 `assets/generated/project/`，写入 `derivation`、`capabilities`、`suggestedUses` 等元数据。
 
 这两条项目路径遵守同一条边界：图片由 Codex 运行时的内置 `image_gen` 生成，应用代码只负责把 `tmp/imagegen/` 里的结果登记到当前项目。参考图会作为 Codex `local_image` 输入进入本轮上下文，由 prompt 约束其作为风格、材质、配色和形状参考；它不是旧图片编辑 API 的逐像素 edit 合约。
 
 项目生成登记的硬约束：
 
 - 输入文件必须在当前项目 `tmp/imagegen/` 下。
-- 变体登记只接受最终 PNG；自由项目素材登记接受 PNG/JPG/WebP。
-- `registerGeneratedProjectAssets` 批量最多 20 张，先校验整批路径和透明要求，再一次写入项目。
+- recipe-based 登记只接受单张最终 PNG；自由项目素材登记接受 PNG/JPG/WebP 和批量数组。
+- `registerGeneratedAssets` 批量最多 20 张，先校验整批路径和透明要求，再一次写入项目。
 - 需要透明背景时，输出能力通常是 `transparent-cutout`，并且 PNG 必须有可用 alpha。
 
 ### 透明 PNG 护栏

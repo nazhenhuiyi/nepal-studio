@@ -299,12 +299,7 @@ function describeNepalAppTool(tool: string, status: ProgressStatus) {
       inProgress: "正在更新项目笔记",
       projectDataChanged: true,
     },
-    prepareAssetVariantRecipe: {
-      completed: "已准备素材变体方案",
-      failed: "素材变体方案准备失败",
-      inProgress: "正在准备素材变体方案",
-    },
-    prepareProjectAssetGeneration: {
+    prepareAssetGeneration: {
       completed: "已准备生成素材方案",
       failed: "生成素材方案准备失败",
       inProgress: "正在准备生成素材方案",
@@ -334,22 +329,10 @@ function describeNepalAppTool(tool: string, status: ProgressStatus) {
       failed: "页面预览渲染失败",
       inProgress: "正在渲染页面预览",
     },
-    registerGeneratedProjectAsset: {
+    registerGeneratedAssets: {
       completed: "已登记生成素材",
       failed: "生成素材登记失败",
       inProgress: "正在登记生成素材",
-      projectDataChanged: true,
-    },
-    registerGeneratedProjectAssets: {
-      completed: "已批量登记生成素材",
-      failed: "批量生成素材登记失败",
-      inProgress: "正在批量登记生成素材",
-      projectDataChanged: true,
-    },
-    registerGeneratedAssetVariant: {
-      completed: "已登记素材变体",
-      failed: "素材变体登记失败",
-      inProgress: "正在登记素材变体",
       projectDataChanged: true,
     },
   };

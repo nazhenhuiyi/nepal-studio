@@ -83,6 +83,19 @@ describe("project asset generation", () => {
     });
   });
 
+  it("requires Codex to provide an explicit output capability", async () => {
+    const fixture = await createProjectFixture({
+      document: baseDocument(),
+    });
+
+    await expect(
+      prepareProjectAssetGeneration(fixture.dataDirectory, fixture.projectId, {
+        title: "生日冰箱贴",
+        userRequest: "生成一个生日冰箱贴",
+      })
+    ).rejects.toThrow("requires outputCapability");
+  });
+
   it("registers a pure description generated project asset", async () => {
     const fixture = await createProjectFixture({
       document: baseDocument(),
@@ -331,6 +344,7 @@ describe("project asset generation", () => {
             { length: 21 },
             (_, index) => `tmp/imagegen/magnet-${index + 1}.png`
           ),
+          outputCapability: "magnet-card",
           title: "批量冰箱贴",
           userRequest: "生成很多冰箱贴",
         }
@@ -356,6 +370,7 @@ describe("project asset generation", () => {
         fixture.projectId,
         {
           generatedFilePaths: ["tmp/imagegen/magnet-01.png", ""],
+          outputCapability: "magnet-card",
           title: "批量冰箱贴",
           userRequest: "生成 2 个冰箱贴",
         }

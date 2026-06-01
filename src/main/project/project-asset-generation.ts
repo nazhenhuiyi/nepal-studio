@@ -305,7 +305,7 @@ export async function registerGeneratedProjectAssetsFromFiles(
 type ProjectAssetGenerationInput = {
   assetType?: AssetType;
   description?: string;
-  outputCapability?: AssetCapability;
+  outputCapability: AssetCapability;
   recipeId?: string;
   sourceAssetIds: string[];
   suggestedUses?: AssetSuggestedUse[];
@@ -371,15 +371,21 @@ function normalizeGenerationInput(input: unknown): ProjectAssetGenerationInput {
   }
 
   const userRequest = normalizeString(input.userRequest, 4_000);
+  const planFields = normalizeGenerationPlanFields(input);
 
   if (!userRequest) {
     throw new TypeError("Project asset generation requires userRequest.");
   }
 
+  if (!planFields.outputCapability) {
+    throw new TypeError("Project asset generation requires outputCapability.");
+  }
+
   return {
     sourceAssetIds: normalizeStringArray(input.sourceAssetIds, 12),
     userRequest,
-    ...normalizeGenerationPlanFields(input),
+    ...planFields,
+    outputCapability: planFields.outputCapability,
   };
 }
 
@@ -480,13 +486,11 @@ function buildGenerationPlan(
   input: ProjectAssetGenerationInput,
   sourceAssets: Asset[]
 ): ProjectAssetGenerationPlan {
-  const inference = inferGenerationDefaults(input);
-  const outputCapability =
-    input.outputCapability ?? inference.outputCapability;
+  const outputCapability = input.outputCapability;
   const transparentBackground =
     assetCapabilityDefaultsToAlphaOutput(outputCapability)
       ? true
-      : (input.transparentBackground ?? inference.transparentBackground);
+      : (input.transparentBackground ?? false);
   const sourceAssetIds = sourceAssets.map((asset) => asset.id);
   const title = isPlaceholderGenerationTitle(input.title)
     ? inferTitle(input.userRequest, outputCapability)
@@ -507,7 +511,6 @@ function buildGenerationPlan(
       input.suggestedUses ?? suggestedUsesForCapability(outputCapability),
     tags: uniqueStrings([
       ...(input.tags ?? []),
-      ...inferredTags(input.userRequest),
       "AI生成",
     ]),
     title,
@@ -626,65 +629,6 @@ function resolveGeneratedProjectAssetSourcePath(
   }
 
   return absolutePath;
-}
-
-function inferGenerationDefaults(input: ProjectAssetGenerationInput) {
-  const text = input.userRequest.toLowerCase();
-
-  if (/(scene|landscape|sky|window view|场景|风景|窗后|夜景|星空)/u.test(text)) {
-    return {
-      outputCapability: "background-scene" as const,
-      transparentBackground: false,
-    };
-  }
-
-  if (/(magnet|冰箱贴)/u.test(text)) {
-    return {
-      outputCapability: "magnet-card" as const,
-      transparentBackground: true,
-    };
-  }
-
-  if (/(stamp|postmark|postage|邮票|邮戳|纪念章)/u.test(text)) {
-    return {
-      outputCapability: "stamp" as const,
-      transparentBackground: true,
-    };
-  }
-
-  if (/(card|label|卡片|标签)/u.test(text)) {
-    return {
-      outputCapability: "label-card" as const,
-      transparentBackground: false,
-    };
-  }
-
-  return {
-    outputCapability: "transparent-cutout" as const,
-    transparentBackground: true,
-  };
-}
-
-function inferredTags(userRequest: string) {
-  const tags: string[] = [];
-
-  if (/(birthday|生日)/iu.test(userRequest)) {
-    tags.push("生日");
-  }
-
-  if (/(sticker|贴纸)/iu.test(userRequest)) {
-    tags.push("贴纸");
-  }
-
-  if (/(magnet|冰箱贴)/iu.test(userRequest)) {
-    tags.push("冰箱贴");
-  }
-
-  if (/(stamp|邮票|邮戳)/iu.test(userRequest)) {
-    tags.push("邮票");
-  }
-
-  return tags;
 }
 
 function inferTitle(userRequest: string, outputCapability: AssetCapability) {

@@ -1,6 +1,6 @@
 # Project Generation Prompts
 
-这些说明服务 `nepal-memory-asset-variants` 的“项目生成素材”流程。应用消息通常会给出用户请求和登记 metadata；不要依赖应用预先拼好的最终图片 prompt。
+这些说明服务 `nepal-memory-asset-variants` 的“项目生成素材”流程。应用消息通常会给出用户请求和登记 metadata；不要依赖应用预先拼好的最终图片 prompt。如果 metadata 缺少 `outputCapability`，由 Codex 根据用户意图和本文件说明选择，并在登记工具参数里显式传入。
 
 ## 通用模板
 

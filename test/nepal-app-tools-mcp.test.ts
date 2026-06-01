@@ -22,6 +22,7 @@ type JsonRpcMessage = {
 };
 
 type JsonSchemaObject = {
+  anyOf?: JsonSchemaObject[];
   enum?: readonly unknown[];
   items?: JsonSchemaObject;
   maxItems?: number;
@@ -258,21 +259,21 @@ describe("Nepal app tools MCP bridge", () => {
             }),
           }),
           expect.objectContaining({
-            name: "registerGeneratedProjectAssets",
+            name: "prepareAssetGeneration",
             inputSchema: expect.objectContaining({
               properties: expect.objectContaining({
-                generatedFilePaths: expect.objectContaining({
-                  items: { type: "string" },
-                  maxItems: 20,
-                  minItems: 1,
-                  type: "array",
-                }),
+                outputCapability: { enum: expect.any(Array), type: "string" },
+                recipeId: { type: "string" },
+                sourceAssetIds: { type: "array", items: { type: "string" } },
               }),
-              required: ["userRequest", "generatedFilePaths"],
+              anyOf: [
+                { required: ["recipeId", "sourceAssetIds"] },
+                { required: ["userRequest", "outputCapability"] },
+              ],
             }),
           }),
           expect.objectContaining({
-            name: "registerGeneratedAssetVariant",
+            name: "registerGeneratedAssets",
             inputSchema: expect.objectContaining({
               properties: expect.objectContaining({
                 decorationTarget: expect.objectContaining({
@@ -286,7 +287,18 @@ describe("Nepal app tools MCP bridge", () => {
                   required: ["pageId", "kind"],
                   type: "object",
                 }),
+                generatedFilePaths: expect.objectContaining({
+                  items: { type: "string" },
+                  maxItems: 20,
+                  minItems: 1,
+                  type: "array",
+                }),
               }),
+              required: ["generatedFilePaths"],
+              anyOf: [
+                { required: ["recipeId", "sourceAssetIds"] },
+                { required: ["userRequest", "outputCapability"] },
+              ],
             }),
           }),
         ]),
@@ -296,6 +308,11 @@ describe("Nepal app tools MCP bridge", () => {
     expect(tools.map((tool) => tool.name)).not.toEqual(
       expect.arrayContaining([
         "getSelectedPageVisibleText",
+        "prepareAssetVariantRecipe",
+        "prepareProjectAssetGeneration",
+        "registerGeneratedAssetVariant",
+        "registerGeneratedProjectAsset",
+        "registerGeneratedProjectAssets",
         "replacePageDecorationAssets",
         "validateBookSemantic",
       ])
@@ -312,11 +329,11 @@ describe("Nepal app tools MCP bridge", () => {
     const applyPageLayoutPatchTool = tools.find(
       (tool) => tool.name === "applyPageLayoutPatch"
     );
-    const prepareAssetVariantRecipeTool = tools.find(
-      (tool) => tool.name === "prepareAssetVariantRecipe"
+    const prepareAssetGenerationTool = tools.find(
+      (tool) => tool.name === "prepareAssetGeneration"
     );
-    const registerGeneratedAssetVariantTool = tools.find(
-      (tool) => tool.name === "registerGeneratedAssetVariant"
+    const registerGeneratedAssetsTool = tools.find(
+      (tool) => tool.name === "registerGeneratedAssets"
     );
     const includeNotesSchema =
       getProjectSnapshotTool?.inputSchema.properties?.includeNotes;
@@ -369,10 +386,10 @@ describe("Nepal app tools MCP bridge", () => {
       "playful-note",
     ]);
     expect(
-      prepareAssetVariantRecipeTool?.inputSchema.properties?.decorationTarget
+      prepareAssetGenerationTool?.inputSchema.properties?.decorationTarget
     ).toBeUndefined();
     expect(
-      registerGeneratedAssetVariantTool?.inputSchema.properties?.decorationTarget
+      registerGeneratedAssetsTool?.inputSchema.properties?.decorationTarget
     ).toEqual(
       expect.objectContaining({
         required: ["pageId", "kind"],

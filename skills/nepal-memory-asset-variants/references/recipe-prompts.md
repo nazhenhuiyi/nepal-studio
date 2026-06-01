@@ -1,12 +1,12 @@
 # Recipe Prompts
 
-这些 prompt 只服务 `nepal-memory-asset-variants` 的“素材变道具”流程。先调用 `prepareAssetVariantRecipe` 拿到 `recipe.id`、源图和输出要求，再按对应模板组织最终 `image_gen` prompt。
+这些 prompt 只服务 `nepal-memory-asset-variants` 的“素材变道具”流程。先调用 `prepareAssetGeneration` 拿到 `generation.recipeId`、源图和输出要求，再按对应模板组织最终 `image_gen` prompt。
 
 使用方式：
 
 - prompt 必须明确使用本轮附加的源图。
-- 可把 `{{sourceTitle}}` 替换成 `prepareAssetVariantRecipe.sourceAsset.title`。
-- 可把 `{{sourceDescription}}` 替换成 `prepareAssetVariantRecipe.sourceAsset.description` 里的视觉描述；跳过文件路径、EXIF、GPS、拍摄时间、坐标等技术元数据。没有可用描述时，用素材类型或简短说明代替。
+- 可把 `{{sourceTitle}}` 替换成 `prepareAssetGeneration.sourceAssets[0].title`。
+- 可把 `{{sourceDescription}}` 替换成 `prepareAssetGeneration.sourceAssets[0].description` 里的视觉描述；跳过文件路径、EXIF、GPS、拍摄时间、坐标等技术元数据。没有可用描述时，用素材类型或简短说明代替。
 - alpha 输出 recipe 已经在模板里要求 flat `#00ff00` chroma-key background；后续必须用本 skill 的 OpenCV helper 去背。
 - 不要把 target slot 的外观、硬件或交互结构写进图片 prompt。
 
