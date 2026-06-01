@@ -631,7 +631,7 @@ function resolveGeneratedProjectAssetSourcePath(
 function inferGenerationDefaults(input: ProjectAssetGenerationInput) {
   const text = input.userRequest.toLowerCase();
 
-  if (/(background|scene|texture|paper|背景|纹理|底纸|信纸|场景)/u.test(text)) {
+  if (/(scene|landscape|sky|window view|场景|风景|窗后|夜景|星空)/u.test(text)) {
     return {
       outputCapability: "background-scene" as const,
       transparentBackground: false,
@@ -695,7 +695,7 @@ function inferTitle(userRequest: string, outputCapability: AssetCapability) {
   }
 
   const titles = {
-    "background-scene": "生成背景素材",
+    "background-scene": "生成内容场景",
     "comic-panel": "生成漫画素材",
     "label-card": "生成标签卡片",
     "magnet-card": "生成冰箱贴",
@@ -726,7 +726,7 @@ function suggestedUsesForCapability(
   capability: AssetCapability
 ): AssetSuggestedUse[] {
   if (capability === "background-scene") {
-    return ["cover", "emotion-static", "open-window"];
+    return ["open-window", "starry-tunnel"];
   }
 
   if (capability === "photo-card" || capability === "label-card") {

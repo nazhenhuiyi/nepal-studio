@@ -1259,7 +1259,7 @@ function emotionStaticPage({
       },
       id: `${id}-mechanism`,
       settings: {
-        emotionStaticVariant: "bandaged-heart",
+        emotionStaticVariant: "quote",
       },
       skin: {
         id: "default",

@@ -169,56 +169,6 @@ describe("page mechanism asset helpers", () => {
       type: "text",
     });
 
-    const calendarTearPage = page({
-      content: {},
-      templateId: "calendar-tear",
-    });
-
-    expect(
-      collectMechanismContentSlots(calendarTearPage).find(
-        (slot) => slot.id === "revealText"
-      )
-    ).toMatchObject({
-      label: "隐藏留言",
-      required: true,
-      role: "content",
-      type: "text",
-    });
-    expect(
-      collectMechanismVisualSlots(calendarTearPage).find(
-        (slot) => slot.id === "calendarPaper"
-      )
-    ).toMatchObject({
-      label: "日历纸面",
-      role: "skin",
-      type: "asset",
-    });
-
-    const mailboxPage = page({
-      content: {},
-      templateId: "love-letter-mailbox",
-    });
-
-    expect(
-      collectMechanismContentSlots(mailboxPage).find(
-        (slot) => slot.id === "letterBody"
-      )
-    ).toMatchObject({
-      label: "情书正文",
-      required: true,
-      role: "content",
-      type: "text",
-    });
-    expect(
-      collectMechanismVisualSlots(mailboxPage).find(
-        (slot) => slot.id === "mailboxBody"
-      )
-    ).toMatchObject({
-      label: "信箱主体",
-      role: "skin",
-      type: "asset",
-    });
-
     const wishBottlePage = page({
       content: {},
       templateId: "wish-bottle",
@@ -446,6 +396,28 @@ describe("page mechanism asset helpers", () => {
         "portrait-cute-character",
       ],
     });
+    expect(contentAssetSlot("emotion-static", "featureAsset")).toMatchObject({
+      acceptedCapabilities: [
+        "original-photo",
+        "photo-card",
+        "label-card",
+        "magnet-card",
+        "stamp",
+        "transparent-cutout",
+      ],
+      editBounds: {
+        height: 172,
+        rotation: -3,
+        width: 155,
+        x: 430,
+        y: 612,
+      },
+      label: "小照片/卡片",
+      recommendedRecipeIds: undefined,
+    });
+    expect(
+      contentAssetSlot("emotion-static", "featureAsset").acceptedCapabilities
+    ).not.toContain("background-scene");
   });
 
   it("replaces a single content asset without touching skin selection", () => {

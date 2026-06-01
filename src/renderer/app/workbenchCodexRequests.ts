@@ -76,7 +76,7 @@ function inferProjectAssetCapability(
 ): AssetCapability {
   const text = `${input.userRequest} ${input.title ?? ""}`.toLowerCase();
 
-  if (/(background|scene|texture|paper|背景|纹理|底纸|信纸|场景)/u.test(text)) {
+  if (/(scene|landscape|sky|window view|场景|风景|窗后|夜景|星空)/u.test(text)) {
     return "background-scene";
   }
 

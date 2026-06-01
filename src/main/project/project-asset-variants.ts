@@ -578,7 +578,7 @@ function suggestedUsesForCapability(
   }
 
   if (capability === "background-scene" || capability === "comic-panel") {
-    return ["open-window"];
+    return ["open-window", "starry-tunnel"];
   }
 
   if (capability === "magnet-card" || capability === "stamp") {

@@ -16,7 +16,7 @@ describe("doodle renderer smoke", () => {
     );
 
     expect(html).toContain("canvas");
-    expect(html).toContain('data-emotion-static-variant="apple-frame"');
+    expect(html).toContain('data-emotion-static-variant="letter"');
   });
 
   it("renders light reveal text doodles inside the reveal layer", () => {
@@ -68,14 +68,16 @@ describe("doodle renderer smoke", () => {
     expect(html.slice(titleStart, titleStart + 600)).toContain("Kaiti SC");
   });
 
-  it("renders default emotion static preview text with its preset tilt", () => {
+  it("renders default emotion static preview text on the fixed paper grid", () => {
     const html = renderToString(
       <MechanismPreview assets={[]} page={{ ...createPageWithDoodle(), doodles: [] }} />
     );
     const titleStart = html.indexOf('data-text-binding="mechanismSlot:headline"');
 
     expect(titleStart).toBeGreaterThan(-1);
-    expect(html.slice(titleStart, titleStart + 300)).toContain("rotate(-0.5deg)");
+    expect(html.slice(titleStart, titleStart + 300)).toContain("left:130px");
+    expect(html.slice(titleStart, titleStart + 300)).toContain("top:248px");
+    expect(html.slice(titleStart, titleStart + 300)).toContain("rotate(0deg)");
   });
 
   it("renders cover image as the main cover visual", () => {
@@ -471,57 +473,6 @@ describe("doodle renderer smoke", () => {
     expect(html).toContain("已点赞：你真的很棒。");
   });
 
-  it("renders calendar tear reveal below the movable calendar page", () => {
-    const html = renderToString(
-      <MechanismPreview assets={[]} page={createCalendarTearPage()} />
-    );
-    const revealLayerStart = html.indexOf(
-      'data-calendar-tear-layer="reveal-card"'
-    );
-    const revealTextLayerStart = html.indexOf(
-      'data-text-layer="calendar-tear-reveal"'
-    );
-    const tearPageStart = html.indexOf('data-calendar-tear-layer="tear-page"');
-    const dateTextStart = html.indexOf(
-      'data-text-binding="mechanismSlot:dateLabel"'
-    );
-
-    expect(revealLayerStart).toBeGreaterThan(-1);
-    expect(revealTextLayerStart).toBeGreaterThan(revealLayerStart);
-    expect(tearPageStart).toBeGreaterThan(revealTextLayerStart);
-    expect(dateTextStart).toBeGreaterThan(tearPageStart);
-    expect(html).toContain('data-text-layer="calendar-tear"');
-    expect(html).toContain('data-calendar-tear-layer="ritual-wall"');
-    expect(html).toContain('data-calendar-tear-layer="front-ritual-marks"');
-    expect(html).toContain('data-calendar-tear-layer="falling-scraps"');
-    expect(html).toContain("5.20");
-    expect(html).toContain("这一天被认真保存。");
-  });
-
-  it("renders love letter mailbox text in the letter layer", () => {
-    const html = renderToString(
-      <MechanismPreview assets={[]} page={createLoveLetterMailboxPage()} />
-    );
-    const stageLayerStart = html.indexOf(
-      'data-text-layer="love-letter-mailbox"'
-    );
-    const letterLayerStart = html.indexOf(
-      'data-text-layer="love-letter-mailbox-letter"'
-    );
-    const letterBodyStart = html.indexOf(
-      'data-text-binding="mechanismSlot:letterBody"'
-    );
-
-    expect(stageLayerStart).toBeGreaterThan(-1);
-    expect(letterLayerStart).toBeGreaterThan(-1);
-    expect(letterBodyStart).toBeGreaterThan(letterLayerStart);
-    expect(html).toContain('data-mailbox-layer="body"');
-    expect(html).toContain('data-mailbox-layer="door"');
-    expect(html).toContain('data-mailbox-layer="envelope-flap"');
-    expect(html).toContain('data-mailbox-layer="letter-paper"');
-    expect(html).toContain("谢谢你和我一起把小事收成纪念。");
-  });
-
   it("renders wish bottle scroll between bottle layers and text on the scroll", () => {
     const html = renderToString(
       <MechanismPreview assets={[]} page={createWishBottlePage()} />
@@ -907,13 +858,13 @@ describe("doodle renderer smoke", () => {
     expect(html).not.toContain("播放两只老虎");
   });
 
-  it("renders emotion static background while empty slots stay visually blank", () => {
+  it("renders emotion static paper while empty slots stay visually blank", () => {
     const html = renderToString(
       <MechanismPreview assets={[]} page={createEmotionStaticPage(false)} />
     );
 
-    expect(html).toContain('data-emotion-static-variant="bandaged-heart"');
-    expect(html).toContain('data-emotion-static-layer="background"');
+    expect(html).toContain('data-emotion-static-variant="quote"');
+    expect(html).toContain('data-emotion-static-layer="paper"');
     expect(html).not.toContain('data-text-binding="mechanismSlot:headline"');
     expect(html).not.toContain('data-text-binding="mechanismSlot:body"');
     expect(html).not.toContain('data-text-binding="mechanismSlot:tinyNote"');
@@ -948,6 +899,20 @@ describe("doodle renderer smoke", () => {
     expect(html).toContain("慢慢来");
     expect(html).toContain("今天也有被温柔接住");
     expect(html).toContain("留在这里");
+  });
+
+  it("renders material note feature assets even when they are not images", () => {
+    const asset = createTextAsset("asset-feature-note");
+    const html = renderToString(
+      <MechanismPreview
+        assets={[asset]}
+        page={createMaterialNotePage(asset.id)}
+      />
+    );
+
+    expect(html).toContain('data-emotion-static-layer="feature-card"');
+    expect(html).toContain("手写便签");
+    expect(html).toContain("她说今天要开心");
   });
 
   it("renders birthday cake default and activated text states", () => {
@@ -1538,98 +1503,6 @@ function createLikeButtonPage(): Page {
   };
 }
 
-function createCalendarTearPage(): Page {
-  return {
-    ...createPageWithDoodle(),
-    doodles: [],
-    mechanism: {
-      id: "mechanism-calendar-tear",
-      templateId: "calendar-tear",
-      skin: { id: "default" },
-      content: {
-        dateLabel: {
-          type: "text",
-          field: {
-            value: "5.20",
-            origin: "ai",
-            confirmedByUser: false,
-          },
-        },
-        revealText: {
-          type: "text",
-          field: {
-            value: "这一天被认真保存。",
-            origin: "ai",
-            confirmedByUser: false,
-          },
-        },
-        tearHint: {
-          type: "text",
-          field: {
-            value: "撕下这一天",
-            origin: "ai",
-            confirmedByUser: false,
-          },
-        },
-      },
-    },
-  };
-}
-
-function createLoveLetterMailboxPage(): Page {
-  return {
-    ...createPageWithDoodle(),
-    doodles: [],
-    mechanism: {
-      id: "mechanism-love-letter-mailbox",
-      templateId: "love-letter-mailbox",
-      skin: { id: "default" },
-      content: {
-        letterBody: {
-          type: "text",
-          field: {
-            value: "谢谢你和我一起把小事收成纪念。",
-            origin: "ai",
-            confirmedByUser: false,
-          },
-        },
-        letterTitle: {
-          type: "text",
-          field: {
-            value: "写给我的老婆",
-            origin: "ai",
-            confirmedByUser: false,
-          },
-        },
-        mailboxLabel: {
-          type: "text",
-          field: {
-            value: "520 Mail",
-            origin: "ai",
-            confirmedByUser: false,
-          },
-        },
-        openHint: {
-          type: "text",
-          field: {
-            value: "点开这封信",
-            origin: "ai",
-            confirmedByUser: false,
-          },
-        },
-        signature: {
-          type: "text",
-          field: {
-            value: "from 我",
-            origin: "ai",
-            confirmedByUser: false,
-          },
-        },
-      },
-    },
-  };
-}
-
 function createWishBottlePage(): Page {
   return {
     ...createPageWithDoodle(),
@@ -1696,6 +1569,35 @@ function createImageAsset(id: string, filePath: string): Asset {
     tags: { value: ["照片"], origin: "user", confirmedByUser: true },
     suggestedUses: {
       value: ["polaroid"],
+      origin: "user",
+      confirmedByUser: true,
+    },
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+function createTextAsset(id: string): Asset {
+  const now = "2026-05-17T00:00:00.000Z";
+
+  return {
+    id,
+    type: "text",
+    origin: "user",
+    title: {
+      value: "手写便签",
+      origin: "user",
+      confirmedByUser: true,
+    },
+    text: {
+      value: "她说今天要开心",
+      origin: "user",
+      confirmedByUser: true,
+    },
+    people: { value: [], origin: "user", confirmedByUser: true },
+    tags: { value: ["便签"], origin: "user", confirmedByUser: true },
+    suggestedUses: {
+      value: ["emotion-static"],
       origin: "user",
       confirmedByUser: true,
     },
@@ -2075,8 +1977,8 @@ function createEmotionStaticPage(withText: boolean): Page {
       id: "mechanism-emotion-static",
       templateId: "emotion-static",
       skin: { id: "default" },
-settings: {
-        emotionStaticVariant: "bandaged-heart",
+      settings: {
+        emotionStaticVariant: "quote",
       },
       content: {
         body: {
@@ -2101,6 +2003,32 @@ settings: {
             value: withText ? "留在这里" : "",
             origin: "user",
             confirmedByUser: true,
+          },
+        },
+      },
+    },
+  };
+}
+
+function createMaterialNotePage(featureAssetId: string): Page {
+  const page = createEmotionStaticPage(true);
+
+  return {
+    ...page,
+    mechanism: {
+      ...page.mechanism,
+      settings: {
+        emotionStaticVariant: "material-note",
+      },
+      content: {
+        ...page.mechanism.content,
+        featureAsset: {
+          type: "asset",
+          asset: {
+            ref: {
+              source: "project",
+              assetId: featureAssetId,
+            },
           },
         },
       },

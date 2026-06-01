@@ -433,49 +433,6 @@ content: {},
     ).toMatchObject({ height: 38, width: 260, x: 230, y: 788, zIndex: 78 });
   });
 
-  it("uses love letter mailbox defaults for label, hint, and letter text", () => {
-    const page = {
-      ...createPage(),
-      mechanism: {
-        id: "mechanism-love-letter-mailbox",
-        templateId: "love-letter-mailbox" as const,
-        skin: { id: "default" },
-        content: {},
-      },
-    };
-
-    expect(
-      resolveCurrentPageTextPlacement(page, {
-        type: "mechanismSlot",
-        slotId: "mailboxLabel",
-      })
-    ).toMatchObject({ height: 34, width: 158, x: 227, y: 273, zIndex: 78 });
-    expect(
-      resolveCurrentPageTextPlacement(page, {
-        type: "mechanismSlot",
-        slotId: "openHint",
-      })
-    ).toMatchObject({ height: 38, width: 286, x: 217, y: 846, zIndex: 78 });
-    expect(
-      resolveCurrentPageTextPlacement(page, {
-        type: "mechanismSlot",
-        slotId: "letterTitle",
-      })
-    ).toMatchObject({ height: 48, width: 336, x: 192, y: 424, zIndex: 86 });
-    expect(
-      resolveCurrentPageTextPlacement(page, {
-        type: "mechanismSlot",
-        slotId: "letterBody",
-      })
-    ).toMatchObject({ height: 150, width: 360, x: 180, y: 498, zIndex: 86 });
-    expect(
-      resolveCurrentPageTextPlacement(page, {
-        type: "mechanismSlot",
-        slotId: "signature",
-      })
-    ).toMatchObject({ height: 34, width: 148, x: 392, y: 654, zIndex: 86 });
-  });
-
   it("uses pocket defaults for label, card note, and hint", () => {
     const page = {
       ...createPage(),
@@ -686,121 +643,21 @@ content: {},
     ).toMatchObject({ height: 38, width: 142, x: 488, y: 330, zIndex: 86 });
   });
 
-  it.each([
-    [
-      "apple-frame",
-      {
-        body: { height: 250, width: 420, x: 150, y: 360, zIndex: 54 },
-        headline: { height: 74, width: 404, x: 158, y: 278, zIndex: 55 },
-        tinyNote: { height: 58, width: 260, x: 230, y: 626, zIndex: 55 },
-      },
-    ],
-    [
-      "bandaged-heart",
-      {
-        body: { height: 336, width: 318, x: 306, y: 292, zIndex: 54 },
-        headline: { height: 74, width: 286, x: 326, y: 202, zIndex: 55 },
-        tinyNote: { height: 58, width: 340, x: 188, y: 816, zIndex: 55 },
-      },
-    ],
-    [
-      "hourglass-flower",
-      {
-        body: { height: 360, width: 286, x: 336, y: 254, zIndex: 54 },
-        headline: { height: 76, width: 274, x: 342, y: 164, zIndex: 55 },
-        tinyNote: { height: 58, width: 334, x: 194, y: 806, zIndex: 55 },
-      },
-    ],
-    [
-      "star-cat-cheer",
-      {
-        body: { height: 300, width: 472, x: 124, y: 326, zIndex: 54 },
-        headline: { height: 80, width: 456, x: 132, y: 226, zIndex: 55 },
-        tinyNote: { height: 62, width: 320, x: 202, y: 720, zIndex: 55 },
-      },
-    ],
-    [
-      "blue-night-wave",
-      {
-        body: { height: 260, width: 424, x: 148, y: 366, zIndex: 54 },
-        headline: { height: 78, width: 416, x: 152, y: 282, zIndex: 55 },
-        tinyNote: { height: 68, width: 388, x: 166, y: 714, zIndex: 55 },
-      },
-    ],
-    [
-      "butterfly-heart",
-      {
-        body: { height: 350, width: 312, x: 276, y: 306, zIndex: 54 },
-        headline: { height: 74, width: 324, x: 268, y: 218, zIndex: 55 },
-        tinyNote: { height: 60, width: 400, x: 160, y: 746, zIndex: 55 },
-      },
-    ],
-    [
-      "seaside-shell",
-      {
-        body: { height: 300, width: 430, x: 150, y: 320, zIndex: 54 },
-        headline: { height: 78, width: 380, x: 184, y: 226, zIndex: 55 },
-        tinyNote: { height: 62, width: 300, x: 218, y: 704, zIndex: 55 },
-      },
-    ],
-    [
-      "mountain-lake-dawn",
-      {
-        body: { height: 274, width: 468, x: 126, y: 340, zIndex: 54 },
-        headline: { height: 78, width: 436, x: 142, y: 246, zIndex: 55 },
-        tinyNote: { height: 62, width: 332, x: 196, y: 704, zIndex: 55 },
-      },
-    ],
-    [
-      "river-valley-trail",
-      {
-        body: { height: 326, width: 334, x: 250, y: 298, zIndex: 54 },
-        headline: { height: 74, width: 340, x: 252, y: 206, zIndex: 55 },
-        tinyNote: { height: 62, width: 402, x: 112, y: 730, zIndex: 55 },
-      },
-    ],
-    [
-      "seasonal-meal-grid",
-      {
-        body: { height: 306, width: 456, x: 132, y: 326, zIndex: 54 },
-        headline: { height: 76, width: 436, x: 142, y: 228, zIndex: 55 },
-        tinyNote: { height: 60, width: 340, x: 192, y: 720, zIndex: 55 },
-      },
-    ],
-    [
-      "kitchen-supper-window",
-      {
-        body: { height: 322, width: 404, x: 132, y: 284, zIndex: 54 },
-        headline: { height: 76, width: 384, x: 138, y: 190, zIndex: 55 },
-        tinyNote: { height: 62, width: 320, x: 250, y: 684, zIndex: 55 },
-      },
-    ],
-    [
-      "wind-flower-moon",
-      {
-        body: { height: 312, width: 406, x: 104, y: 322, zIndex: 54 },
-        headline: { height: 78, width: 382, x: 116, y: 228, zIndex: 55 },
-        tinyNote: { height: 62, width: 340, x: 184, y: 732, zIndex: 55 },
-      },
-    ],
-    [
-      "snow-moon-letter",
-      {
-        body: { height: 300, width: 400, x: 160, y: 340, zIndex: 54 },
-        headline: { height: 76, width: 372, x: 174, y: 250, zIndex: 55 },
-        tinyNote: { height: 62, width: 330, x: 204, y: 706, zIndex: 55 },
-      },
-    ],
-  ] as const)(
+  it.each(["letter", "quote", "material-note"] as const)(
     "uses emotion static defaults for %s",
-    (emotionStaticVariant, expected) => {
+    (emotionStaticVariant) => {
+      const expected = {
+        body: { height: 232, width: 430, x: 145, y: 384, zIndex: 54 },
+        headline: { height: 86, width: 460, x: 130, y: 248, zIndex: 55 },
+        tinyNote: { height: 58, width: 300, x: 210, y: 790, zIndex: 55 },
+      };
       const page = {
         ...createPage(),
         mechanism: {
           id: "mechanism-emotion-static",
           templateId: "emotion-static" as const,
           skin: { id: "default" },
-settings: { emotionStaticVariant },
+          settings: { emotionStaticVariant },
           content: {},
         },
       };
@@ -843,7 +700,7 @@ settings: { emotionStaticVariant },
         id: "mechanism-emotion-static",
         templateId: "emotion-static",
         skin: { id: "default" },
-        settings: { emotionStaticVariant: "blue-night-wave" },
+        settings: { emotionStaticVariant: "letter" },
         content: {},
       },
     };
@@ -854,16 +711,44 @@ settings: { emotionStaticVariant },
           {
             id: "text-mechanismSlot-headline",
             binding,
-            placement: getEmotionStaticTextPlacement("blue-night-wave", "headline"),
+            placement: getEmotionStaticTextPlacement("letter", "headline"),
             style: { color: "#123456" },
           },
         ],
       },
     };
+    const quotePage: Page = {
+      ...page,
+      mechanism: {
+        ...page.mechanism,
+        settings: { emotionStaticVariant: "quote" },
+      },
+    };
+    const bodyBinding = { type: "mechanismSlot" as const, slotId: "body" };
 
     expect(
       resolvePageTextStyle(page, binding, defaultEmotionStaticTextStyle(page, binding))
-    ).toEqual({ color: "#182646", textAlign: "center" });
+    ).toEqual({
+      color: "#2f251d",
+      fontFamily: "xiaolai",
+      fontSize: 34,
+      fontWeight: 600,
+      lineHeight: 1.28,
+      textAlign: "center",
+    });
+    expect(
+      resolvePageTextStyle(
+        quotePage,
+        bodyBinding,
+        defaultEmotionStaticTextStyle(quotePage, bodyBinding)
+      )
+    ).toEqual({
+      color: "#3d3026",
+      fontFamily: "xiaolai",
+      fontSize: 28,
+      lineHeight: 1.52,
+      textAlign: "center",
+    });
     expect(
       resolvePageTextStyle(
         customStyledPage,
@@ -896,7 +781,7 @@ settings: { emotionStaticVariant },
         id: "mechanism-emotion-static",
         templateId: "emotion-static",
         skin: { id: "default" },
-settings: { emotionStaticVariant: "apple-frame" },
+        settings: { emotionStaticVariant: "letter" },
         content: {},
       },
       layout: {
@@ -929,33 +814,33 @@ settings: { emotionStaticVariant: "apple-frame" },
 
     const nextPage = updateEmotionStaticVariantForPage(
       page,
-      "hourglass-flower",
+      "material-note",
       "2026-05-17T00:00:01.000Z"
     );
 
     expect(nextPage.mechanism.settings?.emotionStaticVariant).toBe(
-      "hourglass-flower"
+      "material-note"
     );
     expect(nextPage.updatedAt).toBe("2026-05-17T00:00:01.000Z");
     expect(placementForSlot(nextPage, "headline")).toMatchObject({
-      height: 76,
-      width: 274,
-      x: 342,
-      y: 164,
+      height: 86,
+      width: 460,
+      x: 130,
+      y: 248,
       zIndex: 55,
     });
     expect(placementForSlot(nextPage, "body")).toMatchObject({
-      height: 360,
-      width: 286,
-      x: 336,
-      y: 254,
+      height: 232,
+      width: 430,
+      x: 145,
+      y: 384,
       zIndex: 54,
     });
     expect(placementForSlot(nextPage, "tinyNote")).toMatchObject({
       height: 58,
-      width: 334,
-      x: 194,
-      y: 806,
+      width: 300,
+      x: 210,
+      y: 790,
       zIndex: 55,
     });
     expect(styleForSlot(nextPage, "headline")).toEqual({ color: "#123456" });

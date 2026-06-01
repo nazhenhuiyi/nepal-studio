@@ -794,7 +794,7 @@ export function ProjectAssetGenerationPanel({
         {isSidebarLayout ? (
           <div className="grid gap-3 rounded-md border border-border bg-background/65 p-3">
             <p className="m-0 text-xs leading-5 text-muted-foreground">
-              做贴纸、邮票、邮戳、冰箱贴或背景纸，结果进 AI 区。
+              做贴纸、邮票、邮戳、冰箱贴、小卡片或内容场景，结果进 AI 区。
             </p>
             <div className="grid grid-cols-2 gap-1.5 text-[0.68rem] text-muted-foreground">
               <span className="rounded-sm bg-muted px-2 py-1">
@@ -894,7 +894,7 @@ export function ProjectAssetGenerationPanel({
               </div>
               <div className="grid grid-cols-[repeat(auto-fit,minmax(128px,1fr))] gap-2">
                 <GenerationStyleButton
-                  description="背景纸、小贴纸或装饰都可以"
+                  description="小卡片、小贴纸或装饰都可以"
                   disabled={isBusy}
                   label="自由素材"
                   selected={selectedStyleId === "freeform"}
@@ -1338,7 +1338,7 @@ function AssetEvidencePanel({
               </TooltipProvider>
             ) : (
               <div className="mt-3 rounded-md border border-dashed border-border p-4">
-                <EmptyLine text="生成后的贴纸、邮票、冰箱贴和背景纸会出现在这里。" />
+                <EmptyLine text="生成后的贴纸、邮票、冰箱贴、小卡片和内容场景会出现在这里。" />
               </div>
             )}
           </div>

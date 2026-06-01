@@ -49,7 +49,7 @@ export function generationDraftPlaceholder(selectedRecipe?: AssetRecipe) {
     return `补充颜色、氛围或小细节；也可以留空，按“${generationStyleLabel(selectedRecipe)}”生成。`;
   }
 
-  return "比如：手作生日贴纸、彩笔星星背景纸、生日冰箱贴...";
+  return "比如：手作生日贴纸、彩笔星星小卡片、生日冰箱贴...";
 }
 
 export function generationRequestText({

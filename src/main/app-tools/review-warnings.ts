@@ -5,7 +5,6 @@ import type { ReviewPageInteractionState } from "./nepal-app-tools";
 const primaryAssetHiddenByDefaultTemplateIds = new Set([
   "accordion",
   "fortune-draw",
-  "love-letter-mailbox",
   "open-window",
   "pocket",
   "polaroid",

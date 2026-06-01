@@ -48,7 +48,7 @@ Nepal Studio 是一个本地优先的 AI 记忆书创作台。用户把照片、
 
 - 素材上传后、素材标题/标签/metadata、首批素材开箱、增量素材进入判断：交给 `nepal-memory-materials`。
 - 整本生成、重排、加页、已有页面编辑、局部文案/素材/机制/布局修复：交给 `nepal-memory-arrangement`。
-- 把照片、票根、物件或描述派生成贴纸、邮票、纸偶、背景纸等视觉素材：交给 `nepal-memory-asset-variants`。
+- 把照片、票根、物件或描述派生成贴纸、邮票、纸偶、小卡片或窗后/星空内容画面等视觉素材：交给 `nepal-memory-asset-variants`。
 - 送出前检查、封面标题、分享话术、能不能发给 TA 看：交给 `nepal-memory-share`。
 - 工具调用、写入、校验、预览失败或生产问题：交给 `nepal-memory-production-tools`。
 

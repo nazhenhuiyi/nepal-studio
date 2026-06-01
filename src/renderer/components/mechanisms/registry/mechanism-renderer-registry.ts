@@ -2,14 +2,12 @@ import type { ComponentType } from "react";
 import type { MechanismTemplateId } from "@shared/types";
 import { AccordionMechanism } from "../renderers/AccordionMechanism";
 import { BirthdayCakeMechanism } from "../renderers/BirthdayCakeMechanism";
-import { CalendarTearMechanism } from "../renderers/CalendarTearMechanism";
 import { CoverMechanism } from "../renderers/CoverMechanism";
 import { EmotionStaticMechanism } from "../renderers/EmotionStaticMechanism";
 import { FilmProjectorMechanism } from "../renderers/FilmProjectorMechanism";
 import { FortuneDrawMechanism } from "../renderers/FortuneDrawMechanism";
 import { LightRevealMechanism } from "../renderers/LightRevealMechanism";
 import { LikeButtonMechanism } from "../renderers/LikeButtonMechanism";
-import { LoveLetterMailboxMechanism } from "../renderers/LoveLetterMailboxMechanism";
 import { OpenWindowMechanism } from "../renderers/OpenWindowMechanism";
 import { PianoMechanism } from "../renderers/PianoMechanism";
 import { PocketMechanism } from "../renderers/PocketMechanism";
@@ -36,7 +34,6 @@ export const mechanismPreviewCapabilityByTemplateId = {
   "film-projector": { renderer: "specialized", label: "专属画布预览" },
   "fortune-draw": { renderer: "specialized", label: "专属画布预览" },
   "light-reveal": { renderer: "specialized", label: "专属画布预览" },
-  "love-letter-mailbox": { renderer: "specialized", label: "专属画布预览" },
   "open-window": { renderer: "specialized", label: "专属画布预览" },
   piano: { renderer: "specialized", label: "专属画布预览" },
   pocket: { renderer: "specialized", label: "专属画布预览" },
@@ -45,7 +42,6 @@ export const mechanismPreviewCapabilityByTemplateId = {
   "scratch-card": { renderer: "specialized", label: "专属画布预览" },
   "lucky-wheel": { renderer: "specialized", label: "专属画布预览" },
   "like-button": { renderer: "specialized", label: "专属画布预览" },
-  "calendar-tear": { renderer: "specialized", label: "专属画布预览" },
   "pull-tab": { renderer: "specialized", label: "专属画布预览" },
   "starry-tunnel": { renderer: "specialized", label: "专属画布预览" },
   "wish-bottle": { renderer: "specialized", label: "专属画布预览" },
@@ -65,7 +61,6 @@ const specializedMechanismRenderers: Partial<
   "film-projector": FilmProjectorMechanism,
   "fortune-draw": FortuneDrawMechanism,
   "light-reveal": LightRevealMechanism,
-  "love-letter-mailbox": LoveLetterMailboxMechanism,
   "open-window": OpenWindowMechanism,
   piano: PianoMechanism,
   pocket: PocketMechanism,
@@ -74,7 +69,6 @@ const specializedMechanismRenderers: Partial<
   "scratch-card": ScratchCardMechanism,
   "lucky-wheel": LuckyWheelMechanism,
   "like-button": LikeButtonMechanism,
-  "calendar-tear": CalendarTearMechanism,
   "pull-tab": PullTabMechanism,
   "starry-tunnel": StarryTunnelMechanism,
   "wish-bottle": WishBottleMechanism,

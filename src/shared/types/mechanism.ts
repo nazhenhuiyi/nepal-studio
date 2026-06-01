@@ -4,22 +4,9 @@ import type { Field } from "./field";
 import type { BuiltinMechanismAssetId } from "../mechanisms/builtin-assets";
 
 export const EMOTION_STATIC_VARIANT_IDS = [
-  "apple-frame",
-  "bandaged-heart",
-  "hourglass-flower",
-  "star-cat-cheer",
-  "blue-night-wave",
-  "butterfly-heart",
-  "seaside-shell",
-  "mountain-lake-dawn",
-  "river-valley-trail",
-  "seasonal-meal-grid",
-  "kitchen-supper-window",
-  "wind-flower-moon",
-  "snow-moon-letter",
-  "birthday-cake-wish",
-  "birthday-marker-stars",
-  "birthday-letter-paper",
+  "letter",
+  "quote",
+  "material-note",
 ] as const;
 export type EmotionStaticVariantId =
   (typeof EMOTION_STATIC_VARIANT_IDS)[number];
@@ -35,8 +22,6 @@ export const MECHANISM_TEMPLATE_IDS = [
   "scratch-card",
   "lucky-wheel",
   "like-button",
-  "calendar-tear",
-  "love-letter-mailbox",
   "wish-bottle",
   "birthday-cake",
   "open-window",

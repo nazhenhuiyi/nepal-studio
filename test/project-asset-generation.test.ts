@@ -145,12 +145,12 @@ describe("project asset generation", () => {
         generatedFilePath: "tmp/imagegen/background.png",
         outputCapability: "background-scene",
         title: "由登记工具推断",
-        userRequest: "生成一张柔和生日背景纸，暖白底，适合作为祝福书页面背景",
+        userRequest: "生成一张柔和窗后夜景场景，暖白色调，适合开窗页揭示",
       }
     );
 
     expect(result.asset.title.value).toBe(
-      "生成一张柔和生日背景纸，暖白底，适合作为祝福书页"
+      "生成一张柔和窗后夜景场景，暖白色调，适合开窗页揭"
     );
     expect(result.asset.title.value).not.toBe("由登记工具推断");
   });

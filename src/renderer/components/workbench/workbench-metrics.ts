@@ -67,8 +67,6 @@ export const assetUseLabels: Record<AssetSuggestedUse, string> = {
   "scratch-card": "刮刮卡",
   "lucky-wheel": "幸运转盘",
   "like-button": "点赞机关页",
-  "calendar-tear": "日历撕页",
-  "love-letter-mailbox": "信箱情书",
   "wish-bottle": "许愿瓶",
   "open-window": "开窗页",
   "light-reveal": "光照揭示",
@@ -83,7 +81,7 @@ export const assetUseLabels: Record<AssetSuggestedUse, string> = {
 };
 
 export const assetCapabilityLabels: Record<AssetCapability, string> = {
-  "background-scene": "背景",
+  "background-scene": "内容场景",
   "comic-panel": "漫画",
   "label-card": "标签卡",
   "magnet-card": "冰箱贴",

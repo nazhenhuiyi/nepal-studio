@@ -23,8 +23,6 @@ export const ASSET_SUGGESTED_USES = [
   "scratch-card",
   "lucky-wheel",
   "like-button",
-  "calendar-tear",
-  "love-letter-mailbox",
   "wish-bottle",
   "birthday-cake",
   "open-window",

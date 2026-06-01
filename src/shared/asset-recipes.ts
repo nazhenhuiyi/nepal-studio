@@ -77,7 +77,7 @@ export const assetRecipes: AssetRecipe[] = [
   {
     id: "photo-window-scene",
     label: "照片风格化场景",
-    description: "把照片变成温柔插画、纸艺或动漫化场景，可被不同页面裁切或遮罩使用。",
+    description: "把照片变成温柔插画、纸艺或动漫化内容画面，适合放在窗后、星空或揭示槽位。",
     inputAssetTypes: ["photo", "place", "other"],
     outputCapability: "background-scene",
     transparentBackground: false,

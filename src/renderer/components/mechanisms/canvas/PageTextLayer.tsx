@@ -36,9 +36,6 @@ export type PageTextLayerVariant =
   | "gachapon-hint"
   | "gachapon-label"
   | "gift-hint"
-  | "calendar-date"
-  | "calendar-hint"
-  | "calendar-reveal"
   | "scratch-date"
   | "scratch-hidden-text"
   | "scratch-hint"
@@ -52,11 +49,6 @@ export type PageTextLayerVariant =
   | "like-prompt"
   | "like-response"
   | "like-title"
-  | "mailbox-hint"
-  | "mailbox-label"
-  | "mailbox-letter-body"
-  | "mailbox-letter-signature"
-  | "mailbox-letter-title"
   | "wish-bottle-hint"
   | "wish-bottle-label"
   | "wish-bottle-signature"
@@ -152,12 +144,6 @@ const variantClassNames: Record<PageTextLayerVariant, string> = {
     "grid place-items-center rounded-[5px] border border-[#8f5e2c]/20 bg-[#f8e0a8]/70 px-2 py-1 text-center text-[0.9rem] font-bold leading-tight text-[#573325] shadow-sm",
   "gift-hint":
     "text-center text-[2.25rem] font-bold leading-tight text-[#0b4e9f] drop-shadow-[0_1px_0_rgba(255,255,255,0.72)]",
-  "calendar-date":
-    "grid place-items-center text-center text-[4.5rem] font-bold leading-none text-[#b8463e] drop-shadow-[0_2px_0_rgba(255,247,222,0.78)]",
-  "calendar-hint":
-    "rounded-full border border-[#b84a42]/22 bg-[#fff7dc]/72 px-3 py-1 text-center text-[0.82rem] font-bold leading-5 text-[#9d3b32] shadow-[0_5px_10px_rgba(87,60,24,0.08)]",
-  "calendar-reveal":
-    "px-5 py-3 text-center text-[1.32rem] font-bold leading-[1.42] text-[#4b3024] drop-shadow-[0_1px_0_rgba(255,250,224,0.78)]",
   hint: "rounded-[5px] bg-[#17120d]/80 px-3 py-2 text-xs leading-5 text-white/[0.84] shadow-sm",
   "scratch-date":
     "rounded-full border border-[#c99255]/32 bg-[#fff9e8]/76 px-3 py-1 text-center text-[0.86rem] font-bold leading-5 text-[#8e5530] shadow-sm",
@@ -189,16 +175,6 @@ const variantClassNames: Record<PageTextLayerVariant, string> = {
     "text-left text-[1.32rem] font-bold leading-[1.24] text-[#15120d] drop-shadow-[0_1px_0_rgba(255,249,183,0.65)]",
   "light-surface":
     "grid gap-1 text-[1.24rem] font-semibold leading-[1.28] text-[#2a231b]",
-  "mailbox-hint":
-    "rounded-full border border-[#b74b40]/25 bg-[#fff7dc]/72 px-3 py-1 text-center text-[0.82rem] font-bold leading-5 text-[#9d3b32] shadow-[0_5px_10px_rgba(87,60,24,0.08)]",
-  "mailbox-label":
-    "grid place-items-center rounded-[5px] border border-[#8f5e2c]/20 bg-[#f8dfaa]/70 px-2 py-1 text-center text-[0.86rem] font-bold leading-tight text-[#5a3426] shadow-sm",
-  "mailbox-letter-body":
-    "px-5 py-2 text-left text-[1.1rem] font-semibold leading-[1.45] text-[#3d2a1f] drop-shadow-[0_1px_0_rgba(255,250,224,0.72)]",
-  "mailbox-letter-signature":
-    "px-3 py-1 text-right text-[1.02rem] font-bold leading-tight text-[#875142] drop-shadow-[0_1px_0_rgba(255,250,224,0.72)]",
-  "mailbox-letter-title":
-    "grid place-items-center text-center text-[1.5rem] font-bold leading-tight text-[#5c2f28] drop-shadow-[0_1px_0_rgba(255,250,224,0.74)]",
   "wish-bottle-hint":
     "rounded-full border border-[#6eafb6]/24 bg-[#fff7dd]/64 px-3 py-1 text-center text-[0.78rem] font-bold leading-5 text-[#287584] shadow-[0_5px_10px_rgba(49,78,83,0.08)] backdrop-blur-[1px]",
   "wish-bottle-label":

@@ -887,45 +887,29 @@ content: {
     expect(validate(project), JSON.stringify(validate.errors)).toBe(true);
   });
 
-  it("accepts a love letter mailbox mechanism page", () => {
+  it("rejects removed mechanism template ids", () => {
     const ajv = new Ajv2020({ allErrors: true });
     addFormats(ajv);
     const validate = ajv.compile(schema);
     const now = "2026-05-17T00:00:00.000Z";
-    const project = {
+    const projectForTemplate = (templateId: string) => ({
       schemaVersion: 1,
       assets: [],
       pages: [
         {
-          id: "page-love-letter-mailbox",
+          id: `page-${templateId}`,
           order: 4,
-          title: field("520 邮箱情书"),
-          chapter: field("收信时间"),
-          story: field("点开信箱，取出一封短情书。"),
+          title: field("旧机关页"),
+          chapter: field("旧机关"),
+          story: field("这个机关已经从产品模板里移除。"),
           mechanism: {
-            id: "mechanism-love-letter-mailbox",
-            templateId: "love-letter-mailbox",
+            id: `mechanism-${templateId}`,
+            templateId,
             skin: { id: "default" },
             content: {
-              letterBody: {
+              body: {
                 type: "text",
-                field: field("谢谢你和我一起把小事收成纪念。"),
-              },
-              letterTitle: {
-                type: "text",
-                field: field("写给我的老婆"),
-              },
-              mailboxLabel: {
-                type: "text",
-                field: field("520 Mail"),
-              },
-              openHint: {
-                type: "text",
-                field: field("点开这封信"),
-              },
-              signature: {
-                type: "text",
-                field: field("from 我"),
+                field: field("旧内容"),
               },
             },
           },
@@ -935,9 +919,10 @@ content: {
       ],
       createdAt: now,
       updatedAt: now,
-    };
+    });
 
-    expect(validate(project), JSON.stringify(validate.errors)).toBe(true);
+    expect(validate(projectForTemplate("calendar-tear"))).toBe(false);
+    expect(validate(projectForTemplate("love-letter-mailbox"))).toBe(false);
   });
 
   it("accepts an open window mechanism page", () => {
@@ -1296,21 +1281,7 @@ settings: {
     expect(validate(project), JSON.stringify(validate.errors)).toBe(true);
   });
 
-  it.each([
-    "apple-frame",
-    "bandaged-heart",
-    "hourglass-flower",
-    "star-cat-cheer",
-    "blue-night-wave",
-    "butterfly-heart",
-    "seaside-shell",
-    "mountain-lake-dawn",
-    "river-valley-trail",
-    "seasonal-meal-grid",
-    "kitchen-supper-window",
-    "wind-flower-moon",
-    "snow-moon-letter",
-  ])(
+  it.each(["letter", "quote", "material-note"])(
     "accepts an emotion static mechanism page with %s",
     (emotionStaticVariant) => {
       const ajv = new Ajv2020({ allErrors: true });
@@ -1331,7 +1302,7 @@ settings: {
               id: "mechanism-emotion-static",
               templateId: "emotion-static",
               skin: { id: "default" },
-settings: {
+              settings: {
                 emotionStaticVariant,
               },
               content: {

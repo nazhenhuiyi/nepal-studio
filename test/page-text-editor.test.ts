@@ -203,51 +203,6 @@ describe("page text editor data helpers", () => {
     });
   });
 
-  it("collects love letter mailbox text slots", () => {
-    const items = collectPageTextEditorItems(createLoveLetterMailboxPage());
-
-    expect(
-      items.find((item) => item.key === "mechanismSlot:mailboxLabel")
-    ).toMatchObject({
-      group: "机关文字",
-      label: "信箱标签",
-      required: false,
-      value: "520 Mail",
-    });
-    expect(
-      items.find((item) => item.key === "mechanismSlot:openHint")
-    ).toMatchObject({
-      group: "机关文字",
-      label: "开信提示",
-      required: false,
-      value: "点开这封信",
-    });
-    expect(
-      items.find((item) => item.key === "mechanismSlot:letterTitle")
-    ).toMatchObject({
-      group: "机关文字",
-      label: "信纸标题",
-      required: false,
-      value: "写给我的老婆",
-    });
-    expect(
-      items.find((item) => item.key === "mechanismSlot:letterBody")
-    ).toMatchObject({
-      group: "机关文字",
-      label: "情书正文",
-      required: true,
-      value: "谢谢你和我一起把小事收成纪念。",
-    });
-    expect(
-      items.find((item) => item.key === "mechanismSlot:signature")
-    ).toMatchObject({
-      group: "机关文字",
-      label: "落款",
-      required: false,
-      value: "from 我",
-    });
-  });
-
   it("collects open window text slots", () => {
     const items = collectPageTextEditorItems(createOpenWindowPage());
 
@@ -840,71 +795,6 @@ function createLuckyWheelPage(): Page {
           type: "text",
           field: {
             value: "中奖：今晚一起散步。",
-            origin: "ai",
-            confirmedByUser: false,
-          },
-        },
-      },
-    },
-    createdAt: now,
-    updatedAt: now,
-  };
-}
-
-function createLoveLetterMailboxPage(): Page {
-  const now = "2026-05-17T00:00:00.000Z";
-
-  return {
-    id: "page-love-letter-mailbox",
-    order: 0,
-    title: { value: "520 邮箱情书", origin: "ai", confirmedByUser: false },
-    chapter: { value: "收信时间", origin: "ai", confirmedByUser: false },
-    story: {
-      value: "点开信箱，取出一封短情书。",
-      origin: "ai",
-      confirmedByUser: false,
-    },
-    mechanism: {
-      id: "mechanism-love-letter-mailbox",
-      templateId: "love-letter-mailbox",
-      skin: { id: "default" },
-      content: {
-        letterBody: {
-          type: "text",
-          field: {
-            value: "谢谢你和我一起把小事收成纪念。",
-            origin: "ai",
-            confirmedByUser: false,
-          },
-        },
-        letterTitle: {
-          type: "text",
-          field: {
-            value: "写给我的老婆",
-            origin: "ai",
-            confirmedByUser: false,
-          },
-        },
-        mailboxLabel: {
-          type: "text",
-          field: {
-            value: "520 Mail",
-            origin: "ai",
-            confirmedByUser: false,
-          },
-        },
-        openHint: {
-          type: "text",
-          field: {
-            value: "点开这封信",
-            origin: "ai",
-            confirmedByUser: false,
-          },
-        },
-        signature: {
-          type: "text",
-          field: {
-            value: "from 我",
             origin: "ai",
             confirmedByUser: false,
           },

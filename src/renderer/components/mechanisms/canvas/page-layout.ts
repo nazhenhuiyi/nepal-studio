@@ -328,76 +328,6 @@ const likeButtonTextPlacements = {
   },
 } satisfies Record<string, PageLayoutPlacement>;
 
-const calendarTearTextPlacements = {
-  date: {
-    height: 110,
-    rotation: -0.8,
-    width: 328,
-    x: 196,
-    y: 298,
-    zIndex: 74,
-  },
-  hint: {
-    height: 38,
-    rotation: -1,
-    width: 286,
-    x: 217,
-    y: 786,
-    zIndex: 82,
-  },
-  reveal: {
-    height: 156,
-    rotation: -0.8,
-    width: 388,
-    x: 166,
-    y: 374,
-    zIndex: 70,
-  },
-} satisfies Record<string, PageLayoutPlacement>;
-
-const loveLetterMailboxTextPlacements = {
-  hint: {
-    height: 38,
-    rotation: -1,
-    width: 286,
-    x: 217,
-    y: 846,
-    zIndex: 78,
-  },
-  label: {
-    height: 34,
-    rotation: -1.1,
-    width: 158,
-    x: 227,
-    y: 273,
-    zIndex: 78,
-  },
-  letterBody: {
-    height: 150,
-    rotation: -0.8,
-    width: 360,
-    x: 180,
-    y: 498,
-    zIndex: 86,
-  },
-  letterTitle: {
-    height: 48,
-    rotation: -0.8,
-    width: 336,
-    x: 192,
-    y: 424,
-    zIndex: 86,
-  },
-  signature: {
-    height: 34,
-    rotation: -0.8,
-    width: 148,
-    x: 392,
-    y: 654,
-    zIndex: 86,
-  },
-} satisfies Record<string, PageLayoutPlacement>;
-
 const wishBottleTextPlacements = {
   hint: {
     height: 34,
@@ -747,23 +677,6 @@ export function defaultPageTextPlacement(
 
     if (likeButtonPlacement) {
       return clonePlacement(likeButtonPlacement);
-    }
-  }
-
-  if (page.mechanism.templateId === "calendar-tear") {
-    const calendarTearPlacement = defaultCalendarTearTextPlacement(binding);
-
-    if (calendarTearPlacement) {
-      return clonePlacement(calendarTearPlacement);
-    }
-  }
-
-  if (page.mechanism.templateId === "love-letter-mailbox") {
-    const loveLetterMailboxPlacement =
-      defaultLoveLetterMailboxTextPlacement(binding);
-
-    if (loveLetterMailboxPlacement) {
-      return clonePlacement(loveLetterMailboxPlacement);
     }
   }
 
@@ -1364,54 +1277,6 @@ function defaultLikeButtonTextPlacement(binding: PageTextBinding) {
 
   if (binding.slotId === "likeHint") {
     return likeButtonTextPlacements.hint;
-  }
-
-  return null;
-}
-
-function defaultCalendarTearTextPlacement(binding: PageTextBinding) {
-  if (binding.type !== "mechanismSlot") {
-    return null;
-  }
-
-  if (binding.slotId === "dateLabel") {
-    return calendarTearTextPlacements.date;
-  }
-
-  if (binding.slotId === "revealText") {
-    return calendarTearTextPlacements.reveal;
-  }
-
-  if (binding.slotId === "tearHint") {
-    return calendarTearTextPlacements.hint;
-  }
-
-  return null;
-}
-
-function defaultLoveLetterMailboxTextPlacement(binding: PageTextBinding) {
-  if (binding.type !== "mechanismSlot") {
-    return null;
-  }
-
-  if (binding.slotId === "mailboxLabel") {
-    return loveLetterMailboxTextPlacements.label;
-  }
-
-  if (binding.slotId === "openHint") {
-    return loveLetterMailboxTextPlacements.hint;
-  }
-
-  if (binding.slotId === "letterTitle") {
-    return loveLetterMailboxTextPlacements.letterTitle;
-  }
-
-  if (binding.slotId === "letterBody") {
-    return loveLetterMailboxTextPlacements.letterBody;
-  }
-
-  if (binding.slotId === "signature") {
-    return loveLetterMailboxTextPlacements.signature;
   }
 
   return null;

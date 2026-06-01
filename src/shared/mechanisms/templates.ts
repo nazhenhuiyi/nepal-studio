@@ -486,103 +486,6 @@ export const mechanismTemplates: MechanismTemplate[] = [
     difficulty: 1,
   },
   {
-    id: "calendar-tear",
-    name: "日历撕页",
-    aiDescription: "把某一天做成可撕下的日历页，撕开后露出隐藏留言或照片。",
-    bestFor: ["纪念日", "日期", "隐藏留言", "照片揭晓"],
-    directorGuidance: {
-      pageRole: "把一个具体日期变成被认真保存的瞬间，用户撕下这一天才看见背后真正想说的话。",
-      interactionPromise: "点击或拖动日历页右下角，纸角翘起、页面撕落，背后留言或照片逐步露出。",
-      selectionHeuristic: "适合纪念日、生日、5.20、毕业日、第一次见面等一个日期承载强情绪的页面。",
-      avoidWhen: "不要用于长信、多素材回顾或随机结果；如果没有明确日期，先不要选择这个机关。",
-    },
-    aiEditingGuide: guide("用户想突出某一天、纪念日或撕开日期看到秘密时使用。", [
-      "改日期：修改 content.dateLabel。",
-      "改隐藏留言：修改 content.revealText。",
-      "换隐藏照片：修改 content.revealPhoto。",
-      "换日历外观：修改 skin.id 或 skin.overrides.calendarPaper。",
-    ]),
-    contentSlots: [
-      text("dateLabel", "日历日期", "日历页正面突出展示的日期，例如 5.20。", {
-        required: true,
-      }),
-      text("revealText", "隐藏留言", "撕下日期后露出的短留言。", {
-        required: true,
-      }),
-      contentAsset("revealPhoto", "隐藏照片", "撕下日历后可选露出的照片或素材。"),
-      text("tearHint", "撕页提示", "提示用户点击或拖动撕下日期。"),
-    ],
-    skinSlots: [
-      skin("backgroundAsset", "纸页背景", "日历撕页的背景纸。"),
-      skin("calendarPaper", "日历纸面", "可被撕下的日历纸页纹理。"),
-      skin("bindingStrip", "顶部装订条", "日历顶部的装订条或夹条。"),
-    ],
-    decorationSlots: [],
-    skins: [
-      defaultSkin({
-        backgroundAsset: builtin("calendar-tear-paper-page"),
-        bindingStrip: builtin("calendar-tear-binding-strip"),
-        calendarPaper: builtin("calendar-tear-calendar-paper"),
-      }),
-    ],
-    interactionMode: "drag",
-    animationPattern: "static",
-    difficulty: 2,
-  },
-  {
-    id: "love-letter-mailbox",
-    name: "信箱情书",
-    aiDescription: "把一封短情书藏进复古信箱，点击后取出信封并展开信纸。",
-    bestFor: ["短情书", "温柔告白", "纪念日", "慢揭晓"],
-    directorGuidance: {
-      pageRole: "把几行想郑重递出的短情书藏进信箱，让阅读像收到一封被投递来的信。",
-      interactionPromise: "点击或轻拖后，小旗抬起、门板打开、信封滑出，最后信纸展开读到短情书。",
-      selectionHeuristic: "适合 2-4 行短情书、纪念日告白、感谢、温柔收束或章节间情绪转场。",
-      avoidWhen: "不要承载照片、票根、多封随机信或很长的正式信；长信优先选信封页。",
-    },
-    aiEditingGuide: guide("用户想做信箱、情书、收信或温柔告白时使用。", [
-      "改信纸标题：修改 content.letterTitle。",
-      "改情书正文：修改 content.letterBody。",
-      "改信箱标签：修改 content.mailboxLabel。",
-      "换信箱外观：修改 skin.id 或 skin.overrides.mailboxBody。",
-    ]),
-    contentSlots: [
-      text("mailboxLabel", "信箱标签", "信箱上的短标签或主题名。"),
-      text("openHint", "开信提示", "提示用户点开信箱。"),
-      text("letterTitle", "信纸标题", "信纸展开后的标题。"),
-      text("letterBody", "情书正文", "信纸展开后阅读的短情书正文。", {
-        required: true,
-      }),
-      text("signature", "落款", "信纸末尾的落款。"),
-    ],
-    skinSlots: [
-      skin("backgroundAsset", "纸页背景", "信箱情书页背景纸。"),
-      skin("mailboxBody", "信箱主体", "可打开门板后保留在舞台上的信箱主体。"),
-      skin("mailboxDoor", "信箱门板", "打开时滑开或轻旋的前门板。"),
-      skin("mailboxFlag", "信箱小旗", "触发时抬起的小旗。"),
-      skin("envelopeBack", "信封后片", "信封结构后片。"),
-      skin("envelopeFlap", "信封封口", "信封打开时翻开的三角封口。"),
-      skin("envelopeFront", "信封前片", "信封结构前片。"),
-      skin("letterPaper", "展开信纸", "承载短情书的展开信纸。"),
-    ],
-    decorationSlots: [],
-    skins: [
-      defaultSkin({
-        backgroundAsset: builtin("love-letter-mailbox-paper-page"),
-        envelopeBack: builtin("love-letter-mailbox-envelope-back"),
-        envelopeFlap: builtin("love-letter-mailbox-envelope-flap"),
-        envelopeFront: builtin("love-letter-mailbox-envelope-front"),
-        letterPaper: builtin("love-letter-mailbox-letter-paper"),
-        mailboxBody: builtin("love-letter-mailbox-body"),
-        mailboxDoor: builtin("love-letter-mailbox-door"),
-        mailboxFlag: builtin("love-letter-mailbox-flag"),
-      }),
-    ],
-    interactionMode: "click",
-    animationPattern: "static",
-    difficulty: 2,
-  },
-  {
     id: "wish-bottle",
     name: "许愿瓶",
     aiDescription: "把一句愿望藏进玻璃瓶，打开瓶塞后纸卷飘出并展开。",
@@ -914,23 +817,52 @@ export const mechanismTemplates: MechanismTemplate[] = [
   {
     id: "emotion-static",
     name: "情绪静态页",
-    aiDescription: "作为呼吸页或情绪停顿页，用少量文字和静态视觉留白。",
-    bestFor: ["短句", "情绪", "留白", "手帐"],
+    aiDescription:
+      "作为呼吸页或情绪停顿页，使用统一暖白纸面、固定文字区和少量装饰承接前后节奏。",
+    bestFor: ["短句", "情绪", "留白", "信纸", "素材承接"],
     directorGuidance: {
-      pageRole: "作为呼吸页或情绪停顿页，用少量文字和插画留白承接前后节奏。",
-      interactionPromise: "没有机关动作，价值在安静停顿、视觉气质和一句话的落点。",
-      selectionHeuristic: "适合章节间隔、情绪余韵、没有足够素材但需要节奏停顿的短句页。",
-      avoidWhen: "不要把它当万能占位；如果有明确可互动的揭晓、收纳、时间推进，应选对应机关。",
+      pageRole:
+        "作为双页组里的静态承接页，用同一套白/暖白纸底、固定文字区和可控装饰让读者先停一下。",
+      interactionPromise:
+        "没有机关动作，价值在安静停顿、文字落点和给同组机关页提供情绪入口。",
+      selectionHeuristic:
+        "适合章节间隔、信纸短句、情绪余韵，或用一张小照片/卡片轻轻引出下一页机关。",
+      avoidWhen:
+        "不要把它当成满版插画页、背景生成页或万能占位；如果需要揭晓、收纳、时间推进，应选对应机关。",
     },
-    aiEditingGuide: guide("用户需要安静停顿、短句或章节呼吸页时使用。", [
+    aiEditingGuide: guide("用户需要安静停顿、短句、信纸或素材承接页时使用。", [
       "改醒目短句：修改 content.headline。",
       "改正文：修改 content.body。",
-      "换静态插画：修改 mechanism.settings.emotionStaticVariant。",
+      "换基础版式：修改 mechanism.settings.emotionStaticVariant，只能使用 letter、quote、material-note。",
+      "放一张小照片或卡片承接素材：修改 content.featureAsset，不能作为整页背景。",
     ]),
     contentSlots: [
       text("headline", "醒目短句", "静态页最醒目的短句。"),
       text("body", "情绪正文", "静态页正文或情绪说明。"),
       text("tinyNote", "角落小字", "角落里的补充小字。"),
+      contentAsset("featureAsset", "小照片/卡片", "素材承接页里的小照片、卡片或贴纸锚点，不作为页面背景。", {
+        acceptedAssetTypes: ["photo", "ticket", "chat", "text", "place", "decoration", "other"],
+        acceptedCapabilities: [
+          "original-photo",
+          "photo-card",
+          "label-card",
+          "magnet-card",
+          "stamp",
+          "transparent-cutout",
+        ],
+        aiRules: [
+          "只在 material-note 版式中使用，用作小照片、卡片或贴纸锚点。",
+          "不要把整页背景、纸页底图、机制皮肤或复杂场景绑定到此槽位。",
+          "如果需要视觉丰富度，优先使用页面 decoration layer 添加贴纸、胶带、邮票或邮戳。",
+        ],
+        editBounds: slotEditBounds({
+          height: 172,
+          rotation: -3,
+          width: 155,
+          x: 430,
+          y: 612,
+        }),
+      }),
     ],
     skinSlots: [],
     decorationSlots: [],

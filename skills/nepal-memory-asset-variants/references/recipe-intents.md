@@ -7,7 +7,7 @@
 - `portrait-paper-doll`：人物照变成透明纸偶角色。
 - `portrait-paper-cut`：人物照变成边缘清楚的剪纸角色。
 - `portrait-cute-character`：人物照动画化为可爱角色。
-- `photo-window-scene`：照片变成通用风格化场景或背景；可被不同页面裁切、遮罩或揭示，不生成窗框、窗扇、铰链、按钮、口袋、抽拉片等页面硬件。
+- `photo-window-scene`：照片变成通用风格化内容画面；只用于窗后、星空或揭示槽位，不作为纸页背景，也不生成窗框、窗扇、铰链、按钮、口袋、抽拉片等页面硬件。
 - `photo-vintage-card`：照片变成复古小卡片。
 - `object-stamp-card`：物件或照片变成纪念邮票卡。
 - `ticket-scrapbook-card`：票根或纸质纪念物变成收藏卡。
