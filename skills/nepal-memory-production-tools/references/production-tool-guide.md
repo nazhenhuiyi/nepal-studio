@@ -102,13 +102,67 @@
 
 用于不需要重写 Page[] 的窄修复，例如字号、颜色、文字位置、留白、遮挡、层级，以及“素材已经重做，只要把某页装饰从旧 asset 换成新 asset”。
 
-- 先读 layout snapshot，再用 `renderPagesForReview({ includeThumbnail: true })` 看默认态。
-- 文字修复传 `textNodes`；静态页文字情绪可在 `textNodes[].expression` 写 `preset` 和少量 `emphasis` 短语；装饰替换传 `decorationReplacements`，优先用 `decorationId`，不知道时可用 `fromAssetId`。
-- 静态页 expression 只做重点表达：最多 1 个主重点和 1-2 个轻重点，不要整段都高亮；短语用原文匹配，重复短语可加 `occurrence`。常用 treatment：`warm-marker` 跟随字色荧光笔，`rough-underline` 手绘下划线，`rough-circle` 手绘画圈，`quiet-aside` 低声。
+- 最短路径：`getPageLayoutSnapshot({ pageIds })` -> `applyPageLayoutPatch({ patches })` -> `renderPagesForReview({ pageIds, includeThumbnail: true })`。
+- 文字修复传 `textNodes`。已有文字节点可以只传 `id` 和要改的 `placement` / `style` / `expression`，工具会保留原来的 binding、字号、颜色、行高和位置；新增文字节点才需要传 `binding` 和完整 `placement`。
+- 静态页文字情绪可在 `textNodes[].expression` 写 `preset` 和少量 `emphasis` 短语；装饰替换传 `decorationReplacements`，优先用 `decorationId`，不知道时可用 `fromAssetId`。
+- 静态页 expression 只做重点表达：最多 1 个主重点和 1-2 个轻重点，不要整段都高亮；短语用原文匹配，重复短语可加 `occurrence`。常用 treatment：`warm-marker` 荧光笔、`rough-underline` 手绘下划线、`rough-circle` 手绘画圈、`quiet-aside` 低声；标记颜色会按字色派生为纸面上可读的对照色。
 - 装饰替换只改该页 `layout.decorations` 里的 `assetRef` / `variantId` / 标题，保留位置、旋转、层级和 anchor。
 - 只 patch 相关页的 layout；不要生成整本 Page[]，不要更新 arrangement。
-- 写完后仍然要 `getPagesSemanticSnapshot({ pageIds })` 和 `renderPagesForReview({ pageIds })`，看新图是否真的加载、遮挡是否可接受。
+- 如果只改文字位置、字号、颜色、对齐、行高、层级或 expression，不需要 `getPagesSemanticSnapshot`；直接看渲染图是否截断、遮挡、溢出、重点是否落对。只有改了文案、slot、template、素材绑定或发现语义风险时才补语义快照。
 - 如果修复中发现要改文案、换素材、换模板或重排页序，退出 layout fast path，回到 `nepal-memory-arrangement` 的页面修复或整本编排流程。
+
+已有文字节点的最小 patch 示例：
+
+```json
+{
+  "patches": [
+    {
+      "pageId": "page_opening_static",
+      "textNodes": [
+        {
+          "id": "text-mechanismSlot-headline",
+          "placement": { "x": 76, "y": 216, "width": 560 },
+          "style": { "fontSize": 52, "fontWeight": 700, "color": "#2f211c" },
+          "expression": {
+            "preset": "birthday-bright",
+            "emphasis": [
+              { "text": "生日快乐", "treatment": "warm-marker" }
+            ]
+          }
+        },
+        {
+          "id": "text-mechanismSlot-body",
+          "style": { "textAlign": "center", "lineHeight": 1.45 },
+          "expression": {
+            "emphasis": [
+              { "text": "我很庆幸", "treatment": "warm-marker" },
+              { "text": "这个世界有你", "treatment": "rough-underline" }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
+```
+
+新增文字节点才补全 binding 和 placement：
+
+```json
+{
+  "id": "text-mechanismSlot-tinyNote",
+  "binding": { "type": "mechanismSlot", "slotId": "tinyNote" },
+  "placement": {
+    "x": 180,
+    "y": 790,
+    "width": 360,
+    "height": 44,
+    "rotation": -1,
+    "zIndex": 56
+  },
+  "style": { "fontSize": 20, "color": "#6f5b51", "textAlign": "center" }
+}
+```
 
 ## 生产顺序
 

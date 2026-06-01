@@ -44,8 +44,11 @@ import type {
   Page,
   PageDecoration,
   PageDecorationKind,
+  PageLayoutPlacement,
   PageTextBinding,
+  PageTextExpression,
   PageTextLayoutNode,
+  PageTextStyle,
   ProjectValidation,
 } from "@shared/types";
 import { validateProjectDocument } from "@shared/validation/project-document";
@@ -899,7 +902,7 @@ function summarizeMechanismTemplate(template: MechanismTemplate) {
               presets: PAGE_TEXT_EXPRESSION_PRESETS,
               emphasisTreatments: PAGE_TEXT_EMPHASIS_TREATMENTS,
               guidance:
-                "Use layout.textNodes[].expression for emotion-static emphasis; choose at most one primary emphasis and one or two lighter emphasis phrases. Prefer color-following warm-marker, rough-underline, rough-circle, and quiet-aside over whole-paragraph highlighting.",
+                "Use layout.textNodes[].expression for emotion-static emphasis; choose at most one primary emphasis and one or two lighter emphasis phrases. Prefer warm-marker, rough-underline, rough-circle, and quiet-aside with paper-friendly contrast colors derived from the text color over whole-paragraph highlighting.",
             },
           },
         }
@@ -1116,7 +1119,15 @@ type ProjectNoteUpdate = {
 type PageLayoutPatch = {
   decorationReplacements?: PageDecorationAssetReplacement[];
   pageId: string;
-  textNodes?: PageTextLayoutNode[];
+  textNodes?: PageTextLayoutNodePatch[];
+};
+
+type PageTextLayoutNodePatch = {
+  id: string;
+  binding?: PageTextBinding;
+  placement?: Partial<PageLayoutPlacement>;
+  style?: PageTextStyle;
+  expression?: PageTextExpression;
 };
 
 type PageDecorationAssetReplacement = {
@@ -1439,10 +1450,22 @@ function normalizePageLayoutPatch(value: unknown, index: number): PageLayoutPatc
     );
   }
 
+  const seenTextNodeIds = new Set<string>();
+  const duplicateTextNodeIds = new Set<string>();
   const seenBindings = new Set<string>();
   const duplicateBindings = new Set<string>();
 
   for (const node of textNodes ?? []) {
+    if (seenTextNodeIds.has(node.id)) {
+      duplicateTextNodeIds.add(node.id);
+    } else {
+      seenTextNodeIds.add(node.id);
+    }
+
+    if (!node.binding) {
+      continue;
+    }
+
     const key = textBindingKey(node.binding);
 
     if (seenBindings.has(key)) {
@@ -1450,6 +1473,14 @@ function normalizePageLayoutPatch(value: unknown, index: number): PageLayoutPatc
     } else {
       seenBindings.add(key);
     }
+  }
+
+  if (duplicateTextNodeIds.size > 0) {
+    throw new TypeError(
+      `patches[${index}].textNodes contains duplicate ids: ${Array.from(
+        duplicateTextNodeIds
+      ).join(", ")}`
+    );
   }
 
   if (duplicateBindings.size > 0) {
@@ -1487,7 +1518,7 @@ function normalizePagePatchTextNodes(value: unknown, patchIndex: number) {
 function normalizePageTextLayoutNode(
   value: unknown,
   path: string
-): PageTextLayoutNode {
+): PageTextLayoutNodePatch {
   if (!isRecord(value)) {
     throw new TypeError(`${path} must be an object.`);
   }
@@ -1506,11 +1537,14 @@ function normalizePageTextLayoutNode(
     throw new TypeError(`${path}.id is required.`);
   }
 
-  const binding = normalizePageTextBinding(value.binding, `${path}.binding`);
+  const binding =
+    value.binding === undefined
+      ? undefined
+      : normalizePageTextBinding(value.binding, `${path}.binding`);
 
   return {
-    ...(value as PageTextLayoutNode),
-    binding,
+    ...(value as PageTextLayoutNodePatch),
+    ...(binding ? { binding } : {}),
   };
 }
 
@@ -1546,10 +1580,41 @@ function normalizePageTextBinding(value: unknown, path: string): PageTextBinding
 
 function mergePageTextLayoutNodes(
   currentNodes: PageTextLayoutNode[],
-  patchNodes: PageTextLayoutNode[]
+  patchNodes: PageTextLayoutNodePatch[]
 ) {
+  const currentByBinding = new Map(
+    currentNodes.map((node) => [textBindingKey(node.binding), node])
+  );
+  const currentById = new Map(currentNodes.map((node) => [node.id, node]));
+  const patchEntries = patchNodes.map((patch) => {
+    const currentNode = patch.binding
+      ? currentByBinding.get(textBindingKey(patch.binding))
+      : currentById.get(patch.id);
+    const binding = currentNode?.binding ?? patch.binding;
+
+    if (!binding) {
+      throw new TypeError(
+        `Text layout patch "${patch.id}" must include binding when adding a new text node.`
+      );
+    }
+
+    return {
+      key: textBindingKey(binding),
+      node: patch,
+    };
+  });
+  const duplicatePatchTargets = findDuplicateStrings(
+    patchEntries.map((entry) => entry.key)
+  );
+
+  if (duplicatePatchTargets.length > 0) {
+    throw new TypeError(
+      `textNodes contains duplicate patch targets: ${duplicatePatchTargets.join(", ")}`
+    );
+  }
+
   const patchByBinding = new Map(
-    patchNodes.map((node) => [textBindingKey(node.binding), node])
+    patchEntries.map((entry) => [entry.key, entry.node])
   );
   const replacedBindings = new Set<string>();
   const nextNodes: PageTextLayoutNode[] = [];
@@ -1573,21 +1638,54 @@ function mergePageTextLayoutNodes(
     ...nextNodes,
     ...Array.from(patchByBinding.entries())
       .filter(([key]) => !replacedBindings.has(key))
-      .map(([, node]) => node),
+      .map(([, node]) => materializeNewTextLayoutNode(node)),
   ];
+}
+
+function materializeNewTextLayoutNode(
+  node: PageTextLayoutNodePatch
+): PageTextLayoutNode {
+  if (!node.binding) {
+    throw new TypeError(
+      `Text layout patch "${node.id}" must include binding when adding a new text node.`
+    );
+  }
+
+  if (!isCompletePageLayoutPlacement(node.placement)) {
+    throw new TypeError(
+      `Text layout patch "${node.id}" must include complete placement when adding a new text node.`
+    );
+  }
+
+  return {
+    id: node.id,
+    binding: node.binding,
+    placement: node.placement,
+    ...(node.style ? { style: node.style } : {}),
+    ...(node.expression ? { expression: node.expression } : {}),
+  };
 }
 
 function mergePageTextLayoutNode(
   currentNode: PageTextLayoutNode,
-  patchNode: PageTextLayoutNode
+  patchNode: PageTextLayoutNodePatch
 ): PageTextLayoutNode {
   const nextNode: PageTextLayoutNode = {
     ...currentNode,
     ...patchNode,
+    id: currentNode.id,
+    binding: patchNode.binding ?? currentNode.binding,
     expression:
       patchNode.expression === undefined
         ? currentNode.expression
         : patchNode.expression,
+    placement:
+      patchNode.placement === undefined
+        ? currentNode.placement
+        : {
+            ...currentNode.placement,
+            ...patchNode.placement,
+          },
   };
 
   if (patchNode.style === undefined) {
@@ -1618,6 +1716,20 @@ function textBindingKey(binding: PageTextBinding) {
   return binding.type === "pageField"
     ? `pageField:${binding.field}`
     : `mechanismSlot:${binding.slotId}`;
+}
+
+function isCompletePageLayoutPlacement(
+  value: Partial<PageLayoutPlacement> | undefined
+): value is PageLayoutPlacement {
+  return (
+    isRecord(value) &&
+    typeof value.x === "number" &&
+    typeof value.y === "number" &&
+    typeof value.width === "number" &&
+    typeof value.height === "number" &&
+    typeof value.rotation === "number" &&
+    Number.isInteger(value.zIndex)
+  );
 }
 
 function normalizeProjectNoteUpdates(value: unknown): ProjectNoteUpdate[] {

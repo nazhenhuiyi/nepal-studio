@@ -834,7 +834,7 @@ export const mechanismTemplates: MechanismTemplate[] = [
       "改醒目短句：修改 content.headline。",
       "改正文：修改 content.body。",
       "换基础版式：修改 mechanism.settings.emotionStaticVariant，只能使用 letter、quote、material-note。",
-      "改文字情绪和重点：修改 layout.textNodes[].expression；最多 1 个主重点和 1-2 个轻重点，优先用跟随字色的荧光笔、手绘下划线或手绘画圈，不要整段都高亮。",
+      "改文字情绪和重点：修改 layout.textNodes[].expression；最多 1 个主重点和 1-2 个轻重点，优先用荧光笔、手绘下划线或手绘画圈，标记颜色会按字色派生为纸面上可读的对照色，不要整段都高亮。",
       "放一张小照片或卡片承接素材：修改 content.featureAsset，不能作为整页背景。",
     ]),
     contentSlots: [

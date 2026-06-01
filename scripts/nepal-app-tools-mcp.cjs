@@ -88,6 +88,22 @@ const mechanismTemplateIds = [
 ];
 
 const pageDecorationKinds = ["postmark", "postage-stamp", "sticker", "tape"];
+const pageTextExpressionPresets = [
+  "soft-letter",
+  "birthday-bright",
+  "quiet-confession",
+  "farewell-muted",
+  "playful-note",
+];
+const pageTextEmphasisTreatments = [
+  "warm-marker",
+  "coral-strong",
+  "hero-underline",
+  "rough-underline",
+  "rough-circle",
+  "quiet-aside",
+  "soft-label",
+];
 
 const pageDecorationAssetReplacementSchema = {
   type: "object",
@@ -113,7 +129,6 @@ const pageLayoutPlacementSchema = {
     y: { type: "number" },
     zIndex: { type: "integer" },
   },
-  required: ["x", "y", "width", "height", "rotation", "zIndex"],
   additionalProperties: false,
 };
 
@@ -174,8 +189,28 @@ const pageTextLayoutNodeSchema = {
       },
       additionalProperties: false,
     },
+    expression: {
+      type: "object",
+      properties: {
+        preset: { enum: pageTextExpressionPresets, type: "string" },
+        emphasis: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              text: { minLength: 1, type: "string" },
+              treatment: { enum: pageTextEmphasisTreatments, type: "string" },
+              occurrence: { minimum: 1, type: "integer" },
+            },
+            required: ["text", "treatment"],
+            additionalProperties: false,
+          },
+        },
+      },
+      additionalProperties: false,
+    },
   },
-  required: ["id", "binding", "placement"],
+  required: ["id"],
   additionalProperties: false,
 };
 
@@ -339,7 +374,7 @@ const tools = [
   {
     name: "applyPageLayoutPatch",
     description:
-      "Patch saved page layout for visual-only repairs or decoration asset replacement. Merges text nodes by binding and can replace existing page.layout.decorations asset refs while preserving placement.",
+      "Patch saved page layout for visual-only repairs or decoration asset replacement. Existing text nodes can be patched by id with partial placement/style/expression; new text nodes must include binding and complete placement. Can replace existing page.layout.decorations asset refs while preserving placement.",
     inputSchema: {
       type: "object",
       properties: {

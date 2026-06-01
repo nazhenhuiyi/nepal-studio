@@ -11,7 +11,17 @@ description: 在 Nepal Studio 记忆书项目中作为独立的生产工具 skil
 
 ## 使用方法
 
-读取本 skill 的 `references/production-tool-guide.md`，按里面的工具语义执行。
+先判断当前任务属于哪条生产通道。只有需要具体字段、失败判定或复杂生产顺序时，再读取 `references/production-tool-guide.md` 的相关小节；不要为了纯排版修复先通读整份 guide。
+
+### 快速入口：文字/装饰窄修复
+
+当用户只要改已有页的文字位置、字号、颜色、对齐、留白、文字重点、静态页手绘标记或替换装饰素材时，默认走 `applyPageLayoutPatch` 窄修复：
+
+1. `getPageLayoutSnapshot({ pageIds })` 读取当前 layout。
+2. `applyPageLayoutPatch({ patches })` 只 patch 相关页。已有文字节点可只传 `id` 和要改的 `placement` / `style` / `expression`；新文字节点才需要补齐 `binding` 和完整 `placement`。
+3. `renderPagesForReview({ pageIds, includeThumbnail: true })` 检查可见画面。
+
+这条通道不要生成整本 `Page[]`，不要调用 `applyPageDraft`，不要更新 `arrangementMarkdown`。没有改文案、slot、template 或素材绑定时，也不要为了“完整检查”调用 `getPagesSemanticSnapshot`。
 
 需要具体工具语义时，只读这里的生产说明。其他 Nepal memory skills 只交代创作意图和生产目标，不展开工具顺序。
 

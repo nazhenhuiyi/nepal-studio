@@ -522,20 +522,16 @@ describe("Nepal app tools", () => {
           textNodes: [
             {
               id: "text-mechanismSlot-headline",
-              binding: { type: "mechanismSlot", slotId: "headline" },
               expression: {
                 emphasis: [{ text: "柔软", treatment: "rough-circle" }],
               },
               placement: {
-                ...existingHeadlinePlacement,
                 x: 48,
               },
             },
             {
               id: "text-mechanismSlot-body",
-              binding: { type: "mechanismSlot", slotId: "body" },
               placement: {
-                ...existingBodyPlacement,
                 y: 120,
               },
               style: {
@@ -562,10 +558,14 @@ describe("Nepal app tools", () => {
     );
 
     expect(headlineNode).toMatchObject({
+      binding: { type: "mechanismSlot", slotId: "headline" },
       expression: {
         emphasis: [{ text: "柔软", treatment: "rough-circle" }],
       },
-      placement: expect.objectContaining({ x: 48 }),
+      placement: {
+        ...existingHeadlinePlacement,
+        x: 48,
+      },
       style: {
         color: "#111111",
         fontSize: 24,
@@ -573,11 +573,15 @@ describe("Nepal app tools", () => {
       },
     });
     expect(bodyNode).toMatchObject({
+      binding: { type: "mechanismSlot", slotId: "body" },
       expression: {
         emphasis: [{ text: "停一下", treatment: "warm-marker" }],
         preset: "quiet-confession",
       },
-      placement: expect.objectContaining({ y: 120 }),
+      placement: {
+        ...existingBodyPlacement,
+        y: 120,
+      },
       style: {
         color: "#2459bc",
         fontSize: 28,
@@ -634,6 +638,16 @@ describe("Nepal app tools", () => {
         ],
       })
     ).rejects.toThrow("duplicate bindings");
+    await expect(
+      applyPageLayoutPatch(fixture.context, {
+        patches: [
+          {
+            pageId: "page-emotion",
+            textNodes: [{ id: "text-new-note", style: { color: "#222222" } }],
+          },
+        ],
+      })
+    ).rejects.toThrow("must include binding when adding a new text node");
     await expect(
       applyPageLayoutPatch(fixture.context, {
         patches: [

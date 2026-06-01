@@ -213,9 +213,11 @@ describe("Nepal app tools MCP bridge", () => {
                         items: expect.objectContaining({
                           properties: expect.objectContaining({
                             binding: expect.any(Object),
+                            expression: expect.any(Object),
                             placement: expect.any(Object),
                             style: expect.any(Object),
                           }),
+                          required: ["id"],
                         }),
                       }),
                       decorationReplacements: expect.objectContaining({
@@ -325,6 +327,9 @@ describe("Nepal app tools MCP bridge", () => {
     const pageTextStyleProperties =
       applyPageLayoutPatchTool?.inputSchema.properties?.patches?.items?.properties
         ?.textNodes?.items?.properties?.style?.properties;
+    const pageTextNodeSchema =
+      applyPageLayoutPatchTool?.inputSchema.properties?.patches?.items?.properties
+        ?.textNodes?.items;
 
     expect(includeNotesSchema?.oneOf?.[1]?.items?.enum).toEqual(
       PROJECT_NOTE_PATHS
@@ -353,6 +358,16 @@ describe("Nepal app tools MCP bridge", () => {
     expect(pageTextStyleProperties?.textAlign?.enum).toEqual(
       PAGE_TEXT_ALIGNMENTS
     );
+    expect(pageTextNodeSchema?.required).toEqual(["id"]);
+    expect(
+      pageTextNodeSchema?.properties?.expression?.properties?.preset?.enum
+    ).toEqual([
+      "soft-letter",
+      "birthday-bright",
+      "quiet-confession",
+      "farewell-muted",
+      "playful-note",
+    ]);
     expect(
       prepareAssetVariantRecipeTool?.inputSchema.properties?.decorationTarget
     ).toBeUndefined();
