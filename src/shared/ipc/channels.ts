@@ -20,11 +20,6 @@ export const chatIpcChannels = {
 } as const;
 
 export const libraryIpcChannels = {
-  saveImageAttachments: "library:image-attachments:save",
   listAssets: "library:assets:list",
-  listConversations: "library:conversations:list",
-  loadConversation: "library:conversation:load",
-  runTurn: "library:turn:run",
-  runTurnProgress: "library:turn:progress",
   addAssetToProject: "library:asset:add-to-project",
 } as const;

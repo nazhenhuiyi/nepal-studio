@@ -91,21 +91,15 @@ describe("chat runner boundary", () => {
         createdAt: "2026-05-17T00:00:00.000Z",
       });
       const sessionPath = await writeChatSessionJsonl({
-        action: "question",
         changedFiles: [path.join(projectDirectory, "notes", "brief.md")],
         codexHome: codexHome.path,
         instruction: payload.instruction,
         reply: "还需要确认收件人。",
-        summary: "询问收件人",
         threadId: "thread-123",
       });
 
       return {
-        value: {
-          action: "question",
-          reply: "还需要确认收件人。",
-          summary: "询问收件人",
-        },
+        reply: "还需要确认收件人。",
         threadId: "thread-123",
         sessionPath,
         usage: null,
@@ -163,7 +157,7 @@ describe("chat runner boundary", () => {
       expect(progressEvents).toHaveLength(1);
       expect(result.conversation).toMatchObject({
         id: "conv-test",
-        status: "active",
+        status: "completed",
         codexThreadId: "thread-123",
         lastUserRequest: "帮我整理一下 brief",
       });
@@ -256,20 +250,14 @@ describe("chat runner boundary", () => {
     const fakeRunner: ChatCodexRunner = async (payload) => {
       seenPayloads.push(payload);
       const sessionPath = await writeChatSessionJsonl({
-        action: "updated",
         codexHome: codexHome.path,
         instruction: payload.instruction,
         reply: "已查看素材。",
-        summary: "查看素材",
         threadId: "thread-asset-prompt",
       });
 
       return {
-        value: {
-          action: "updated",
-          reply: "已查看素材。",
-          summary: "查看素材",
-        },
+        reply: "已查看素材。",
         threadId: "thread-asset-prompt",
         sessionPath,
         usage: null,
@@ -334,20 +322,14 @@ describe("chat runner boundary", () => {
     const fakeRunner: ChatCodexRunner = async (payload) => {
       seenPayloads.push(payload);
       const sessionPath = await writeChatSessionJsonl({
-        action: "updated",
         codexHome: codexHome.path,
         instruction: payload.instruction,
         reply: "已查看参考图。",
-        summary: "查看参考图",
         threadId: "thread-reference-prompt",
       });
 
       return {
-        value: {
-          action: "updated",
-          reply: "已查看参考图。",
-          summary: "查看参考图",
-        },
+        reply: "已查看参考图。",
         threadId: "thread-reference-prompt",
         sessionPath,
         usage: null,
@@ -410,20 +392,14 @@ describe("chat runner boundary", () => {
         resolveFirstRun = resolve;
       });
       const sessionPath = await writeChatSessionJsonl({
-        action: "updated",
         codexHome: codexHome.path,
         instruction: "first",
         reply: "第一轮完成。",
-        summary: "完成",
         threadId: "thread-single-flight",
       });
 
       return {
-        value: {
-          action: "updated",
-          reply: "第一轮完成。",
-          summary: "完成",
-        },
+        reply: "第一轮完成。",
         threadId: "thread-single-flight",
         sessionPath,
         usage: null,
@@ -477,20 +453,14 @@ describe("chat runner boundary", () => {
     const fakeRunner: ChatCodexRunner = async (payload) => {
       runnerCalled = true;
       const sessionPath = await writeChatSessionJsonl({
-        action: "question",
         codexHome: codexHome.path,
         instruction: payload.instruction,
         reply: "我会先确认修改范围。",
-        summary: "确认修改范围",
         threadId: "thread-destructive",
       });
 
       return {
-        value: {
-          action: "question",
-          reply: "我会先确认修改范围。",
-          summary: "确认修改范围",
-        },
+        reply: "我会先确认修改范围。",
         threadId: "thread-destructive",
         sessionPath,
         usage: null,
@@ -519,7 +489,7 @@ describe("chat runner boundary", () => {
       );
 
       expect(runnerCalled).toBe(true);
-      expect(result.conversation.status).toBe("active");
+      expect(result.conversation.status).toBe("completed");
       expect(result.conversation.codexThreadId).toBe("thread-destructive");
       expect(result.changedFiles).toEqual([]);
       expect(result.reply).toBe("我会先确认修改范围。");
@@ -558,20 +528,16 @@ function useTempCodexHome(dataDirectory: string) {
 }
 
 async function writeChatSessionJsonl({
-  action,
   changedFiles = [],
   codexHome,
   instruction,
   reply,
-  summary,
   threadId,
 }: {
-  action: "updated" | "question" | "suggestion";
   changedFiles?: string[];
   codexHome: string;
   instruction: string;
   reply: string;
-  summary: string;
   threadId: string;
 }) {
   const sessionPath = path.join(
@@ -599,7 +565,7 @@ async function writeChatSessionJsonl({
     event("2026-05-17T00:00:02.000Z", {
       type: "agent_message",
       phase: "final_answer",
-      message: JSON.stringify({ action, reply, summary }),
+      message: reply,
     }),
   ];
 

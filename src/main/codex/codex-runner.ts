@@ -12,27 +12,25 @@ import type { ChatImageAttachment, RunProgressEvent } from "@shared/types";
 
 export const CODEX_RUN_TIMEOUT_MS = 30 * 60_000;
 
-export type CodexJsonTurnResult<TValue> = {
-  value: TValue;
+export type CodexTurnResult = {
+  reply: string;
   threadId: string;
   sessionPath: string;
   usage: Usage | null;
   changedFiles: string[];
 };
 
-type CodexJsonTurnCollectedResult<TValue> = Omit<
-  CodexJsonTurnResult<TValue>,
+type CodexTurnCollectedResult = Omit<
+  CodexTurnResult,
   "threadId" | "sessionPath"
 >;
 
-export type RunCodexJsonTurnInput<TValue> = {
+export type RunCodexTurnInput = {
   collectChangedFiles?: boolean;
   codexOptions?: CodexOptions;
   input: Input;
   mapProgressEvent: (event: ThreadEvent) => RunProgressEvent | null;
   onProgress?: (event: RunProgressEvent) => void;
-  outputSchema: unknown;
-  parseResponse: (response: string) => TValue;
   resumeThreadId?: string;
   threadOptions: Omit<ThreadOptions, "workingDirectory">;
   timeoutMs?: number;
@@ -40,20 +38,18 @@ export type RunCodexJsonTurnInput<TValue> = {
   workingDirectory: string;
 };
 
-export async function runCodexJsonTurn<TValue>({
+export async function runCodexTurn({
   collectChangedFiles = false,
   codexOptions,
   input,
   mapProgressEvent,
   onProgress,
-  outputSchema,
-  parseResponse,
   resumeThreadId,
   threadOptions,
   timeoutMs = CODEX_RUN_TIMEOUT_MS,
   timeoutMessage,
   workingDirectory,
-}: RunCodexJsonTurnInput<TValue>): Promise<CodexJsonTurnResult<TValue>> {
+}: RunCodexTurnInput): Promise<CodexTurnResult> {
   const { Codex } = await import("@openai/codex-sdk");
   const abortController = new AbortController();
   const timeout = setTimeout(
@@ -73,16 +69,14 @@ export async function runCodexJsonTurn<TValue>({
           workingDirectory,
         });
     const streamedTurn = await thread.runStreamed(input, {
-      outputSchema,
       signal: abortController.signal,
     });
-    const collected = await collectCodexJsonFromStream(
+    const collected = await collectCodexTextFromStream(
       streamedTurn.events,
       {
         collectChangedFiles,
         mapProgressEvent,
         onProgress,
-        parseResponse,
       }
     );
     const threadId = requireCodexThreadId(thread.id);
@@ -144,20 +138,18 @@ export function formatDuration(milliseconds: number) {
   return `${minutes} 分钟`;
 }
 
-export async function collectCodexJsonFromStream<TValue>(
+export async function collectCodexTextFromStream(
   events: AsyncIterable<ThreadEvent>,
   {
     collectChangedFiles,
     mapProgressEvent,
     onProgress,
-    parseResponse,
   }: {
     collectChangedFiles: boolean;
     mapProgressEvent: (event: ThreadEvent) => RunProgressEvent | null;
     onProgress?: (event: RunProgressEvent) => void;
-    parseResponse: (response: string) => TValue;
   }
-): Promise<CodexJsonTurnCollectedResult<TValue>> {
+): Promise<CodexTurnCollectedResult> {
   let finalResponse = "";
   let usage: Usage | null = null;
   let turnFailure: { message: string } | null = null;
@@ -223,7 +215,7 @@ export async function collectCodexJsonFromStream<TValue>(
   }
 
   return {
-    value: parseResponse(finalResponse),
+    reply: finalResponse,
     usage,
     changedFiles: [...changedFiles],
   };

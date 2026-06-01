@@ -45,8 +45,8 @@ import {
   createDefaultCodexThreadOptions,
   formatDuration,
   getCodexSessionsDirectory,
-  runCodexJsonTurn,
-  type CodexJsonTurnResult,
+  runCodexTurn,
+  type CodexTurnResult,
 } from "../codex/codex-runner";
 import { mapChatCodexThreadEventToProgress } from "../codex-progress";
 import { createNepalAppToolsSession } from "../app-tools/app-tools-http-server";
@@ -86,16 +86,6 @@ export type ChatCodexRunnerPayload = {
   resumeThreadId?: string;
   onProgress?: (event: RunProgressEvent) => void;
 };
-
-type ChatCodexAction = "updated" | "question" | "suggestion";
-
-export type CodexJsonResult = {
-  action: ChatCodexAction;
-  reply: string;
-  summary: string;
-};
-
-export type CodexTurnResult = CodexJsonTurnResult<CodexJsonResult>;
 
 export type ChatCodexRunner = (
   payload: ChatCodexRunnerPayload
@@ -284,7 +274,7 @@ async function runChatTurnSingleFlight(
       resumeThreadId: startedConversation.codexThreadId,
       onProgress: options.onProgress,
     });
-    const reply = codexResult.value.reply;
+    const reply = codexResult.reply;
     const changedFiles = codexResult.changedFiles
       .map((filePath) => changedFileFromCodexPath(filePath, projectDirectory))
       .filter((file): file is ChangedFileSummary => Boolean(file));
@@ -299,7 +289,7 @@ async function runChatTurnSingleFlight(
     };
     const conversation = updateConversation(startedConversation, {
       updatedAt: new Date().toISOString(),
-      status: codexResult.value.action === "question" ? "active" : "completed",
+      status: "completed",
       codexThreadId: codexResult.threadId,
       codexSessionPath: codexResult.sessionPath,
       lastUserRequest: normalizedPayload.userRequest,
@@ -490,7 +480,7 @@ async function runCodexChatTurn({
 }: ChatCodexRunnerPayload): Promise<CodexTurnResult> {
   const skillsDirectory = await findNepalStudioSkillsDirectory();
 
-  return runCodexJsonTurn({
+  return runCodexTurn({
     collectChangedFiles: true,
     codexOptions: appTools?.codexOptions,
     input: buildCodexInputWithImages(instruction, attachments, (attachment) =>
@@ -498,8 +488,6 @@ async function runCodexChatTurn({
     ),
     mapProgressEvent: mapChatCodexThreadEventToProgress,
     onProgress,
-    outputSchema: chatCodexOutputSchema,
-    parseResponse: parseCodexJsonResult,
     resumeThreadId,
     threadOptions: {
       ...createDefaultCodexThreadOptions({
@@ -591,46 +579,6 @@ function getProcessResourcesPath() {
 
 function uniquePaths(paths: string[]) {
   return Array.from(new Set(paths.map((entry) => path.resolve(entry))));
-}
-
-const chatCodexOutputSchema = {
-  type: "object",
-  properties: {
-    action: {
-      type: "string",
-      enum: ["updated", "question", "suggestion"],
-    },
-    reply: { type: "string" },
-    summary: { type: "string" },
-  },
-  required: ["action", "reply", "summary"],
-  additionalProperties: false,
-} as const;
-
-function parseCodexJsonResult(value: string): CodexJsonResult {
-  const parsed = JSON.parse(value);
-
-  if (!isRecord(parsed)) {
-    throw new TypeError("Codex chat response must be a JSON object.");
-  }
-
-  if (
-    !isChatCodexAction(parsed.action) ||
-    typeof parsed.reply !== "string" ||
-    typeof parsed.summary !== "string"
-  ) {
-    throw new TypeError("Codex chat response does not match the expected shape.");
-  }
-
-  return {
-    action: parsed.action,
-    reply: parsed.reply,
-    summary: parsed.summary,
-  };
-}
-
-function isChatCodexAction(value: unknown): value is ChatCodexAction {
-  return value === "updated" || value === "question" || value === "suggestion";
 }
 
 function updateConversation(

@@ -152,9 +152,9 @@ window.nepalLibrary
 | --- | --- | --- | --- | --- |
 | project | `project:*` | `window.nepal` | `registerProjectIpc()` | 项目创建/打开、读写 project.json、读 notes、删除素材、发布 |
 | chat | `chat:*` | `window.nepalChat` | `registerChatIpc()` | 项目内 Codex 对话、项目附件保存、打开 Codex JSONL |
-| library | `library:*` | `window.nepalLibrary` | `registerLibraryIpc()` | 全局素材库生成、素材库对话、加入当前项目 |
+| library | `library:*` | `window.nepalLibrary` | `registerLibraryIpc()` | 全局素材库浏览、筛选、加入当前项目 |
 
-事件式进度只有两条：`chat:run-turn-progress` 和 `library:turn:progress`。preload 在 `runTurn(payload, onProgress)` 中生成 `requestId`，监听 progress channel，并在 invoke 完成后移除 listener。main 侧只在 payload 里带 `requestId` 时发送进度事件。
+事件式进度目前只有项目聊天的 `chat:run-turn-progress`。preload 在 `window.nepalChat.runTurn(payload, onProgress)` 中生成 `requestId`，监听 progress channel，并在 invoke 完成后移除 listener。main 侧只在 payload 里带 `requestId` 时发送进度事件。
 
 ## Renderer 结构
 
@@ -519,11 +519,11 @@ sequenceDiagram
   IPC->>Chat: runChatTurn()
   Chat->>Conv: upsert conversation + append user message
   Chat->>Tools: createNepalAppToolsSession()
-  Chat->>Codex: runCodexJsonTurn(prompt + images + MCP config)
+  Chat->>Codex: runCodexTurn(prompt + images + MCP config)
   Codex->>MCP: call nepal_app_tools
   MCP->>Tools: POST /tools/<toolName> with bearer token
   Tools->>Project: read/write project.json, notes, assets, reviews
-  Codex-->>Chat: JSON { action, reply, summary }
+  Codex-->>Chat: natural language final reply
   Chat->>Conv: append assistant message + update conversation
   Chat-->>UI: messages, conversations, changedFiles
   UI->>Project: readProject/readProjectNotes
@@ -538,12 +538,12 @@ sequenceDiagram
 - 把当前 tab、pageId、selected paths、附件、EXIF 元数据提示写进 context。
 - 为 Codex 配 app tools MCP server。
 - 流式 progress event 回传 renderer。
-- 要求 Codex 最终返回结构化 JSON：`action`、`reply`、`summary`。
+- 接收 Codex 自然语言 final reply；turn 成功结束后由 main 侧把 conversation 标记为 `completed`。
 - 收集 Codex SDK 报告的 changed files，附到 assistant message。
 
 `src/main/codex/codex-runner.ts` 封装 Codex SDK：
 
-- `runCodexJsonTurn()` 启动或 resume thread。
+- `runCodexTurn()` 启动或 resume thread。
 - `createDefaultCodexThreadOptions()` 固定 `approvalPolicy: "never"`、`webSearchMode: "disabled"`、`networkAccessEnabled: false`，项目聊天使用 `workspace-write`。
 - `buildCodexInputWithImages()` 把本地图片附件传给 Codex。
 - 最终从 `~/.codex/sessions` 找对应 thread 的 JSONL 路径，供 UI 打开原始会话。
@@ -574,14 +574,14 @@ Codex SDK 的流事件在 `src/main/codex-progress.ts` 中转换成 UI 能展示
 - `message`：最终回复或中间消息。
 - `error`：失败或连接恢复提示。
 
-项目聊天和素材库聊天共用同一个 mapper 框架，但 copy 不同。项目聊天会显示 file changes，素材库规划不会显示文件变化。
+项目聊天会显示 file changes；项目素材生成相关 app tool 进度也会映射成同一类 `RunProgressEvent`。
 
 ### Conversation status
 
-Codex 返回的 JSON `action` 会影响 conversation 状态：
+conversation 状态由 main 侧根据 turn 结果判断：
 
-- `question`：保持 `active`，表示还在追问/等待用户。
-- `updated` 或 `suggestion`：标记 `completed`。
+- Codex turn 成功返回 final reply 后，标记 `completed`。
+- Codex turn 抛错或中断时，保留已写入的用户消息和当前 active 状态，renderer 展示失败。
 
 这只是对话列表状态，不等于项目已经完成或页面可送出。
 
@@ -787,7 +787,7 @@ PageDetailPanel 切到 edit
 - app tools `prepareProjectAssetGeneration` 或直接登记流程校验输出类型、透明背景需求、source asset。
 - `registerGeneratedProjectAsset(s)` 复制到 `assets/generated/project/`，写入 `derivation`、`capabilities`、`suggestedUses` 等元数据。
 
-这两条路径和全局素材库现在都遵守同一条边界：图片由 Codex 运行时的内置 `image_gen` 生成，应用代码只负责把 `tmp/imagegen/` 里的结果登记到项目或素材库。参考图会作为 Codex `local_image` 输入进入本轮上下文，由 prompt 约束其作为风格、材质、配色和形状参考；它不是旧图片编辑 API 的逐像素 edit 合约。
+这两条项目路径遵守同一条边界：图片由 Codex 运行时的内置 `image_gen` 生成，应用代码只负责把 `tmp/imagegen/` 里的结果登记到当前项目。参考图会作为 Codex `local_image` 输入进入本轮上下文，由 prompt 约束其作为风格、材质、配色和形状参考；它不是旧图片编辑 API 的逐像素 edit 合约。
 
 项目生成登记的硬约束：
 
@@ -804,39 +804,26 @@ PageDetailPanel 切到 edit
 - PNG 没有可用 alpha 会拒绝。
 - 文件必须先位于项目允许的临时输入位置，再由登记工具复制进 `assets/generated/`。
 
-所以看到“生成了图片但没有进素材库”时，通常要查两件事：是否保存到 `tmp/imagegen/`，以及登记工具是否因为透明/路径/类型校验失败。
+所以看到“生成了图片但没有进项目素材库”时，通常要查两件事：是否保存到 `tmp/imagegen/`，以及登记工具是否因为透明/路径/类型校验失败。
 
 ## 全局素材库
 
-全局素材库 UI 是 `src/renderer/components/library/AssetLibraryPage.tsx`。main 侧现在按职责拆在 `src/main/library/`：
+全局素材库 UI 是 `src/renderer/components/library/AssetLibraryPage.tsx`。它现在只负责浏览、搜索、筛选、预览已有素材，以及把素材加入当前记忆书；不再提供素材库 AI 生成对话。
 
-- `nepal-library.ts`：公开 IPC 入口背后的编排层，负责 scaffold、turn 流程、conversation 消息和附件保存。
-- `library-codex-planner.ts`：Codex 规划 turn，输出素材标题、描述、prompt、标签和分类。
-- `library-codex-image-generation.ts`：Codex `image_gen` 执行 turn，分配本轮唯一输出路径并校验 `tmp/imagegen/` 图片。
-- `library-store.ts`：`library.json` 读写、生成素材保存、URL 注入、路径校验和 linked project 关系。
+main 侧现在按职责拆在 `src/main/library/`：
+
+- `nepal-library.ts`：公开 IPC 入口背后的编排层，负责 scaffold、列表读取、加入项目和 unlink。
+- `library-store.ts`：`library.json` 读写、URL 注入、路径校验和 linked project 关系。
 - `library-project-link.ts`：把全局素材复制成项目 decoration asset，或解除 linked project。
-- `library-reference-images.ts`：素材库参考图路径、扩展名和 mime 校验。
 
 数据落在 `~/.nepal-studio/library/`：
 
 - `library.json`：全局素材条目。
-- `assets/generated/`：生成后的素材文件。
-- `assets/references/`：素材库对话参考图。
-- `runs/`：素材库对话和消息。
+- `assets/generated/`：全局素材文件。
 
-素材库生成流程：
+用户点击“加入项目”时，`library-project-link.ts` 把文件复制到当前项目 `assets/generated/`，创建 `type: "decoration"` 的项目 Asset，id 形如 `library-<libraryAssetId>`，并记录 linked project。
 
-1. renderer 上传参考图到 `window.nepalLibrary.saveImageAttachments()`。
-2. `runLibraryTurn()` 调用 `library-codex-planner.ts` 做规划，sandbox 是 `read-only`，输出计划里的素材标题、描述、prompt、tags、category。
-3. `generateLibraryImageWithCodex()` 用同一个 Codex thread 继续执行图片生成，sandbox 是 `workspace-write`，prompt 要求 Codex 调用运行时内置 `image_gen` 并把结果保存到素材库本轮唯一的 `tmp/imagegen/` 路径；这条能力由 Codex SDK 运行时提供，不是本仓库显式装配的 MCP tool。
-4. `library-codex-image-generation.ts` 校验 Codex 返回的路径必须等于本轮约定路径，并确认图片文件已写入且是 PNG/JPG/WebP；随后 `library-store.ts` 保存到 `library/assets/generated/`，更新 `library.json`。
-5. 用户点击“加入项目”时，`library-project-link.ts` 把文件复制到当前项目 `assets/generated/`，创建 `type: "decoration"` 的项目 Asset，id 形如 `library-<libraryAssetId>`，并记录 linked project。
-
-素材库生成不是事务式批处理：每张生成成功后会立即写入 `library.json`，只有全部计划图跑完后才追加 assistant message。中途失败时，可能留下已经生成的素材和已开始的 conversation 状态。
-
-素材库不再直接持有 OpenAI Images API client，也不再读取 `OPENAI_BASE_URL`、`NEPAL_STUDIO_IMAGE_MODEL` 或 `NEPAL_STUDIO_IMAGE_SIZE`。图片生成依赖 Codex SDK 运行时提供内置 `image_gen`；如果需要 Codex 凭据，仍由 `src/main/codex/codex-runner.ts` 统一读取 `CODEX_API_KEY` 或 `OPENAI_API_KEY`。
-
-素材库聊天没有 main 侧 single-flight lock；UI 会禁用发送按钮，但不像项目聊天那样由 `nepal-chat.ts` 对同一个 `projectId:conversationId` 做并发保护。
+已移除的旧链路包括素材库参考图上传、素材库 conversation/message、`runLibraryTurn()`、`library-codex-planner.ts`、`library-codex-image-generation.ts`、`library-reference-images.ts` 和对应 `library:turn:*` / `library:conversation:*` IPC channel。
 
 ### 素材库和项目素材的差别
 
@@ -949,7 +936,7 @@ sequenceDiagram
 - `Asset.suggestedUses` 不是页面机制选择；页面真正机制在 `page.mechanism.templateId`。
 - `mechanism.content` 是真实内容，`skin.overrides` 是机关外观，`layout.decorations` 是页面装饰。
 - 全局素材库资产不能直接被页面引用；必须先 `addLibraryAssetToProject()` 复制进项目资产，再用 project asset id。
-- 项目聊天和素材库图片生成都通过 Codex 运行时的 `image_gen`；区别在于项目内生成最终登记为项目 `Asset`，素材库生成最终登记为 `GeneratedLibraryAsset`。
+- 项目素材生成通过 Codex 运行时的 `image_gen`，最终登记为当前项目的 `Asset`。全局素材库当前不接入 AI 生成。
 - renderer 中显示图片时看到的 `asset.file.path` 可能已被转换成 `nepal-local://...`，但 project.json 里应该尽量保存项目内相对路径。
 - validation 只证明结构、来源和引用基本可用；礼物质量还依赖语义快照、review 截图和人工在 Electron 窗口中翻看。
 

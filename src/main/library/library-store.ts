@@ -7,16 +7,12 @@ import {
 import path from "node:path";
 import { isRecord } from "@shared/data/record";
 import type {
-  ChangedFileSummary,
   GeneratedLibraryAsset,
+  LibraryAssetCategory,
   LibraryFile,
 } from "@shared/types";
-import { createTimestampedId, normalizeRelativePath } from "../common/normalization";
+import { normalizeRelativePath } from "../common/normalization";
 import { assertInsideDirectory } from "../project/project-paths";
-import {
-  normalizeLibraryAssetCategory,
-  type PlannedLibraryAsset,
-} from "./library-codex-planner";
 
 export const LIBRARY_SCHEMA_VERSION = 1;
 
@@ -28,10 +24,6 @@ export function getLibraryDirectory(dataDirectory: string) {
 
 export function getGeneratedAssetsDirectory(libraryDirectory: string) {
   return path.join(libraryDirectory, "assets", "generated");
-}
-
-export function getReferenceImagesDirectory(libraryDirectory: string) {
-  return path.join(libraryDirectory, "assets", "references");
 }
 
 export function getLibraryFilePath(libraryDirectory: string) {
@@ -99,66 +91,6 @@ export async function writeLibraryFile(
     )}\n`,
     "utf8"
   );
-}
-
-export async function saveGeneratedLibraryAsset({
-  conversationId,
-  generatedImage,
-  libraryDirectory,
-  plannedAsset,
-  sourceMessageId,
-}: {
-  libraryDirectory: string;
-  plannedAsset: PlannedLibraryAsset;
-  generatedImage: { content: Buffer; mimeType: string };
-  conversationId: string;
-  sourceMessageId: string;
-}) {
-  if (!GENERATED_ASSET_MIME_TYPES.has(generatedImage.mimeType)) {
-    throw new Error("图片生成结果格式不受支持。");
-  }
-
-  const extension = extensionForMimeType(generatedImage.mimeType);
-
-  if (!extension) {
-    throw new Error("图片生成结果格式不受支持。");
-  }
-
-  const now = new Date().toISOString();
-  const assetId = createLibraryAssetId(now);
-  const fileName = `${assetId}${extension}`;
-  const relativePath = path.posix.join("assets", "generated", fileName);
-  const targetPath = path.join(libraryDirectory, ...relativePath.split("/"));
-
-  assertInsideDirectory(targetPath, libraryDirectory);
-  await mkdir(path.dirname(targetPath), { recursive: true });
-  await writeFile(targetPath, generatedImage.content);
-
-  const asset: GeneratedLibraryAsset = {
-    id: assetId,
-    title: plannedAsset.title,
-    ...(plannedAsset.description ? { description: plannedAsset.description } : {}),
-    prompt: plannedAsset.prompt,
-    tags: plannedAsset.tags,
-    category: plannedAsset.category,
-    path: relativePath,
-    mimeType: generatedImage.mimeType,
-    sizeBytes: generatedImage.content.byteLength,
-    sourceConversationId: conversationId,
-    sourceMessageId,
-    linkedProjectIds: [],
-    createdAt: now,
-    updatedAt: now,
-  };
-  const libraryFile = await readLibraryFile(libraryDirectory);
-
-  await writeLibraryFile(libraryDirectory, {
-    schemaVersion: LIBRARY_SCHEMA_VERSION,
-    assets: [asset, ...libraryFile.assets],
-    updatedAt: now,
-  });
-
-  return withLibraryAssetUrl(libraryDirectory, asset);
 }
 
 export async function linkLibraryAssetToProject(
@@ -258,16 +190,6 @@ export function resolveLibraryAssetPath(
 
   assertInsideDirectory(absolutePath, libraryDirectory);
   return absolutePath;
-}
-
-export function libraryAssetChangedFile(
-  asset: GeneratedLibraryAsset
-): ChangedFileSummary {
-  return {
-    path: normalizeRelativePath(asset.path) || asset.path,
-    kind: "add",
-    source: "filesystem_diff",
-  };
 }
 
 export function extensionForMimeType(mimeType: string) {
@@ -383,6 +305,21 @@ function normalizeStringArray(value: unknown, limit: number) {
     .slice(0, limit);
 }
 
+function normalizeLibraryAssetCategory(value: unknown): LibraryAssetCategory {
+  return isLibraryAssetCategory(value) ? value : "other";
+}
+
+function isLibraryAssetCategory(value: unknown): value is LibraryAssetCategory {
+  return (
+    value === "sticker" ||
+    value === "background" ||
+    value === "texture" ||
+    value === "border" ||
+    value === "mechanism" ||
+    value === "other"
+  );
+}
+
 function stripLibraryAssetPreviewUrl(asset: GeneratedLibraryAsset) {
   return Object.fromEntries(
     Object.entries(asset).filter(([key]) => key !== "url")
@@ -401,10 +338,6 @@ export function localFileUrl(filePath: string, version?: string, variant?: "sdr"
   }
 
   return `nepal-local://asset?${params.toString()}`;
-}
-
-function createLibraryAssetId(now = new Date().toISOString()) {
-  return createTimestampedId("asset", now);
 }
 
 function isNodeError(error: unknown): error is NodeJS.ErrnoException {

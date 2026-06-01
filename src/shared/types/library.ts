@@ -1,11 +1,3 @@
-import type {
-  ChatImageAttachment,
-  ChatMessage,
-  ConversationSummary,
-  RunProgressEvent,
-  SaveChatImageAttachmentPayload,
-  SaveChatImageAttachmentsResult,
-} from "./chat";
 import type { Asset } from "./asset";
 
 export type LibraryAssetCategory =
@@ -40,43 +32,13 @@ export type LibraryFile = {
   updatedAt: string;
 };
 
-export type LibraryConversationDetail = {
-  conversation: ConversationSummary;
-  messages: ChatMessage[];
-};
-
-export type LibraryRunTurnPayload = {
-  conversationId: string;
-  userRequest: string;
-  attachments?: ChatImageAttachment[];
-};
-
-export type LibraryRunTurnResult = {
-  conversation: ConversationSummary;
-  conversations: ConversationSummary[];
-  messages: ChatMessage[];
-  turnId: string;
-  reply: string;
-  assets: GeneratedLibraryAsset[];
-  createdAssets: GeneratedLibraryAsset[];
-};
-
 export type AddLibraryAssetToProjectResult = {
   asset: Asset;
   libraryAsset: GeneratedLibraryAsset;
 };
 
 export type NepalLibraryApi = {
-  saveImageAttachments(
-    files: SaveChatImageAttachmentPayload[]
-  ): Promise<SaveChatImageAttachmentsResult>;
   listAssets(): Promise<GeneratedLibraryAsset[]>;
-  listConversations(): Promise<ConversationSummary[]>;
-  loadConversation(conversationId: string): Promise<LibraryConversationDetail>;
-  runTurn(
-    payload: LibraryRunTurnPayload,
-    onProgress?: (event: RunProgressEvent) => void
-  ): Promise<LibraryRunTurnResult>;
   addAssetToProject(
     projectId: string,
     assetId: string
