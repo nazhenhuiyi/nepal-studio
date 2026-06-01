@@ -875,9 +875,8 @@ function summarizeMechanismTemplate(template: MechanismTemplate) {
   return {
     id: template.id,
     name: template.name,
-    aiDescription: template.aiDescription,
+    description: template.description,
     bestFor: template.bestFor,
-    directorGuidance: template.directorGuidance,
     interactionMode: template.interactionMode,
     animationPattern: template.animationPattern,
     difficulty: template.difficulty,
@@ -889,7 +888,6 @@ function summarizeMechanismTemplate(template: MechanismTemplate) {
       name: skin.name,
       ...(skin.preview ? { preview: skin.preview } : {}),
     })),
-    aiEditingGuide: template.aiEditingGuide,
     ...(template.id === "emotion-static"
       ? {
           settings: {
@@ -901,8 +899,6 @@ function summarizeMechanismTemplate(template: MechanismTemplate) {
             textExpression: {
               presets: PAGE_TEXT_EXPRESSION_PRESETS,
               emphasisTreatments: PAGE_TEXT_EMPHASIS_TREATMENTS,
-              guidance:
-                "Use layout.textNodes[].expression for emotion-static emphasis; choose at most one primary emphasis and one or two lighter emphasis phrases. Prefer warm-marker, rough-underline, rough-circle, and quiet-aside with paper-friendly contrast colors derived from the text color over whole-paragraph highlighting.",
             },
           },
         }
@@ -917,19 +913,10 @@ function summarizeMechanismSlot(slot: MechanismSlot) {
     role: slot.role,
     type: slot.type,
     required: slot.required,
-    provenanceRequirement: slot.provenanceRequirement,
     purpose: slot.purpose,
-    ...(slot.aiRules.length > 0 ? { aiRules: slot.aiRules } : {}),
     ...("acceptedAssetTypes" in slot && slot.acceptedAssetTypes?.length
       ? { acceptedAssetTypes: slot.acceptedAssetTypes }
       : {}),
-    ...(slot.acceptedCapabilities?.length
-      ? { acceptedCapabilities: slot.acceptedCapabilities }
-      : {}),
-    ...(slot.recommendedRecipeIds?.length
-      ? { recommendedRecipeIds: slot.recommendedRecipeIds }
-      : {}),
-    ...(slot.editBounds ? { editBounds: slot.editBounds } : {}),
     ...(slot.type === "assetGroup" && slot.minItems !== undefined
       ? { minItems: slot.minItems }
       : {}),

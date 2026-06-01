@@ -43,12 +43,10 @@ describe("project document schema", () => {
     );
   });
 
-  it("requires clear AI-readable metadata for template slots and skins", () => {
+  it("requires concise metadata for template slots and skins", () => {
     for (const template of mechanismTemplates) {
-      expect(template.aiDescription).toBeTruthy();
-      expect(template.aiEditingGuide.whenToUse).toBeTruthy();
-      expect(template.aiEditingGuide.contentRules.length).toBeGreaterThan(0);
-      expect(template.aiEditingGuide.skinRules.length).toBeGreaterThan(0);
+      expect(template.description).toBeTruthy();
+      expect(template.bestFor.length).toBeGreaterThan(0);
       expect(template.skins.map((skin) => skin.id)).toContain("default");
       const visualSlotIds = new Set(
         [...template.skinSlots, ...template.decorationSlots].map((slot) => slot.id)
@@ -60,7 +58,6 @@ describe("project document schema", () => {
         ...template.decorationSlots,
       ]) {
         expect(slot.purpose).toBeTruthy();
-        expect(slot.aiRules.length).toBeGreaterThan(0);
 
         if (slot.type === "asset" || slot.type === "assetGroup") {
           expect(["content", "skin", "decoration"]).toContain(slot.role);

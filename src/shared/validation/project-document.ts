@@ -629,10 +629,6 @@ function validateSlotDefinition(slot: MechanismSlot, missingSlots: string[]) {
   if (!slot.purpose.trim()) {
     missingSlots.push(`template.${slot.id}.purpose`);
   }
-
-  if (slot.aiRules.length === 0) {
-    missingSlots.push(`template.${slot.id}.aiRules`);
-  }
 }
 
 function pushUnique(values: string[], value: string) {

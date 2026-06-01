@@ -27,21 +27,20 @@ import type {
 const now = "2026-05-21T00:00:00.000Z";
 
 describe("page mechanism asset helpers", () => {
-  it("treats cover art as a gift cover rather than a default portrait slot", () => {
+  it("exposes a concise cover slot contract", () => {
     const coverTemplate = getMechanismTemplate("cover");
     const coverImageSlot = coverTemplate?.contentSlots.find(
       (slot) => slot.id === "coverImage" && slot.type === "asset"
     );
 
-    expect(coverTemplate?.directorGuidance.selectionHeuristic).toContain("礼盒");
-    expect(coverTemplate?.directorGuidance.avoidWhen).toContain("人物大头照");
+    expect(coverTemplate?.description).toBeTruthy();
     expect(coverImageSlot).toMatchObject({
       acceptedAssetTypes: expect.arrayContaining(["decoration", "photo"]),
+      id: "coverImage",
+      required: true,
+      role: "content",
+      type: "asset",
     });
-    expect(coverImageSlot?.aiRules.join("\n")).toContain("礼物化主视觉");
-    expect(coverImageSlot?.aiRules.join("\n")).not.toContain(
-      "优先绑定用户真实素材"
-    );
   });
 
   it("collects content slots and visual slots from the template definition", () => {

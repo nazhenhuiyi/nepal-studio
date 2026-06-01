@@ -411,9 +411,9 @@ agent 容易为了展示能力而每页换机关。eval 要看机关是否匹配
 | agent 看到了但没用 | skill recipe / prompt planning step |
 | agent 误用工具 | tool schema / tool description |
 | 页面结构非法 | validation / contract |
-| 页面能渲染但不好看 | mechanism renderer / review warning / catalog guidance |
+| 页面能渲染但不好看 | mechanism renderer / review warning / template slot contract |
 | 文案机械 | quality rubric / copy examples / judge |
-| 机关不匹配 | mechanism catalog director guidance |
+| 机关不匹配 | mechanism catalog description / slot contract |
 | final reply 误导 | response contract |
 
 一次 eval 的价值不在于指出“这版不好”，而在于把不好转成下一轮可测试的假设。

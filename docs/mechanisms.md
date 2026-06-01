@@ -54,8 +54,7 @@ MechanismRenderer   创作端预览组件
 type MechanismTemplate = {
   id: string
   name: string
-  aiDescription: string
-  aiEditingGuide: MechanismAiEditingGuide
+  description: string
   bestFor: string[]
   contentSlots: MechanismContentSlot[]
   skinSlots: MechanismVisualSlot[]
@@ -81,7 +80,6 @@ type MechanismContentSlot = {
   id: string
   label: string
   purpose: string
-  aiRules: string[]
   type: 'text' | 'asset' | 'assetGroup'
   role: 'content'
   required: boolean
@@ -92,7 +90,6 @@ type MechanismVisualSlot = {
   id: string
   label: string
   purpose: string
-  aiRules: string[]
   type: 'asset'
   role: 'skin' | 'decoration'
   required: boolean

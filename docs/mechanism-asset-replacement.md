@@ -61,7 +61,7 @@
 - `skinSlots`：背景、口袋、盒盖等主要外观槽位。
 - `decorationSlots`：边框、贴纸、完成章等装饰槽位。
 - `skins`：至少包含 `default`，内置皮肤资源使用 builtin 引用。
-- `aiDescription` 和 `aiEditingGuide`：让 AI 明确知道适用场景、内容规则、换装规则和常见修改落点。
+- `description` 和 `bestFor`：用简短文字说明这个机关能做什么、适合承载什么内容。
 
 ## 编辑落点
 

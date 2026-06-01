@@ -598,7 +598,7 @@ conversation 状态由 main 侧根据 turn 结果判断：
 主要工具能力：
 
 - `getProjectSnapshot`：读项目摘要、资产、页面、notes、validation。
-- `getMechanismCatalog`：读机制模板、slot 合同、AI 编辑指南。
+- `getMechanismCatalog`：读机制模板、机制能力说明和 slot 合同。
 - `getPagesSemanticSnapshot`：读页面语义快照，包含字段来源、素材事实、未确认 AI 文案、语义风险。
 - `getPageLayoutSnapshot`：读页面布局文本节点，方便只修视觉布局。
 - `applyProjectNotes`：安全写固定 note 文件。
@@ -646,12 +646,11 @@ app tools 有意分成窄写入：
 
 机制模板定义在 `src/shared/mechanisms/templates.ts`。每个模板包含：
 
-- `id/name/aiDescription/bestFor/directorGuidance`。
+- `id/name/description/bestFor`。
 - `contentSlots`：真实内容，例如照片、文案、素材组。
 - `skinSlots`：机关外观皮肤，例如口袋、背景纸、盒子。
 - `decorationSlots`：可装饰但不改变真实内容的视觉槽。
 - `skins`：默认内置素材。
-- `aiEditingGuide`：告诉 agent 如何改这类页面。
 - `interactionMode`、`animationPattern`、`difficulty`。
 
 页面渲染入口是 `src/renderer/components/mechanisms/preview/MechanismPreview.tsx`：

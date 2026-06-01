@@ -82,13 +82,6 @@ export type MechanismSettings = {
   songId?: string;
 };
 
-export type MechanismDirectorGuidance = {
-  pageRole: string;
-  interactionPromise: string;
-  selectionHeuristic: string;
-  avoidWhen: string;
-};
-
 export type MechanismSlotRole = "content" | "skin" | "decoration";
 export type MechanismSlotEditBounds = {
   height: number;
@@ -99,7 +92,6 @@ export type MechanismSlotEditBounds = {
 };
 
 type MechanismSlotBase = {
-  aiRules: string[];
   acceptedCapabilities?: AssetCapability[];
   editBounds?: MechanismSlotEditBounds;
   id: string;
@@ -133,13 +125,6 @@ export type MechanismVisualSlot = MechanismSlotBase & {
 export type MechanismContentSlot = MechanismTextSlot | MechanismAssetSlot;
 export type MechanismSlot = MechanismContentSlot | MechanismVisualSlot;
 
-export type MechanismAiEditingGuide = {
-  commonEdits: string[];
-  contentRules: string[];
-  skinRules: string[];
-  whenToUse: string;
-};
-
 export type MechanismSkinDefinition = {
   defaultSlots: Record<string, AssetSlotValue>;
   id: string;
@@ -148,12 +133,10 @@ export type MechanismSkinDefinition = {
 };
 
 export type MechanismTemplate = {
-  aiDescription: string;
-  aiEditingGuide: MechanismAiEditingGuide;
   bestFor: string[];
+  description: string;
   contentSlots: MechanismContentSlot[];
   decorationSlots: MechanismVisualSlot[];
-  directorGuidance: MechanismDirectorGuidance;
   id: MechanismTemplateId;
   animationPattern:
     | "cover-open"

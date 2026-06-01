@@ -234,7 +234,7 @@ Codex 给封面页绑定了主题园区举手合影，`renderPagesForReview` 的
 这不是 schema 问题，但会降低成书首屏质量。可能需要：
 
 - 调整 `cover` 模板的内容槽渲染。
-- 或在 mechanism catalog / director guidance 中提示 Codex：当前 `cover` 更适合标题页，不适合作为主照片封面；如果想展示照片，用 `polaroid`、`open-window` 等。
+- 或在 mechanism catalog 的模板描述/slot 合同中说明：当前 `cover` 更适合标题页，不适合作为主照片封面；如果想展示照片，用 `polaroid`、`open-window` 等。
 
 ### 4. `polaroid` CTA 在当前窗口高度下落到可视区下方
 
