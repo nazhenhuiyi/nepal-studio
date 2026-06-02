@@ -32,7 +32,7 @@ export const workspaceTabMetadata: Record<WorkspaceTab, WorkspaceTabMetadata> = 
     title: "素材索引",
     file: "notes/asset-index.md",
     secondaryFile: "assets/original",
-    body: "左侧处理导入和生成，主区查看真实素材与 AI 小物。",
+    body: "主区查看素材和来源，左侧可快速生成 AI 小物。",
     focusItems: ["导入真实素材", "生成 AI 小物", "查看素材库"],
     status: "待导入",
     actionLabel: "导入素材",

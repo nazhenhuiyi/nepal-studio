@@ -979,23 +979,15 @@ export function ProjectAssetGenerationPanel({
       <PanelHeader
         icon={<Sparkles className="size-3.5" aria-hidden="true" />}
         title={isSidebarLayout ? "生成小物" : "生成项目素材"}
-        badge={`${generatedVisualAssetCount} 个 AI`}
+        badge={isSidebarLayout ? `${generatedVisualAssetCount} 个` : `${generatedVisualAssetCount} 个 AI`}
       />
 
       <div className={cn("grid", isSidebarLayout ? "mt-3 gap-3" : "mt-4 gap-4")}>
         {isSidebarLayout ? (
-          <div className="grid gap-3 rounded-md border border-border bg-background/65 p-3">
+          <>
             <p className="m-0 text-xs leading-5 text-muted-foreground">
-              做贴纸、邮票、邮戳、冰箱贴、小卡片或内容场景，结果进 AI 区。
+              生成贴纸、邮票或小卡片，放进下方 AI 素材区。
             </p>
-            <div className="grid grid-cols-2 gap-1.5 text-[0.68rem] text-muted-foreground">
-              <span className="rounded-sm bg-muted px-2 py-1">
-                {sourceAssets.length} 张项目源图
-              </span>
-              <span className="rounded-sm bg-muted px-2 py-1">
-                {projectGenerationBirthdayOptions.length} 个生日类型
-              </span>
-            </div>
             <Button
               className="w-full justify-start"
               disabled={isBusy}
@@ -1009,7 +1001,7 @@ export function ProjectAssetGenerationPanel({
               )}
               生成新素材
             </Button>
-          </div>
+          </>
         ) : (
           <div className="grid gap-3 rounded-md border border-border bg-background/65 p-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
             <div className="grid min-w-0 gap-2">

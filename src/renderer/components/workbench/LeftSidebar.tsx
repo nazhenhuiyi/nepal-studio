@@ -30,7 +30,6 @@ import {
   validateProjectDocument,
 } from "@shared/validation/project-document";
 import { useState } from "react";
-import { assetWorkspaceAnchorItems } from "./workspaceAnchors";
 import { workspaceTabs } from "./workspaceTabs";
 import type {
   Page,
@@ -160,7 +159,6 @@ export function LeftSidebar() {
                       onDismissProjectAssetGenerationWarning={
                         onDismissProjectAssetGenerationWarning
                       }
-                      onSelectTab={onSelectTab}
                       projectAssetGenerationWarning={
                         projectAssetGenerationWarning
                       }
@@ -335,7 +333,6 @@ function AssetSidebarWorkspace({
   isRunning,
   isSavingAttachments,
   onDismissProjectAssetGenerationWarning,
-  onSelectTab,
   projectAssetGenerationWarning,
   projectContext,
   projectDocument,
@@ -345,7 +342,6 @@ function AssetSidebarWorkspace({
   isRunning: boolean;
   isSavingAttachments: boolean;
   onDismissProjectAssetGenerationWarning: () => void;
-  onSelectTab: (tab: WorkspaceTab) => void;
   projectAssetGenerationWarning: string | null;
   projectContext: CurrentProjectContext | null;
   projectDocument: NepalProjectDocument | null;
@@ -369,24 +365,6 @@ function AssetSidebarWorkspace({
         onDismissGenerationWarning={onDismissProjectAssetGenerationWarning}
         onGenerateAsset={requestProjectAssetGeneration}
       />
-
-      <div className="grid content-start gap-1.5">
-        <div className="flex items-center justify-between gap-2 px-1 text-[0.68rem] font-medium text-muted-foreground">
-          <span>页面导航</span>
-          <span>点击跳转</span>
-        </div>
-        {assetWorkspaceAnchorItems.map((item, index) => (
-          <AnchorFocusRow
-            key={item.id}
-            index={index + 1}
-            label={item.label}
-            onClick={() => {
-              onSelectTab("Assets");
-              scrollToWorkspaceAnchor(item.id);
-            }}
-          />
-        ))}
-      </div>
     </div>
   );
 }
@@ -398,42 +376,6 @@ function FocusRow({ label }: { label: string }) {
       <span className="truncate">{label}</span>
     </div>
   );
-}
-
-function AnchorFocusRow({
-  index,
-  label,
-  onClick,
-}: {
-  index: number;
-  label: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2 rounded-md px-1.5 py-1.5 text-left text-xs text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
-      type="button"
-      onClick={onClick}
-    >
-      <span
-        className="grid size-5 place-items-center rounded border border-border bg-background text-[0.65rem] font-semibold text-muted-foreground"
-        aria-hidden="true"
-      >
-        {index}
-      </span>
-      <span className="truncate">{label}</span>
-    </button>
-  );
-}
-
-function scrollToWorkspaceAnchor(anchorId: string) {
-  window.requestAnimationFrame(() => {
-    window.requestAnimationFrame(() => {
-      document
-        .getElementById(anchorId)
-        ?.scrollIntoView({ block: "start", behavior: "smooth" });
-    });
-  });
 }
 
 function ArrangementPageSelector({
