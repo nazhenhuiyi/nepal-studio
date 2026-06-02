@@ -364,12 +364,6 @@ export function PageTextEditor({
       <div className="grid gap-3 border-b border-border px-5 py-4">
         <TextItemGroup
           activeKey={activeItem?.key ?? ""}
-          group="页面文字"
-          items={items}
-          onSelect={selectTextItem}
-        />
-        <TextItemGroup
-          activeKey={activeItem?.key ?? ""}
           group="机关文字"
           items={items}
           onSelect={selectTextItem}

@@ -1,5 +1,4 @@
 import {
-  Circle,
   FileText,
   Folder,
   Images,
@@ -169,13 +168,7 @@ export function LeftSidebar() {
                         requestProjectAssetGeneration
                       }
                     />
-                  ) : (
-                    <div className="grid content-start gap-1.5 border-t border-border pt-3">
-                      {tab.focusItems.map((item) => (
-                        <FocusRow key={item} label={item} />
-                      ))}
-                    </div>
-                  )}
+                  ) : null}
 
                   {tab.value !== "Assets" ? (
                     <Button
@@ -365,15 +358,6 @@ function AssetSidebarWorkspace({
         onDismissGenerationWarning={onDismissProjectAssetGenerationWarning}
         onGenerateAsset={requestProjectAssetGeneration}
       />
-    </div>
-  );
-}
-
-function FocusRow({ label }: { label: string }) {
-  return (
-    <div className="flex items-center gap-2 text-xs text-foreground">
-      <Circle className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
-      <span className="truncate">{label}</span>
     </div>
   );
 }

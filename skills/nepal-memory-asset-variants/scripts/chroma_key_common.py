@@ -196,6 +196,26 @@ def spill_channel_indexes(key_bgr):
     ]
 
 
+def neutral_key_tint_mask(bgr, key_bgr, edge):
+    _cv2, np = load_cv2()
+    spill_channels = spill_channel_indexes(key_bgr)
+    if len(spill_channels) != 1:
+        return np.zeros(edge.shape, dtype=bool)
+
+    non_spill = [index for index in range(3) if index not in spill_channels]
+    if len(non_spill) != 2:
+        return np.zeros(edge.shape, dtype=bool)
+
+    channel_min = np.min(bgr, axis=2)
+    channel_max = np.max(bgr, axis=2)
+    low_saturation = channel_max - channel_min <= 72
+    non_spill_close = (
+        np.abs(bgr[:, :, non_spill[0]] - bgr[:, :, non_spill[1]]) <= 24
+    )
+    key_bias = bgr[:, :, spill_channels[0]] > np.min(bgr[:, :, non_spill], axis=2) + 3
+    return edge & low_saturation & non_spill_close & key_bias
+
+
 def despill(bgr, key_bgr, alpha):
     _cv2, np = load_cv2()
     spill_channels = spill_channel_indexes(key_bgr)
@@ -206,6 +226,16 @@ def despill(bgr, key_bgr, alpha):
     non_spill = [index for index in range(3) if index not in spill_channels]
     cap = np.max(output[:, :, non_spill], axis=2) if non_spill else 0
     edge = outer_edge_mask(alpha)
+    neutral_tint = neutral_key_tint_mask(output, key_bgr, edge)
+    if np.any(neutral_tint):
+        neutral = np.max(output, axis=2)
+        for channel in range(3):
+            output[:, :, channel] = np.where(
+                neutral_tint,
+                neutral,
+                output[:, :, channel],
+            )
+
     for channel in spill_channels:
         output[:, :, channel] = np.where(
             edge & (output[:, :, channel] > cap + 8),
@@ -351,7 +381,7 @@ def edge_spill_pixels(bgra, key_bgr, threshold: float = 8.0) -> int:
     edge = outer_edge_mask(alpha)
     non_spill = [index for index in range(3) if index not in spill_channels]
     cap = np.max(bgr[:, :, non_spill], axis=2) if non_spill else 0
-    spill = np.zeros(alpha.shape, dtype=bool)
+    spill = neutral_key_tint_mask(bgr, key_bgr, edge)
 
     for channel in spill_channels:
         spill |= bgr[:, :, channel] > cap + threshold

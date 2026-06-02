@@ -43,6 +43,7 @@ describe("cutout-chroma-key-opencv.py", () => {
       expect(stats?.transparentPixels).toBeGreaterThan(0);
       expect(stats?.cornerAlphas.every((alpha) => alpha <= 8)).toBe(true);
       expect(stats?.outerEdgeGreenSpillPixels).toBe(0);
+      expect(stats?.outerEdgeKeyTintPixels).toBe(0);
     } finally {
       await fixture.cleanup();
     }
@@ -76,6 +77,7 @@ describe("cutout-chroma-key-opencv.py", () => {
       expect(stats?.transparentPixels).toBeGreaterThan(0);
       expect(stats?.cornerAlphas.every((alpha) => alpha <= 8)).toBe(true);
       expect(stats?.outerEdgeGreenSpillPixels).toBe(0);
+      expect(stats?.outerEdgeKeyTintPixels).toBe(0);
       expect(stats?.width).toBeGreaterThan(120);
     } finally {
       await fixture.cleanup();
@@ -118,6 +120,7 @@ describe("cutout-chroma-key-opencv.py", () => {
         expect(item.transparentPixels).toBeGreaterThan(0);
         expect(item.cornerAlphas.every((alpha) => alpha <= 8)).toBe(true);
         expect(item.outerEdgeGreenSpillPixels).toBe(0);
+        expect(item.outerEdgeKeyTintPixels).toBe(0);
       }
       expect(stats[1]?.nearKeyGreenOpaquePixels).toBeGreaterThan(100);
     } finally {
@@ -174,7 +177,7 @@ import sys
 image = np.zeros((180, 180, 4), dtype=np.uint8)
 image[:] = [0, 255, 0, 255]
 
-cv2.rectangle(image, (42, 36), (138, 132), (196, 252, 180, 252), -1)
+cv2.rectangle(image, (42, 36), (138, 132), (248, 248, 240, 252), -1)
 cv2.rectangle(image, (46, 40), (134, 128), (255, 255, 255, 255), -1)
 cv2.circle(image, (90, 84), 34, (40, 80, 220, 255), -1)
 
@@ -279,6 +282,13 @@ for image_path in sys.argv[1:]:
         bgr[:, :, 1].astype(np.int16)
         > np.maximum(bgr[:, :, 0].astype(np.int16), bgr[:, :, 2].astype(np.int16)) + 8
     )
+    channel_min = np.min(bgr.astype(np.int16), axis=2)
+    channel_max = np.max(bgr.astype(np.int16), axis=2)
+    low_saturation_key_tint = (
+        (channel_max - channel_min <= 72)
+        & (np.abs(bgr[:, :, 0].astype(np.int16) - bgr[:, :, 2].astype(np.int16)) <= 24)
+        & (bgr[:, :, 1].astype(np.int16) > np.minimum(bgr[:, :, 0].astype(np.int16), bgr[:, :, 2].astype(np.int16)) + 3)
+    )
     near_key_green = (
         (np.abs(bgr[:, :, 0].astype(np.int16) - 0) <= 2)
         & (np.abs(bgr[:, :, 1].astype(np.int16) - 220) <= 2)
@@ -294,6 +304,7 @@ for image_path in sys.argv[1:]:
         ],
         "nearKeyGreenOpaquePixels": int(np.count_nonzero(near_key_green)),
         "outerEdgeGreenSpillPixels": int(np.count_nonzero(outer_edge & green_spill)),
+        "outerEdgeKeyTintPixels": int(np.count_nonzero(outer_edge & (green_spill | low_saturation_key_tint))),
         "height": int(image.shape[0]),
         "transparentPixels": int(np.count_nonzero(alpha == 0)),
         "width": int(image.shape[1]),
@@ -308,6 +319,7 @@ print(json.dumps(items))
     cornerAlphas: number[];
     nearKeyGreenOpaquePixels: number;
     outerEdgeGreenSpillPixels: number;
+    outerEdgeKeyTintPixels: number;
     height: number;
     transparentPixels: number;
     width: number;

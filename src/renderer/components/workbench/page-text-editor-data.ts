@@ -21,7 +21,7 @@ import { normalizePageTextExpression } from "@shared/page-text-expression";
 
 export type PageTextEditorItem = {
   binding: PageTextBinding;
-  group: "页面文字" | "机关文字";
+  group: "机关文字";
   expression: PageTextExpression;
   key: string;
   label: string;
@@ -37,31 +37,7 @@ export type PageTextEditorDraftCommit = {
   value: string;
 };
 
-type PageFieldTextBinding = Extract<PageTextBinding, { type: "pageField" }>;
-type PrimaryPageTextField = Extract<PageFieldTextBinding["field"], "title" | "story">;
-
-const pageFieldLabels: Record<PrimaryPageTextField, string> = {
-  title: "标题",
-  story: "故事",
-};
-
 export function collectPageTextEditorItems(page: Page): PageTextEditorItem[] {
-  const pageItems = (Object.entries(pageFieldLabels) as Array<
-    [PrimaryPageTextField, string]
-  >).map(([field, label]) => {
-    const binding: PageTextBinding = { type: "pageField", field };
-
-    return {
-      binding,
-      group: "页面文字" as const,
-      expression: readPageTextExpression(page, binding),
-      key: textBindingKey(binding),
-      label,
-      required: field === "title" || field === "story",
-      style: readPageTextStyle(page, binding),
-      value: readPageTextValue(page, binding),
-    };
-  });
   const template = getMechanismTemplate(page.mechanism.templateId);
   const templateSlots =
     template?.contentSlots.filter((slot) => slot.type === "text") ?? [];
@@ -99,7 +75,7 @@ export function collectPageTextEditorItems(page: Page): PageTextEditorItem[] {
     };
   });
 
-  return [...pageItems, ...slotItems];
+  return slotItems;
 }
 
 export function preferredPageTextBinding(page: Page): PageTextBinding | undefined {

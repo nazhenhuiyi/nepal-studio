@@ -277,34 +277,16 @@ function isPreviewableImageMimeType(mimeType?: string) {
 }
 
 export function countReviewFields(
-  projectDocument: NepalProjectDocument | null,
   validation: ProjectValidation | null
 ) {
-  if (!projectDocument) {
+  if (!validation) {
     return 0;
   }
 
-  let count = 0;
-  const countField = (field?: Field<unknown>) => {
-    if (field?.origin === "ai" && !field.confirmedByUser) {
-      count += 1;
-    }
-  };
-
-  projectDocument.assets.forEach((asset) => {
-    countField(asset.title);
-    countField(asset.description);
-    countField(asset.text);
-    countField(asset.dateHint);
-  });
-
-  count +=
-    validation?.pageResults.reduce(
-      (total, result) => total + result.unconfirmedFields.length,
-      0
-    ) ?? 0;
-
-  return count;
+  return validation.pageResults.reduce(
+    (total, result) => total + result.unconfirmedFields.length,
+    0
+  );
 }
 
 export function countValidationItems(

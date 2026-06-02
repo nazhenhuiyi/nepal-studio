@@ -453,12 +453,6 @@ function collectUnconfirmedPageFields(
   page: Page,
   unconfirmedFields: string[]
 ) {
-  collectUnconfirmedField(page.title, "page.title", unconfirmedFields);
-  collectUnconfirmedField(page.chapter, "page.chapter", unconfirmedFields);
-  collectUnconfirmedField(page.story, "page.story", unconfirmedFields);
-  collectUnconfirmedField(page.visualNote, "page.visualNote", unconfirmedFields);
-  collectUnconfirmedField(page.creatorNote, "page.creatorNote", unconfirmedFields);
-
   Object.entries(page.mechanism.content).forEach(([slotId, slot]) => {
     if (slot.type === "text") {
       collectUnconfirmedField(slot.field, `slot.${slotId}`, unconfirmedFields);

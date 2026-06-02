@@ -26,9 +26,7 @@ import {
   ColumnTitle,
   EmptyLine,
   PanelHeader,
-  ReadinessRow,
   SimpleActionPanel,
-  StatusLine,
 } from "@/components/workbench/workbench-primitives";
 import {
   arrayFieldValues,
@@ -126,7 +124,6 @@ export function PreviewPanel() {
     projectContext,
     projectNotes
   );
-  const readyCount = readinessItems.filter((item) => item.ready).length;
   const firstGap = readinessItems.find((item) => !item.ready) ?? null;
   const validation = useMemo(
     () =>
@@ -150,7 +147,6 @@ export function PreviewPanel() {
                 projectContext={projectContext}
                 projectDocument={projectDocument}
                 projectNotes={projectNotes}
-                readyCount={readyCount}
                 readinessItems={readinessItems}
                 validation={validation}
               />
@@ -194,7 +190,6 @@ function MemoryWorkspace({
   projectContext,
   projectDocument,
   projectNotes,
-  readyCount,
   readinessItems,
   validation,
 }: {
@@ -202,34 +197,30 @@ function MemoryWorkspace({
   projectContext: CurrentProjectContext | null;
   projectDocument: NepalProjectDocument | null;
   projectNotes: ProjectNotes;
-  readyCount: number;
   readinessItems: ReadinessItem[];
   validation: ProjectValidation | null;
 }) {
+  const reviewCount = countReviewFields(validation);
+  const missingSlotCount = countValidationItems(validation, "missingSlots");
+  const missingAssetCount = countValidationItems(validation, "missingAssets");
+  const semanticWarningCount = countSemanticQualityWarnings(validation);
+
   return (
     <>
       <NextStepPanel
         firstGap={firstGap}
-        missingAssetCount={countValidationItems(validation, "missingAssets")}
-        missingSlotCount={countValidationItems(validation, "missingSlots")}
+        missingAssetCount={missingAssetCount}
+        missingSlotCount={missingSlotCount}
         pageCount={projectDocument?.pages.length ?? 0}
-        readyCount={readyCount}
-        reviewCount={countReviewFields(projectDocument, validation)}
-        semanticWarningCount={countSemanticQualityWarnings(validation)}
-        totalCount={readinessItems.length}
+        readinessItems={readinessItems}
+        reviewCount={reviewCount}
+        semanticWarningCount={semanticWarningCount}
       />
 
-      <div className="grid grid-cols-[minmax(0,1fr)_320px] gap-4">
-        <BriefPanel
-          projectContext={projectContext}
-          projectNotes={projectNotes}
-        />
-        <ReadinessPanel
-          items={readinessItems}
-          projectDocument={projectDocument}
-          validation={validation}
-        />
-      </div>
+      <BriefPanel
+        projectContext={projectContext}
+        projectNotes={projectNotes}
+      />
     </>
   );
 }
@@ -477,21 +468,18 @@ function NextStepPanel({
   missingAssetCount,
   missingSlotCount,
   pageCount,
-  readyCount,
+  readinessItems,
   reviewCount,
   semanticWarningCount,
-  totalCount,
 }: {
   firstGap: ReadinessItem | null;
   missingAssetCount: number;
   missingSlotCount: number;
   pageCount: number;
-  readyCount: number;
+  readinessItems: ReadinessItem[];
   reviewCount: number;
   semanticWarningCount: number;
-  totalCount: number;
 }) {
-  const progressPercent = Math.round((readyCount / totalCount) * 100);
   const completeStep = getCompleteMemoryStep({
     missingAssetCount,
     missingSlotCount,
@@ -499,56 +487,82 @@ function NextStepPanel({
     reviewCount,
     semanticWarningCount,
   });
+  const pendingItems = readinessItems.filter((item) => !item.ready);
+  const readyCount = readinessItems.length - pendingItems.length;
+  const visiblePendingItems = pendingItems.slice(0, 2);
+  const hiddenPendingCount = Math.max(
+    0,
+    pendingItems.length - visiblePendingItems.length
+  );
+  const issueItems = [
+    { label: "待确认", value: reviewCount },
+    { label: "缺机关", value: missingSlotCount },
+    { label: "素材引用", value: missingAssetCount },
+    { label: "质检", value: semanticWarningCount },
+  ].filter((item) => item.value > 0);
+  const visibleIssueItems = issueItems.slice(0, 2);
+  const showStatusSummary =
+    readinessItems.length > 0 || visibleIssueItems.length > 0;
 
   return (
-    <section className="rounded-lg border border-border bg-card p-5">
-      <div className="grid grid-cols-[minmax(0,1fr)_220px] items-center gap-6">
-        <div className="grid min-w-0 gap-2">
+    <section className="rounded-lg border border-border bg-card px-4 py-3.5">
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+        <div className="grid min-w-0 gap-1">
           <p className="m-0 flex items-center gap-2 text-xs font-medium text-muted-foreground">
             <Target className="size-3.5" aria-hidden="true" />
             现在最该做
           </p>
           {firstGap ? (
             <>
-              <h3 className="m-0 text-lg font-semibold tracking-normal">
+              <h3 className="m-0 text-base font-semibold tracking-normal">
                 补充：{firstGap.label}
               </h3>
-              <p className="m-0 text-sm leading-6 text-muted-foreground">
-                {firstGap.detail}
-              </p>
-              <p className="m-0 text-sm leading-6 text-foreground">
+              <p className="m-0 text-xs leading-5 text-muted-foreground">
                 {firstGap.prompt}
               </p>
             </>
           ) : (
             <>
-              <h3 className="m-0 text-lg font-semibold tracking-normal">
+              <h3 className="m-0 text-base font-semibold tracking-normal">
                 {completeStep.title}
               </h3>
-              <p className="m-0 text-sm leading-6 text-muted-foreground">
+              <p className="m-0 text-xs leading-5 text-muted-foreground">
                 {completeStep.body}
               </p>
             </>
           )}
         </div>
 
-        <div className="grid gap-2">
-          <div className="flex items-end justify-between gap-3">
-            <span className="text-xs text-muted-foreground">编排准备</span>
-            <span className="text-2xl font-semibold leading-none">
-              {progressPercent}%
-            </span>
+        {showStatusSummary ? (
+          <div className="flex max-w-full flex-wrap items-center gap-2 text-xs lg:max-w-[420px] lg:justify-end">
+            {readinessItems.length > 0 ? (
+              <span className="rounded-md border border-border bg-muted/35 px-2.5 py-1 font-medium text-foreground">
+                {readyCount}/{readinessItems.length} 就绪
+              </span>
+            ) : null}
+            {visiblePendingItems.map((item) => (
+              <span
+                className="rounded-md border border-border bg-background px-2.5 py-1 text-muted-foreground"
+                key={item.id}
+              >
+                待补 {item.label}
+              </span>
+            ))}
+            {hiddenPendingCount > 0 ? (
+              <span className="rounded-md border border-border bg-background px-2.5 py-1 text-muted-foreground">
+                另 {hiddenPendingCount} 项
+              </span>
+            ) : null}
+            {visibleIssueItems.map((item) => (
+              <span
+                className="rounded-md border border-amber-300/60 bg-amber-50 px-2.5 py-1 font-medium text-amber-900"
+                key={item.label}
+              >
+                {item.label} {item.value}
+              </span>
+            ))}
           </div>
-          <div className="h-2 overflow-hidden rounded-full bg-muted">
-            <div
-              className="h-full rounded-full bg-primary"
-              style={{ width: `${progressPercent}%` }}
-            />
-          </div>
-          <p className="m-0 text-right text-xs text-muted-foreground">
-            {readyCount}/{totalCount} 项就绪
-          </p>
-        </div>
+        ) : null}
       </div>
     </section>
   );
@@ -691,44 +705,6 @@ function BriefPanel({
             detail="送出前需要用户再看一眼"
           />
         </div>
-      </div>
-    </section>
-  );
-}
-
-function ReadinessPanel({
-  items,
-  projectDocument,
-  validation,
-}: {
-  items: ReadinessItem[];
-  projectDocument: NepalProjectDocument | null;
-  validation: ProjectValidation | null;
-}) {
-  const reviewCount = countReviewFields(projectDocument, validation);
-  const missingSlotCount = countValidationItems(validation, "missingSlots");
-  const missingAssetCount = countValidationItems(validation, "missingAssets");
-  const semanticWarningCount = countSemanticQualityWarnings(validation);
-
-  return (
-    <section className="rounded-lg border border-border bg-card p-5">
-      <PanelHeader
-        icon={<ShieldCheck className="size-3.5" aria-hidden="true" />}
-        title="准备清单"
-        badge={`${items.filter((item) => item.ready).length}/${items.length}`}
-      />
-
-      <div className="mt-4 grid gap-2">
-        {items.slice(0, 8).map((item) => (
-          <ReadinessRow key={item.id} item={item} />
-        ))}
-      </div>
-
-      <div className="mt-4 grid gap-1 border-t border-border pt-4 text-xs text-muted-foreground">
-        <StatusLine label="待确认文字" value={reviewCount} />
-        <StatusLine label="缺机关内容" value={missingSlotCount} />
-        <StatusLine label="素材引用异常" value={missingAssetCount} />
-        <StatusLine label="内容质检问题" value={semanticWarningCount} />
       </div>
     </section>
   );

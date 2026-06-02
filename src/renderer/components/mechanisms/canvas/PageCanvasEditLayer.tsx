@@ -92,7 +92,10 @@ export function PageCanvasEditLayer({
   const editableTextNodes = useMemo(
     () =>
       textNodes.filter(
-        (node) => !node.hidden && (showEmptyTextHandles || node.text.trim())
+        (node) =>
+          node.binding.type === "mechanismSlot" &&
+          !node.hidden &&
+          (showEmptyTextHandles || node.text.trim())
       ),
     [showEmptyTextHandles, textNodes]
   );

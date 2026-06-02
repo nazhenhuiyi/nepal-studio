@@ -9,11 +9,11 @@ import {
 import type { Page } from "../src/shared/types";
 
 describe("page text editor data helpers", () => {
-  it("collects page fields and editable mechanism text slots", () => {
+  it("collects editable mechanism text slots without page metadata fields", () => {
     const items = collectPageTextEditorItems(createLightRevealPage());
 
-    expect(items.map((item) => item.key)).toContain("pageField:title");
-    expect(items.map((item) => item.key)).toContain("pageField:story");
+    expect(items.map((item) => item.key)).not.toContain("pageField:title");
+    expect(items.map((item) => item.key)).not.toContain("pageField:story");
     expect(items.map((item) => item.key)).not.toContain("pageField:caption");
     expect(
       items.find((item) => item.key === "mechanismSlot:darkLayerText")
