@@ -5,25 +5,26 @@ export function buildAssetVariantCodexRequest(
 ) {
   return [
     "请使用 nepal-memory-asset-variants skill，把项目素材生成机关友好的派生道具。",
-    "源图已经作为本轮图片附件提供；用 prepareAssetGeneration 准备 recipe/source path，生成后用 registerGeneratedAssets 登记。",
+    "源图已经作为本轮参考图附件提供；用 prepareAssetGeneration 准备 recipe/reference image path，生成后用 registerGeneratedAssets 登记。",
+    "如果本轮给出 pageDecorationPlacement，先登记生成素材，再用页面草稿或布局工具把返回的 assetId 放到页面装饰层。",
     "",
     "输入：",
-    `- sourceAssetIds: ${JSON.stringify([input.sourceAssetId])}`,
+    `- referenceImage/sourceAssetIds: ${JSON.stringify([input.sourceAssetId])}`,
     `- recipeId: ${input.recipeId}`,
     input.target
       ? `- target: pageId=${input.target.pageId}, slotId=${input.target.slotId}`
       : "- target: 无，只创建派生素材，不绑定机关",
     input.decorationTarget
       ? [
-          `- decorationTarget: pageId=${input.decorationTarget.pageId}, kind=${input.decorationTarget.kind}`,
+          `- pageDecorationPlacement: pageId=${input.decorationTarget.pageId}, kind=${input.decorationTarget.kind}`,
           input.decorationTarget.anchor
-            ? `- decorationAnchor: ${JSON.stringify(input.decorationTarget.anchor)}`
-            : "- decorationAnchor: 整页",
+            ? `- pageDecorationAnchor: ${JSON.stringify(input.decorationTarget.anchor)}`
+            : "- pageDecorationAnchor: 整页",
           input.decorationTarget.placement
-            ? `- decorationPlacement: ${JSON.stringify(input.decorationTarget.placement)}`
-            : "- decorationPlacement: 使用登记工具默认位置",
+            ? `- pageDecorationPlacementBox: ${JSON.stringify(input.decorationTarget.placement)}`
+            : "- pageDecorationPlacementBox: 由页面布局工具选择",
         ].join("\n")
-      : "- decorationTarget: 无",
+      : "- pageDecorationPlacement: 无",
   ].join("\n");
 }
 

@@ -772,11 +772,11 @@ PageDetailPanel 切到 edit
 - renderer 入口：`PageSlotEditor` 或素材操作调用 `requestProjectAssetVariant()`。
 - Workbench 请求构建：`src/renderer/app/workbenchCodexRequests.ts`；素材变体图片 prompt 本体在 runtime skill 里。
 - Codex 使用 `nepal-memory-asset-variants` skill，并依赖 Codex 运行时内置 `image_gen` 能力。
-- app tool `prepareAssetGeneration` 返回 source image、recipe id、输出能力、透明要求和目标 slot；素材变体图片 prompt 由 `nepal-memory-asset-variants` skill 维护。
+- app tool `prepareAssetGeneration` 返回 reference image、recipe id、输出能力、透明要求和目标 slot；素材变体图片 prompt 由 `nepal-memory-asset-variants` skill 维护。
 - Codex 把生成图保存到项目 `tmp/imagegen/`。
 - app tool `registerGeneratedAssets` 复制生成图，创建 AI 派生 Asset。
 - 如果传了 target，就把新 asset 绑定到对应机制 slot。
-- 如果传了 `decorationTarget`，`registerGeneratedAssets` 会把新 asset 作为页面装饰贴上；MCP schema 和 TS 登记实现现在都暴露这条路径。
+- 页面装饰放置不再通过 `registerGeneratedAssets` 的 MCP 暴露面表达；登记工具只返回新 asset，页面装饰应使用返回的 assetId 通过页面草稿或布局工具写入。
 
 第二条是“自由生成项目视觉素材”：
 

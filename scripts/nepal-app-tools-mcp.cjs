@@ -443,7 +443,7 @@ const tools = [
   {
     name: "prepareAssetGeneration",
     description:
-      "Prepare image generation for either a recipe-based asset variant or a freeform project asset. With recipeId, pass sourceAssetIds with exactly one project asset and the tool returns the recipe output constraints and source image path. Without recipeId, pass explicit outputCapability and metadata. This tool does not call image models, infer intent from request text, or write project data.",
+      "Prepare image generation for either a recipe-based asset variant or a freeform project asset. Required combinations: for recipe variants pass recipeId and sourceAssetIds with exactly one project reference image asset; for freeform project assets pass userRequest and explicit outputCapability. The tool returns recipe output constraints, reference image paths, and metadata planning. This tool does not call image models, infer intent from request text, or write project data.",
     inputSchema: {
       type: "object",
       properties: {
@@ -471,45 +471,17 @@ const tools = [
           additionalProperties: false,
         },
       },
-      anyOf: [
-        {
-          required: ["recipeId", "sourceAssetIds"],
-        },
-        {
-          required: ["userRequest", "outputCapability"],
-        },
-      ],
       additionalProperties: false,
     },
   },
   {
     name: "registerGeneratedAssets",
     description:
-      "Register one or more generated image files as AI-derived project assets. Use recipeId plus sourceAssetIds for recipe-based variants, or explicit outputCapability and metadata for freeform project assets. Files must already be saved inside the active project tmp/imagegen directory. Recipe-based registration currently accepts exactly one generated file and may bind it to a target slot or decoration.",
+      "Register one or more generated image files as AI-derived project assets. Required combinations: always pass generatedFilePaths; for recipe variants pass recipeId and sourceAssetIds with exactly one project reference image asset; for freeform project assets pass userRequest and explicit outputCapability. Files must already be saved inside the active project tmp/imagegen directory. This registers generated assets only; place decorations on pages with page draft or layout tools after registration.",
     inputSchema: {
       type: "object",
       properties: {
         assetType: { enum: assetTypes, type: "string" },
-        decorationTarget: {
-          type: "object",
-          properties: {
-            anchor: {
-              type: "object",
-              additionalProperties: true,
-            },
-            kind: {
-              type: "string",
-              enum: ["postmark", "postage-stamp", "sticker"],
-            },
-            pageId: { type: "string" },
-            placement: {
-              type: "object",
-              additionalProperties: true,
-            },
-          },
-          required: ["pageId", "kind"],
-          additionalProperties: false,
-        },
         description: { type: "string" },
         generatedFilePaths: {
           type: "array",
@@ -541,14 +513,6 @@ const tools = [
         },
       },
       required: ["generatedFilePaths"],
-      anyOf: [
-        {
-          required: ["recipeId", "sourceAssetIds"],
-        },
-        {
-          required: ["userRequest", "outputCapability"],
-        },
-      ],
       additionalProperties: false,
     },
   },

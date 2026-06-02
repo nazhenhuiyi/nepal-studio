@@ -76,7 +76,7 @@
 
 用于生成素材的确定性半段。图片本身由 Codex 直接调用内置 `image_gen` 工具生成；这两个工具只负责读取 recipe 或显式 metadata、给出源图路径、复制最终图片、登记派生 asset 和可选绑定 slot/装饰。具体图片 prompt 由 `nepal-memory-asset-variants` skill 维护。
 
-- recipe-based 素材变道具：`prepareAssetGeneration` 传 `recipeId` 和 `sourceAssetIds: [assetId]`；`registerGeneratedAssets` 同样传 `recipeId`、`sourceAssetIds`、`generatedFilePaths: ["tmp/imagegen/*.png"]`，可带 `target` 或 `decorationTarget`。
+- recipe-based 素材变道具：`prepareAssetGeneration` 传 `recipeId` 和 `sourceAssetIds: [assetId]`；这里的 `sourceAssetIds` 就是项目内 reference image。`registerGeneratedAssets` 同样传 `recipeId`、`sourceAssetIds`、`generatedFilePaths: ["tmp/imagegen/*.png"]`，可带 `target` 绑定机关 slot。
 - 自由项目素材：Codex/skill 显式选择 `outputCapability`，`registerGeneratedAssets` 传 `generatedFilePaths`、`userRequest`、`outputCapability` 和 metadata；多个切分单元一次传入同一个 `generatedFilePaths` 数组。
 - `prepareAssetGeneration` 不写项目，只返回输出约束、源图路径、recipe/source 信息或素材 metadata plan。
 - `registerGeneratedAssets` 只接收已经保存到项目内 `tmp/imagegen/` 的最终图片；不要登记 `$CODEX_HOME/generated_images/...`，也不要先复制到 `assets/generated/`。
@@ -84,6 +84,7 @@
 - `image_gen` 当前只接收 `prompt` 参数；需要最终 alpha PNG 时，固定生成 flat `#00ff00` chroma-key background。单图只用 `nepal-memory-asset-variants/scripts/remove-chroma-key-opencv.py` 得到 alpha PNG；多个小物 sheet 用 `nepal-memory-asset-variants/scripts/split-chroma-key-sheet-opencv.py` 自动识别单元、切分并去背；最后只登记最终 alpha PNG，不要登记浅色底裁切图，也不要使用系统 imagegen skill 的脚本。
 - 最终 alpha PNG 登记前必须检查：有 alpha 通道、存在透明像素、四角透明、主体无明显绿色边。登记工具会拒绝没有透明像素或四角不透明的 alpha 输出 PNG。
 - 如果保存、去背或检查命令返回 `process running with session ID`，继续 poll 到命令退出；没拿到 register 返回的新 asset 前，不要宣称已入库。
+- 如果生成素材需要放入页面装饰层，先登记生成素材，拿到返回的 assetId，再按 `nepal-memory-arrangement` 的页面修复或整本编排流程写入页面装饰；不要为了放置同一张 PNG 再调用一次 `registerGeneratedAssets`。
 - 如果生成素材放入页面后发现文案、页面故事或 template 也要调整，退出素材变体流程，按 `nepal-memory-arrangement` 的页面修复或整本编排流程写入；不要直接手改 `project.json`。
 - `outputCapability` 必须由调用方或 Codex 根据 skill 显式选择；不要依赖工具从 `userRequest` 文本推断。
 - 贴纸、邮票、邮戳、冰箱贴、纸偶、头像角色等自由装饰默认走最终 alpha PNG：先生成干净边缘、留白充足的 `#00ff00` chroma-key 源图，再用 OpenCV 得到 alpha PNG 后登记。

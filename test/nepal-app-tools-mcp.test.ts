@@ -38,6 +38,14 @@ type McpToolInfo = {
   name: string;
 };
 
+const TOP_LEVEL_OPENAI_UNSUPPORTED_SCHEMA_KEYWORDS = [
+  "allOf",
+  "anyOf",
+  "enum",
+  "not",
+  "oneOf",
+];
+
 const childProcesses: ChildProcessWithoutNullStreams[] = [];
 const servers: http.Server[] = [];
 
@@ -266,27 +274,12 @@ describe("Nepal app tools MCP bridge", () => {
                 recipeId: { type: "string" },
                 sourceAssetIds: { type: "array", items: { type: "string" } },
               }),
-              anyOf: [
-                { required: ["recipeId", "sourceAssetIds"] },
-                { required: ["userRequest", "outputCapability"] },
-              ],
             }),
           }),
           expect.objectContaining({
             name: "registerGeneratedAssets",
             inputSchema: expect.objectContaining({
               properties: expect.objectContaining({
-                decorationTarget: expect.objectContaining({
-                  properties: expect.objectContaining({
-                    kind: {
-                      type: "string",
-                      enum: ["postmark", "postage-stamp", "sticker"],
-                    },
-                    pageId: { type: "string" },
-                  }),
-                  required: ["pageId", "kind"],
-                  type: "object",
-                }),
                 generatedFilePaths: expect.objectContaining({
                   items: { type: "string" },
                   maxItems: 20,
@@ -295,16 +288,18 @@ describe("Nepal app tools MCP bridge", () => {
                 }),
               }),
               required: ["generatedFilePaths"],
-              anyOf: [
-                { required: ["recipeId", "sourceAssetIds"] },
-                { required: ["userRequest", "outputCapability"] },
-              ],
             }),
           }),
         ]),
       },
     });
     const tools = readTools(toolsListMessage);
+    for (const tool of tools) {
+      expect(tool.inputSchema.type).toBe("object");
+      expect(Object.keys(tool.inputSchema)).not.toEqual(
+        expect.arrayContaining(TOP_LEVEL_OPENAI_UNSUPPORTED_SCHEMA_KEYWORDS)
+      );
+    }
     expect(tools.map((tool) => tool.name)).not.toEqual(
       expect.arrayContaining([
         "getSelectedPageVisibleText",
@@ -390,12 +385,10 @@ describe("Nepal app tools MCP bridge", () => {
     ).toBeUndefined();
     expect(
       registerGeneratedAssetsTool?.inputSchema.properties?.decorationTarget
-    ).toEqual(
-      expect.objectContaining({
-        required: ["pageId", "kind"],
-        type: "object",
-      })
-    );
+    ).toBeUndefined();
+    expect(
+      registerGeneratedAssetsTool?.inputSchema.properties?.sourceAssetIds
+    ).toEqual({ type: "array", items: { type: "string" } });
     await expect(reader.next()).resolves.toMatchObject({
       id: 3,
       result: {
