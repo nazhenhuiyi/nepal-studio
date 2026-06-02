@@ -1,0 +1,60 @@
+# Style Assembly
+
+这份文件说明如何把 `outputCapability`、style card、场合元素和输出要求拼成最终 `image_gen` prompt。不要把这里当固定模板逐字复制；按顺序组织即可。
+
+## Prompt 拼装顺序
+
+1. **任务和来源**：说明本轮附加图片是源图、参考图还是用户描述，不把它当新事实证据。
+2. **产物形态**：说明是透明小物、纸偶、邮票卡、冰箱贴、矩形内容场景等。
+3. **主风格**：从选中的 `style-*.md` 抽取 `Visual DNA` 和必要 `Prompt phrases`。
+4. **场合元素**：从 `occasion-motifs.md` 选择 2-4 个元素；不要编造具体日期、地点、人名或私人事件。
+5. **来源保留强度**：说明保留哪些视觉线索，弱化哪些真实细节。
+6. **构图和尺寸行为**：说明独立主体、留白、可裁切、安全边距、是否多单元 sheet。
+7. **透明或矩形约束**：需要 alpha 时加入 chroma-key block；矩形内容场景不加绿幕。
+8. **禁止项**：正式文字、logo、水印、官方凭证、UI、页面机关硬件、额外人物、虚构事实。
+
+## 来源保留强度
+
+- `loose`: 只保留颜色、氛围或大形状；适合场景、装饰、背景内容画面。
+- `recognizable-light`: 保留发型、衣服主色、常用小物、姿态等 2-4 个线索；适合人物贴纸和纸偶。
+- `object-faithful`: 保留物件轮廓、材质和核心颜色，但简化品牌、文字和可识别私密信息。
+- `paper-feel-only`: 只保留票据/纸品的边缘、纸感、折痕和收藏感；不要复刻可读文字、条码或价格。
+
+## 透明小物 block
+
+用于贴纸、邮票、邮戳、冰箱贴、纸偶、头像角色和可自由摆放的小物：
+
+```text
+Background must be a perfectly flat solid #00ff00 chroma-key background for later OpenCV removal. The background has no shadow, gradient, texture, floor plane, reflection, or lighting variation. Keep every subject fully separated from the background with crisp edges and generous padding. Do not use #00ff00 or similar greens anywhere inside the subject, sticker border, perforation, or decoration.
+```
+
+## 多单元 sheet block
+
+用户要多个、N 个或一组时：
+
+```text
+Create a clean asset sheet with exactly <N> separate units on the same perfectly flat #00ff00 chroma-key background. Keep each unit separated by wide empty gutters. No unit may touch another unit or the canvas edge. Keep style, scale, lighting, outline thickness, and material consistent across the set.
+```
+
+## 矩形内容场景 block
+
+用于窗后、星空、揭示槽位、风格化场景：
+
+```text
+Create one complete rectangular content image. Keep important content away from the edges so Nepal Studio can crop or mask it. Include quiet negative space for editable text or overlaying page elements. Do not generate frames, windows, hinges, buttons, pockets, pull tabs, UI, or page mechanism hardware.
+```
+
+## 文字 block
+
+默认加入：
+
+```text
+Do not include readable text, dates, names, captions, logos, watermarks, official marks, barcodes, QR codes, prices, or UI. Nepal Studio will add all formal text later as editable layers.
+```
+
+## 风格冲突处理
+
+- 透明小物优先清楚轮廓，不追求复杂光影和软边。
+- 人物角色优先礼物感和温柔识别，不追求真实五官或精确相似。
+- 票据、邮票和邮戳优先虚构装饰感，不生成可被误认为真实凭证的细节。
+- 窗后场景优先情绪氛围和可遮罩性，不生成硬件边框。

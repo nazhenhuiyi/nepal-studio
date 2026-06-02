@@ -24,7 +24,11 @@ export function MechanismSlotOverlay({
     (slot) =>
       isMechanismAssetSlot(slot) &&
       Boolean(slot.editBounds) &&
-      Boolean(slot.recommendedRecipeIds?.length)
+      Boolean(
+        slot.acceptedCapabilities?.some(
+          (capability) => capability !== "original-photo"
+        )
+      )
   );
 
   if (slots.length === 0) {

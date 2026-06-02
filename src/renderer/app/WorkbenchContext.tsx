@@ -19,21 +19,22 @@ import type {
   RunProgressEvent,
   WorkspaceTab,
 } from "@shared/types";
-import type { AssetRecipeId } from "@shared/asset-recipes";
 
 export type RequestProjectAssetVariantInput = {
-  sourceAssetId: string;
-  recipeId: AssetRecipeId;
   decorationTarget?: {
     anchor?: PageDecorationAnchor;
     kind: Exclude<PageDecorationKind, "tape">;
     pageId: string;
     placement?: PageLayoutPlacement;
   };
+  outputCapability: AssetCapability;
+  sourceAssetId: string;
   target?: {
     pageId: string;
     slotId: string;
   };
+  title: string;
+  userRequest: string;
 };
 
 export type RequestProjectAssetGenerationInput = {

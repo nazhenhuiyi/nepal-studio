@@ -441,43 +441,9 @@ const tools = [
     },
   },
   {
-    name: "prepareAssetGeneration",
-    description:
-      "Prepare image generation for either a recipe-based asset variant or a freeform project asset. Required combinations: for recipe variants pass recipeId and sourceAssetIds with exactly one project reference image asset; for freeform project assets pass userRequest and explicit outputCapability. The tool returns recipe output constraints, reference image paths, and metadata planning. This tool does not call image models, infer intent from request text, or write project data.",
-    inputSchema: {
-      type: "object",
-      properties: {
-        assetType: { enum: assetTypes, type: "string" },
-        description: { type: "string" },
-        outputCapability: { enum: assetCapabilities, type: "string" },
-        projectId: { type: "string" },
-        recipeId: { type: "string" },
-        sourceAssetIds: { type: "array", items: { type: "string" } },
-        suggestedUses: {
-          type: "array",
-          items: { enum: assetSuggestedUses, type: "string" },
-        },
-        tags: { type: "array", items: { type: "string" } },
-        title: { type: "string" },
-        transparentBackground: { type: "boolean" },
-        userRequest: { type: "string" },
-        target: {
-          type: "object",
-          properties: {
-            pageId: { type: "string" },
-            slotId: { type: "string" },
-          },
-          required: ["pageId", "slotId"],
-          additionalProperties: false,
-        },
-      },
-      additionalProperties: false,
-    },
-  },
-  {
     name: "registerGeneratedAssets",
     description:
-      "Register one or more generated image files as AI-derived project assets. Required combinations: always pass generatedFilePaths; for recipe variants pass recipeId and sourceAssetIds with exactly one project reference image asset; for freeform project assets pass userRequest and explicit outputCapability. Files must already be saved inside the active project tmp/imagegen directory. This registers generated assets only; place decorations on pages with page draft or layout tools after registration.",
+      "Register one or more generated image files as AI-derived project assets from the unified generated-asset flow. Always pass generatedFilePaths, userRequest, and explicit outputCapability. For source-backed generation, pass sourceAssetIds with project reference image assets. Files must already be saved inside the active project tmp/imagegen directory. This registers generated assets only; place decorations on pages with page draft or layout tools after registration.",
     inputSchema: {
       type: "object",
       properties: {
@@ -492,7 +458,6 @@ const tools = [
         model: { type: "string" },
         outputCapability: { enum: assetCapabilities, type: "string" },
         projectId: { type: "string" },
-        recipeId: { type: "string" },
         sourceAssetIds: { type: "array", items: { type: "string" } },
         suggestedUses: {
           type: "array",
@@ -502,17 +467,8 @@ const tools = [
         title: { type: "string" },
         transparentBackground: { type: "boolean" },
         userRequest: { type: "string" },
-        target: {
-          type: "object",
-          properties: {
-            pageId: { type: "string" },
-            slotId: { type: "string" },
-          },
-          required: ["pageId", "slotId"],
-          additionalProperties: false,
-        },
       },
-      required: ["generatedFilePaths"],
+      required: ["generatedFilePaths", "outputCapability", "userRequest"],
       additionalProperties: false,
     },
   },

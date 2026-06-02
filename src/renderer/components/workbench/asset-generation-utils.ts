@@ -1,7 +1,15 @@
 import { projectAssetImageSource } from "@/lib/project-asset-source";
-import type { AssetRecipe } from "@shared/asset-recipes";
-import type { Asset } from "@shared/types";
+import type { Asset, AssetCapability } from "@shared/types";
 import { fieldText } from "./workbench-metrics";
+
+export type ProjectGenerationQuickOption = {
+  description: string;
+  id: string;
+  label: string;
+  outputCapability: AssetCapability;
+  requiresImage?: boolean;
+  userRequest: string;
+};
 
 export function canUseAsProjectGenerationSource(
   asset: Asset,
@@ -25,28 +33,19 @@ export function projectGenerationSourceLabel(asset: Asset) {
   return fieldText(asset.title) || asset.id;
 }
 
-export function generationStyleLabel(recipe: AssetRecipe) {
-  return recipe.label.replace(/^生日头像/u, "生日");
+export function generationTypeLabel(option: ProjectGenerationQuickOption) {
+  return option.label;
 }
 
-export function generationStyleDescription(recipe: AssetRecipe) {
-  switch (recipe.id) {
-    case "birthday-portrait-sticker":
-      return "透明头像贴纸";
-    case "birthday-portrait-stamp":
-      return "纪念邮票边框";
-    case "birthday-postmark":
-      return "圆形生日邮戳";
-    case "birthday-fridge-magnet":
-      return "手绘相框磁贴";
-    default:
-      return recipe.description;
-  }
+export function generationTypeDescription(option: ProjectGenerationQuickOption) {
+  return option.description;
 }
 
-export function generationDraftPlaceholder(selectedRecipe?: AssetRecipe) {
-  if (selectedRecipe) {
-    return `补充颜色、氛围或小细节；也可以留空，按“${generationStyleLabel(selectedRecipe)}”生成。`;
+export function generationDraftPlaceholder(
+  selectedOption?: ProjectGenerationQuickOption
+) {
+  if (selectedOption) {
+    return `补充颜色、氛围或小细节；也可以留空，按“${generationTypeLabel(selectedOption)}”生成。`;
   }
 
   return "比如：手作生日贴纸、彩笔星星小卡片、生日冰箱贴...";
@@ -55,21 +54,19 @@ export function generationDraftPlaceholder(selectedRecipe?: AssetRecipe) {
 export function generationRequestText({
   draft,
   hasReferenceFiles,
-  selectedRecipe,
+  selectedOption,
   selectedSourceAsset,
 }: {
   draft: string;
   hasReferenceFiles: boolean;
-  selectedRecipe?: AssetRecipe;
+  selectedOption?: ProjectGenerationQuickOption;
   selectedSourceAsset?: Asset;
 }) {
   const trimmedDraft = draft.trim();
   const requestParts: string[] = [];
 
-  if (selectedRecipe) {
-    requestParts.push(
-      `生成类型：${selectedRecipe.label}。${selectedRecipe.description}`
-    );
+  if (selectedOption) {
+    requestParts.push(`生成类型：${selectedOption.userRequest}`);
   }
 
   if (trimmedDraft) {

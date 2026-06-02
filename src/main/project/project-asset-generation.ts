@@ -1,7 +1,6 @@
 import { copyFile, mkdir, rm, stat } from "node:fs/promises";
 import path from "node:path";
 import { isRecord } from "@shared/data/record";
-import { assetCapabilityDefaultsToAlphaOutput } from "@shared/asset-recipes";
 import {
   ASSET_CAPABILITIES,
   ASSET_SUGGESTED_USES,
@@ -28,7 +27,6 @@ import {
 } from "./project-document-store";
 import { assertPngHasUsableTransparency } from "./png-alpha";
 
-const DEFAULT_PROJECT_ASSET_GENERATION_RECIPE_ID = "project-asset-generation";
 const DEFAULT_GENERATED_ASSET_MODEL = "codex-image_gen";
 const generatedImageMimeTypes = new Map<string, string>([
   [".png", "image/png"],
@@ -39,52 +37,14 @@ const generatedImageMimeTypes = new Map<string, string>([
 const assetTypeSet = new Set<string>(ASSET_TYPES);
 const assetCapabilitySet = new Set<string>(ASSET_CAPABILITIES);
 const assetSuggestedUseSet = new Set<string>(ASSET_SUGGESTED_USES);
-
-export async function prepareProjectAssetGeneration(
-  dataDirectory: string,
-  projectId: unknown,
-  input: unknown
-): Promise<ProjectAssetGenerationPreparation> {
-  const normalizedProjectId = normalizeProjectId(projectId);
-  const normalizedInput = normalizeGenerationInput(input);
-  const projectDirectory = getProjectDirectory(dataDirectory, normalizedProjectId);
-  const document = await readProjectDocument(dataDirectory, normalizedProjectId);
-  const sourceAssets = resolveSourceAssets(document, normalizedInput.sourceAssetIds);
-  const plan = buildGenerationPlan(normalizedInput, sourceAssets);
-
-  return {
-    generation: {
-      output: {
-        mimeTypes: plan.transparentBackground
-          ? ["image/png"]
-          : ["image/png", "image/jpeg", "image/webp"],
-        transparentBackground: plan.transparentBackground,
-      },
-      outputCapability: plan.outputCapability,
-      recipeId: plan.recipeId,
-    },
-    assetPlan: {
-      description: plan.description,
-      sourceAssetIds: plan.sourceAssetIds,
-      suggestedUses: plan.suggestedUses,
-      tags: plan.tags,
-      title: plan.title,
-      type: plan.assetType,
-    },
-    sourceAssets: sourceAssets.map((asset) => ({
-      absoluteFilePath: resolveProjectAssetFilePath(
-        projectDirectory,
-        asset.file?.path ?? ""
-      ),
-      filePath: asset.file?.path ?? "",
-      id: asset.id,
-      mimeType: asset.file?.mimeType ?? "",
-      origin: asset.origin,
-      title: fieldText(asset.title) || asset.id,
-      type: asset.type,
-    })),
-  };
-}
+const alphaOutputCapabilities = new Set<AssetCapability>([
+  "magnet-card",
+  "paper-cut-silhouette",
+  "paper-doll",
+  "portrait-character",
+  "stamp",
+  "transparent-cutout",
+]);
 
 export async function registerGeneratedProjectAssetFromFile(
   dataDirectory: string,
@@ -123,7 +83,11 @@ export async function registerGeneratedProjectAssetFromFile(
 
   const fileStats = await stat(sourcePath);
   const now = new Date().toISOString();
-  const assetId = createGeneratedProjectAssetId(plan.title, plan.recipeId, now);
+  const assetId = createGeneratedProjectAssetId(
+    plan.title,
+    plan.outputCapability,
+    now
+  );
   const targetExtension = extension === ".jpeg" ? ".jpg" : extension;
   const relativePath = path.posix.join(
     "assets",
@@ -235,7 +199,11 @@ export async function registerGeneratedProjectAssetsFromFiles(
   const model = normalizedInput.model || DEFAULT_GENERATED_ASSET_MODEL;
   const entries = sourceFiles.map((sourceFile, index) => {
     const plan = batchUnitPlan(basePlan, index, sourceFiles.length);
-    const assetId = createGeneratedProjectAssetId(plan.title, plan.recipeId, now);
+    const assetId = createGeneratedProjectAssetId(
+      plan.title,
+      plan.outputCapability,
+      now
+    );
     const targetExtension =
       sourceFile.extension === ".jpeg" ? ".jpg" : sourceFile.extension;
     const relativePath = path.posix.join(
@@ -306,7 +274,6 @@ type ProjectAssetGenerationInput = {
   assetType?: AssetType;
   description?: string;
   outputCapability: AssetCapability;
-  recipeId?: string;
   sourceAssetIds: string[];
   suggestedUses?: AssetSuggestedUse[];
   tags?: string[];
@@ -329,40 +296,11 @@ type ProjectAssetGenerationPlan = {
   assetType: AssetType;
   description: string;
   outputCapability: AssetCapability;
-  recipeId: string;
   sourceAssetIds: string[];
   suggestedUses: AssetSuggestedUse[];
   tags: string[];
   title: string;
   transparentBackground: boolean;
-};
-
-type ProjectAssetGenerationPreparation = {
-  assetPlan: {
-    description: string;
-    sourceAssetIds: string[];
-    suggestedUses: AssetSuggestedUse[];
-    tags: string[];
-    title: string;
-    type: AssetType;
-  };
-  generation: {
-    output: {
-      mimeTypes: Array<"image/png" | "image/jpeg" | "image/webp">;
-      transparentBackground: boolean;
-    };
-    outputCapability: AssetCapability;
-    recipeId: string;
-  };
-  sourceAssets: Array<{
-    absoluteFilePath: string;
-    filePath: string;
-    id: string;
-    mimeType: string;
-    origin: Asset["origin"];
-    title: string;
-    type: AssetType;
-  }>;
 };
 
 function normalizeGenerationInput(input: unknown): ProjectAssetGenerationInput {
@@ -443,7 +381,6 @@ function normalizeGenerationPlanFields(
   const assetType = normalizeAssetType(input.assetType);
   const description = normalizeString(input.description, 1_000);
   const outputCapability = normalizeAssetCapability(input.outputCapability);
-  const recipeId = normalizeId(input.recipeId);
   const suggestedUses = normalizeSuggestedUses(input.suggestedUses);
   const tags = normalizeStringArray(input.tags, 12);
   const title = normalizeString(input.title, 120);
@@ -456,7 +393,6 @@ function normalizeGenerationPlanFields(
     ...(assetType ? { assetType } : {}),
     ...(description ? { description } : {}),
     ...(outputCapability ? { outputCapability } : {}),
-    ...(recipeId ? { recipeId } : {}),
     ...(suggestedUses.length > 0 ? { suggestedUses } : {}),
     ...(tags.length > 0 ? { tags } : {}),
     ...(title ? { title } : {}),
@@ -488,7 +424,7 @@ function buildGenerationPlan(
 ): ProjectAssetGenerationPlan {
   const outputCapability = input.outputCapability;
   const transparentBackground =
-    assetCapabilityDefaultsToAlphaOutput(outputCapability)
+    alphaOutputCapabilities.has(outputCapability)
       ? true
       : (input.transparentBackground ?? false);
   const sourceAssetIds = sourceAssets.map((asset) => asset.id);
@@ -505,7 +441,6 @@ function buildGenerationPlan(
     assetType: input.assetType ?? "decoration",
     description,
     outputCapability,
-    recipeId: input.recipeId || DEFAULT_PROJECT_ASSET_GENERATION_RECIPE_ID,
     sourceAssetIds,
     suggestedUses:
       input.suggestedUses ?? suggestedUsesForCapability(outputCapability),
@@ -563,7 +498,6 @@ function createGeneratedProjectAsset({
     capabilities,
     derivation: {
       sourceAssetIds: plan.sourceAssetIds,
-      recipeId: plan.recipeId,
       model,
       outputCapability: plan.outputCapability,
       createdAt: now,
@@ -593,21 +527,6 @@ function resolveSourceAssets(
   });
 
   return sourceAssets;
-}
-
-function resolveProjectAssetFilePath(projectDirectory: string, filePath: string) {
-  const normalizedPath = normalizeRelativePath(filePath);
-
-  if (!path.isAbsolute(filePath) && !normalizedPath) {
-    throw new Error("素材文件路径无效。");
-  }
-
-  const absolutePath = path.isAbsolute(filePath)
-    ? filePath
-    : path.join(projectDirectory, ...normalizedPath.split("/"));
-
-  assertInsideDirectory(absolutePath, projectDirectory);
-  return absolutePath;
 }
 
 function resolveGeneratedProjectAssetSourcePath(
@@ -686,15 +605,15 @@ function suggestedUsesForCapability(
 
 function createGeneratedProjectAssetId(
   title: string,
-  recipeId: string,
+  sourceSegment: string,
   now: string
 ) {
   const timestampId = createTimestampedId("generated");
   const fallbackTime = now.replace(/\D/gu, "").slice(0, 14);
   const safeTitle = safeIdSegment(title).slice(0, 48);
-  const safeRecipe = safeIdSegment(recipeId).slice(0, 40);
+  const safeSource = safeIdSegment(sourceSegment).slice(0, 40);
 
-  return `asset_${safeTitle}_${safeRecipe}_${safeIdSegment(timestampId || fallbackTime)}`;
+  return `asset_${safeTitle}_${safeSource}_${safeIdSegment(timestampId || fallbackTime)}`;
 }
 
 function normalizeAssetType(value: unknown): AssetType | null {
@@ -774,10 +693,6 @@ function normalizeProjectId(value: unknown) {
   return value;
 }
 
-function normalizeId(value: unknown) {
-  return typeof value === "string" ? value.trim().slice(0, 180) : "";
-}
-
 function normalizeString(value: unknown, maxLength: number) {
   return typeof value === "string" ? value.trim().slice(0, maxLength) : "";
 }
@@ -802,10 +717,6 @@ function field<T>(
     confirmedByUser,
     ...(sourceIds?.length ? { sourceIds } : {}),
   };
-}
-
-function fieldText(field?: Field<string>) {
-  return typeof field?.value === "string" ? field.value.trim() : "";
 }
 
 function safeIdSegment(value: string) {

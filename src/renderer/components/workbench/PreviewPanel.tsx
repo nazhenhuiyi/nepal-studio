@@ -61,8 +61,9 @@ import {
   formatAssetGenerationError,
   generationDraftPlaceholder,
   generationRequestText,
-  generationStyleDescription,
-  generationStyleLabel,
+  generationTypeDescription,
+  generationTypeLabel,
+  type ProjectGenerationQuickOption,
   projectGenerationSourceLabel,
 } from "@/components/workbench/asset-generation-utils";
 import {
@@ -96,10 +97,6 @@ import {
 } from "@shared/validation/project-document";
 import { projectAssetImageSource } from "@/lib/project-asset-source";
 import { CHAT_IMAGE_ATTACHMENT_MIME_TYPES } from "@shared/types/chat";
-import {
-  getAssetRecipe,
-  type AssetRecipeId,
-} from "@shared/asset-recipes";
 import { cn } from "@/lib/utils";
 import type {
   Asset,
@@ -634,14 +631,44 @@ function ReadinessPanel({
   );
 }
 
-const projectGenerationBirthdayRecipeIds = [
-  "birthday-portrait-sticker",
-  "birthday-portrait-stamp",
-  "birthday-postmark",
-  "birthday-fridge-magnet",
-] satisfies AssetRecipeId[];
+const projectGenerationBirthdayOptions = [
+  {
+    description: "透明头像贴纸",
+    id: "birthday-sticker",
+    label: "生日贴纸",
+    outputCapability: "transparent-cutout",
+    requiresImage: true,
+    userRequest: "把项目图片或参考图生成手作生日头像贴纸。",
+  },
+  {
+    description: "纪念邮票边框",
+    id: "birthday-stamp",
+    label: "生日邮票",
+    outputCapability: "stamp",
+    requiresImage: true,
+    userRequest: "把项目图片或参考图生成虚构生日纪念邮票风小物。",
+  },
+  {
+    description: "圆形生日邮戳",
+    id: "birthday-postmark",
+    label: "生日邮戳",
+    outputCapability: "stamp",
+    requiresImage: true,
+    userRequest: "把项目图片或参考图生成虚构生日纪念邮戳，不写真实地点、日期或官方标识。",
+  },
+  {
+    description: "手绘相框磁贴",
+    id: "birthday-magnet",
+    label: "生日冰箱贴",
+    outputCapability: "magnet-card",
+    requiresImage: true,
+    userRequest: "把项目图片或参考图生成手绘生日头像冰箱贴或小相框。",
+  },
+] satisfies ProjectGenerationQuickOption[];
 
-type ProjectAssetGenerationStyleId = "freeform" | AssetRecipeId;
+type ProjectAssetGenerationTypeId =
+  | "freeform"
+  | (typeof projectGenerationBirthdayOptions)[number]["id"];
 
 export function ProjectAssetGenerationPanel({
   assets,
@@ -672,16 +699,11 @@ export function ProjectAssetGenerationPanel({
       ),
     [assets, projectRootPath]
   );
-  const birthdayRecipes = projectGenerationBirthdayRecipeIds
-    .map((recipeId) => getAssetRecipe(recipeId))
-    .filter((recipe): recipe is NonNullable<ReturnType<typeof getAssetRecipe>> =>
-      Boolean(recipe)
-    );
   const [draft, setDraft] = useState("");
   const [referenceFiles, setReferenceFiles] = useState<File[]>([]);
   const [selectedSourceAssetId, setSelectedSourceAssetId] = useState("");
-  const [selectedStyleId, setSelectedStyleId] =
-    useState<ProjectAssetGenerationStyleId>("freeform");
+  const [selectedTypeId, setSelectedTypeId] =
+    useState<ProjectAssetGenerationTypeId>("freeform");
   const [runningAction, setRunningAction] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -695,10 +717,10 @@ export function ProjectAssetGenerationPanel({
     selectedSourceAsset,
     projectRootPath
   );
-  const selectedRecipe =
-    selectedStyleId === "freeform"
+  const selectedGenerationType =
+    selectedTypeId === "freeform"
       ? undefined
-      : birthdayRecipes.find((recipe) => recipe.id === selectedStyleId);
+      : projectGenerationBirthdayOptions.find((option) => option.id === selectedTypeId);
   const hasGenerationImageInput =
     Boolean(selectedSourceAsset) || referenceFiles.length > 0;
 
@@ -711,7 +733,7 @@ export function ProjectAssetGenerationPanel({
   }, [sourceAssets]);
 
   async function handleGenerateAsset() {
-    if (selectedRecipe && !hasGenerationImageInput) {
+    if (selectedGenerationType?.requiresImage && !hasGenerationImageInput) {
       setErrorMessage("这个生成类型需要一张项目图片或参考图。");
       return;
     }
@@ -719,7 +741,7 @@ export function ProjectAssetGenerationPanel({
     const userRequest = generationRequestText({
       draft,
       hasReferenceFiles: referenceFiles.length > 0,
-      selectedRecipe,
+      selectedOption: selectedGenerationType,
       selectedSourceAsset,
     });
 
@@ -734,10 +756,10 @@ export function ProjectAssetGenerationPanel({
 
     try {
       await onGenerateAsset({
-        outputCapability: selectedRecipe?.outputCapability,
+        outputCapability: selectedGenerationType?.outputCapability,
         referenceFiles,
         sourceAssetIds: selectedSourceAssetId ? [selectedSourceAssetId] : [],
-        title: selectedRecipe?.label,
+        title: selectedGenerationType?.label,
         userRequest,
       });
       setDraft("");
@@ -801,7 +823,7 @@ export function ProjectAssetGenerationPanel({
                 {sourceAssets.length} 张项目源图
               </span>
               <span className="rounded-sm bg-muted px-2 py-1">
-                {birthdayRecipes.length} 个生日类型
+                {projectGenerationBirthdayOptions.length} 个生日类型
               </span>
             </div>
             <Button
@@ -886,32 +908,32 @@ export function ProjectAssetGenerationPanel({
                 <p className="m-0 text-xs font-medium text-muted-foreground">
                   生成类型
                 </p>
-                {selectedRecipe ? (
+                {selectedGenerationType ? (
                   <Badge variant="outline">需要图片</Badge>
                 ) : (
                   <Badge variant="secondary">自由描述</Badge>
                 )}
               </div>
               <div className="grid grid-cols-[repeat(auto-fit,minmax(128px,1fr))] gap-2">
-                <GenerationStyleButton
+                <GenerationTypeButton
                   description="小卡片、小贴纸或装饰都可以"
                   disabled={isBusy}
                   label="自由素材"
-                  selected={selectedStyleId === "freeform"}
+                  selected={selectedTypeId === "freeform"}
                   onClick={() => {
-                    setSelectedStyleId("freeform");
+                    setSelectedTypeId("freeform");
                     setErrorMessage("");
                   }}
                 />
-                {birthdayRecipes.map((recipe) => (
-                  <GenerationStyleButton
-                    description={generationStyleDescription(recipe)}
+                {projectGenerationBirthdayOptions.map((option) => (
+                  <GenerationTypeButton
+                    description={generationTypeDescription(option)}
                     disabled={isBusy}
-                    key={recipe.id}
-                    label={generationStyleLabel(recipe)}
-                    selected={selectedStyleId === recipe.id}
+                    key={option.id}
+                    label={generationTypeLabel(option)}
+                    selected={selectedTypeId === option.id}
                     onClick={() => {
-                      setSelectedStyleId(recipe.id);
+                      setSelectedTypeId(option.id);
                       setErrorMessage("");
                     }}
                   />
@@ -925,7 +947,7 @@ export function ProjectAssetGenerationPanel({
                 <Textarea
                   className="min-h-32 resize-none bg-background text-sm font-normal leading-6 text-foreground"
                   disabled={isBusy}
-                  placeholder={generationDraftPlaceholder(selectedRecipe)}
+                  placeholder={generationDraftPlaceholder(selectedGenerationType)}
                   value={draft}
                   onChange={(event) => setDraft(event.target.value)}
                 />
@@ -1006,7 +1028,7 @@ export function ProjectAssetGenerationPanel({
 
           <DialogFooter className="border-t border-border bg-card/95 px-6 py-4">
             <span className="mr-auto hidden text-xs text-muted-foreground sm:inline">
-              类型：{selectedRecipe ? generationStyleLabel(selectedRecipe) : "自由素材"}
+              类型：{selectedGenerationType ? generationTypeLabel(selectedGenerationType) : "自由素材"}
             </span>
             {referenceFiles.length > 0 ? (
               <Button
@@ -1136,7 +1158,7 @@ function ReferenceFilePreviewList({
   );
 }
 
-function GenerationStyleButton({
+function GenerationTypeButton({
   description,
   disabled,
   label,

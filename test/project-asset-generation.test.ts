@@ -10,7 +10,6 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { deleteProjectAsset } from "../src/main/project/delete-project-asset";
 import {
-  prepareProjectAssetGeneration,
   registerGeneratedProjectAssetsFromFiles,
   registerGeneratedProjectAssetFromFile,
 } from "../src/main/project/project-asset-generation";
@@ -36,60 +35,19 @@ const opaquePng = Buffer.from(
 );
 
 describe("project asset generation", () => {
-  it("prepares a project asset generation plan without writing project data", async () => {
-    const fixture = await createProjectFixture({
-      document: baseDocument({
-        assets: [sourceAsset("source-photo")],
-      }),
-    });
-    const before = await readProjectDocument(fixture.dataDirectory, fixture.projectId);
-
-    const result = await prepareProjectAssetGeneration(
-      fixture.dataDirectory,
-      fixture.projectId,
-      {
-        outputCapability: "magnet-card",
-        sourceAssetIds: ["source-photo"],
-        suggestedUses: ["decoration"],
-        tags: ["生日", "冰箱贴"],
-        title: "生日冰箱贴",
-        userRequest: "用这张照片生成一个生日冰箱贴",
-      }
-    );
-    const after = await readProjectDocument(fixture.dataDirectory, fixture.projectId);
-
-    expect(after).toEqual(before);
-    expect(result.generation).toMatchObject({
-      outputCapability: "magnet-card",
-      output: {
-        mimeTypes: ["image/png"],
-        transparentBackground: true,
-      },
-      recipeId: "project-asset-generation",
-    });
-    expect(result.assetPlan).toMatchObject({
-      sourceAssetIds: ["source-photo"],
-      suggestedUses: ["decoration"],
-      tags: ["生日", "冰箱贴", "AI生成"],
-      title: "生日冰箱贴",
-      type: "decoration",
-    });
-    expect(result.sourceAssets[0]).toMatchObject({
-      absoluteFilePath: path.join(
-        fixture.projectDirectory,
-        "assets/original/source-photo/source.png"
-      ),
-      id: "source-photo",
-    });
-  });
-
   it("requires Codex to provide an explicit output capability", async () => {
     const fixture = await createProjectFixture({
       document: baseDocument(),
     });
+    await writeGeneratedImage(
+      fixture.projectDirectory,
+      "tmp/imagegen/sticker.png",
+      transparentPng
+    );
 
     await expect(
-      prepareProjectAssetGeneration(fixture.dataDirectory, fixture.projectId, {
+      registerGeneratedProjectAssetFromFile(fixture.dataDirectory, fixture.projectId, {
+        generatedFilePath: "tmp/imagegen/sticker.png",
         title: "生日冰箱贴",
         userRequest: "生成一个生日冰箱贴",
       })
@@ -132,9 +90,9 @@ describe("project asset generation", () => {
     });
     expect(storedAsset.derivation).toMatchObject({
       outputCapability: "transparent-cutout",
-      recipeId: "project-asset-generation",
       sourceAssetIds: [],
     });
+    expect(storedAsset.derivation).not.toHaveProperty("generationIntentId");
     expect(storedAsset.file?.path).toMatch(/^assets\/generated\/project\/.+\.png$/u);
     await expect(
       readFile(path.join(fixture.projectDirectory, storedAsset.file!.path))

@@ -18,7 +18,7 @@
 - **读取/诊断**：`getProjectSnapshot`、`getMechanismCatalog`、`getPagesSemanticSnapshot`、`getPageLayoutSnapshot`。先理解当前项目、机制、页面语义或 saved layout。
 - **内容写入**：`applyProjectNotes`、`applyAssetMetadata`、`applyPageDraft`。只在素材判断、页面内容或 notes 已经成立后落盘；写入前的 Page[] validation 已并入 `getPagesSemanticSnapshot({ draftPages })`。
 - **窄修复**：`applyPageLayoutPatch`。处理文字 layout 和装饰素材替换，不重写整本 Page[]。
-- **生成素材登记**：`prepareAssetGeneration`、`registerGeneratedAssets`。图片由 `image_gen` 生成，app tools 只负责准备 source/recipe/metadata、登记和复制到项目素材库。
+- **生成素材登记**：`registerGeneratedAssets`。图片由 `image_gen` 生成，skill 负责判断 source、`outputCapability` 和 metadata，app tool 只负责登记和复制到项目素材库。
 - **预览验收**：`renderPagesForReview`。用于页面预览、可见文字和交互后稳定态证据；不能代替真实 Electron 手动检查。
 
 ## 常用工具
@@ -72,13 +72,12 @@
 - asset metadata 只写素材字段和素材索引。
 - 不要直接手改 `project.json.assets` 或 `project.json.pages`。
 
-### prepareAssetGeneration / registerGeneratedAssets
+### registerGeneratedAssets
 
-用于生成素材的确定性半段。图片本身由 Codex 直接调用内置 `image_gen` 工具生成；这两个工具只负责读取 recipe 或显式 metadata、给出源图路径、复制最终图片、登记派生 asset 和可选绑定 slot/装饰。具体图片 prompt 由 `nepal-memory-asset-variants` skill 维护。
+用于生成素材的确定性半段。图片本身由 Codex 直接调用内置 `image_gen` 工具生成；工具只负责复制最终图片和登记派生 asset。具体图片 prompt、source、`outputCapability` 和 metadata 计划由 `nepal-memory-asset-variants` skill 的统一生成工作流维护。
 
-- recipe-based 素材变道具：`prepareAssetGeneration` 传 `recipeId` 和 `sourceAssetIds: [assetId]`；这里的 `sourceAssetIds` 就是项目内 reference image。`registerGeneratedAssets` 同样传 `recipeId`、`sourceAssetIds`、`generatedFilePaths: ["tmp/imagegen/*.png"]`，可带 `target` 绑定机关 slot。
-- 自由项目素材：Codex/skill 显式选择 `outputCapability`，`registerGeneratedAssets` 传 `generatedFilePaths`、`userRequest`、`outputCapability` 和 metadata；多个切分单元一次传入同一个 `generatedFilePaths` 数组。
-- `prepareAssetGeneration` 不写项目，只返回输出约束、源图路径、recipe/source 信息或素材 metadata plan。
+- source-backed 生成：`registerGeneratedAssets` 传 `sourceAssetIds: [assetId]`、`generatedFilePaths: ["tmp/imagegen/*.png"]`、`userRequest` 和显式 `outputCapability`。这里的 `sourceAssetIds` 就是项目内 reference image。
+- description-only 生成：Codex/skill 显式选择 `outputCapability`，`registerGeneratedAssets` 传 `generatedFilePaths`、`userRequest`、`outputCapability` 和 metadata；多个切分单元一次传入同一个 `generatedFilePaths` 数组。
 - `registerGeneratedAssets` 只接收已经保存到项目内 `tmp/imagegen/` 的最终图片；不要登记 `$CODEX_HOME/generated_images/...`，也不要先复制到 `assets/generated/`。
 - 生成图是 `origin: "ai"` 的视觉道具，不是真实素材事实来源。
 - `image_gen` 当前只接收 `prompt` 参数；需要最终 alpha PNG 时，固定生成 flat `#00ff00` chroma-key background。单图只用 `nepal-memory-asset-variants/scripts/remove-chroma-key-opencv.py` 得到 alpha PNG；多个小物 sheet 用 `nepal-memory-asset-variants/scripts/split-chroma-key-sheet-opencv.py` 自动识别单元、切分并去背；最后只登记最终 alpha PNG，不要登记浅色底裁切图，也不要使用系统 imagegen skill 的脚本。

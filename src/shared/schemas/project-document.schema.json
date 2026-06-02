@@ -241,7 +241,6 @@
       "additionalProperties": false,
       "required": [
         "sourceAssetIds",
-        "recipeId",
         "model",
         "outputCapability",
         "createdAt"
@@ -252,9 +251,6 @@
           "items": {
             "type": "string"
           }
-        },
-        "recipeId": {
-          "type": "string"
         },
         "model": {
           "type": "string"

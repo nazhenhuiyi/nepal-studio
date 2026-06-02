@@ -9,10 +9,6 @@ import {
   updateMechanismAssetSlotIds,
 } from "@shared/mechanisms/asset-slots";
 import { getMechanismTemplate } from "@shared/mechanisms/templates";
-import {
-  getAssetRecipe,
-  type AssetRecipe,
-} from "@shared/asset-recipes";
 import type {
   Asset,
   AssetCapability,
@@ -28,9 +24,11 @@ type PageSlotEditorProps = {
   projectDocument: NepalProjectDocument;
   projectRootPath?: string;
   onGenerateVariant: (input: {
+    outputCapability: AssetCapability;
     sourceAssetId: string;
-    recipeId: AssetRecipe["id"];
     target: { pageId: string; slotId: string };
+    title: string;
+    userRequest: string;
   }) => Promise<unknown>;
   preferredSlotId?: string;
 };
@@ -49,6 +47,18 @@ const capabilityLabels: Record<AssetCapability, string> = {
   "background-scene": "场景",
   "mechanism-skin": "机关皮肤",
 };
+const generatableSlotCapabilities = new Set<AssetCapability>([
+  "background-scene",
+  "comic-panel",
+  "label-card",
+  "magnet-card",
+  "paper-cut-silhouette",
+  "paper-doll",
+  "photo-card",
+  "portrait-character",
+  "stamp",
+  "transparent-cutout",
+]);
 
 export function PageSlotEditor({
   onGenerateVariant,
@@ -70,23 +80,18 @@ export function PageSlotEditor({
     () => slots.find((slot) => slot.id === selectedSlotId) ?? slots[0] ?? null,
     [selectedSlotId, slots]
   );
-  const recipes = useMemo(
-    () =>
-      selectedSlot
-        ? selectedSlot.recommendedRecipeIds
-            ?.map((recipeId) => getAssetRecipe(recipeId))
-            .filter((recipe): recipe is AssetRecipe => Boolean(recipe)) ?? []
-        : [],
+  const generationCapabilities = useMemo(
+    () => (selectedSlot ? slotGenerationCapabilities(selectedSlot) : []),
     [selectedSlot]
   );
   const sourceAssets = useMemo(
     () =>
       selectedSlot
         ? projectDocument.assets.filter((asset) =>
-            canUseAsRecipeSource(asset, recipes, projectRootPath)
+            canUseAsGenerationSource(asset, projectRootPath)
           )
         : [],
-    [projectDocument.assets, projectRootPath, recipes, selectedSlot]
+    [projectDocument.assets, projectRootPath, selectedSlot]
   );
   const compatibleAssets = useMemo(
     () =>
@@ -107,7 +112,7 @@ export function PageSlotEditor({
   const [selectedSourceAssetId, setSelectedSourceAssetId] = useState(
     () => sourceAssets[0]?.id ?? ""
   );
-  const [generatingRecipeId, setGeneratingRecipeId] = useState("");
+  const [generatingCapability, setGeneratingCapability] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
 
   useEffect(() => {
@@ -138,27 +143,29 @@ export function PageSlotEditor({
     );
   }
 
-  async function generateAndPlace(recipe: AssetRecipe) {
+  async function generateAndPlace(outputCapability: AssetCapability) {
     if (!selectedSourceAssetId || !selectedSlot) {
       return;
     }
 
-    setGeneratingRecipeId(recipe.id);
+    setGeneratingCapability(outputCapability);
     setErrorMessage("");
 
     try {
       await onGenerateVariant({
+        outputCapability,
         sourceAssetId: selectedSourceAssetId,
-        recipeId: recipe.id,
         target: {
           pageId: page.id,
           slotId: selectedSlot.id,
         },
+        title: `${selectedSlot.label}${capabilityLabels[outputCapability]}`,
+        userRequest: `把项目源图生成适合“${selectedSlot.label}”的${capabilityLabels[outputCapability]}素材。`,
       });
     } catch (error) {
       setErrorMessage(formatErrorMessage(error));
     } finally {
-      setGeneratingRecipeId("");
+      setGeneratingCapability("");
     }
   }
 
@@ -242,7 +249,7 @@ export function PageSlotEditor({
                 原始素材
                 <select
                   className="h-9 rounded-md border border-input bg-background px-2 text-xs text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
-                  disabled={sourceAssets.length === 0 || Boolean(generatingRecipeId)}
+                  disabled={sourceAssets.length === 0 || Boolean(generatingCapability)}
                   value={selectedSourceAssetId}
                   onChange={(event) => setSelectedSourceAssetId(event.target.value)}
                 >
@@ -259,30 +266,30 @@ export function PageSlotEditor({
               </label>
 
               <div className="grid gap-2">
-                {recipes.map((recipe) => (
+                {generationCapabilities.map((capability) => (
                   <div
                     className="grid gap-2 rounded-md border border-border bg-background/75 p-3"
-                    key={recipe.id}
+                    key={capability}
                   >
                     <div className="grid gap-1">
                       <span className="text-sm font-medium text-foreground">
-                        {recipe.label}
+                        {capabilityLabels[capability]}
                       </span>
                       <span className="text-xs leading-5 text-muted-foreground">
-                        {recipe.description}
+                        生成一个适合此位置的{capabilityLabels[capability]}素材。
                       </span>
                     </div>
                     <Button
                       className="w-fit"
                       disabled={
-                        !selectedSourceAssetId || Boolean(generatingRecipeId)
+                        !selectedSourceAssetId || Boolean(generatingCapability)
                       }
                       size="sm"
                       type="button"
                       variant="secondary"
-                      onClick={() => void generateAndPlace(recipe)}
+                      onClick={() => void generateAndPlace(capability)}
                     >
-                      {generatingRecipeId === recipe.id ? (
+                      {generatingCapability === capability ? (
                         <Loader2 className="animate-spin" aria-hidden="true" />
                       ) : (
                         <Sparkles aria-hidden="true" />
@@ -429,19 +436,28 @@ function collectPilotSlots(page: Page) {
 
   return (template?.contentSlots ?? []).filter(
     (slot): slot is MechanismAssetSlot =>
-      isMechanismAssetSlot(slot) && Boolean(slot.recommendedRecipeIds?.length)
+      isMechanismAssetSlot(slot) && slotGenerationCapabilities(slot).length > 0
   );
 }
 
-function canUseAsRecipeSource(
+function slotGenerationCapabilities(slot: MechanismAssetSlot) {
+  return (slot.acceptedCapabilities ?? []).filter((capability) =>
+    generatableSlotCapabilities.has(capability)
+  );
+}
+
+function canUseAsGenerationSource(
   asset: Asset,
-  recipes: AssetRecipe[],
   projectRootPath?: string
 ) {
+  const mimeType = asset.file?.mimeType ?? "";
+
   return (
     asset.origin !== "ai" &&
     Boolean(projectAssetImageSource(asset, projectRootPath)) &&
-    recipes.some((recipe) => recipe.inputAssetTypes.includes(asset.type))
+    (mimeType === "image/jpeg" ||
+      mimeType === "image/png" ||
+      mimeType === "image/webp")
   );
 }
 

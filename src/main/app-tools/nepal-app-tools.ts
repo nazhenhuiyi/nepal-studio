@@ -6,11 +6,6 @@ import {
   writeProjectDocument,
 } from "../project/project-document-store";
 import {
-  prepareProjectAssetVariantRecipe,
-  registerProjectAssetVariantFromFile,
-} from "../project/project-asset-variants";
-import {
-  prepareProjectAssetGeneration,
   registerGeneratedProjectAssetsFromFiles,
 } from "../project/project-asset-generation";
 import { collectReviewWarnings } from "./review-warnings";
@@ -112,8 +107,6 @@ export async function callNepalAppTool(
       return applyPageLayoutPatch(context, normalizeArgs(args));
     case "applyAssetMetadata":
       return applyAssetMetadata(context, normalizeArgs(args));
-    case "prepareAssetGeneration":
-      return prepareAssetGeneration(context, normalizeArgs(args));
     case "registerGeneratedAssets":
       return registerGeneratedAssets(context, normalizeArgs(args));
     case "renderPagesForReview":
@@ -548,97 +541,11 @@ export async function applyAssetMetadata(
   };
 }
 
-export async function prepareAssetGeneration(
-  context: NepalAppToolsContext,
-  args: Record<string, unknown> = {}
-) {
-  const projectId = resolveProjectId(context, args.projectId);
-  const recipeId = normalizeGenerationString(args.recipeId);
-
-  if (recipeId) {
-    const sourceAssetIds = normalizeGenerationSourceAssetIds(args.sourceAssetIds);
-
-    if (sourceAssetIds.length !== 1) {
-      throw new TypeError(
-        "prepareAssetGeneration with recipeId requires exactly one sourceAssetIds entry."
-      );
-    }
-
-    const result = await prepareProjectAssetVariantRecipe(
-      context.dataDirectory,
-      projectId,
-      {
-        recipeId,
-        sourceAssetId: sourceAssetIds[0],
-        target: args.target,
-      }
-    );
-
-    return {
-      generation: {
-        output: {
-          mimeTypes: ["image/png"],
-          transparentBackground: result.recipe.transparentBackground,
-        },
-        outputCapability: result.recipe.outputCapability,
-        recipeId: result.recipe.id,
-      },
-      sourceAssets: [result.sourceAsset],
-      ...(result.target ? { target: result.target } : {}),
-    };
-  }
-
-  return prepareProjectAssetGeneration(context.dataDirectory, projectId, args);
-}
-
 export async function registerGeneratedAssets(
   context: NepalAppToolsContext,
   args: Record<string, unknown> = {}
 ) {
   const projectId = resolveProjectId(context, args.projectId);
-  const recipeId = normalizeGenerationString(args.recipeId);
-
-  if (recipeId) {
-    const generatedFilePaths = normalizeGenerationGeneratedFilePaths(
-      args.generatedFilePaths
-    );
-    const sourceAssetIds = normalizeGenerationSourceAssetIds(args.sourceAssetIds);
-
-    if (sourceAssetIds.length !== 1) {
-      throw new TypeError(
-        "registerGeneratedAssets with recipeId requires exactly one sourceAssetIds entry."
-      );
-    }
-
-    if (generatedFilePaths.length !== 1) {
-      throw new TypeError(
-        "registerGeneratedAssets with recipeId requires exactly one generatedFilePaths entry."
-      );
-    }
-
-    const result = await registerProjectAssetVariantFromFile(
-      context.dataDirectory,
-      projectId,
-      {
-        decorationTarget: args.decorationTarget,
-        generatedFilePath: generatedFilePaths[0],
-        model: args.model,
-        recipeId,
-        sourceAssetId: sourceAssetIds[0],
-        target: args.target,
-      }
-    );
-
-    return {
-      assets: [summarizeAsset(result.asset, { includeAssetMetadata: true })],
-      copiedTo: [result.copiedTo],
-      validation: {
-        globalWarnings: result.validation.globalWarnings,
-        summary: summarizeValidation(result.validation),
-      },
-    };
-  }
-
   const result = await registerGeneratedProjectAssetsFromFiles(
     context.dataDirectory,
     projectId,
@@ -2036,38 +1943,6 @@ function normalizeAssetIds(value: unknown) {
       )
       .map((assetId) => assetId.trim())
   );
-}
-
-function normalizeGenerationSourceAssetIds(value: unknown) {
-  if (value === undefined || value === null) {
-    return [];
-  }
-
-  if (!Array.isArray(value)) {
-    throw new TypeError("sourceAssetIds must be an array.");
-  }
-
-  return value
-    .filter((assetId): assetId is string =>
-      typeof assetId === "string" && assetId.trim().length > 0
-    )
-    .map((assetId) => assetId.trim().slice(0, 180));
-}
-
-function normalizeGenerationGeneratedFilePaths(value: unknown) {
-  if (!Array.isArray(value)) {
-    throw new TypeError("generatedFilePaths must be an array.");
-  }
-
-  return value
-    .filter((filePath): filePath is string =>
-      typeof filePath === "string" && filePath.trim().length > 0
-    )
-    .map((filePath) => filePath.trim().slice(0, 2_000));
-}
-
-function normalizeGenerationString(value: unknown, maxLength = 240) {
-  return typeof value === "string" ? value.trim().slice(0, maxLength) : "";
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

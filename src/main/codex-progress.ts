@@ -299,11 +299,6 @@ function describeNepalAppTool(tool: string, status: ProgressStatus) {
       inProgress: "正在更新项目笔记",
       projectDataChanged: true,
     },
-    prepareAssetGeneration: {
-      completed: "已准备生成素材方案",
-      failed: "生成素材方案准备失败",
-      inProgress: "正在准备生成素材方案",
-    },
     getMechanismCatalog: {
       completed: "已读取机关目录",
       failed: "机关目录读取失败",

@@ -63,4 +63,4 @@ renderer 发起项目素材生成请求
 - `shared/prompts/library-asset-generation.*`
 - `library:turn:*`、`library:conversation:*`、`library:image-attachments:*` IPC channels
 
-如果以后重新引入全局素材库生成，应优先采用和项目素材一致的两段式 app tools：先准备 recipe，再登记已生成文件；不要恢复让 UI 直接驱动素材库 Codex 对话的旧路径。
+如果以后重新引入全局素材库生成，应优先采用和项目素材一致的登记边界：Codex/skill 负责图片 prompt 和 `outputCapability`，app tool 只登记已生成文件；不要恢复让 UI 直接驱动素材库 Codex 对话的旧路径。

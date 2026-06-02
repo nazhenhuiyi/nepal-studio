@@ -79,7 +79,6 @@ export type AssetFileGps = {
 
 export type AssetDerivation = {
   sourceAssetIds: string[];
-  recipeId: string;
   model: string;
   /**
    * Legacy debug metadata. New generated project assets do not persist full

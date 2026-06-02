@@ -15,23 +15,41 @@ description: 在 Nepal Studio 记忆书项目中，把用户原始素材或用�
 - 本 skill 只决定生成意图、来源标记、`image_gen` prompt 和是否需要页面放置；保存、登记、绑定和预览按 `nepal-memory-production-tools` 的生成素材流程执行。
 - 图片生成直接使用 Codex 内置 `image_gen` 工具，且当前只传 `prompt`；源图、尺寸、背景、风格和禁止项都写进 prompt。
 - 正式文字不要生成进图片里；日期、标题、人名和标注由 Nepal Studio 的可编辑文本层承载。
-- 需要理解、选择或解释 recipe 时读取 `references/recipe-intents.md`；需要生成素材变体 prompt 时读取 `references/recipe-prompts.md`；需要自由生成项目素材 prompt 时读取 `references/project-generation-prompts.md`。不要在其他入口重复维护 recipe 意图或 prompt。
+- 需要写最终图片 prompt 时统一读取 `references/generation-prompts.md`。不要为“有源图”和“无源图”维护两套 prompt 系统，也不要维护 recipe/intent 预设表。
+- 生图风格不靠临场发挥：需要写最终 prompt 时先读取 `references/style-index.md`，再按路由读取 1 个主风格文件；需要混合风格时最多再读 1 个辅助风格文件。
+- 需要判断产物形态时读取 `references/output-capabilities.md`；需要补场合元素时读取 `references/occasion-motifs.md`；需要拼装最终 prompt 时读取 `references/style-assembly.md`。
 - 贴纸、邮票、邮戳和冰箱贴优先生成边缘清楚、留白充足、适合后续抠图的视觉素材；不要期待 `image_gen` 直接生成可靠透明底。
 
-## 素材变体工作流
+## 风格选择规则
+
+- 每次生成只选一个主风格；不要把 anime、clay、watercolor、risograph 等强风格堆在同一张图里。
+- 产物形态优先于审美偏好：透明小物先保证轮廓和去背，矩形内容场景先保证可裁切和可遮罩，票据邮票先保证虚构装饰而非真实凭证。
+- 用户明确指定风格时优先尊重，但仍套用本 skill 的文字、事实和透明输出底线。
+- 如果生成结果像通用图库、广告素材、写真重绘、官方凭证或表情包，而不是 Nepal Studio 的手作记忆书道具，应该重写 prompt 再生成。
+
+## 统一生成工作流
+
+有项目源图、有外部参考图、或只有用户描述，本质都是同一条 prompt 流程。差别只在输入模式：
+
+- `source-backed`：有项目源图。源图已作为本轮图片附件提供；按用户目标、`outputCapability` 和 skill reference 判断产物形态。
+- `reference-guided`：有参考图但不作为项目事实，只用于风格、配色、材质、形状或头像方向。
+- `description-only`：没有图片，只根据用户描述、场合和产物形态生成。
 
 如果要生成人物贴纸、人物邮票、生日封面、窗后/星空内容画面或任何从真人照片派生的礼物书道具，先读取 `references/image-generation-style-reference.md`。它决定“礼物感封面”和“可爱角色化”的默认审美边界：封面不默认用大人脸，人物不默认做高还原写真。
 
-1. 调用 `prepareAssetGeneration` 准备素材变体 recipe，传 `recipeId` 和 `sourceAssetIds: [assetId]`，读取返回的源图、recipe id、输出能力和背景要求。
-2. 读取 `references/recipe-prompts.md`，按 recipe id 取对应模板，填入源素材标题和可用描述，组织最终 `image_gen` prompt。
-3. 直接调用内置 `image_gen` 工具生成/编辑图片：
+1. 确定输入模式、用户目标、`outputCapability`、是否需要透明背景、是否需要生成多个单元。
+2. 读取 `references/generation-prompts.md`、`references/style-index.md` 和必要的 style 文件；如需场合元素，读取 `references/occasion-motifs.md`。
+3. 按 `references/style-assembly.md` 组织最终 `image_gen` prompt：输入角色、产物形态、主风格、来源保留强度、构图、透明/矩形约束、禁止项。
+4. 直接调用内置 `image_gen` 工具生成/编辑图片：
    - 只传 `prompt`
-   - prompt 必须明确引用本轮附加的源图
-   - prompt 必须包含 recipe 模板里的风格、输出能力、禁止生成正式文字等要求
-4. 选择最合适的一张输出，保存到当前项目 `tmp/imagegen/`，再交给登记流程。
-5. 如果 recipe/output plan 要最终 alpha PNG，做 chroma-key 后处理：
-   - prompt 中要求主体在 perfectly flat solid chroma-key background 上生成，默认使用 `#00ff00`；主体里不要出现该颜色。
-   - 背景必须无阴影、无渐变、无纹理、无地面和无光照变化；主体边缘清楚，并留出 padding。
+   - 有源图或参考图时，prompt 必须明确说明本轮附加图片的角色
+   - prompt 必须包含产物要求、选中 style 的视觉语言、输出能力、禁止生成正式文字等要求
+5. 选择最合适的一张输出，保存到当前项目 `tmp/imagegen/`，再交给登记流程。
+6. 对贴纸、邮票、邮戳、冰箱贴、纸偶、头像角色等独立小物，如果最终要作为 alpha PNG 或可自由贴到页面上的装饰，prompt 必须要求主体放在 perfectly flat solid `#00ff00` chroma-key background 上：
+   - 背景必须纯 `#00ff00`，无阴影、无渐变、无纹理、无纸张纤维、无地面和无光照变化。
+   - 主体、白色贴纸边、邮票齿孔和内部装饰都不能使用接近 `#00ff00` 的绿色。
+   - 主体之间要留出足够 padding；不要让外轮廓碰到 cell 边缘。
+   - 不要让 `image_gen` 直接生成透明背景；最终透明通道由 OpenCV 去背得到。
    - 运行本 skill 附带的 OpenCV helper 生成最终 alpha PNG：
      ```bash
      python3 <this-skill-dir>/scripts/remove-chroma-key-opencv.py \
@@ -43,19 +61,7 @@ description: 在 Nepal Studio 记忆书项目中，把用户原始素材或用�
      ```
    - 验证最终 PNG 有 alpha 通道、四角透明、主体没有明显绿色边。
    - 如果本 skill 的 OpenCV helper 不可用或去背失败，不要使用系统 imagegen skill 的脚本，也不要切到项目内 OpenAI API；向用户说明失败并停止登记。
-6. 调用 `registerGeneratedAssets` 登记最终文件；`sourceAssetIds` 是项目内 reference image，不是页面放置目标。如果用户要求放到页面，使用登记返回的 assetId 继续走对应页面放置和验收流程，不要为了贴到页面再次登记同一张文件。
-
-## 项目生成素材工作流
-
-1. 如果用户请求或应用消息已经给出登记 metadata plan，跳过准备流程；如果缺少 `outputCapability`，由本 skill 根据用户意图先选定，再把它作为显式 metadata 传给 `prepareAssetGeneration` 或 `registerGeneratedAssets`。准备工具只校验和补路径，不做文本推断。
-2. 读取 `references/project-generation-prompts.md`，按用户请求、metadata、源图/参考图和显式输出能力组织最终 `image_gen` prompt。
-3. 直接调用内置 `image_gen` 工具生成图片，只传 `prompt`。
-4. 对贴纸、邮票、邮戳、冰箱贴、纸偶、头像角色等独立小物，如果最终要作为 alpha PNG 或可自由贴到页面上的装饰，prompt 必须要求主体放在 perfectly flat solid `#00ff00` chroma-key background 上：
-   - 背景必须纯 `#00ff00`，无阴影、无渐变、无纹理、无纸张纤维、无地面和无光照变化。
-   - 主体、白色贴纸边、邮票齿孔和内部装饰都不能使用接近 `#00ff00` 的绿色。
-   - 主体之间要留出足够 padding；不要让外轮廓碰到 cell 边缘。
-   - 不要让 `image_gen` 直接生成透明背景；最终透明通道由 OpenCV 去背得到。
-5. 如果用户要“多个 / N 个 / 一组 / 切分成一个个单元”：
+7. 如果用户要“多个 / N 个 / 一组 / 切分成一个个单元”：
    - 可以先让 `image_gen` 生成 sheet 作为中间图，但不能把整张 sheet 当最终素材登记。
    - sheet 必须让每个主体彼此分开、留足 padding，并保持同一个 `#00ff00` chroma-key 背景，方便自动识别单元。
    - 优先使用本 skill 的 OpenCV sheet helper 自动识别单元、裁切和去背，不要用 Pillow/Canvas 先垫不透明浅色底：
@@ -73,7 +79,7 @@ description: 在 Nepal Studio 记忆书项目中，把用户原始素材或用�
    - 如果用户没有明确数量，可先不传 `--expected-count`；但登记前仍要确认实际切出的数量和用户要求一致。
    - 如果 auto 切分数量不对、主体触边或 alpha 检查失败，优先重生成主体更分散、背景更纯的 sheet；不要登记还带底色或误拆的裁切图。
    - 检查实际切出的数量、每张主体完整性、边缘、留白、四角透明和 alpha 像素。
-6. 将最终单图或批量单元保存到当前项目 `tmp/imagegen/`，调用 `registerGeneratedAssets` 登记；如果用户要求放到页面，使用返回的 assetId 继续走页面放置流程，不要为了改标题、改用途或贴到页面重复登记同一张 PNG。
+8. 将最终单图或批量单元保存到当前项目 `tmp/imagegen/`，调用 `registerGeneratedAssets` 登记；`sourceAssetIds` 是项目内 reference image，不是页面放置目标。如果用户要求放到页面，使用登记返回的 assetId 继续走页面放置流程，不要为了改标题、改用途或贴到页面重复登记同一张 PNG。
 
 ## 回复用户
 

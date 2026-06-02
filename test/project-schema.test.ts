@@ -185,7 +185,6 @@ describe("project document schema", () => {
           capabilities: ["paper-doll", "transparent-cutout"],
           derivation: {
             sourceAssetIds: ["source-photo"],
-            recipeId: "portrait-paper-doll",
             model: "codex-image_gen",
             prompt: "Make a paper doll.",
             outputCapability: "paper-doll",

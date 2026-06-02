@@ -1,5 +1,4 @@
 import type { AssetCapability, AssetType } from "./asset";
-import type { AssetRecipeId } from "../asset-recipes";
 import type { Field } from "./field";
 import type { BuiltinMechanismAssetId } from "../mechanisms/builtin-assets";
 
@@ -98,7 +97,6 @@ type MechanismSlotBase = {
   label: string;
   provenanceRequirement: "user" | "ai" | "any";
   purpose: string;
-  recommendedRecipeIds?: AssetRecipeId[];
   required: boolean;
 };
 

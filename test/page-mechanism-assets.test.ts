@@ -296,11 +296,6 @@ describe("page mechanism asset helpers", () => {
         y: 110,
       },
       label: "拉出后出现的角色",
-      recommendedRecipeIds: [
-        "portrait-paper-doll",
-        "portrait-paper-cut",
-        "portrait-cute-character",
-      ],
     });
     expect(contentAssetSlot("open-window", "windowImage")).toMatchObject({
       acceptedCapabilities: [
@@ -316,7 +311,6 @@ describe("page mechanism asset helpers", () => {
         y: 318,
       },
       label: "窗后画面",
-      recommendedRecipeIds: ["photo-window-scene"],
     });
     expect(contentAssetSlot("pocket", "pocketItems")).toMatchObject({
       acceptedCapabilities: [
@@ -332,11 +326,6 @@ describe("page mechanism asset helpers", () => {
         y: 374,
       },
       label: "口袋里的小卡片",
-      recommendedRecipeIds: [
-        "photo-vintage-card",
-        "object-stamp-card",
-        "ticket-scrapbook-card",
-      ],
     });
     expect(contentAssetSlot("starry-tunnel", "skyImage")).toMatchObject({
       acceptedCapabilities: [
@@ -351,7 +340,6 @@ describe("page mechanism asset helpers", () => {
         y: 158,
       },
       label: "星空背景",
-      recommendedRecipeIds: ["photo-window-scene"],
     });
     expect(contentAssetSlot("starry-tunnel", "leftCharacter")).toMatchObject({
       acceptedCapabilities: [
@@ -368,11 +356,6 @@ describe("page mechanism asset helpers", () => {
         y: 542,
       },
       label: "左侧剪纸人物",
-      recommendedRecipeIds: [
-        "portrait-paper-doll",
-        "portrait-paper-cut",
-        "portrait-cute-character",
-      ],
     });
     expect(contentAssetSlot("starry-tunnel", "rightCharacter")).toMatchObject({
       acceptedCapabilities: [
@@ -389,11 +372,6 @@ describe("page mechanism asset helpers", () => {
         y: 534,
       },
       label: "右侧剪纸人物",
-      recommendedRecipeIds: [
-        "portrait-paper-doll",
-        "portrait-paper-cut",
-        "portrait-cute-character",
-      ],
     });
     expect(contentAssetSlot("emotion-static", "featureAsset")).toMatchObject({
       acceptedCapabilities: [
@@ -412,7 +390,6 @@ describe("page mechanism asset helpers", () => {
         y: 612,
       },
       label: "小照片/卡片",
-      recommendedRecipeIds: undefined,
     });
     expect(
       contentAssetSlot("emotion-static", "featureAsset").acceptedCapabilities

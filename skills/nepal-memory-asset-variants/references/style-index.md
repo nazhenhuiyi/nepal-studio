@@ -1,0 +1,41 @@
+# Style Index
+
+这份文件是 `nepal-memory-asset-variants` 的风格路由表。先确定产物形态和来源角色，再选择 1 个主风格；只有当用户明确要求混合质感时，才额外读取 1 个辅助风格。不要一次加载所有 style 文件。
+
+## 选择顺序
+
+1. 先按用户意图、请求 metadata 或页面 slot 确定 `outputCapability`，必要时读取 `output-capabilities.md`。
+2. 判断来源角色：真人/宠物、物件、票据纸品、场景照片、纯描述。
+3. 判断场合：生日、纪念日、旅行、感谢、道歉、告别、日常友情等；需要时读取 `occasion-motifs.md`。
+4. 从下面表格选择一个主风格文件。
+5. 用 `style-assembly.md` 拼 prompt，并补上透明、文字和事实边界约束。
+
+## 风格库
+
+| Style family | File | Use when | Avoid when |
+| --- | --- | --- | --- |
+| handmade-scrapbook | `style-handmade-scrapbook.md` | 默认礼物书气质、贴纸、标签、小卡片、轻装饰 | 用户要极简、科技感或照片级真实 |
+| soft-anime-sticker | `style-soft-anime-sticker.md` | 真人/宠物派生头像、生日贴纸、纸偶、可爱角色 | 需要成熟克制、票据整理、场景内容 |
+| layered-paper-cut | `style-layered-paper-cut.md` | 剪纸角色、纸偶、清楚轮廓、可移动层 | 细节很复杂、需要柔和水彩场景 |
+| watercolor-storybook | `style-watercolor-storybook.md` | 窗后场景、温柔记忆画面、故事书小插图 | 需要透明小物、邮票、硬边贴纸 |
+| retro-stationery | `style-retro-stationery.md` | 票根、邮票卡、标签卡、复古纸品 | 用户素材是现代鲜艳贴纸或儿童感 |
+| risograph-print | `style-risograph-print.md` | 需要印刷颗粒、俏皮图形、纪念卡、派对感 | 真人脸部需要柔和可爱或清晰识别 |
+| clay-magnet | `style-clay-magnet.md` | 冰箱贴、厚实小相框、生日磁贴、可爱小物 | 需要轻薄纸张、邮票、窗后矩形场景 |
+| felt-fabric | `style-felt-fabric.md` | 布贴、温暖手工小物、安静可爱的装饰 | 需要清楚纸质边、票据或邮戳 |
+| night-window-scene | `style-night-window-scene.md` | 星空、窗后、灯光揭示、夜晚氛围内容槽 | 需要独立透明小物或官方感票据 |
+
+## 默认路由
+
+- 贴纸、纸偶、头像角色：`soft-anime-sticker` 或 `layered-paper-cut`。
+- 手作标签、普通装饰卡：`handmade-scrapbook`。
+- 邮票、邮戳、票根、纪念卡：`retro-stationery`，需要更俏皮时加 `risograph-print`。
+- 冰箱贴、小相框、厚实磁贴：`clay-magnet`。
+- 布贴、柔软小物、安静装饰：`felt-fabric`。
+- 窗后、星空、梦境、光照揭示：`watercolor-storybook` 或 `night-window-scene`。
+
+## 风格选择底线
+
+- 风格服务礼物书，不服务炫技。不要让 style 抢过用户素材、短句和页面机关。
+- 生成图是派生道具，不是真实证据。人物相似度保留到“能让送礼人觉得像”，不要追求照片替身。
+- Prompt 里不要同时堆 3 个以上强风格词，例如 `anime + clay + watercolor + risograph`。
+- 如果用户指定风格，优先尊重；但仍保留 Nepal Studio 的安全边界：无正式文字、无真实凭证、无官方标识、无伪造事实。

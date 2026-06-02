@@ -267,16 +267,6 @@ describe("Nepal app tools MCP bridge", () => {
             }),
           }),
           expect.objectContaining({
-            name: "prepareAssetGeneration",
-            inputSchema: expect.objectContaining({
-              properties: expect.objectContaining({
-                outputCapability: { enum: expect.any(Array), type: "string" },
-                recipeId: { type: "string" },
-                sourceAssetIds: { type: "array", items: { type: "string" } },
-              }),
-            }),
-          }),
-          expect.objectContaining({
             name: "registerGeneratedAssets",
             inputSchema: expect.objectContaining({
               properties: expect.objectContaining({
@@ -287,7 +277,7 @@ describe("Nepal app tools MCP bridge", () => {
                   type: "array",
                 }),
               }),
-              required: ["generatedFilePaths"],
+              required: ["generatedFilePaths", "outputCapability", "userRequest"],
             }),
           }),
         ]),
@@ -303,6 +293,7 @@ describe("Nepal app tools MCP bridge", () => {
     expect(tools.map((tool) => tool.name)).not.toEqual(
       expect.arrayContaining([
         "getSelectedPageVisibleText",
+        "prepareAssetGeneration",
         "prepareAssetVariantRecipe",
         "prepareProjectAssetGeneration",
         "registerGeneratedAssetVariant",
@@ -323,9 +314,6 @@ describe("Nepal app tools MCP bridge", () => {
     );
     const applyPageLayoutPatchTool = tools.find(
       (tool) => tool.name === "applyPageLayoutPatch"
-    );
-    const prepareAssetGenerationTool = tools.find(
-      (tool) => tool.name === "prepareAssetGeneration"
     );
     const registerGeneratedAssetsTool = tools.find(
       (tool) => tool.name === "registerGeneratedAssets"
@@ -381,10 +369,13 @@ describe("Nepal app tools MCP bridge", () => {
       "playful-note",
     ]);
     expect(
-      prepareAssetGenerationTool?.inputSchema.properties?.decorationTarget
+      registerGeneratedAssetsTool?.inputSchema.properties?.decorationTarget
     ).toBeUndefined();
     expect(
-      registerGeneratedAssetsTool?.inputSchema.properties?.decorationTarget
+      registerGeneratedAssetsTool?.inputSchema.properties?.generationIntentId
+    ).toBeUndefined();
+    expect(
+      registerGeneratedAssetsTool?.inputSchema.properties?.target
     ).toBeUndefined();
     expect(
       registerGeneratedAssetsTool?.inputSchema.properties?.sourceAssetIds

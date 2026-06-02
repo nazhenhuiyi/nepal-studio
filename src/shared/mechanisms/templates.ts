@@ -10,7 +10,6 @@ import type {
   MechanismTextSlot,
   MechanismVisualSlot,
 } from "../types";
-import type { AssetRecipeId } from "../asset-recipes";
 import type { BuiltinMechanismAssetId } from "./builtin-assets";
 
 type TextSlotInput = {
@@ -32,7 +31,6 @@ type AssetSlotInput = {
   minItems?: number;
   maxItems?: number;
   provenanceRequirement?: MechanismAssetSlot["provenanceRequirement"];
-  recommendedRecipeIds?: AssetRecipeId[];
 };
 
 export const mechanismTemplates: MechanismTemplate[] = [
@@ -78,11 +76,6 @@ export const mechanismTemplates: MechanismTemplate[] = [
         }),
         maxItems: 5,
         minItems: 1,
-        recommendedRecipeIds: [
-          "photo-vintage-card",
-          "object-stamp-card",
-          "ticket-scrapbook-card",
-        ],
       }),
       text("pocketLabel", "口袋标签", "口袋正面的短标签，例如地点、日期或事件名。"),
       text("cardNote", "抽出卡片文字", "抽出卡片后显示的一句话。"),
@@ -158,11 +151,6 @@ export const mechanismTemplates: MechanismTemplate[] = [
           x: 284,
           y: 110,
         }),
-        recommendedRecipeIds: [
-          "portrait-paper-doll",
-          "portrait-paper-cut",
-          "portrait-cute-character",
-        ],
       }),
       text("pullCardText", "卡片竖排文字", "隐藏卡片上显示的竖排短句。"),
     ],
@@ -436,7 +424,6 @@ export const mechanismTemplates: MechanismTemplate[] = [
           x: 184,
           y: 318,
         }),
-        recommendedRecipeIds: ["photo-window-scene"],
         required: true,
       }),
       text("windowTitle", "窗上标题", "窗框上方的短标题。"),
@@ -542,7 +529,6 @@ export const mechanismTemplates: MechanismTemplate[] = [
           x: 132,
           y: 158,
         }),
-        recommendedRecipeIds: ["photo-window-scene"],
       }),
       contentAsset("leftCharacter", "左侧剪纸人物", "前景左侧可替换的人物纸偶或剪纸角色。", {
         acceptedCapabilities: [
@@ -558,11 +544,6 @@ export const mechanismTemplates: MechanismTemplate[] = [
           x: 150,
           y: 542,
         }),
-        recommendedRecipeIds: [
-          "portrait-paper-doll",
-          "portrait-paper-cut",
-          "portrait-cute-character",
-        ],
       }),
       contentAsset("rightCharacter", "右侧剪纸人物", "前景右侧可替换的人物纸偶或剪纸角色。", {
         acceptedCapabilities: [
@@ -578,11 +559,6 @@ export const mechanismTemplates: MechanismTemplate[] = [
           x: 386,
           y: 534,
         }),
-        recommendedRecipeIds: [
-          "portrait-paper-doll",
-          "portrait-paper-cut",
-          "portrait-cute-character",
-        ],
       }),
       text("sceneTitle", "星空标题", "夜空前方或页面上方的短标题。"),
       text("captionText", "星空短句", "页面的主要情绪短句。"),
@@ -715,7 +691,6 @@ function contentAsset(
     label,
     provenanceRequirement: options.provenanceRequirement ?? "any",
     purpose,
-    recommendedRecipeIds: options.recommendedRecipeIds,
     required: options.required ?? false,
     role: "content",
     type: "asset",
@@ -738,7 +713,6 @@ function contentAssetGroup(
     minItems: options.minItems,
     provenanceRequirement: options.provenanceRequirement ?? "any",
     purpose,
-    recommendedRecipeIds: options.recommendedRecipeIds,
     required: options.required ?? false,
     role: "content",
     type: "assetGroup",

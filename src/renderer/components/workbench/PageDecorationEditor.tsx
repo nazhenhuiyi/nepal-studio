@@ -39,13 +39,9 @@ import {
   normalizePlacementRotation,
   upsertPageDecoration,
 } from "@/components/mechanisms/canvas/page-layout";
-import {
-  getAssetRecipe,
-  type AssetRecipe,
-  type AssetRecipeId,
-} from "@shared/asset-recipes";
 import type {
   Asset,
+  AssetCapability,
   NepalProjectDocument,
   Page,
   PageDecoration,
@@ -65,8 +61,10 @@ type PageDecorationEditorProps = {
       pageId: string;
       placement: PageLayoutPlacement;
     };
-    recipeId: AssetRecipe["id"];
+    outputCapability: AssetCapability;
     sourceAssetId: string;
+    title: string;
+    userRequest: string;
   }) => Promise<unknown>;
   onStartTapeTool?: (tool: ActiveTapeTool) => void;
   onStopTapeTool?: () => void;
@@ -88,12 +86,42 @@ const decorationKindTabs = [
 }>;
 
 const emptyDecorations: PageDecoration[] = [];
-const birthdayRecipeIds = [
-  "birthday-portrait-sticker",
-  "birthday-portrait-stamp",
-  "birthday-postmark",
-  "birthday-fridge-magnet",
-] satisfies AssetRecipeId[];
+const birthdayDecorationOptions = [
+  {
+    kind: "sticker",
+    label: "贴纸",
+    outputCapability: "transparent-cutout",
+    size: { height: 132, width: 132 },
+    userRequest: "把项目源图生成手作生日头像贴纸。",
+  },
+  {
+    kind: "postage-stamp",
+    label: "邮票",
+    outputCapability: "stamp",
+    size: { height: 144, width: 116 },
+    userRequest: "把项目源图生成虚构生日纪念邮票风小物。",
+  },
+  {
+    kind: "postmark",
+    label: "邮戳",
+    outputCapability: "stamp",
+    size: { height: 128, width: 128 },
+    userRequest: "把项目源图生成虚构生日纪念邮戳，不写真实地点、日期或官方标识。",
+  },
+  {
+    kind: "sticker",
+    label: "冰箱贴",
+    outputCapability: "magnet-card",
+    size: { height: 174, width: 142 },
+    userRequest: "把项目源图生成手绘生日头像冰箱贴或小相框。",
+  },
+] satisfies Array<{
+  kind: Exclude<PageDecorationKind, "tape">;
+  label: string;
+  outputCapability: AssetCapability;
+  size: { height: number; width: number };
+  userRequest: string;
+}>;
 
 export function PageDecorationEditor({
   activeTapeTool = null,
@@ -520,16 +548,13 @@ function BirthdayAssetGenerator({
   projectRootPath?: string;
   targetAnchor: PageDecorationAnchor;
 }) {
-  const recipes = birthdayRecipeIds
-    .map((recipeId) => getAssetRecipe(recipeId))
-    .filter((recipe): recipe is AssetRecipe => Boolean(recipe));
   const sourceAssets = (projectDocument?.assets ?? []).filter((asset) =>
-    canUseAsBirthdayDecorationSource(asset, recipes, projectRootPath)
+    canUseAsBirthdayDecorationSource(asset, projectRootPath)
   );
   const [selectedSourceAssetId, setSelectedSourceAssetId] = useState(
     () => sourceAssets[0]?.id ?? ""
   );
-  const [generatingRecipeId, setGeneratingRecipeId] = useState("");
+  const [generatingOptionLabel, setGeneratingOptionLabel] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
 
   useEffect(() => {
@@ -544,35 +569,36 @@ function BirthdayAssetGenerator({
     return null;
   }
 
-  async function generateBirthdayDecoration(recipe: AssetRecipe) {
-    if (!selectedSourceAssetId || !recipe.recommendedDecorationKind) {
+  async function generateBirthdayDecoration(
+    option: (typeof birthdayDecorationOptions)[number]
+  ) {
+    if (!selectedSourceAssetId) {
       return;
     }
 
-    const kind = normalizeGeneratedDecorationKind(recipe.recommendedDecorationKind);
-    const size = defaultGeneratedDecorationSize(kind, recipe.id);
-
-    setGeneratingRecipeId(recipe.id);
+    setGeneratingOptionLabel(option.label);
     setErrorMessage("");
 
     try {
       await onGenerateVariant?.({
         decorationTarget: {
           anchor: targetAnchor,
-          kind,
+          kind: option.kind,
           pageId: page.id,
           placement: centeredPlacement(page, targetAnchor, {
-            ...size,
+            ...option.size,
             zIndex: nextDecorationZIndex(page.layout?.decorations ?? []),
           }),
         },
-        recipeId: recipe.id,
+        outputCapability: option.outputCapability,
         sourceAssetId: selectedSourceAssetId,
+        title: `生日${option.label}`,
+        userRequest: option.userRequest,
       });
     } catch (error) {
       setErrorMessage(formatErrorMessage(error));
     } finally {
-      setGeneratingRecipeId("");
+      setGeneratingOptionLabel("");
     }
   }
 
@@ -592,7 +618,7 @@ function BirthdayAssetGenerator({
         原始头像/照片
         <select
           className="h-9 rounded-md border border-input bg-background px-2 text-xs text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
-          disabled={sourceAssets.length === 0 || Boolean(generatingRecipeId)}
+          disabled={sourceAssets.length === 0 || Boolean(generatingOptionLabel)}
           value={selectedSourceAssetId}
           onChange={(event) => setSelectedSourceAssetId(event.target.value)}
         >
@@ -609,21 +635,21 @@ function BirthdayAssetGenerator({
       </label>
 
       <div className="grid grid-cols-2 gap-2">
-        {recipes.map((recipe) => (
+        {birthdayDecorationOptions.map((option) => (
           <Button
-            key={recipe.id}
-            disabled={!selectedSourceAssetId || Boolean(generatingRecipeId)}
+            key={option.label}
+            disabled={!selectedSourceAssetId || Boolean(generatingOptionLabel)}
             size="sm"
             type="button"
             variant="secondary"
-            onClick={() => void generateBirthdayDecoration(recipe)}
+            onClick={() => void generateBirthdayDecoration(option)}
           >
-            {generatingRecipeId === recipe.id ? (
+            {generatingOptionLabel === option.label ? (
               <Loader2 className="animate-spin" aria-hidden="true" />
             ) : (
               <Sparkles aria-hidden="true" />
             )}
-            {recipe.label.replace(/^生日头像/u, "")}
+            {option.label}
           </Button>
         ))}
       </div>
@@ -971,39 +997,17 @@ function NumberField({
 
 function canUseAsBirthdayDecorationSource(
   asset: Asset,
-  recipes: AssetRecipe[],
   projectRootPath?: string
 ) {
+  const mimeType = asset.file?.mimeType ?? "";
+
   return (
     asset.origin !== "ai" &&
     Boolean(projectAssetImageSource(asset, projectRootPath)) &&
-    recipes.some((recipe) => recipe.inputAssetTypes.includes(asset.type))
+    (mimeType === "image/jpeg" ||
+      mimeType === "image/png" ||
+      mimeType === "image/webp")
   );
-}
-
-function normalizeGeneratedDecorationKind(
-  kind: PageDecorationKind
-): Exclude<PageDecorationKind, "tape"> {
-  return kind === "postmark" || kind === "postage-stamp" ? kind : "sticker";
-}
-
-function defaultGeneratedDecorationSize(
-  kind: Exclude<PageDecorationKind, "tape">,
-  recipeId: string
-) {
-  if (kind === "postmark") {
-    return { height: 128, width: 128 };
-  }
-
-  if (kind === "postage-stamp") {
-    return { height: 144, width: 116 };
-  }
-
-  if (recipeId === "birthday-fridge-magnet") {
-    return { height: 174, width: 142 };
-  }
-
-  return { height: 132, width: 132 };
 }
 
 function assetLabel(asset: Asset) {

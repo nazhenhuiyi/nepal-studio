@@ -107,7 +107,9 @@ export function PageDetailPanel({
     : false;
   const hasPilotSlots = Boolean(
     template?.contentSlots.some(
-      (slot) => isMechanismAssetSlot(slot) && slot.recommendedRecipeIds?.length
+      (slot) =>
+        isMechanismAssetSlot(slot) &&
+        slot.acceptedCapabilities?.some((capability) => capability !== "original-photo")
     )
   );
   const pageStatus = pageValidation?.computedStatus ?? "draft";

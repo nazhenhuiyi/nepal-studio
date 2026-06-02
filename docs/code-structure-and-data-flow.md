@@ -337,7 +337,7 @@ MechanismInstance
 几个细字段读代码时很有用：
 
 - `Asset.file` 保存项目内文件路径，也可能带 `width/height/sizeBytes/exif`；EXIF 里可有拍摄时间、相机和 `gps`。
-- `Asset.capabilities` 描述素材能力，例如透明 cutout、纸娃娃、邮票、背景场景；`Asset.derivation` 记录 AI 派生素材的来源素材、recipe、model 和输出能力。旧项目可能还有 `derivation.prompt`，新登记不再把完整图片 prompt 写入 `project.json`。
+- `Asset.capabilities` 描述素材能力，例如透明 cutout、纸娃娃、邮票、背景场景；`Asset.derivation` 记录 AI 派生素材的来源素材、model 和输出能力。旧项目可能还有 `derivation.prompt`，新登记不再把完整图片 prompt 写入 `project.json`。
 - `AssetUse` 是页面里实际引用图片的形状：`ref` 指向 project/builtin asset，可选 `crop` 和 `focus` 给渲染器做裁切与主体位置。
 - `Mechanism.settings` 当前用于 `emotionStaticVariant` 和 `songId`，分别服务 emotion-static 和 piano。
 - `Page.layout.textNodes[].style` 是 `PageTextStyle`，包含颜色、字体族、字号、字重、行高和对齐；`Page.layout.textNodes[].expression` 用于静态页文字 preset 和局部 emphasis 短语，渲染层会按文字颜色派生荧光笔、手绘下划线、手绘画圈等重点效果。
@@ -605,7 +605,7 @@ conversation 状态由 main 侧根据 turn 结果判断：
 - `applyAssetMetadata`：更新素材标题、描述、标签、建议用途等；可同时写 `notes/asset-index.md`。
 - `applyPageDraft`：替换 pages，先 schema + validation，缺 slot/asset 会拒绝；可同时写 `notes/arrangement.md`。
 - `applyPageLayoutPatch`：只 patch textNodes 或装饰 asset replacement。
-- `prepareAssetGeneration`、`registerGeneratedAssets`：项目素材生成的准备和登记。
+- `registerGeneratedAssets`：登记 AI 派生项目素材。
 - `renderPagesForReview`：用真实 Electron renderer 截图检查页面。
 
 这层是 agent 的生产写入 API：读写集中、路径受限、schema 受限、validation 可见。它不是 OS 级权限边界。
@@ -765,38 +765,36 @@ PageDetailPanel 切到 edit
 
 ## 项目内图片生成与派生素材
 
-有两条项目素材生成路径。
+项目素材生成现在是一条统一路径：UI 入口可能来自已有素材的派生，也可能来自纯描述生成，但 Codex 都使用 `nepal-memory-asset-variants` skill 自己判断 source、`outputCapability` 和 style，并直接调用内置 `image_gen`。
 
-第一条是“原素材变机关道具”：
+已有素材派生入口：
 
 - renderer 入口：`PageSlotEditor` 或素材操作调用 `requestProjectAssetVariant()`。
 - Workbench 请求构建：`src/renderer/app/workbenchCodexRequests.ts`；素材变体图片 prompt 本体在 runtime skill 里。
-- Codex 使用 `nepal-memory-asset-variants` skill，并依赖 Codex 运行时内置 `image_gen` 能力。
-- app tool `prepareAssetGeneration` 返回 reference image、recipe id、输出能力、透明要求和目标 slot；素材变体图片 prompt 由 `nepal-memory-asset-variants` skill 维护。
+- Codex 使用 `nepal-memory-asset-variants` skill，并依赖 Codex 运行时内置 `image_gen` 能力；源图作为本轮 `local_image` 附件进入上下文。
 - Codex 把生成图保存到项目 `tmp/imagegen/`。
 - app tool `registerGeneratedAssets` 复制生成图，创建 AI 派生 Asset。
-- 如果传了 target，就把新 asset 绑定到对应机制 slot。
-- 页面装饰放置不再通过 `registerGeneratedAssets` 的 MCP 暴露面表达；登记工具只返回新 asset，页面装饰应使用返回的 assetId 通过页面草稿或布局工具写入。
+- 如果请求里有 target，它只作为 Codex 生成和放置上下文；`registerGeneratedAssets` 不接收 target，也不直接绑定机制 slot。
+- 登记工具只返回新 asset；slot 或页面装饰放置应使用返回的 assetId，通过页面草稿或布局工具写入。
 
-第二条是“自由生成项目视觉素材”：
+纯描述/参考生成入口：
 
 - renderer 入口：素材工作区的生成面板调用 `requestProjectAssetGeneration()`。
-- metadata 草案由 `buildProjectAssetGenerationCodexRequest()` 预先生成；项目生成素材的图片 prompt 和缺失的输出能力判断由 `nepal-memory-asset-variants` skill / Codex 维护。
-- app tool `prepareAssetGeneration` 或直接登记流程只接收显式 `outputCapability`，校验输出类型、透明背景需求、source asset。
+- metadata 草案由 `buildProjectAssetGenerationCodexRequest()` 预先生成；图片 prompt 和缺失的输出能力判断由 `nepal-memory-asset-variants` skill / Codex 维护。
 - `registerGeneratedAssets` 复制到 `assets/generated/project/`，写入 `derivation`、`capabilities`、`suggestedUses` 等元数据。
 
-这两条项目路径遵守同一条边界：图片由 Codex 运行时的内置 `image_gen` 生成，应用代码只负责把 `tmp/imagegen/` 里的结果登记到当前项目。参考图会作为 Codex `local_image` 输入进入本轮上下文，由 prompt 约束其作为风格、材质、配色和形状参考；它不是旧图片编辑 API 的逐像素 edit 合约。
+这条项目路径遵守同一条边界：图片由 Codex 运行时的内置 `image_gen` 生成，应用代码只负责把 `tmp/imagegen/` 里的结果登记到当前项目。参考图会作为 Codex `local_image` 输入进入本轮上下文，由 prompt 约束其作为风格、材质、配色和形状参考；它不是旧图片编辑 API 的逐像素 edit 合约。
 
 项目生成登记的硬约束：
 
 - 输入文件必须在当前项目 `tmp/imagegen/` 下。
-- recipe-based 登记只接受单张最终 PNG；自由项目素材登记接受 PNG/JPG/WebP 和批量数组。
+- 登记工具接受一张或多张最终 PNG/JPG/WebP；需要 alpha 的输出能力必须登记最终 alpha PNG。
 - `registerGeneratedAssets` 批量最多 20 张，先校验整批路径和透明要求，再一次写入项目。
 - 需要透明背景时，输出能力通常是 `transparent-cutout`，并且 PNG 必须有可用 alpha。
 
 ### 透明 PNG 护栏
 
-项目生成和变体登记都会根据 recipe 或 `transparentBackground` 判断是否需要透明 PNG。需要透明时会调用 `assertPngHasUsableTransparency()`：
+项目生成根据 `outputCapability` 或 `transparentBackground` 判断是否需要透明 PNG。需要透明时会调用 `assertPngHasUsableTransparency()`：
 
 - 非 PNG 会拒绝。
 - PNG 没有可用 alpha 会拒绝。
@@ -920,7 +918,7 @@ sequenceDiagram
 | app tools 写 notes | Codex tool call | MCP bridge | `applyProjectNotes()` | `notes/*.md` |
 | app tools 写 pages | Codex tool call | MCP bridge | `applyPageDraft()` | `project.json` |
 | app tools patch layout | Codex tool call | MCP bridge | `applyPageLayoutPatch()` | `project.json` |
-| app tools 登记生成素材 | Codex tool call | MCP bridge | `project-asset-generation.ts`、`project-asset-variants.ts` | `assets/generated/`、`project.json` |
+| app tools 登记生成素材 | Codex tool call | MCP bridge | `project-asset-generation.ts` | `assets/generated/`、`project.json` |
 | 页面 review 截图 | Codex tool call | MCP bridge | `review-renderer.ts` | `runs/reviews/<turnId>/` |
 | 删除项目素材 | `deleteProjectAsset()` | `window.nepal.deleteProjectAsset()` | `delete-project-asset.ts` | `project.json`、notes、assets |
 | 素材库生成 | `AssetLibraryPage.handleSend()` | `nepalLibrary.runTurn()` | `nepal-library.ts`、`library-codex-planner.ts`、`library-codex-image-generation.ts`、`library-store.ts` | `library/library.json`、`library/assets/generated/` |
