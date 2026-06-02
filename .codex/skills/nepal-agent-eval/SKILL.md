@@ -41,7 +41,7 @@ description: 在 Nepal Studio 项目中复盘或评估 agent 运行效果时使�
 - 结构正确：页数、template、required slots、asset refs、truth metadata、状态标记是否可被产品继续处理。
 - 内容语义快照：每页实际意图、story、slot 内容、素材标题/描述/source path、truth 边界和 warning 是否能从 `getPagesSemanticSnapshot()` 或 `pnpm eval:agent` 里读出来。
 - 视觉交互：必须按项目 `AGENTS.md` 打开真实 Electron app 验收；Chrome/Vite/静态 PNG 只能辅助排查。
-- 内容质量：文案是否私人、具体、有来处地动情；是否泄漏 asset description；机关是否服务记忆而不是展示机制。
+- 内容质量：页面文案是否私人、具体、有来处地动情；需要时对照产品 skill `skills/nepal-memory-arrangement/references/emotional-copywriting.md`；是否泄漏 asset description；机关是否服务记忆而不是展示机制。
 - 用户价值：用户是否知道下一步该确认什么、补什么、替换什么；最终回复是否诚实区分完成度和风险。
 
 ## Electron 验收底线

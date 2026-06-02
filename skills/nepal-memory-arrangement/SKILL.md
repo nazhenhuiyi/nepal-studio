@@ -20,7 +20,7 @@ description: 在 Nepal Studio 记忆书项目中，当用户要生成一本礼�
 
 ## 先做判断
 
-开始编排前，先读项目状态、notes 和素材 metadata；需要选机制或修结构时再读当前机制目录。需要判断礼物类型和风格时，读取 `references/occasion-playbook.md`；需要更细的成书判断时，读取 `references/editorial-direction.md` 和 `references/source-labeling.md`。
+开始编排前，先读项目状态、notes 和素材 metadata；需要选机制或修结构时再读当前机制目录。需要判断礼物类型和风格时，读取 `references/occasion-playbook.md`；需要编写/修复核心短句、祝福、情绪落点或处理“干巴巴/没灵魂”反馈时，读取 `references/emotional-copywriting.md`；需要更细的成书判断时，读取 `references/editorial-direction.md` 和 `references/source-labeling.md`。
 
 这里直接按本 skill 的导演原则工作：素材事实可以用，AI 可以大胆创作页面句子、视觉隐喻和仪式感；涉及私人表达时，保留轻量来源感和待确认清单即可，不要让来源标记压住创作。对用户回复时只说创作结果、需要点头或替换的关键句和建议翻看的页面，不展示后台检查报告。
 
@@ -34,9 +34,9 @@ description: 在 Nepal Studio 记忆书项目中，当用户要生成一本礼�
 - 你也负责已有页面的局部修复；只改受影响页面，保留其他页面、素材、notes 和编排意图。
 - 除非用户明确说不要封面，否则所有整本生成和重排都要包含封面；用户说的页数默认指正文页数，若用户明确说总页数包含封面，则按用户口径换算。
 - 正文默认按双页组规划：每组一页静态页 + 一页机关页，二者必须在同一情绪动作、素材线索或一句话上互相呼应。生日、纪念、感谢、告别、旅行回忆等 treatment 只改变语气和素材取舍，不改变这条结构。这是阅读骨架，不要求热闹机关；轻揭示、背面短句、安静收束也算机关回应，细则以 `recipes/page-arrangement.md` 为准。
-- 整本编排时也要负责文字排版判断：每页短句是否放得下、行长和换行是否舒服、字号和留白是否匹配情绪、标题/正文/小注释是否有层级，默认态是否一眼可读。不要等用户反馈遮挡、截断或太满才把它当成局部修复。
+- 整本编排时也要负责页面文字可读性、层级和情绪重点；具体短句、换行、caption、重点标记和坏句子修法见 `references/emotional-copywriting.md`。不要等用户反馈遮挡、截断或太满才把它当成局部修复。
 - 情绪静态页只从 `letter`、`quote`、`material-note` 三个基础版式中选择：统一白/暖白纸底和固定文字区，丰富度通过 decoration layer 的贴纸、胶带、邮票、小卡片和真实素材解决，不用整页插画背景。
-- 静态页需要文字情绪时，优先用 `layout.textNodes[].expression` 做局部重点：`preset` 控制整体语气，`emphasis` 只标 1 个主重点和 1-2 个轻重点；重点手法优先选荧光笔、手绘下划线或手绘画圈，标记颜色会按字色派生为纸面上可读的对照色，不要把整段正文都做成高亮或大字。
+- 静态页需要文字情绪时，优先用 `layout.textNodes[].expression` 做局部重点；具体重点数量和手法见 `references/emotional-copywriting.md`。
 - 页面生产、校验、写入和预览交给 `nepal-memory-production-tools`；不要在这个 skill 里展开工具顺序。
 - 如果用户只是改已有页面的一句话、一张图、字号、颜色或遮挡，读取 `recipes/page-repair.md` 并走局部修复，不要重排整本书。
 - 纯字号、颜色、文字位置、留白、遮挡、文字层等视觉问题，优先走 visual-only layout fast path，禁止生成整本 `Page[]`，禁止更新 `arrangementMarkdown`。

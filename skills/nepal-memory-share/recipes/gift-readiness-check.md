@@ -15,7 +15,7 @@
    - `needsMoreEmotion`：有真实素材和明确对象，但文案、节奏或结尾没有把情绪推到礼物该有的强度。
    - `soulRisk`：结构能看，但缺少清楚的礼物方向、对象感、用户原话回声或收礼人能接住的理由。
    - `safeToLeave`：不影响分享的审美取舍或可后续打磨项。
-6. 如果用户要求修复，局部页面问题和整本节奏问题都切换到 `nepal-memory-arrangement`；局部问题走页面修复流程，整本问题走重排流程，不要只给清单。
+6. 如果用户要求修复，局部页面问题和整本节奏问题都切换到 `nepal-memory-arrangement`；局部问题走页面修复流程，整本问题走重排流程，不要只给清单。页面内文案、caption、情绪落点和 `needsMoreEmotion` 修复由 arrangement 的 `references/emotional-copywriting.md` 处理。
 
 ## 检查标准
 
