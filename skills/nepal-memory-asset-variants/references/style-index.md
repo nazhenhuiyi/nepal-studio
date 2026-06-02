@@ -20,6 +20,7 @@
 | watercolor-storybook | `style-watercolor-storybook.md` | 窗后场景、温柔记忆画面、故事书小插图 | 需要透明小物、邮票、硬边贴纸 |
 | four-panel-comic | `style-four-panel-comic.md` | 黑白四格漫画、2x2 漫画样张、漫画拍贴、人物连续小故事 | 需要透明独立小物、成熟克制票据、完整写实照片 |
 | color-slide-portrait | `style-color-slide-portrait.md` | 彩色胶片内芯头像图、slide mount 中间那张手绘照片、现场彩绘头像 | 需要生成外层胶片框、透明独立小物、黑白四格漫画、真实证件/胶片文字 |
+| clumsy-doodle-meme | `style-clumsy-doodle-meme.md` | 笨拙搞笑涂鸦、潦草蜡笔速写、沙雕表情包式照片改画 | 需要精致完整、写实肖像、成熟克制纪念卡、透明独立小物 |
 | retro-stationery | `style-retro-stationery.md` | 票根、邮票卡、标签卡、复古纸品 | 用户素材是现代鲜艳贴纸或儿童感 |
 | risograph-print | `style-risograph-print.md` | 需要印刷颗粒、俏皮图形、纪念卡、派对感 | 真人脸部需要柔和可爱或清晰识别 |
 | clay-magnet | `style-clay-magnet.md` | 冰箱贴、厚实小相框、生日磁贴、可爱小物 | 需要轻薄纸张、邮票、窗后矩形场景 |
@@ -31,6 +32,7 @@
 - 贴纸、纸偶、头像角色：`soft-anime-sticker` 或 `layered-paper-cut`。
 - 四格漫画、漫画拍贴、连续小故事：`four-panel-comic`，通常配合 `comic-panel`。
 - 彩色胶片内芯头像图、幻灯片开窗里的手绘照片、现场彩绘头像：`color-slide-portrait`，通常配合 `photo-card`。
+- 笨拙搞笑涂鸦、潦草蜡笔照片改画、沙雕表情包图：`clumsy-doodle-meme`，通常配合 `photo-card`。
 - 手作标签、普通装饰卡：`handmade-scrapbook`。
 - 邮票、邮戳、票根、纪念卡：`retro-stationery`，需要更俏皮时加 `risograph-print`。
 - 冰箱贴、小相框、厚实磁贴：`clay-magnet`。

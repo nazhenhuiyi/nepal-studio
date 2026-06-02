@@ -60,6 +60,14 @@ Create one complete rectangular black-and-white four-panel marker comic image. U
 Create only the inner illustration that would sit inside a slide mount window, not the outer slide mount frame. Make one complete opaque square or near-square colorful hand-drawn portrait image with a close-up face and hair filling the composition. Use loose colored pencil and fine marker lines, translucent watercolor marker fills, soft blush, visible paper grain, tiny pastel sticker symbols, and subtle glitter-pen sparkle accents. Preserve only a few visual cues from the source person or pet, such as hairstyle, clothing color, glasses, watch, cup, bag, or pose. Keep the real background out; replace it with blank white space, soft pink-blue-purple washes, and small non-text decorative symbols. Do not include the white slide frame, fingers, table, camera, photographed scene, readable text, names, serial numbers, club names, camera labels, logos, dates, signs, or watermarks.
 ```
 
+## 笨拙搞笑涂鸦 block
+
+用于 `photo-card`、潦草蜡笔照片改画和沙雕表情包式场景图：
+
+```text
+Transform the source photo into one complete opaque rectangular intentionally clumsy funny doodle illustration. Make it look like a rushed drawing made with cheap markers, crayons, and colored pencils on plain paper: messy childish sketch lines, repeated wobbly outlines, uneven coloring, color outside the lines, visible crayon grain, marker streaks, and random scribble details. Preserve the source photo's main people, objects, and scene layout only as loose cues, then simplify the background into a goofy comic version with distorted perspective and awkward proportions. Exaggerate faces slightly for meme-like humor with round eyes, silly mouths, blush, confused or goofy expressions. Do not make it photorealistic, polished anime, clean professional line art, delicate watercolor, accurate architecture rendering, or a refined illustration. Do not include readable text, logos, real signs, watermarks, official marks, barcodes, QR codes, dates, or UI.
+```
+
 ## 文字 block
 
 默认加入：
@@ -76,3 +84,4 @@ Do not include readable text, dates, names, captions, logos, watermarks, officia
 - 窗后场景优先情绪氛围和可遮罩性，不生成硬件边框。
 - 四格漫画优先 2x2 清楚分格、黑白马克笔样张感、外框小图案和可爱的轻识别；背景只做符号，不生成可读店名、校名、日期或品牌字。
 - 彩色胶片内芯头像优先近景大头像、松散彩色笔线、轻甜小贴纸和闪粉笔触；外层 slide 框、文字和编号全部留给后续页面层或可编辑文字层。
+- 笨拙搞笑涂鸦优先滑稽、潦草、比例歪和笔触出界；不要把它修正成精致干净的儿童插画。
