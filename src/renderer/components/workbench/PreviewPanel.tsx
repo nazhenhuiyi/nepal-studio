@@ -112,6 +112,8 @@ export function PreviewPanel() {
   const {
     activeTab,
     deleteProjectAsset,
+    isRunning,
+    isSavingAttachments,
     onAddProjectAssetAttachments,
     onSelectPage,
     projectContext,
@@ -162,6 +164,8 @@ export function PreviewPanel() {
               <AssetsWorkspace
                 assets={assets}
                 deleteProjectAsset={deleteProjectAsset}
+                isRunning={isRunning}
+                isSavingAttachments={isSavingAttachments}
                 onAddProjectAssetAttachments={onAddProjectAssetAttachments}
                 projectContext={projectContext}
                 projectDocument={projectDocument}
@@ -237,6 +241,8 @@ function MemoryWorkspace({
 function AssetsWorkspace({
   assets,
   deleteProjectAsset,
+  isRunning,
+  isSavingAttachments,
   onAddProjectAssetAttachments,
   projectContext,
   projectDocument,
@@ -246,6 +252,8 @@ function AssetsWorkspace({
 }: {
   assets: Asset[];
   deleteProjectAsset: (assetId: string) => Promise<DeleteProjectAssetResult>;
+  isRunning: boolean;
+  isSavingAttachments: boolean;
   onAddProjectAssetAttachments: (files: File[]) => void;
   projectContext: CurrentProjectContext | null;
   projectDocument: NepalProjectDocument | null;
@@ -253,24 +261,21 @@ function AssetsWorkspace({
   validation: ProjectValidation | null;
   writeProjectDocument: (document: NepalProjectDocument) => void;
 }) {
-  const nextStep = getAssetNextStep(assets, validation);
-
   return (
     <>
       <div className="scroll-mt-6" id={assetWorkspaceAnchors.nextStep}>
-        <SimpleActionPanel
-          icon={<Images className="size-3.5" aria-hidden="true" />}
-          eyebrow="素材下一步"
-          title={nextStep.title}
-          body={nextStep.body}
-          prompt={nextStep.prompt}
+        <AssetNextStepPanel
+          assets={assets}
+          isRunning={isRunning}
+          isSavingAttachments={isSavingAttachments}
+          onAddProjectAssetAttachments={onAddProjectAssetAttachments}
+          projectDocument={projectDocument}
+          validation={validation}
+          writeProjectDocument={writeProjectDocument}
         />
       </div>
 
-      <div
-        className="grid scroll-mt-6 grid-cols-[minmax(0,1fr)_320px] gap-4"
-        id={assetWorkspaceAnchors.library}
-      >
+      <div className="scroll-mt-6" id={assetWorkspaceAnchors.library}>
         <AssetEvidencePanel
           assets={assets}
           deleteProjectAsset={deleteProjectAsset}
@@ -279,16 +284,181 @@ function AssetsWorkspace({
           projectDocument={projectDocument}
           projectRootPath={projectContext?.projectPath}
         />
-        <div className="scroll-mt-6" id={assetWorkspaceAnchors.status}>
-          <AssetSummaryPanel
-            assets={assets}
-            projectDocument={projectDocument}
-            writeProjectDocument={writeProjectDocument}
-          />
-        </div>
       </div>
     </>
   );
+}
+
+function AssetNextStepPanel({
+  assets,
+  isRunning,
+  isSavingAttachments,
+  onAddProjectAssetAttachments,
+  projectDocument,
+  validation,
+  writeProjectDocument,
+}: {
+  assets: Asset[];
+  isRunning: boolean;
+  isSavingAttachments: boolean;
+  onAddProjectAssetAttachments: (files: File[]) => void;
+  projectDocument: NepalProjectDocument | null;
+  validation: ProjectValidation | null;
+  writeProjectDocument: (document: NepalProjectDocument) => void;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [isReviewDialogOpen, setIsReviewDialogOpen] = useState(false);
+  const nextStep = getAssetNextStep(assets, validation);
+  const memoryAssets = getMemoryEvidenceAssets(assets);
+  const generatedAssets = getGeneratedVisualAssets(assets);
+  const userAssets = assets.filter((asset) => asset.origin === "user").length;
+  const assetReviewItems = getAssetReviewItems(assets);
+  const missingAssetCount = countValidationItems(validation, "missingAssets");
+  const isBusy = isRunning || isSavingAttachments;
+
+  return (
+    <section className="rounded-lg border border-border bg-card p-5">
+      <input
+        ref={inputRef}
+        type="file"
+        className="hidden"
+        accept={CHAT_IMAGE_ATTACHMENT_MIME_TYPES.join(",")}
+        multiple
+        disabled={isBusy}
+        onChange={(event) => {
+          const files = Array.from(event.currentTarget.files ?? []);
+
+          if (files.length > 0) {
+            onAddProjectAssetAttachments(files);
+          }
+
+          event.currentTarget.value = "";
+        }}
+      />
+
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
+        <div className="grid min-w-0 gap-2">
+          <p className="m-0 flex items-center gap-2 text-xs font-medium text-muted-foreground">
+            <Images className="size-3.5" aria-hidden="true" />
+            素材下一步
+          </p>
+          <h3 className="m-0 text-lg font-semibold tracking-normal">
+            {nextStep.title}
+          </h3>
+          <div className="grid gap-1 text-sm leading-6">
+            <p className="m-0 text-muted-foreground">{nextStep.body}</p>
+            <p className="m-0 text-foreground">{nextStep.prompt}</p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-2 lg:justify-end">
+          <Button
+            disabled={isBusy}
+            type="button"
+            onClick={() => inputRef.current?.click()}
+          >
+            <FolderPlus aria-hidden="true" />
+            导入真实素材
+          </Button>
+          {assetReviewItems.length > 0 ? (
+            <Button
+              disabled={!projectDocument}
+              type="button"
+              variant="secondary"
+              onClick={() => setIsReviewDialogOpen(true)}
+            >
+              <ShieldCheck aria-hidden="true" />
+              确认文案 {assetReviewItems.length}
+            </Button>
+          ) : null}
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => scrollToWorkspaceAnchor(assetWorkspaceAnchors.library)}
+          >
+            <Images aria-hidden="true" />
+            查看素材库
+          </Button>
+        </div>
+      </div>
+
+      <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-4">
+        <AssetStatusPill
+          label="用户来源"
+          value={userAssets > 0 ? String(userAssets) : "待补"}
+          tone={userAssets > 0 ? "quiet" : "attention"}
+        />
+        <AssetStatusPill
+          label="记忆线索"
+          value={`${memoryAssets.length}/3`}
+          tone={memoryAssets.length >= 3 ? "ready" : "attention"}
+        />
+        <AssetStatusPill
+          label="AI 装饰"
+          value={String(generatedAssets.length)}
+          tone="quiet"
+        />
+        <AssetStatusPill
+          label="文案确认"
+          value={assetReviewItems.length > 0 ? String(assetReviewItems.length) : "完成"}
+          tone={assetReviewItems.length > 0 ? "attention" : "ready"}
+        />
+        {missingAssetCount > 0 ? (
+          <AssetStatusPill
+            label="引用异常"
+            value={String(missingAssetCount)}
+            tone="attention"
+          />
+        ) : null}
+      </div>
+
+      <AssetCopyReviewDialog
+        items={assetReviewItems}
+        open={isReviewDialogOpen}
+        projectDocument={projectDocument}
+        onOpenChange={setIsReviewDialogOpen}
+        writeProjectDocument={writeProjectDocument}
+      />
+    </section>
+  );
+}
+
+function AssetStatusPill({
+  label,
+  tone,
+  value,
+}: {
+  label: string;
+  tone: "attention" | "quiet" | "ready";
+  value: string;
+}) {
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs",
+        tone === "attention"
+          ? "border-amber-300/60 bg-amber-50 text-amber-900"
+          : "",
+        tone === "ready"
+          ? "border-primary/25 bg-primary/10 text-primary"
+          : "",
+        tone === "quiet" ? "border-border bg-muted/40 text-muted-foreground" : ""
+      )}
+    >
+      <span>{label}</span>
+      <span className="font-semibold text-foreground">{value}</span>
+    </span>
+  );
+}
+
+function scrollToWorkspaceAnchor(anchorId: string) {
+  window.requestAnimationFrame(() => {
+    window.requestAnimationFrame(() => {
+      document
+        .getElementById(anchorId)
+        ?.scrollIntoView({ block: "start", behavior: "smooth" });
+    });
+  });
 }
 
 function ArrangementWorkspace({
@@ -1860,66 +2030,6 @@ function AssetPhotoImage({
         />
       )}
     </>
-  );
-}
-
-function AssetSummaryPanel({
-  assets,
-  projectDocument,
-  writeProjectDocument,
-}: {
-  assets: Asset[];
-  projectDocument: NepalProjectDocument | null;
-  writeProjectDocument: (document: NepalProjectDocument) => void;
-}) {
-  const [isReviewDialogOpen, setIsReviewDialogOpen] = useState(false);
-  const memoryAssets = getMemoryEvidenceAssets(assets);
-  const generatedAssets = getGeneratedVisualAssets(assets);
-  const userAssets = assets.filter((asset) => asset.origin === "user").length;
-  const assetReviewItems = getAssetReviewItems(assets);
-  const memoryAssetBadge =
-    memoryAssets.length < 3
-      ? `${memoryAssets.length}/3 线索`
-      : `${memoryAssets.length} 线索`;
-
-  return (
-    <section className="rounded-lg border border-border bg-card p-5">
-      <PanelHeader
-        icon={<ShieldCheck className="size-3.5" aria-hidden="true" />}
-        title="素材状态"
-        badge={memoryAssetBadge}
-      />
-
-      <div className="mt-4 grid gap-2 text-sm">
-        <StatusLine label="用户来源素材" value={userAssets} />
-        <StatusLine label="可引用记忆线索" value={memoryAssets.length} />
-        <StatusLine label="AI 派生素材" value={generatedAssets.length} />
-        <StatusLine label="待确认文字" value={assetReviewItems.length} />
-      </div>
-
-      <div className="mt-4 border-t border-border pt-4">
-        <Button
-          className="w-full"
-          disabled={assetReviewItems.length === 0 || !projectDocument}
-          type="button"
-          variant={assetReviewItems.length > 0 ? "secondary" : "outline"}
-          onClick={() => setIsReviewDialogOpen(true)}
-        >
-          <ShieldCheck aria-hidden="true" />
-          {assetReviewItems.length > 0
-            ? `确认素材文案 ${assetReviewItems.length}`
-            : "素材文案已确认"}
-        </Button>
-      </div>
-
-      <AssetCopyReviewDialog
-        items={assetReviewItems}
-        open={isReviewDialogOpen}
-        projectDocument={projectDocument}
-        onOpenChange={setIsReviewDialogOpen}
-        writeProjectDocument={writeProjectDocument}
-      />
-    </section>
   );
 }
 

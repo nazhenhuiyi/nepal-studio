@@ -2,44 +2,45 @@ import {
   Circle,
   FileText,
   Folder,
-  FolderPlus,
   Images,
   LayoutList,
   MessageSquareQuote,
   Sparkles,
 } from "lucide-react";
-import { useRef, type RefObject } from "react";
 import {
   useWorkbenchNavigation,
   type RequestProjectAssetGenerationInput,
 } from "@/app/WorkbenchContext";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ProjectAssetGenerationPanel } from "@/components/workbench/PreviewPanel";
+import { cn } from "@/lib/utils";
 import { collectPageAssetRefs } from "@shared/mechanisms/asset-slots";
 import { getMechanismTemplate } from "@shared/mechanisms/templates";
 import {
   projectValidationByPageId,
   validateProjectDocument,
 } from "@shared/validation/project-document";
-import {
-  getGeneratedVisualAssets,
-  getMemoryEvidenceAssets,
-} from "./workbench-metrics";
-import {
-  assetWorkspaceAnchorItems,
-  assetWorkspaceAnchors,
-} from "./workspaceAnchors";
+import { useState } from "react";
+import { assetWorkspaceAnchorItems } from "./workspaceAnchors";
 import { workspaceTabs } from "./workspaceTabs";
 import type {
   Page,
   PageStatus,
   CurrentProjectContext,
   NepalProjectDocument,
+  ProjectNotes,
   WorkspaceTab,
 } from "@shared/types";
-import { CHAT_IMAGE_ATTACHMENT_MIME_TYPES } from "@shared/types/chat";
+import type { ProjectNotePath } from "@shared/data/project-notes";
 import type { PageValidation } from "@shared/types";
 
 export function LeftSidebar() {
@@ -47,7 +48,6 @@ export function LeftSidebar() {
     activeTab,
     isRunning,
     isSavingAttachments,
-    onAddProjectAssetAttachments,
     onDismissProjectAssetGenerationWarning,
     onSelectPage,
     onSelectTab,
@@ -55,11 +55,13 @@ export function LeftSidebar() {
     projectAssetGenerationWarning,
     projectContext,
     projectDocument,
+    projectNotes,
     recentGeneratedAssetId,
     requestProjectAssetGeneration,
     selectedPageId,
   } = useWorkbenchNavigation();
-  const assetInputRef = useRef<HTMLInputElement | null>(null);
+  const [previewResource, setPreviewResource] =
+    useState<ResourcePreview | null>(null);
   const arrangementPages = [...(projectDocument?.pages ?? [])].sort(
     (a, b) => a.order - b.order
   );
@@ -79,22 +81,6 @@ export function LeftSidebar() {
 
   return (
     <aside className="grid min-h-0 border-r border-border bg-sidebar">
-      <input
-        ref={assetInputRef}
-        type="file"
-        className="hidden"
-        accept={CHAT_IMAGE_ATTACHMENT_MIME_TYPES.join(",")}
-        multiple
-        onChange={(event) => {
-          const files = Array.from(event.currentTarget.files ?? []);
-
-          if (files.length > 0) {
-            onAddProjectAssetAttachments(files);
-          }
-
-          event.currentTarget.value = "";
-        }}
-      />
       <div className="grid min-h-0 p-4">
         <Tabs
           className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)] gap-2"
@@ -149,7 +135,12 @@ export function LeftSidebar() {
                   </div>
 
                   <div className="grid gap-1.5 border-t border-border pt-3">
-                    <ResourceRow icon="file" label={tab.file} />
+                    <ResourceRow
+                      icon="file"
+                      label={tab.file}
+                      preview={resourcePreviewFromNotes(projectNotes, tab.file)}
+                      onPreview={setPreviewResource}
+                    />
                     {tab.secondaryFile ? (
                       <ResourceRow icon="folder" label={tab.secondaryFile} />
                     ) : null}
@@ -164,7 +155,6 @@ export function LeftSidebar() {
                     />
                   ) : tab.value === "Assets" ? (
                     <AssetSidebarWorkspace
-                      assetInputRef={assetInputRef}
                       isRunning={isRunning}
                       isSavingAttachments={isSavingAttachments}
                       onDismissProjectAssetGenerationWarning={
@@ -208,6 +198,14 @@ export function LeftSidebar() {
           })}
         </Tabs>
       </div>
+      <ResourcePreviewDialog
+        preview={previewResource}
+        onOpenChange={(open) => {
+          if (!open) {
+            setPreviewResource(null);
+          }
+        }}
+      />
     </aside>
   );
 }
@@ -227,22 +225,113 @@ function tabStatus(
 function ResourceRow({
   icon,
   label,
+  onPreview,
+  preview,
 }: {
   icon: "file" | "folder";
   label: string;
+  onPreview?: (preview: ResourcePreview) => void;
+  preview?: ResourcePreview | null;
 }) {
   const Icon = icon === "file" ? FileText : Folder;
+  const canPreview = Boolean(preview && onPreview);
+  const rowClassName =
+    "flex min-w-0 items-center gap-2 rounded-md px-1.5 py-1 text-xs text-muted-foreground";
+
+  if (canPreview && preview) {
+    return (
+      <button
+        className={cn(
+          rowClassName,
+          "group text-left transition-colors hover:bg-muted hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
+        )}
+        title={`查看 ${label}`}
+        type="button"
+        onClick={() => onPreview?.(preview)}
+      >
+        <Icon
+          className="size-3.5 shrink-0 transition-colors group-hover:text-primary"
+          aria-hidden="true"
+        />
+        <span className="truncate font-mono text-[0.7rem]">{label}</span>
+      </button>
+    );
+  }
 
   return (
-    <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
+    <div className={rowClassName}>
       <Icon className="size-3.5 shrink-0" aria-hidden="true" />
       <span className="truncate font-mono text-[0.7rem]">{label}</span>
     </div>
   );
 }
 
+type ResourcePreview = {
+  content: string;
+  label: string;
+};
+
+function ResourcePreviewDialog({
+  onOpenChange,
+  preview,
+}: {
+  onOpenChange: (open: boolean) => void;
+  preview: ResourcePreview | null;
+}) {
+  return (
+    <Dialog open={Boolean(preview)} onOpenChange={onOpenChange}>
+      <DialogContent className="grid max-h-[min(760px,calc(100vh-48px))] w-[min(920px,calc(100vw-40px))] max-w-none grid-rows-[auto_minmax(0,1fr)] overflow-hidden p-0 sm:max-w-[min(920px,calc(100vw-56px))]">
+        <DialogHeader className="border-b border-border px-5 py-4">
+          <DialogTitle>{preview?.label ?? "文件内容"}</DialogTitle>
+          <DialogDescription>只读预览</DialogDescription>
+        </DialogHeader>
+        <div className="min-h-0 overflow-auto p-5">
+          <pre
+            className={cn(
+              "m-0 min-h-[240px] whitespace-pre-wrap break-words rounded-md border border-border bg-muted/35 p-4 font-mono text-xs leading-6 text-foreground",
+              preview?.content ? "" : "text-muted-foreground"
+            )}
+          >
+            {preview?.content || "这个文件还没有内容。"}
+          </pre>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function resourcePreviewFromNotes(
+  projectNotes: ProjectNotes,
+  label: string
+): ResourcePreview | null {
+  const notePath = notePathFromResourceLabel(label);
+
+  if (!notePath) {
+    return null;
+  }
+
+  return {
+    content: projectNotes[notePath] ?? "",
+    label,
+  };
+}
+
+function notePathFromResourceLabel(label: string): ProjectNotePath | null {
+  const notePath = label.startsWith("notes/")
+    ? label.slice("notes/".length)
+    : label;
+
+  switch (notePath) {
+    case "brief.md":
+    case "asset-index.md":
+    case "arrangement.md":
+      return notePath;
+    default:
+      return null;
+  }
+}
+
 function AssetSidebarWorkspace({
-  assetInputRef,
   isRunning,
   isSavingAttachments,
   onDismissProjectAssetGenerationWarning,
@@ -253,7 +342,6 @@ function AssetSidebarWorkspace({
   recentGeneratedAssetId,
   requestProjectAssetGeneration,
 }: {
-  assetInputRef: RefObject<HTMLInputElement | null>;
   isRunning: boolean;
   isSavingAttachments: boolean;
   onDismissProjectAssetGenerationWarning: () => void;
@@ -267,50 +355,9 @@ function AssetSidebarWorkspace({
   ) => Promise<void>;
 }) {
   const assets = projectDocument?.assets ?? [];
-  const realAssetCount = getMemoryEvidenceAssets(assets).length;
-  const generatedAssetCount = getGeneratedVisualAssets(assets).length;
 
   return (
     <div className="grid content-start gap-3 border-t border-border pt-3">
-      <div className="grid gap-2 rounded-md border border-border bg-muted/30 p-2.5">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-foreground">
-            素材操作
-          </span>
-          <span className="text-[0.68rem] text-muted-foreground">入口</span>
-        </div>
-        <div className="grid grid-cols-2 gap-2">
-          <Button
-            className="justify-start"
-            disabled={isRunning}
-            size="sm"
-            type="button"
-            variant="secondary"
-            onClick={() => assetInputRef.current?.click()}
-          >
-            <FolderPlus aria-hidden="true" />
-            导入真实素材
-          </Button>
-          <Button
-            className="justify-start"
-            size="sm"
-            type="button"
-            variant="outline"
-            onClick={() => {
-              onSelectTab("Assets");
-              scrollToWorkspaceAnchor(assetWorkspaceAnchors.library);
-            }}
-          >
-            <Images aria-hidden="true" />
-            查看素材库
-          </Button>
-        </div>
-        <div className="grid grid-cols-2 gap-2 text-[0.68rem] text-muted-foreground">
-          <span>真实 {realAssetCount}</span>
-          <span>AI {generatedAssetCount}</span>
-        </div>
-      </div>
-
       <ProjectAssetGenerationPanel
         assets={assets}
         generationWarning={projectAssetGenerationWarning}
