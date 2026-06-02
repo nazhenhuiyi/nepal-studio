@@ -49,7 +49,6 @@ import {
   assetCardElementId,
   assetDetailText,
   generatedAssetChips,
-  generatedAssetDetail,
   generatedAssetOriginText,
 } from "@/components/workbench/asset-card-utils";
 import {
@@ -306,15 +305,11 @@ function AssetNextStepPanel({
   const inputRef = useRef<HTMLInputElement>(null);
   const [isReviewDialogOpen, setIsReviewDialogOpen] = useState(false);
   const nextStep = getAssetNextStep(assets, validation);
-  const memoryAssets = getMemoryEvidenceAssets(assets);
-  const generatedAssets = getGeneratedVisualAssets(assets);
-  const userAssets = assets.filter((asset) => asset.origin === "user").length;
   const assetReviewItems = getAssetReviewItems(assets);
-  const missingAssetCount = countValidationItems(validation, "missingAssets");
   const isBusy = isRunning || isSavingAttachments;
 
   return (
-    <section className="rounded-lg border border-border bg-card p-5">
+    <section className="rounded-lg border border-border bg-card px-4 py-3.5">
       <input
         ref={inputRef}
         type="file"
@@ -333,19 +328,18 @@ function AssetNextStepPanel({
         }}
       />
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
-        <div className="grid min-w-0 gap-2">
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+        <div className="grid min-w-0 gap-1">
           <p className="m-0 flex items-center gap-2 text-xs font-medium text-muted-foreground">
             <Images className="size-3.5" aria-hidden="true" />
             素材下一步
           </p>
-          <h3 className="m-0 text-lg font-semibold tracking-normal">
+          <h3 className="m-0 text-base font-semibold tracking-normal">
             {nextStep.title}
           </h3>
-          <div className="grid gap-1 text-sm leading-6">
-            <p className="m-0 text-muted-foreground">{nextStep.body}</p>
-            <p className="m-0 text-foreground">{nextStep.prompt}</p>
-          </div>
+          <p className="m-0 text-xs leading-5 text-muted-foreground">
+            {nextStep.prompt}
+          </p>
         </div>
 
         <div className="flex flex-wrap gap-2 lg:justify-end">
@@ -379,36 +373,6 @@ function AssetNextStepPanel({
         </div>
       </div>
 
-      <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-4">
-        <AssetStatusPill
-          label="用户来源"
-          value={userAssets > 0 ? String(userAssets) : "待补"}
-          tone={userAssets > 0 ? "quiet" : "attention"}
-        />
-        <AssetStatusPill
-          label="记忆线索"
-          value={`${memoryAssets.length}/3`}
-          tone={memoryAssets.length >= 3 ? "ready" : "attention"}
-        />
-        <AssetStatusPill
-          label="AI 装饰"
-          value={String(generatedAssets.length)}
-          tone="quiet"
-        />
-        <AssetStatusPill
-          label="文案确认"
-          value={assetReviewItems.length > 0 ? String(assetReviewItems.length) : "完成"}
-          tone={assetReviewItems.length > 0 ? "attention" : "ready"}
-        />
-        {missingAssetCount > 0 ? (
-          <AssetStatusPill
-            label="引用异常"
-            value={String(missingAssetCount)}
-            tone="attention"
-          />
-        ) : null}
-      </div>
-
       <AssetCopyReviewDialog
         items={assetReviewItems}
         open={isReviewDialogOpen}
@@ -417,34 +381,6 @@ function AssetNextStepPanel({
         writeProjectDocument={writeProjectDocument}
       />
     </section>
-  );
-}
-
-function AssetStatusPill({
-  label,
-  tone,
-  value,
-}: {
-  label: string;
-  tone: "attention" | "quiet" | "ready";
-  value: string;
-}) {
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs",
-        tone === "attention"
-          ? "border-amber-300/60 bg-amber-50 text-amber-900"
-          : "",
-        tone === "ready"
-          ? "border-primary/25 bg-primary/10 text-primary"
-          : "",
-        tone === "quiet" ? "border-border bg-muted/40 text-muted-foreground" : ""
-      )}
-    >
-      <span>{label}</span>
-      <span className="font-semibold text-foreground">{value}</span>
-    </span>
   );
 }
 
@@ -1456,7 +1392,6 @@ function AssetEvidencePanel({
                 {photoAssets.map((asset) => (
                   <AssetPhotoCard
                     asset={asset}
-                    badge={assetTypeLabels[asset.type]}
                     chips={assetCardChips(asset)}
                     elementId={assetCardElementId(asset.id)}
                     highlighted={highlightedAssetId === asset.id}
@@ -1474,7 +1409,7 @@ function AssetEvidencePanel({
             </TooltipProvider>
           ) : (
             <div className="grid gap-3 rounded-md border border-dashed border-border p-4">
-              <EmptyLine text="还没有可展示的照片素材，先导入一张真实照片。" />
+              <EmptyLine text="先放一张她的照片，页面会更像是送给她的。" />
               <Button
                 className="w-fit"
                 type="button"
@@ -1498,9 +1433,7 @@ function AssetEvidencePanel({
                   {generatedAssets.map((asset) => (
                     <AssetPhotoCard
                       asset={asset}
-                      badge="AI 派生"
                       chips={generatedAssetChips(asset)}
-                      detail={generatedAssetDetail(asset, assets)}
                       elementId={assetCardElementId(asset.id)}
                       highlighted={highlightedAssetId === asset.id}
                       imageSource={projectAssetImageSource(asset, projectRootPath)}
@@ -1563,9 +1496,7 @@ function AssetEvidencePanel({
 
 function AssetPhotoCard({
   asset,
-  badge,
   chips = [],
-  detail,
   elementId,
   highlighted = false,
   imageSource,
@@ -1574,9 +1505,7 @@ function AssetPhotoCard({
   onPreview,
 }: {
   asset: Asset;
-  badge: string;
   chips?: string[];
-  detail?: string;
   elementId: string;
   highlighted?: boolean;
   imageSource: string;
@@ -1585,7 +1514,6 @@ function AssetPhotoCard({
   onPreview: () => void;
 }) {
   const title = fieldText(asset.title) || assetTypeLabels[asset.type];
-  const cardDetail = detail ?? assetDetailText(asset);
 
   return (
     <article
@@ -1609,20 +1537,14 @@ function AssetPhotoCard({
             className="h-full w-full object-contain transition duration-300 group-hover/photo:brightness-[0.98]"
             src={imageSource}
           />
-          <span className="absolute bottom-2 left-2 rounded-sm bg-black/65 px-1.5 py-0.5 text-[0.625rem] font-medium text-white">
-            {badge}
-          </span>
         </span>
         <span className="grid min-w-0 gap-1 p-2.5">
           <span className="truncate text-xs font-semibold text-foreground">
             {title}
           </span>
-          <span className="line-clamp-2 text-[0.7rem] leading-4 text-muted-foreground">
-            {cardDetail}
-          </span>
           {chips.length > 0 ? (
             <span className="flex min-w-0 flex-wrap gap-1 pt-1">
-              {chips.slice(0, 3).map((chip) => (
+              {chips.slice(0, 2).map((chip) => (
                 <span
                   className="rounded-sm bg-muted px-1.5 py-0.5 text-[0.625rem] font-medium text-muted-foreground"
                   key={chip}
