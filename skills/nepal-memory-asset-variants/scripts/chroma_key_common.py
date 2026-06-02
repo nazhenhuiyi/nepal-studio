@@ -152,24 +152,63 @@ def external_background_mask(bgr, key_bgr, threshold: float):
     return np.isin(labels, border_labels) & (candidate > 0)
 
 
-def despill(bgr, key_bgr, alpha):
+def outer_edge_mask(alpha, foreground_threshold: int = 8, dilate_iterations: int = 2):
+    cv2, np = load_cv2()
+    foreground = alpha > foreground_threshold
+    background = (~foreground).astype(np.uint8)
+
+    labels_count, labels = cv2.connectedComponents(background, connectivity=8)
+    if labels_count <= 1:
+        external_background = background.astype(bool)
+    else:
+        border_labels = np.unique(
+            np.concatenate(
+                [
+                    labels[0, :],
+                    labels[-1, :],
+                    labels[:, 0],
+                    labels[:, -1],
+                ]
+            )
+        )
+        border_labels = border_labels[border_labels != 0]
+        external_background = np.isin(labels, border_labels) & (background > 0)
+
+    if not np.any(external_background):
+        return np.zeros(alpha.shape, dtype=bool)
+
+    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
+    dilated = cv2.dilate(
+        external_background.astype(np.uint8),
+        kernel,
+        iterations=dilate_iterations,
+    )
+    return (dilated > 0) & foreground
+
+
+def spill_channel_indexes(key_bgr):
     _cv2, np = load_cv2()
     key_max = float(np.max(key_bgr))
-    spill_channels = [
+    return [
         index
         for index, value in enumerate(key_bgr)
         if value >= key_max - 16 and value >= 128
     ]
+
+
+def despill(bgr, key_bgr, alpha):
+    _cv2, np = load_cv2()
+    spill_channels = spill_channel_indexes(key_bgr)
     if not spill_channels:
         return bgr
 
     output = bgr.astype(np.float32)
     non_spill = [index for index in range(3) if index not in spill_channels]
     cap = np.max(output[:, :, non_spill], axis=2) if non_spill else 0
-    edge = (alpha > 0) & (alpha < 252)
+    edge = outer_edge_mask(alpha)
     for channel in spill_channels:
         output[:, :, channel] = np.where(
-            edge & (output[:, :, channel] > cap),
+            edge & (output[:, :, channel] > cap + 8),
             cap,
             output[:, :, channel],
         )
@@ -188,6 +227,18 @@ def crop_alpha(bgra, padding: int):
     bottom = min(bgra.shape[0], y + height + padding)
     right = min(bgra.shape[1], x + width + padding)
     return bgra[top:bottom, left:right]
+
+
+@dataclass(frozen=True)
+class ChromaKeyOptions:
+    auto_key: str = "border"
+    crop_alpha: bool = True
+    edge_contract: int = 0
+    edge_feather: float = 0.35
+    key_color: str = "#00ff00"
+    opaque_threshold: float = 112.0
+    padding: int = 16
+    transparent_threshold: float = 18.0
 
 
 def remove_chroma_key_image(image, args):
@@ -212,7 +263,7 @@ def remove_chroma_key_image(image, args):
         cv2, _np = load_cv2()
         alpha = cv2.GaussianBlur(alpha, (0, 0), args.edge_feather)
 
-    output_bgr = despill(bgr, key_bgr, alpha) if args.despill else bgr
+    output_bgr = despill(bgr, key_bgr, alpha)
     output = np.dstack([output_bgr, alpha])
     if args.crop_alpha:
         output = crop_alpha(output, args.padding)
@@ -284,6 +335,28 @@ def green_residue_pixels(bgra, key_bgr, threshold: float = 42.0) -> int:
     opaque = bgra[:, :, 3] > 32
     near_key = color_distance(bgra[:, :, :3], key_bgr) <= threshold
     return int(np.count_nonzero(opaque & near_key))
+
+
+def edge_spill_pixels(bgra, key_bgr, threshold: float = 8.0) -> int:
+    _cv2, np = load_cv2()
+    if bgra.ndim != 3 or bgra.shape[2] < 4:
+        return 0
+
+    spill_channels = spill_channel_indexes(key_bgr)
+    if not spill_channels:
+        return 0
+
+    bgr = bgra[:, :, :3].astype(np.float32)
+    alpha = bgra[:, :, 3]
+    edge = outer_edge_mask(alpha)
+    non_spill = [index for index in range(3) if index not in spill_channels]
+    cap = np.max(bgr[:, :, non_spill], axis=2) if non_spill else 0
+    spill = np.zeros(alpha.shape, dtype=bool)
+
+    for channel in spill_channels:
+        spill |= bgr[:, :, channel] > cap + threshold
+
+    return int(np.count_nonzero(edge & spill))
 
 
 def key_rgb_string(key_bgr) -> str:

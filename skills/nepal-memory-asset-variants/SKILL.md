@@ -48,38 +48,21 @@ description: 在 Nepal Studio 记忆书项目中，把用户原始素材或用�
 6. 对贴纸、邮票、邮戳、冰箱贴、纸偶、头像角色等独立小物，如果最终要作为 alpha PNG 或可自由贴到页面上的装饰，prompt 必须要求主体放在 perfectly flat solid `#00ff00` chroma-key background 上：
    - 背景必须纯 `#00ff00`，无阴影、无渐变、无纹理、无纸张纤维、无地面和无光照变化。
    - 主体、白色贴纸边、邮票齿孔和内部装饰都不能使用接近 `#00ff00` 的绿色。
-   - 主体之间要留出足够 padding；不要让外轮廓碰到 cell 边缘。
+   - 需要多个小物时，主体之间要留出足够 padding；不要让外轮廓碰到 cell 边缘。
    - 不要让 `image_gen` 直接生成透明背景；最终透明通道由 OpenCV 去背得到。
-   - 运行本 skill 附带的 OpenCV helper 生成最终 alpha PNG：
+   - 运行本 skill 附带的 OpenCV helper；单个和多个小物都使用同一条命令，helper 会自动识别并输出 `prefix-01.png`、`prefix-02.png`：
      ```bash
-     python3 <this-skill-dir>/scripts/remove-chroma-key-opencv.py \
-       --input <chroma-key-source> \
-       --out <final.png> \
-       --auto-key border \
-       --despill \
-       --crop-alpha
-     ```
-   - 验证最终 PNG 有 alpha 通道、四角透明、主体没有明显绿色边。
-   - 如果本 skill 的 OpenCV helper 不可用或去背失败，不要使用系统 imagegen skill 的脚本，也不要切到项目内 OpenAI API；向用户说明失败并停止登记。
-7. 如果用户要“多个 / N 个 / 一组 / 切分成一个个单元”：
-   - 可以先让 `image_gen` 生成 sheet 作为中间图，但不能把整张 sheet 当最终素材登记。
-   - sheet 必须让每个主体彼此分开、留足 padding，并保持同一个 `#00ff00` chroma-key 背景，方便自动识别单元。
-   - 优先使用本 skill 的 OpenCV sheet helper 自动识别单元、裁切和去背，不要用 Pillow/Canvas 先垫不透明浅色底：
-     ```bash
-     python3 <this-skill-dir>/scripts/split-chroma-key-sheet-opencv.py \
-       --input tmp/imagegen/<sheet>.png \
+     python3 <this-skill-dir>/scripts/cutout-chroma-key-opencv.py \
+       --input tmp/imagegen/<chroma-key-source>.png \
        --out-dir tmp/imagegen \
        --prefix <short-name> \
-       --expected-count <N> \
-       --auto-key border \
-       --despill \
-       --crop-alpha \
        --force
      ```
-   - 如果用户没有明确数量，可先不传 `--expected-count`；但登记前仍要确认实际切出的数量和用户要求一致。
-   - 如果 auto 切分数量不对、主体触边或 alpha 检查失败，优先重生成主体更分散、背景更纯的 sheet；不要登记还带底色或误拆的裁切图。
-   - 检查实际切出的数量、每张主体完整性、边缘、留白、四角透明和 alpha 像素。
-8. 将最终单图或批量单元保存到当前项目 `tmp/imagegen/`，调用 `registerGeneratedAssets` 登记；`sourceAssetIds` 是项目内 reference image，不是页面放置目标。如果用户要求放到页面，使用登记返回的 assetId 继续走页面放置流程，不要为了改标题、改用途或贴到页面重复登记同一张 PNG。
+   - 如果用户明确要求 1 个或 N 个，给命令增加 `--expected-count <N>`；登记前仍要确认实际输出数量和用户要求一致。
+   - 如果检测数量不对、主体触边、alpha 检查失败或出现明显 `edge_spill` warning，优先重生成主体更分散、背景更纯的图；不要登记还带底色或误拆的裁切图。
+   - 验证最终 PNG 有 alpha 通道、四角透明、主体没有明显绿色边。
+   - 如果本 skill 的 OpenCV helper 不可用或去背失败，不要使用系统 imagegen skill 的脚本，也不要切到项目内 OpenAI API；向用户说明失败并停止登记。
+7. 将最终 PNG 保存到当前项目 `tmp/imagegen/`，调用 `registerGeneratedAssets` 登记；`sourceAssetIds` 是项目内 reference image，不是页面放置目标。如果用户要求放到页面，使用登记返回的 assetId 继续走页面放置流程，不要为了改标题、改用途或贴到页面重复登记同一张 PNG。
 
 ## 回复用户
 

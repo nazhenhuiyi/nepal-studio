@@ -12,6 +12,8 @@
 - [数据模型草案](./data-model.md)
 - [Codex 工作区](./codex-workspace.md)
 - [素材生成与抠图经验](./asset-generation-and-cutout.md)
+- [Chroma-key 抠图绿边问题记录（2026-06-02）](./chroma-key-green-edge-issue-2026-06-02.md)
+- [透明抠图管线研究笔记（2026-06-02）](./cutout-matting-research-2026-06-02.md)
 - [图片生成架构记录](./image-generation-architecture.md)
 - [Agent 效果优化方法论草稿](./agent-effect-optimization.md)
 - [Nepal Studio Agent Eval Playbook](./agent-eval-playbook.md)
