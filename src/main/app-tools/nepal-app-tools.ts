@@ -841,7 +841,7 @@ function summarizeMechanismSlot(slot: MechanismSlot) {
     required: slot.required,
     purpose: slot.purpose,
     ...("acceptedAssetTypes" in slot && slot.acceptedAssetTypes?.length
-      ? { acceptedAssetTypes: slot.acceptedAssetTypes }
+      ? { recommendedAssetTypes: slot.acceptedAssetTypes }
       : {}),
     ...(slot.type === "assetGroup" && slot.minItems !== undefined
       ? { minItems: slot.minItems }

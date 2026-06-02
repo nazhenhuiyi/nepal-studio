@@ -445,7 +445,7 @@ renderer 每次 `activeTab`、`projectContext.pageId`、`chatPanelState` 变化�
 业务校验还有几个容易漏的点：
 
 - content slot 不允许引用 builtin asset；skin/decoration override 允许 builtin。
-- `acceptedAssetTypes` 会作为 validation gate；`acceptedCapabilities` 主要给 UI/agent 做推荐和筛选，目前不阻塞 validation。
+- `acceptedAssetTypes` 和 `acceptedCapabilities` 都是 UI/agent 的推荐和筛选提示，不作为 validation gate；业务校验只关心素材引用是否存在、内容槽是否误用 builtin、数量和来源真实性等结构/事实边界。
 - `provenanceRequirement` 会生成 truth warning，例如要求用户来源但绑定了 AI asset。
 
 ### 兼容迁移点

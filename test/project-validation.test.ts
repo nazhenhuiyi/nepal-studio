@@ -95,7 +95,7 @@ describe("project document validation", () => {
     });
   });
 
-  it("rejects content assets with skin sources or incompatible asset types", () => {
+  it("treats asset type preferences as guidance for content slots", () => {
     const result = validateProjectDocument("project-1", {
       ...baseDocument(),
       assets: [asset("asset-decoration", "user", "decoration")],
@@ -107,6 +107,19 @@ describe("project document validation", () => {
           },
           templateId: "polaroid",
         }),
+      ],
+    });
+
+    expect(result.pageResults[0]).toMatchObject({
+      canPreview: true,
+      missingSlots: [],
+    });
+  });
+
+  it("rejects content assets with skin sources", () => {
+    const result = validateProjectDocument("project-1", {
+      ...baseDocument(),
+      pages: [
         page({
           content: {
             coverImage: {
@@ -125,12 +138,7 @@ describe("project document validation", () => {
       ],
     });
 
-    expect(result.pageResults[0].missingSlots).toEqual([
-      "slot.photoAsset.assetType",
-    ]);
-    expect(result.pageResults[1].missingSlots).toEqual([
-      "slot.coverImage.source",
-    ]);
+    expect(result.pageResults[0].missingSlots).toEqual(["slot.coverImage.source"]);
   });
 
   it("enforces asset group item bounds from template definitions", () => {
@@ -175,7 +183,7 @@ describe("project document validation", () => {
     ]);
   });
 
-  it("rejects skin overrides that bind content-only asset types", () => {
+  it("treats asset type preferences as guidance for skin overrides", () => {
     const result = validateProjectDocument("project-1", {
       ...baseDocument(),
       assets: [asset("asset-chat", "user", "chat")],
@@ -190,9 +198,7 @@ describe("project document validation", () => {
       ],
     });
 
-    expect(result.pageResults[0].missingSlots).toEqual([
-      "skin.overrides.pocketFront.assetType",
-    ]);
+    expect(result.pageResults[0].missingSlots).toEqual([]);
   });
 
   it("accepts supported accordion skins and rejects unknown skins", () => {

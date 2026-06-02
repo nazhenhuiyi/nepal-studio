@@ -13,7 +13,6 @@ import type {
   Field,
   MechanismAssetSlot,
   MechanismSlot,
-  MechanismVisualSlot,
   NepalProjectDocument,
   Page,
   PageStatus,
@@ -96,10 +95,8 @@ export function validateProjectPage(
       } else {
         validateAssetSlotUse({
           allowBuiltin: true,
-          assetById,
           missingSlots,
           path: `skin.overrides.${slotId}`,
-          slot,
           slotValue,
         });
       }
@@ -114,10 +111,8 @@ export function validateProjectPage(
         } else {
           validateAssetSlotUse({
             allowBuiltin: true,
-            assetById,
             missingSlots,
             path: `skin.${skin.id}.${slotId}`,
-            slot,
             slotValue: skin.defaultSlots[slotId],
           });
         }
@@ -161,10 +156,8 @@ export function validateProjectPage(
       if (slot.type === "asset" && slotValue?.type === "asset") {
         validateAssetSlotUse({
           allowBuiltin: false,
-          assetById,
           missingSlots,
           path: `slot.${slot.id}`,
-          slot,
           slotValue,
         });
         collectAssetOriginWarning(
@@ -180,10 +173,8 @@ export function validateProjectPage(
         validateAssetGroupSize(slot, slotValue, missingSlots);
         validateAssetSlotUse({
           allowBuiltin: false,
-          assetById,
           missingSlots,
           path: `slot.${slot.id}`,
-          slot,
           slotValue,
         });
         slotValue.assets.forEach((assetUse) =>
@@ -565,17 +556,13 @@ function formatAssetRef(ref: AssetRef) {
 
 function validateAssetSlotUse({
   allowBuiltin,
-  assetById,
   missingSlots,
   path,
-  slot,
   slotValue,
 }: {
   allowBuiltin: boolean;
-  assetById: Map<string, Asset>;
   missingSlots: string[];
   path: string;
-  slot: MechanismAssetSlot | MechanismVisualSlot;
   slotValue: SlotValue;
 }) {
   for (const assetUse of assetUsesForSlotValue(slotValue)) {
@@ -587,16 +574,6 @@ function validateAssetSlotUse({
       }
 
       continue;
-    }
-
-    const asset = assetById.get(ref.assetId);
-
-    if (
-      asset &&
-      slot.acceptedAssetTypes &&
-      !slot.acceptedAssetTypes.includes(asset.type)
-    ) {
-      pushUnique(missingSlots, `${path}.assetType`);
     }
   }
 }
