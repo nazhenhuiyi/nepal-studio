@@ -35,6 +35,7 @@ Create a new Nepal Studio memory book derived asset from the user's description:
 ## 输出约束
 
 - `background-scene` 是完整矩形内容画面，不加绿幕；不要生成窗框、铰链、按钮、口袋、抽拉片、UI 或其他页面机制硬件。
+- `comic-panel` 是完整矩形黑白四格漫画或漫画拍贴，不加绿幕；默认 2x2 四宫格，背景只做符号化线描，保持 4 个清楚分隔的格子，不要生成可读标题、名字、日期、店招或 logo。
 - `transparent-cutout`、`portrait-character`、`paper-doll`、`paper-cut-silhouette`、`stamp`、`magnet-card` 等可自由摆放小物，默认需要 `#00ff00` chroma-key 背景以便后续 OpenCV 去背。
 - 多个单元可以先生成 sheet，但 sheet 只是中间图；登记前必须切成独立 alpha PNG。
 - 默认不要生成可读文字、日期、人名、说明、logo、水印、官方标识、真实条码、二维码、价格或 UI。

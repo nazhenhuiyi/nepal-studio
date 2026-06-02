@@ -720,6 +720,15 @@ const projectGenerationBirthdayOptions = [
     userRequest: "把项目图片或参考图生成手作生日头像贴纸。",
   },
   {
+    description: "黑白漫画样张",
+    id: "birthday-comic",
+    label: "四格漫画",
+    outputCapability: "comic-panel",
+    requiresImage: true,
+    userRequest:
+      "把项目图片或参考图生成黑白四格漫画样张：默认 2x2 四宫格、粗黑马克笔线、白底、外框重复小图案、背景只保留符号化线描，不写可读文字。",
+  },
+  {
     description: "纪念邮票边框",
     id: "birthday-stamp",
     label: "生日邮票",
@@ -895,7 +904,7 @@ export function ProjectAssetGenerationPanel({
         {isSidebarLayout ? (
           <>
             <p className="m-0 text-xs leading-5 text-muted-foreground">
-              生成贴纸、邮票或小卡片，放进下方 AI 素材区。
+              生成贴纸、邮票、四格漫画或小卡片，放进下方 AI 素材区。
             </p>
             <Button
               className="w-full justify-start"
@@ -918,7 +927,7 @@ export function ProjectAssetGenerationPanel({
                 AI 派生装饰
               </h3>
               <p className="m-0 max-w-[720px] text-sm leading-6 text-muted-foreground">
-                选类型、写描述、加图片；生成后进入下方 AI 生成素材。
+                选类型、写描述、加图片；生成贴纸、四格漫画或小卡片后进入下方 AI 生成素材。
               </p>
               <div className="flex flex-wrap gap-2">
                 <Badge variant="secondary">

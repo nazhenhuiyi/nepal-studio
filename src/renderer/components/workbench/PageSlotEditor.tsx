@@ -40,7 +40,7 @@ const capabilityLabels: Record<AssetCapability, string> = {
   "paper-doll": "纸偶",
   "paper-cut-silhouette": "剪纸",
   stamp: "邮票卡",
-  "comic-panel": "漫画格",
+  "comic-panel": "四格漫画",
   "photo-card": "照片卡",
   "label-card": "标注卡",
   "magnet-card": "冰箱贴",

@@ -44,6 +44,14 @@ Create a clean asset sheet with exactly <N> separate units on the same perfectly
 Create one complete rectangular content image. Keep important content away from the edges so Nepal Studio can crop or mask it. Include quiet negative space for editable text or overlaying page elements. Do not generate frames, windows, hinges, buttons, pockets, pull tabs, UI, or page mechanism hardware.
 ```
 
+## 四格漫画 block
+
+用于 `comic-panel`、漫画拍贴和连续小故事卡：
+
+```text
+Create one complete rectangular black-and-white four-panel marker comic image. Use a clean 2x2 rounded panel grid by default; use a vertical strip only if the user explicitly asks for a photo-strip layout. Use thick uneven black marker outlines, white paper fill, minimal grey hatching, chunky black hair shapes with simple white highlight patches, and an outer frame with repeating tiny non-text line doodles. Keep each panel mostly empty white space; background cues should be symbolic only, such as a counter line, round light circles, bubbles, sparkles, speed lines, or tiny blank menu-card shapes. Keep formal text, dates, names, captions, logos, signs, and watermarks out of the image because Nepal Studio will add editable text later.
+```
+
 ## 文字 block
 
 默认加入：
@@ -58,3 +66,4 @@ Do not include readable text, dates, names, captions, logos, watermarks, officia
 - 人物角色优先礼物感和温柔识别，不追求真实五官或精确相似。
 - 票据、邮票和邮戳优先虚构装饰感，不生成可被误认为真实凭证的细节。
 - 窗后场景优先情绪氛围和可遮罩性，不生成硬件边框。
+- 四格漫画优先 2x2 清楚分格、黑白马克笔样张感、外框小图案和可爱的轻识别；背景只做符号，不生成可读店名、校名、日期或品牌字。

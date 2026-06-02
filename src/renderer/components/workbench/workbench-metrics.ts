@@ -82,7 +82,7 @@ export const assetUseLabels: Record<AssetSuggestedUse, string> = {
 
 export const assetCapabilityLabels: Record<AssetCapability, string> = {
   "background-scene": "内容场景",
-  "comic-panel": "漫画",
+  "comic-panel": "四格漫画",
   "label-card": "标签卡",
   "magnet-card": "冰箱贴",
   "mechanism-skin": "机关皮肤",
