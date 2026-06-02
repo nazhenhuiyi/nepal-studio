@@ -52,6 +52,14 @@ Create one complete rectangular content image. Keep important content away from 
 Create one complete rectangular black-and-white four-panel marker comic image. Use a clean 2x2 rounded panel grid by default; use a vertical strip only if the user explicitly asks for a photo-strip layout. Use thick uneven black marker outlines, white paper fill, minimal grey hatching, chunky black hair shapes with simple white highlight patches, and an outer frame with repeating tiny non-text line doodles. Keep each panel mostly empty white space; background cues should be symbolic only, such as a counter line, round light circles, bubbles, sparkles, speed lines, or tiny blank menu-card shapes. Keep formal text, dates, names, captions, logos, signs, and watermarks out of the image because Nepal Studio will add editable text later.
 ```
 
+## 彩色胶片内芯头像 block
+
+用于 `photo-card`、彩色胶片内芯头像和现场手绘 slide mount 中间那张画：
+
+```text
+Create only the inner illustration that would sit inside a slide mount window, not the outer slide mount frame. Make one complete opaque square or near-square colorful hand-drawn portrait image with a close-up face and hair filling the composition. Use loose colored pencil and fine marker lines, translucent watercolor marker fills, soft blush, visible paper grain, tiny pastel sticker symbols, and subtle glitter-pen sparkle accents. Preserve only a few visual cues from the source person or pet, such as hairstyle, clothing color, glasses, watch, cup, bag, or pose. Keep the real background out; replace it with blank white space, soft pink-blue-purple washes, and small non-text decorative symbols. Do not include the white slide frame, fingers, table, camera, photographed scene, readable text, names, serial numbers, club names, camera labels, logos, dates, signs, or watermarks.
+```
+
 ## 文字 block
 
 默认加入：
@@ -67,3 +75,4 @@ Do not include readable text, dates, names, captions, logos, watermarks, officia
 - 票据、邮票和邮戳优先虚构装饰感，不生成可被误认为真实凭证的细节。
 - 窗后场景优先情绪氛围和可遮罩性，不生成硬件边框。
 - 四格漫画优先 2x2 清楚分格、黑白马克笔样张感、外框小图案和可爱的轻识别；背景只做符号，不生成可读店名、校名、日期或品牌字。
+- 彩色胶片内芯头像优先近景大头像、松散彩色笔线、轻甜小贴纸和闪粉笔触；外层 slide 框、文字和编号全部留给后续页面层或可编辑文字层。

@@ -729,6 +729,15 @@ const projectGenerationBirthdayOptions = [
       "把项目图片或参考图生成黑白四格漫画样张：默认 2x2 四宫格、粗黑马克笔线、白底、外框重复小图案、背景只保留符号化线描，不写可读文字。",
   },
   {
+    description: "胶片内芯画面",
+    id: "birthday-slide-portrait",
+    label: "彩绘头像图",
+    outputCapability: "photo-card",
+    requiresImage: true,
+    userRequest:
+      "把项目图片或参考图生成胶片开窗里的彩色手绘头像图：只生成中间那张近景头像画，不生成外层白色胶片框、手指、桌面或真实拍摄背景；用彩色铅笔和细马克笔线、淡彩晕染、爱心星星小贴纸和闪粉笔触，不写可读品牌、编号、姓名或日期。",
+  },
+  {
     description: "纪念邮票边框",
     id: "birthday-stamp",
     label: "生日邮票",
