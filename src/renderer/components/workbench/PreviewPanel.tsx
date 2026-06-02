@@ -24,7 +24,6 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   BriefRow,
   ColumnTitle,
-  CompactMeta,
   EmptyLine,
   PanelHeader,
   ReadinessRow,
@@ -41,10 +40,8 @@ import {
   deriveBriefSignals,
   fieldText,
   getGeneratedVisualAssets,
-  getAssetUseCounts,
   getMemoryEvidenceAssets,
   getReadinessItems,
-  getTopTags,
   type ReadinessItem,
 } from "@/components/workbench/workbench-metrics";
 import {
@@ -1386,8 +1383,6 @@ function AssetEvidencePanel({
   const generatedAssets = getGeneratedVisualAssets(assets).filter((asset) =>
     Boolean(projectAssetImageSource(asset, projectRootPath))
   );
-  const topTags = getTopTags(assets);
-  const useCounts = getAssetUseCounts(assets);
 
   useEffect(() => {
     if (
@@ -1527,18 +1522,6 @@ function AssetEvidencePanel({
             )}
           </div>
 
-          <CompactMeta
-            label="标签"
-            values={topTags.length > 0 ? topTags : ["等待打标"]}
-          />
-          <CompactMeta
-            label="建议用途"
-            values={
-              useCounts.length > 0
-                ? useCounts.slice(0, 6).map((item) => assetUseLabels[item.label])
-                : ["等待建议"]
-            }
-          />
         </div>
       </section>
 
