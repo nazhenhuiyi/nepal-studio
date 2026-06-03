@@ -45,7 +45,7 @@
 3. 读取 `style-index.md` 选择 1 个主风格，再读取对应 `style-*.md`。
 4. 需要场合氛围时读取 `occasion-motifs.md`，只选 2-4 个通用元素。
 5. 从选中的 style card 抽取 `Visual DNA`、`Prompt phrases`、构图和禁止项。
-6. 加入来源保留强度、构图、透明/矩形约束、文字禁止项。
+6. 加入来源保留强度、构图、透明/矩形约束、文字边界。cover/coverImage 可以放装饰性短文字；其他产物默认禁止可读正式文字。
 
 ## Source-backed 写法
 
@@ -56,7 +56,7 @@ Use the attached project source image as visual source material for a Nepal Stud
 ## Description-only 写法
 
 ```text
-Create a new Nepal Studio memory book derived asset from the user's description: <userRequest>. It should be <outputCapability> in <selected style>, with <occasion motifs if useful>. Leave formal text, names, dates, captions, logos, and labels out of the image; Nepal Studio will add editable text layers later.
+Create a new Nepal Studio memory book derived asset from the user's description: <userRequest>. It should be <outputCapability> in <selected style>, with <occasion motifs if useful>. For non-cover images, leave formal text, names, dates, captions, logos, and labels out of the image; Nepal Studio will add editable text layers later. For cover images only, decorative short titles, names, dates, ages, wishes, slogans, or hand-lettered words are allowed when they look like part of the cover artwork.
 ```
 
 ## 透明小物 block
@@ -85,10 +85,16 @@ Create one complete rectangular content image. Keep important content away from 
 
 ## 文字 block
 
-默认加入：
+非 cover 默认加入：
 
 ```text
 Do not include readable text, dates, names, captions, logos, watermarks, official marks, barcodes, QR codes, prices, or UI. Nepal Studio will add all formal text later as editable layers.
+```
+
+cover/coverImage 使用这个 block，不要同时加入上面的非 cover 默认 block：
+
+```text
+Cover images may include decorative readable short text such as a title, name, date, age, greeting, blessing, slogan, occasion phrase, or hand-lettered words, drawn as part of the cover artwork. Examples include "Happy Birthday", "生日快乐", "For You", "Our Story", "Thank You", "Best Wishes", a short name, a birthday date, or similarly short phrases when appropriate. Do not include logos, watermarks, official marks, barcodes, QR codes, prices, UI, or long readable paragraphs.
 ```
 
 ## 通用底线

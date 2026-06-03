@@ -14,7 +14,7 @@
 
 | Style family | File | Use when | Avoid when |
 | --- | --- | --- | --- |
-| handmade-scrapbook | `style-handmade-scrapbook.md` | 默认礼物书气质、贴纸、标签、小卡片、轻装饰 | 用户要极简、科技感或照片级真实 |
+| handmade-scrapbook | `style-handmade-scrapbook.md` | 默认礼物书气质、cover、贴纸、标签、小卡片、轻装饰 | 用户要极简、科技感或照片级真实 |
 | soft-anime-sticker | `style-soft-anime-sticker.md` | 真人/宠物派生头像、生日贴纸、纸偶、可爱角色 | 需要成熟克制、票据整理、场景内容 |
 | layered-paper-cut | `style-layered-paper-cut.md` | 剪纸角色、纸偶、清楚轮廓、可移动层 | 细节很复杂、需要柔和水彩场景 |
 | watercolor-storybook | `style-watercolor-storybook.md` | 窗后场景、温柔记忆画面、故事书小插图 | 需要透明小物、邮票、硬边贴纸 |
@@ -36,6 +36,7 @@
 - 笨拙搞笑涂鸦、潦草蜡笔照片改画、沙雕表情包图：`clumsy-doodle-meme`，通常配合 `photo-card`。
 - 手作亚克力生日相框、头像框挂件、猫咪红金相框：`kawaii-acrylic-frame`，通常配合 `magnet-card`。
 - 手作标签、普通装饰卡：`handmade-scrapbook`。
+- 封面、coverImage、手绘贺卡式封面：`handmade-scrapbook`，通常配合 `photo-card` 或 `label-card`，不需要绿幕。
 - 邮票、邮戳、票根、纪念卡：`retro-stationery`，需要更俏皮时加 `risograph-print`。
 - 冰箱贴、小相框、厚实磁贴：`clay-magnet`。
 - 布贴、柔软小物、安静装饰：`felt-fabric`。
@@ -46,4 +47,4 @@
 - 风格服务礼物书，不服务炫技。不要让 style 抢过用户素材、短句和页面机关。
 - 生成图是派生道具，不是真实证据。人物相似度保留到“能让送礼人觉得像”，不要追求照片替身。
 - Prompt 里不要同时堆 3 个以上强风格词，例如 `anime + clay + watercolor + risograph`。
-- 如果用户指定风格，优先尊重；但仍保留 Nepal Studio 的安全边界：无正式文字、无真实凭证、无官方标识、无伪造事实。
+- 如果用户指定风格，优先尊重；但仍保留 Nepal Studio 的安全边界：非 cover 不生成正式文字，cover 可以生成短标题、人名、日期、年龄、祝福或手写字；无真实凭证、无官方标识、无伪造票据。

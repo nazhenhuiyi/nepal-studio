@@ -14,7 +14,7 @@ description: 在 Nepal Studio 记忆书项目中，把用户原始素材或用�
 
 - 本 skill 只决定生成意图、来源标记、`image_gen` prompt 和是否需要页面放置；保存、登记、绑定和预览按 `nepal-memory-production-tools` 的生成素材流程执行。
 - 图片生成直接使用 Codex 内置 `image_gen` 工具，且当前只传 `prompt`；源图、尺寸、背景、风格和禁止项都写进 prompt。
-- 正式文字不要生成进图片里；日期、标题、人名和标注由 Nepal Studio 的可编辑文本层承载。
+- 正式文字默认不要生成进图片里；cover/coverImage 是例外：可以生成装饰性的短标题、祝福、标语、人名、日期、年龄或手写字，像真实礼物封面上的马克笔字、贴纸字或标题字，但不要生成 logo、水印、二维码、官方标识或长段正文。
 - 需要写最终图片 prompt 时统一读取 `references/generation-guide.md`。不要为“有源图”和“无源图”维护两套 prompt 系统，也不要维护 recipe/intent 预设表。
 - 生图风格不靠临场发挥：需要写最终 prompt 时先读取 `references/style-index.md`，再按路由读取 1 个主风格文件；需要混合风格时最多再读 1 个辅助风格文件。
 - 需要判断产物形态、来源保留强度、透明/矩形约束和 prompt 拼装顺序时读取 `references/generation-guide.md`；需要补场合元素时读取 `references/occasion-motifs.md`。
@@ -41,11 +41,11 @@ description: 在 Nepal Studio 记忆书项目中，把用户原始素材或用�
 
 1. 确定输入模式、用户目标、`outputCapability`、是否需要透明背景、是否需要生成多个单元。
 2. 读取 `references/generation-guide.md`、`references/style-index.md` 和必要的 style 文件；如需场合元素，读取 `references/occasion-motifs.md`。
-3. 按 `references/generation-guide.md` 组织最终 `image_gen` prompt：输入角色、产物形态、主风格、来源保留强度、构图、透明/矩形约束、禁止项。
+3. 按 `references/generation-guide.md` 组织最终 `image_gen` prompt：输入角色、产物形态、主风格、来源保留强度、构图、透明/矩形约束、文字边界和禁止项。
 4. 直接调用内置 `image_gen` 工具生成/编辑图片：
    - 只传 `prompt`
    - 有源图或参考图时，prompt 必须明确说明本轮附加图片的角色
-   - prompt 必须包含产物要求、选中 style 的视觉语言、输出能力、禁止生成正式文字等要求
+   - prompt 必须包含产物要求、选中 style 的视觉语言、输出能力和文字边界；cover/coverImage 可放装饰性短文字，其他产物仍默认禁止生成正式文字
 5. 选择最合适的一张输出，保存到当前项目 `tmp/imagegen/`，再交给登记流程。
 6. 对贴纸、邮票、邮戳、冰箱贴、纸偶、头像角色等独立小物，如果最终要作为 alpha PNG 或可自由贴到页面上的装饰，prompt 必须要求主体放在 perfectly flat solid `#00ff00` chroma-key background 上：
    - 背景必须纯 `#00ff00`，无阴影、无渐变、无纹理、无纸张纤维、无地面和无光照变化。

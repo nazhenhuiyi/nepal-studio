@@ -14,13 +14,14 @@
 
 ## 生日礼物封面
 
-生日祝福书封面默认做成礼物感，而不是人脸封面。
+生日祝福书封面默认做成礼物感，而不是人脸封面。封面图可以把文字当作画面的一部分：像手写生日贺卡、儿童手账或马克笔涂鸦海报一样，把 “Happy Birthday”、“生日快乐”、“Have a nice day” 这类短祝福写进图里；不要强制留成无字标题区。
 
 优先元素：
 
 - wrapped gift box, ribbon, bow, birthday card, candle, cake, confetti, paper envelope
 - handmade scrapbook cover, soft paper texture, cute stickers, fictional stamp, postmark
-- big blank title area, no readable text, no real logos, no official postage
+- hand-lettered birthday headline, doodled short wishes, playful marker/crayon lettering
+- open areas for optional editable text overlays, no real logos, no official postage
 
 人物使用方式：
 
@@ -31,7 +32,7 @@
 封面 prompt 模板：
 
 ```text
-手作生日礼物书封面：包装好的礼物盒、柔软丝带、小蛋糕蜡烛、可爱的虚构邮票和 scrapbook 贴纸、温暖纸张质感、宽松留白标题区、迷人的日系文具风。不要生成可读文字、logo 或写实人像。如果参考本轮附加的人物，只把发型或颜色线索做成很小的简化 chibi 贴纸或礼物吊牌，不要让大脸成为主视觉。
+手作生日礼物书封面：像铺在桌面上的手绘生日贺卡，白色或浅色纸张、彩色马克笔/蜡笔线条、小蛋糕、蜡烛、草莓、气球、星星、爱心、彩纸点点、花朵涂鸦和 scrapbook 贴纸；可以把 “Happy Birthday”、“生日快乐”、“Have a nice day”、名字、生日日期、年龄或很短的祝福语画成不完美的手写标题，字可以有大小变化、歪斜、描边和云朵框。整体明亮可爱、真实手作、日系文具感，保留一些开放区域方便后续叠加可编辑文字。不要生成 logo、官方邮资、二维码、水印、长段正文或写实人像。如果参考本轮附加的人物，只把发型或颜色线索做成很小的简化 chibi 贴纸或礼物吊牌，不要让大脸成为主视觉。
 ```
 
 ## 人物可爱角色

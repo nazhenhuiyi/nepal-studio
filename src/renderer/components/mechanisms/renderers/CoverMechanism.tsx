@@ -74,7 +74,6 @@ export function CoverMechanism({
         }
         data-cover-layer="tone-overlay"
       />
-      {isBirthdaySkin ? <BirthdayCoverDecor /> : null}
       <div
         aria-hidden="true"
         className={
@@ -92,71 +91,6 @@ export function CoverMechanism({
         textNodes={textNodes}
       />
     </MechanismCanvasFrame>
-  );
-}
-
-function BirthdayCoverDecor() {
-  return (
-    <>
-      <div
-        aria-hidden="true"
-        className="absolute left-10 top-12 h-20 w-[640px] rotate-[-2deg]"
-        data-cover-layer="birthday-banner"
-      >
-        <svg viewBox="0 0 640 80" className="size-full">
-          <path
-            d="M24 34C172 8 316 70 616 22"
-            fill="none"
-            stroke="#fff3a6"
-            strokeLinecap="round"
-            strokeWidth="7"
-          />
-          {Array.from({ length: 12 }).map((_, index) => {
-            const x = 42 + index * 50;
-            const fill = ["#ff8aa5", "#ffd75d", "#76c7dd", "#9cdc86"][
-              index % 4
-            ];
-
-            return (
-              <path
-                key={index}
-                d={`M${x} 36l22 8-12 24-20-7z`}
-                fill={fill}
-                opacity="0.92"
-                stroke="#5b3d2d"
-                strokeLinejoin="round"
-                strokeWidth="2"
-              />
-            );
-          })}
-        </svg>
-      </div>
-      <div
-        aria-hidden="true"
-        className="absolute right-16 top-[138px] z-20 grid h-28 w-20 place-items-center rotate-[7deg]"
-        data-cover-layer="birthday-candle"
-      >
-        <div className="absolute bottom-0 h-20 w-9 rounded-[8px] border-2 border-[#7a4b32] bg-[#78cad4]" />
-        <div className="absolute top-1 h-12 w-10 rounded-[50%_50%_45%_45%] border-2 border-[#873f55] bg-[#ff86a2] shadow-[0_0_24px_rgba(255,214,93,0.72)]" />
-        <div className="absolute top-6 h-5 w-4 rounded-full bg-[#ffe66c]" />
-      </div>
-      <div
-        aria-hidden="true"
-        className="absolute left-16 bottom-28 z-20 rounded-[12px] border-2 border-[#fff3b4]/80 bg-[#fff8db]/72 px-4 py-2 text-sm font-bold text-[#8f3d52] shadow-[0_8px_20px_rgba(72,40,25,0.22)] rotate-[-5deg]"
-        data-cover-layer="birthday-sticker"
-      >
-        BIRTHDAY
-      </div>
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 opacity-80"
-        data-cover-layer="birthday-doodles"
-      >
-        <span className="absolute left-20 top-48 text-4xl font-bold text-[#ffe266] drop-shadow">☆</span>
-        <span className="absolute right-20 bottom-44 text-4xl font-bold text-[#74c7db] drop-shadow">♡</span>
-        <span className="absolute left-28 bottom-48 text-3xl font-bold text-[#ff8aa5] drop-shadow">✦</span>
-      </div>
-    </>
   );
 }
 

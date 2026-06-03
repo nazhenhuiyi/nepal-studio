@@ -2,7 +2,7 @@
 
 ## Use when
 
-默认 Nepal Studio 礼物书视觉语言：贴纸、标签、小卡片、轻装饰、纸张边框、普通项目生成素材。
+默认 Nepal Studio 礼物书视觉语言：cover、贴纸、标签、小卡片、轻装饰、纸张边框、普通项目生成素材。
 
 ## Visual DNA
 
@@ -17,6 +17,7 @@
 - cut paper edges, tiny tape accents, tactile stationery feel
 - giftable, personal, quiet and charming
 - clean silhouette, generous padding, readable at small size
+- for covers: imperfect hand-lettered short words integrated into the cover illustration
 
 ## Preserve from source
 
@@ -24,8 +25,8 @@
 
 ## Avoid
 
-营销海报、矢量图标感、过度可爱表情包、密集装饰、强中心大字、真实品牌。
+营销海报、矢量图标感、过度可爱表情包、密集装饰、真实品牌；非 cover 场景避免强中心大字。
 
 ## Best for
 
-`transparent-cutout`、`label-card`、`photo-card` 的辅助风格、生日和感谢场合的通用装饰。
+`transparent-cutout`、`label-card`、`photo-card` 的辅助风格、cover、生日和感谢场合的通用装饰。
