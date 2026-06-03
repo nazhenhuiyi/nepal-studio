@@ -15,22 +15,18 @@ description: 在 Nepal Studio 记忆书项目中，把用户原始素材或用�
 - 本 skill 只决定生成意图、来源标记、`image_gen` prompt 和是否需要页面放置；保存、登记、绑定和预览按 `nepal-memory-production-tools` 的生成素材流程执行。
 - 图片生成直接使用 Codex 内置 `image_gen` 工具，且当前只传 `prompt`；源图、尺寸、背景、风格和禁止项都写进 prompt。
 - 正式文字不要生成进图片里；日期、标题、人名和标注由 Nepal Studio 的可编辑文本层承载。
-- 需要写最终图片 prompt 时统一读取 `references/generation-prompts.md`。不要为“有源图”和“无源图”维护两套 prompt 系统，也不要维护 recipe/intent 预设表。
+- 需要写最终图片 prompt 时统一读取 `references/generation-guide.md`。不要为“有源图”和“无源图”维护两套 prompt 系统，也不要维护 recipe/intent 预设表。
 - 生图风格不靠临场发挥：需要写最终 prompt 时先读取 `references/style-index.md`，再按路由读取 1 个主风格文件；需要混合风格时最多再读 1 个辅助风格文件。
-- 需要判断产物形态时读取 `references/output-capabilities.md`；需要补场合元素时读取 `references/occasion-motifs.md`；需要拼装最终 prompt 时读取 `references/style-assembly.md`。
+- 需要判断产物形态、来源保留强度、透明/矩形约束和 prompt 拼装顺序时读取 `references/generation-guide.md`；需要补场合元素时读取 `references/occasion-motifs.md`。
 - 贴纸、邮票、邮戳和冰箱贴优先生成边缘清楚、留白充足、适合后续抠图的视觉素材；不要期待 `image_gen` 直接生成可靠透明底。
-- 四格漫画、漫画拍贴、漫画样张优先选 `outputCapability: "comic-panel"` 和 `four-panel-comic` 主风格：默认黑白 2x2 马克笔漫画样张，外框重复小图案，背景只做符号化线描；它是完整不透明矩形图，通常不走绿幕抠图。
-- 彩色胶片内芯头像图、幻灯片开窗里的手绘照片、现场彩绘头像优先选 `outputCapability: "photo-card"` 和 `color-slide-portrait` 主风格：只生成中间那张彩色手绘头像画，不生成外层白色胶片框、手指、桌面、品牌字或编号。
-- 笨拙搞笑涂鸦、潦草蜡笔速写、沙雕表情包风优先选 `outputCapability: "photo-card"` 和 `clumsy-doodle-meme` 主风格：保留来源构图线索，但故意画得松、歪、比例不准、上色出界；不要让模型修成精致插画。
+- 具体风格的触发词、默认 `outputCapability` 搭配、构图和禁止项只维护在 `references/style-index.md` 与对应 `style-*.md`；不要在这里为单个风格重复写规则。
 
 ## 风格选择规则
 
 - 每次生成只选一个主风格；不要把 anime、clay、watercolor、risograph 等强风格堆在同一张图里。
 - 产物形态优先于审美偏好：透明小物先保证轮廓和去背，矩形内容场景先保证可裁切和可遮罩，票据邮票先保证虚构装饰而非真实凭证。
 - 用户明确指定风格时优先尊重，但仍套用本 skill 的文字、事实和透明输出底线。
-- 用户说“四格漫画”“漫画样张”“漫画拍贴”“2x2 漫画卡”时，不要泛化成普通日漫插画；优先读取 `references/style-four-panel-comic.md`，抓住黑白马克笔、现场速写感、粗线白底、外框小图案和极简背景。
-- 用户说“胶片内芯”“胶片头像图”“彩色胶片框里的照片”“幻灯片肖像”“slide mount 中间那张画”时，不要生成外层白色胶片框或真实胶片品牌编号；优先读取 `references/style-color-slide-portrait.md`，抓住近景头像、彩色马克笔、闪粉笔触、小贴纸涂鸦和高留白。
-- 用户说“涂鸦风”“笨拙”“潦草”“蜡笔”“马克笔乱画”“沙雕”“表情包”“搞笑丑萌”时，不要美化成精致 anime 或专业线稿；优先读取 `references/style-clumsy-doodle-meme.md`，抓住廉价笔触、乱线、透视失衡、滑稽五官和涂色出界。
+- 用户明确指定具体风格、参考店铺风格或某类实体小物时，不要泛化成普通插画；先让 `style-index.md` 路由到对应 style card，再按该文件写 prompt。
 - 如果生成结果像通用图库、广告素材、写真重绘、官方凭证或表情包，而不是 Nepal Studio 的手作记忆书道具，应该重写 prompt 再生成。
 
 ## 统一生成工作流
@@ -44,8 +40,8 @@ description: 在 Nepal Studio 记忆书项目中，把用户原始素材或用�
 如果要生成人物贴纸、人物邮票、生日封面、窗后/星空内容画面或任何从真人照片派生的礼物书道具，先读取 `references/image-generation-style-reference.md`。它决定“礼物感封面”和“可爱角色化”的默认审美边界：封面不默认用大人脸，人物不默认做高还原写真。
 
 1. 确定输入模式、用户目标、`outputCapability`、是否需要透明背景、是否需要生成多个单元。
-2. 读取 `references/generation-prompts.md`、`references/style-index.md` 和必要的 style 文件；如需场合元素，读取 `references/occasion-motifs.md`。
-3. 按 `references/style-assembly.md` 组织最终 `image_gen` prompt：输入角色、产物形态、主风格、来源保留强度、构图、透明/矩形约束、禁止项。
+2. 读取 `references/generation-guide.md`、`references/style-index.md` 和必要的 style 文件；如需场合元素，读取 `references/occasion-motifs.md`。
+3. 按 `references/generation-guide.md` 组织最终 `image_gen` prompt：输入角色、产物形态、主风格、来源保留强度、构图、透明/矩形约束、禁止项。
 4. 直接调用内置 `image_gen` 工具生成/编辑图片：
    - 只传 `prompt`
    - 有源图或参考图时，prompt 必须明确说明本轮附加图片的角色

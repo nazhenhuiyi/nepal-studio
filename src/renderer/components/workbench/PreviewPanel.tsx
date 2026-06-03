@@ -747,6 +747,15 @@ const projectGenerationBirthdayOptions = [
       "把项目图片或参考图改成笨拙搞笑涂鸦风插画：像平价马克笔和蜡笔随手画的潦草速写，线条杂乱、透视歪扭、比例不协调、五官滑稽夸张，背景按照片简化成漫画符号，保留涂色不均、涂出边界和明显笔触，不要写实、精致或专业规整。",
   },
   {
+    description: "红金猫咪小框",
+    id: "birthday-acrylic-frame",
+    label: "生日相框",
+    outputCapability: "magnet-card",
+    requiresImage: true,
+    userRequest:
+      "把项目图片或参考图生成手作亚克力生日相框小物，走红金猫咪小框风格；只生成相框本身，不生成手掌、桌面或真实背景，不写可读生日文字、姓名或日期。",
+  },
+  {
     description: "纪念邮票边框",
     id: "birthday-stamp",
     label: "生日邮票",
@@ -922,7 +931,7 @@ export function ProjectAssetGenerationPanel({
         {isSidebarLayout ? (
           <>
             <p className="m-0 text-xs leading-5 text-muted-foreground">
-              生成贴纸、邮票、四格漫画或小卡片，放进下方 AI 素材区。
+              生成贴纸、邮票、四格漫画、相框或小卡片，放进下方 AI 素材区。
             </p>
             <Button
               className="w-full justify-start"
@@ -945,7 +954,7 @@ export function ProjectAssetGenerationPanel({
                 AI 派生装饰
               </h3>
               <p className="m-0 max-w-[720px] text-sm leading-6 text-muted-foreground">
-                选类型、写描述、加图片；生成贴纸、四格漫画或小卡片后进入下方 AI 生成素材。
+                选类型、写描述、加图片；生成贴纸、四格漫画、相框或小卡片后进入下方 AI 生成素材。
               </p>
               <div className="flex flex-wrap gap-2">
                 <Badge variant="secondary">
@@ -1453,7 +1462,7 @@ function AssetEvidencePanel({
               </TooltipProvider>
             ) : (
               <div className="mt-3 rounded-md border border-dashed border-border p-4">
-                <EmptyLine text="生成后的贴纸、邮票、冰箱贴、小卡片和内容场景会出现在这里。" />
+                <EmptyLine text="生成后的贴纸、邮票、冰箱贴、相框、小卡片和内容场景会出现在这里。" />
               </div>
             )}
           </div>
