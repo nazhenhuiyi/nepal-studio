@@ -80,8 +80,8 @@
 - description-only 生成：Codex/skill 显式选择 `outputCapability`，`registerGeneratedAssets` 传 `generatedFilePaths`、`userRequest`、`outputCapability` 和 metadata；多个切分单元一次传入同一个 `generatedFilePaths` 数组。
 - `registerGeneratedAssets` 只接收已经保存到项目内 `tmp/imagegen/` 的最终图片；不要登记 `$CODEX_HOME/generated_images/...`，也不要先复制到 `assets/generated/`。
 - 生成图是 `origin: "ai"` 的视觉道具，不是真实素材事实来源。
-- `image_gen` 当前只接收 `prompt` 参数；需要最终 alpha PNG 时，固定生成 flat `#00ff00` chroma-key background。统一使用 `nepal-memory-asset-variants/scripts/cutout-chroma-key-opencv.py`：helper 会自动识别前景单元、采样 key color、裁切 alpha、限定外轮廓去绿边，并在 stdout 输出 `edge_spill` 统计；最后只登记最终 alpha PNG，不要登记浅色底裁切图，也不要使用系统 imagegen skill 的脚本。
-- 最终 alpha PNG 登记前必须检查：有 alpha 通道、存在透明像素、四角透明、主体无明显绿色边，且 helper 输出没有明显 `edge_spill` warning。登记工具会拒绝没有透明像素或四角不透明的 alpha 输出 PNG。
+- `image_gen` 当前只接收 `prompt` 参数；需要最终 alpha PNG 时，固定生成 flat `#00ff00` chroma-key background。统一使用 `nepal-memory-asset-variants/scripts/cutout-chroma-key-opencv.py`：helper 会自动识别前景单元、采样 key color、用 OpenCV 生成 mask/trimap、用 PyMatting 重估边界 alpha 和 foreground RGB、清理内部 key 洞和低饱和边缘 halo，并在质量不过关时直接失败；最后只登记最终 alpha PNG，不要登记浅色底裁切图，也不要使用系统 imagegen skill 的脚本。
+- 最终 alpha PNG 登记前必须检查：有 alpha 通道、存在透明像素、四角透明、主体无明显绿色边或灰紫脏描边，且 helper 没有因 `near_key_nontransparent`、`transparent_rgb_residue`、`edge_key_tint` 失败。登记工具会拒绝没有透明像素或四角不透明的 alpha 输出 PNG。
 - 如果保存、去背或检查命令返回 `process running with session ID`，继续 poll 到命令退出；没拿到 register 返回的新 asset 前，不要宣称已入库。
 - 如果生成素材需要放入页面装饰层，先登记生成素材，拿到返回的 assetId，再按 `nepal-memory-arrangement` 的页面修复或整本编排流程写入页面装饰；不要为了放置同一张 PNG 再调用一次 `registerGeneratedAssets`。
 - 如果生成素材放入页面后发现文案、页面故事或 template 也要调整，退出素材变体流程，按 `nepal-memory-arrangement` 的页面修复或整本编排流程写入；不要直接手改 `project.json`。

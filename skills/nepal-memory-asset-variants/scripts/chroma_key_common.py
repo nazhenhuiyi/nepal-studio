@@ -23,6 +23,22 @@ def load_cv2():
     return cv2, np
 
 
+def load_pymatting():
+    try:
+        from pymatting import estimate_alpha_cf, estimate_foreground_cf
+    except ImportError:
+        requirements = Path(__file__).with_name("requirements-cutout.txt")
+        die(
+            "PyMatting is required for chroma-key cutout edge cleanup. "
+            "Install the cutout dependencies into the Python environment used "
+            "to run this helper:\n"
+            f"python3 -m pip install -r {requirements}\n"
+            "If system Python is externally managed, create and activate a "
+            "virtualenv first."
+        )
+    return estimate_alpha_cf, estimate_foreground_cf
+
+
 def parse_rgb(value: str):
     match = re.fullmatch(r"#?([0-9a-fA-F]{6})", value.strip())
     if not match:
@@ -110,20 +126,56 @@ def build_external_alpha(
     transparent_threshold: float,
     opaque_threshold: float,
 ):
-    _cv2, np = load_cv2()
-    soft_alpha = build_alpha(
+    external_mask = external_background_mask(bgr, key_bgr, opaque_threshold)
+    internal_mask = internal_key_hole_mask(
         bgr,
         key_bgr,
         transparent_threshold,
         opaque_threshold,
+        external_mask,
     )
-    external_mask = external_background_mask(bgr, key_bgr, opaque_threshold)
-    alpha = source_alpha.copy()
-    alpha[external_mask] = np.minimum(
-        soft_alpha[external_mask],
-        source_alpha[external_mask],
+    background_mask = external_mask | internal_mask
+
+    return estimate_clean_alpha(
+        bgr,
+        source_alpha,
+        background_mask,
     )
-    return alpha
+
+
+def estimate_clean_alpha(
+    bgr,
+    source_alpha,
+    background_mask,
+    unknown_iterations: int = 7,
+):
+    cv2, np = load_cv2()
+    if not np.any(background_mask):
+        return source_alpha.copy()
+
+    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
+    unknown = (
+        cv2.dilate(
+            background_mask.astype(np.uint8),
+            kernel,
+            iterations=unknown_iterations,
+        )
+        > 0
+    ) & (~background_mask) & (source_alpha > 8)
+
+    alpha = source_alpha.copy().astype(np.float64) / 255.0
+    alpha[background_mask | (source_alpha <= 8)] = 0.0
+    if not np.any(unknown):
+        return np.clip(alpha * 255.0, 0, 255).astype(np.uint8)
+
+    estimate_alpha_cf, _estimate_foreground_cf = load_pymatting()
+    trimap = np.ones(background_mask.shape, dtype=np.float64)
+    trimap[background_mask | (source_alpha <= 8)] = 0.0
+    trimap[unknown] = 0.5
+    rgb = bgr[:, :, ::-1].astype(np.float64) / 255.0
+    alpha_estimate = estimate_alpha_cf(rgb, trimap)
+    alpha[unknown] = np.clip(alpha_estimate[unknown], 0.0, 1.0)
+    return np.clip(alpha * 255.0, 0, 255).astype(np.uint8)
 
 
 def external_background_mask(bgr, key_bgr, threshold: float):
@@ -150,6 +202,100 @@ def external_background_mask(bgr, key_bgr, threshold: float):
     if border_labels.size == 0:
         return np.zeros(candidate.shape, dtype=bool)
     return np.isin(labels, border_labels) & (candidate > 0)
+
+
+def internal_key_hole_mask(
+    bgr,
+    key_bgr,
+    transparent_threshold: float,
+    opaque_threshold: float,
+    external_background,
+):
+    cv2, np = load_cv2()
+    distance = color_distance(bgr, key_bgr)
+    core = (distance <= transparent_threshold) & (~external_background)
+    if not np.any(core):
+        return np.zeros(core.shape, dtype=bool)
+
+    labels_count, labels, stats, _centroids = cv2.connectedComponentsWithStats(
+        core.astype(np.uint8),
+        connectivity=8,
+    )
+    if labels_count <= 1:
+        return np.zeros(core.shape, dtype=bool)
+
+    height, width = core.shape
+    core_mask = np.zeros(core.shape, dtype=bool)
+    min_area = max(4, int(round(height * width * 0.000002)))
+    max_area = max(64, int(round(height * width * 0.08)))
+
+    for label in range(1, labels_count):
+        x = int(stats[label, cv2.CC_STAT_LEFT])
+        y = int(stats[label, cv2.CC_STAT_TOP])
+        w = int(stats[label, cv2.CC_STAT_WIDTH])
+        h = int(stats[label, cv2.CC_STAT_HEIGHT])
+        area = int(stats[label, cv2.CC_STAT_AREA])
+        touches_canvas = x <= 0 or y <= 0 or x + w >= width or y + h >= height
+        if touches_canvas or area < min_area or area > max_area:
+            continue
+        core_mask |= labels == label
+
+    if not np.any(core_mask):
+        return np.zeros(core.shape, dtype=bool)
+
+    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
+    expanded = cv2.dilate(core_mask.astype(np.uint8), kernel, iterations=2) > 0
+    return expanded & (distance <= opaque_threshold) & (~external_background)
+
+
+def alpha_boundary_mask(alpha, foreground_threshold: int = 8, dilate_iterations: int = 3):
+    cv2, np = load_cv2()
+    foreground = alpha > foreground_threshold
+    background = (~foreground).astype(np.uint8)
+    if not np.any(background):
+        return np.zeros(alpha.shape, dtype=bool)
+
+    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
+    dilated = cv2.dilate(background, kernel, iterations=dilate_iterations)
+    return (dilated > 0) & foreground
+
+
+def strip_low_chroma_edge_halo(
+    bgr,
+    alpha,
+    max_iterations: int = 6,
+    min_alpha: int = 160,
+):
+    cv2, np = load_cv2()
+    output = alpha.copy()
+    if output.ndim != 2:
+        return output
+
+    bgr_int = bgr.astype(np.int16)
+    channel_min = np.min(bgr_int, axis=2)
+    channel_max = np.max(bgr_int, axis=2)
+    chroma = channel_max - channel_min
+    low_chroma_midtone = (
+        (chroma <= 72)
+        & (channel_max >= 88)
+        & (channel_max < 232)
+        & (channel_min < 224)
+    )
+
+    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
+    for _index in range(max_iterations):
+        foreground = output > 8
+        if not np.any(foreground):
+            break
+        boundary = (
+            cv2.dilate((~foreground).astype(np.uint8), kernel, iterations=1) > 0
+        ) & foreground
+        halo = boundary & (output >= min_alpha) & low_chroma_midtone
+        if not np.any(halo):
+            break
+        output[halo] = 0
+
+    return output
 
 
 def outer_edge_mask(alpha, foreground_threshold: int = 8, dilate_iterations: int = 2):
@@ -216,6 +362,22 @@ def neutral_key_tint_mask(bgr, key_bgr, edge):
     return edge & low_saturation & non_spill_close & key_bias
 
 
+def key_tint_mask(bgr, key_bgr, edge, threshold: float = 8.0):
+    _cv2, np = load_cv2()
+    spill_channels = spill_channel_indexes(key_bgr)
+    if not spill_channels:
+        return np.zeros(edge.shape, dtype=bool)
+
+    non_spill = [index for index in range(3) if index not in spill_channels]
+    cap = np.max(bgr[:, :, non_spill], axis=2) if non_spill else 0
+    spill = neutral_key_tint_mask(bgr, key_bgr, edge)
+
+    for channel in spill_channels:
+        spill |= bgr[:, :, channel] > cap + threshold
+
+    return edge & spill
+
+
 def despill(bgr, key_bgr, alpha):
     _cv2, np = load_cv2()
     spill_channels = spill_channel_indexes(key_bgr)
@@ -225,7 +387,7 @@ def despill(bgr, key_bgr, alpha):
     output = bgr.astype(np.float32)
     non_spill = [index for index in range(3) if index not in spill_channels]
     cap = np.max(output[:, :, non_spill], axis=2) if non_spill else 0
-    edge = outer_edge_mask(alpha)
+    edge = alpha_boundary_mask(alpha)
     neutral_tint = neutral_key_tint_mask(output, key_bgr, edge)
     if np.any(neutral_tint):
         neutral = np.max(output, axis=2)
@@ -242,6 +404,59 @@ def despill(bgr, key_bgr, alpha):
             cap,
             output[:, :, channel],
         )
+    return np.clip(output, 0, 255).astype(np.uint8)
+
+
+def estimate_clean_foreground_bgr(bgr, alpha):
+    _estimate_alpha_cf, estimate_foreground_cf = load_pymatting()
+    _cv2, np = load_cv2()
+    rgb = bgr[:, :, ::-1].astype(np.float64) / 255.0
+    alpha_float = alpha.astype(np.float64) / 255.0
+    foreground_rgb = estimate_foreground_cf(rgb, alpha_float)
+    foreground_rgb = np.clip(foreground_rgb, 0.0, 1.0)
+    return (foreground_rgb[:, :, ::-1] * 255.0).astype(np.float32)
+
+
+def clean_boundary_rgb(bgr, key_bgr, alpha):
+    _cv2, np = load_cv2()
+    boundary = alpha_boundary_mask(alpha)
+    if not np.any(boundary):
+        output = bgr.copy()
+        output[alpha <= 8] = 0
+        return output
+
+    foreground_bgr = estimate_clean_foreground_bgr(bgr, alpha)
+    output = bgr.astype(np.float32)
+    output[boundary] = foreground_bgr[boundary]
+    output = despill(output, key_bgr, alpha).astype(np.float32)
+    tint = key_tint_mask(output, key_bgr, boundary)
+    if np.any(tint):
+        luminance = (
+            0.114 * output[:, :, 0]
+            + 0.587 * output[:, :, 1]
+            + 0.299 * output[:, :, 2]
+        )
+        for channel in range(3):
+            output[:, :, channel] = np.where(tint, luminance, output[:, :, channel])
+    partial_boundary = boundary & (alpha < 252)
+    channel_min = np.min(output, axis=2)
+    channel_max = np.max(output, axis=2)
+    low_chroma_light_edge = partial_boundary & (channel_max - channel_min <= 80) & (
+        channel_max >= 120
+    )
+    if np.any(low_chroma_light_edge):
+        luminance = (
+            0.114 * output[:, :, 0]
+            + 0.587 * output[:, :, 1]
+            + 0.299 * output[:, :, 2]
+        )
+        for channel in range(3):
+            output[:, :, channel] = np.where(
+                low_chroma_light_edge,
+                luminance,
+                output[:, :, channel],
+            )
+    output[alpha <= 8] = 0
     return np.clip(output, 0, 255).astype(np.uint8)
 
 
@@ -289,11 +504,14 @@ def remove_chroma_key_image(image, args):
         kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
         for _ in range(args.edge_contract):
             alpha = cv2.erode(alpha, kernel)
+    alpha = strip_low_chroma_edge_halo(bgr, alpha)
     if args.edge_feather:
         cv2, _np = load_cv2()
         alpha = cv2.GaussianBlur(alpha, (0, 0), args.edge_feather)
+    alpha = strip_low_chroma_edge_halo(bgr, alpha, min_alpha=80)
+    alpha = np.where(alpha <= 8, 0, alpha).astype(np.uint8)
 
-    output_bgr = despill(bgr, key_bgr, alpha)
+    output_bgr = clean_boundary_rgb(bgr, key_bgr, alpha)
     output = np.dstack([output_bgr, alpha])
     if args.crop_alpha:
         output = crop_alpha(output, args.padding)
@@ -367,26 +585,32 @@ def green_residue_pixels(bgra, key_bgr, threshold: float = 42.0) -> int:
     return int(np.count_nonzero(opaque & near_key))
 
 
-def edge_spill_pixels(bgra, key_bgr, threshold: float = 8.0) -> int:
+def near_key_nontransparent_pixels(bgra, key_bgr, threshold: float = 18.0) -> int:
+    return green_residue_pixels(bgra, key_bgr, threshold)
+
+
+def transparent_rgb_residue_pixels(bgra) -> int:
+    _cv2, np = load_cv2()
+    if bgra.ndim != 3 or bgra.shape[2] < 4:
+        return 0
+    transparent = bgra[:, :, 3] <= 8
+    rgb_nonzero = np.any(bgra[:, :, :3] != 0, axis=2)
+    return int(np.count_nonzero(transparent & rgb_nonzero))
+
+
+def edge_key_tint_pixels(bgra, key_bgr, threshold: float = 8.0) -> int:
     _cv2, np = load_cv2()
     if bgra.ndim != 3 or bgra.shape[2] < 4:
         return 0
 
-    spill_channels = spill_channel_indexes(key_bgr)
-    if not spill_channels:
-        return 0
-
     bgr = bgra[:, :, :3].astype(np.float32)
     alpha = bgra[:, :, 3]
-    edge = outer_edge_mask(alpha)
-    non_spill = [index for index in range(3) if index not in spill_channels]
-    cap = np.max(bgr[:, :, non_spill], axis=2) if non_spill else 0
-    spill = neutral_key_tint_mask(bgr, key_bgr, edge)
+    edge = alpha_boundary_mask(alpha)
+    return int(np.count_nonzero(key_tint_mask(bgr, key_bgr, edge, threshold)))
 
-    for channel in spill_channels:
-        spill |= bgr[:, :, channel] > cap + threshold
 
-    return int(np.count_nonzero(edge & spill))
+def edge_spill_pixels(bgra, key_bgr, threshold: float = 8.0) -> int:
+    return edge_key_tint_pixels(bgra, key_bgr, threshold)
 
 
 def key_rgb_string(key_bgr) -> str:

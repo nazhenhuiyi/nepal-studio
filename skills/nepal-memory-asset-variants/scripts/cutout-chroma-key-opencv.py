@@ -17,16 +17,17 @@ import re
 from chroma_key_common import (
     ChromaKeyOptions,
     die,
-    edge_spill_pixels,
+    edge_key_tint_pixels,
     ensure_usable_alpha,
     external_background_mask,
-    green_residue_pixels,
     key_rgb_string,
     load_cv2,
+    near_key_nontransparent_pixels,
     parse_rgb,
     read_bgra,
     remove_chroma_key_image,
     sample_key_bgr,
+    transparent_rgb_residue_pixels,
 )
 
 BACKGROUND_THRESHOLD = 62.0
@@ -52,10 +53,11 @@ class Cutout:
     image: object
     out: Path
     source_bbox: tuple[int, int, int, int]
-    edge_spill_pixels: int
+    edge_key_tint_pixels: int
+    near_key_nontransparent_pixels: int
     stats: object
-    residue_pixels: int
     touched_edge: bool
+    transparent_rgb_residue_pixels: int
 
 
 def validate_args(args: argparse.Namespace) -> None:
@@ -228,17 +230,19 @@ def build_cutouts(
         crop = crop_for_component(image, component.bbox)
         cutout, cutout_key_bgr = remove_chroma_key_image(crop, options)
         stats = ensure_usable_alpha(cutout, f"Output image {index + 1}")
-        residue = green_residue_pixels(cutout, cutout_key_bgr)
-        edge_spill = edge_spill_pixels(cutout, cutout_key_bgr)
+        near_key = near_key_nontransparent_pixels(cutout, cutout_key_bgr)
+        transparent_residue = transparent_rgb_residue_pixels(cutout)
+        edge_tint = edge_key_tint_pixels(cutout, cutout_key_bgr)
         cutouts.append(
             Cutout(
                 image=cutout,
                 out=paths[index],
                 source_bbox=component.bbox,
-                edge_spill_pixels=edge_spill,
+                edge_key_tint_pixels=edge_tint,
+                near_key_nontransparent_pixels=near_key,
                 stats=stats,
-                residue_pixels=residue,
                 touched_edge=component.touched_edge,
+                transparent_rgb_residue_pixels=transparent_residue,
             )
         )
 
@@ -264,6 +268,29 @@ def write_cutouts(cutouts: list[Cutout]) -> None:
             die(f"Could not write image: {cutout.out}")
 
 
+def ensure_cutout_quality(cutouts: list[Cutout]) -> None:
+    for cutout in cutouts:
+        threshold = max(8, cutout.stats.total_pixels // 10000)
+        if cutout.near_key_nontransparent_pixels > threshold:
+            die(
+                f"Output image still has near-key nontransparent pixels in "
+                f"{cutout.out}: {cutout.near_key_nontransparent_pixels} "
+                f"(max {threshold}). Regenerate the chroma-key source with a "
+                "cleaner flat background and no key-colored subject details."
+            )
+        if cutout.edge_key_tint_pixels > threshold:
+            die(
+                f"Output image still has key-tinted edge pixels in {cutout.out}: "
+                f"{cutout.edge_key_tint_pixels} (max {threshold}). Regenerate "
+                "the chroma-key source with cleaner edges."
+            )
+        if cutout.transparent_rgb_residue_pixels != 0:
+            die(
+                f"Output image has RGB residue in transparent pixels in "
+                f"{cutout.out}: {cutout.transparent_rgb_residue_pixels}."
+            )
+
+
 def cutout_chroma_key(args: argparse.Namespace) -> None:
     image = read_bgra(Path(args.input))
     options = ChromaKeyOptions()
@@ -279,6 +306,7 @@ def cutout_chroma_key(args: argparse.Namespace) -> None:
     paths = output_paths(args, len(components))
     cutouts = build_cutouts(image, components, paths)
     assert_output_paths_available(cutouts, args.force)
+    ensure_cutout_quality(cutouts)
     write_cutouts(cutouts)
 
     print(f"Detected units: {len(cutouts)}")
@@ -291,19 +319,11 @@ def cutout_chroma_key(args: argparse.Namespace) -> None:
             f"source_bbox={x},{y},{width},{height} "
             f"transparent={stats.transparent_pixels} "
             f"partial={stats.partial_pixels} "
-            f"edge_spill={cutout.edge_spill_pixels} "
+            f"near_key_nontransparent={cutout.near_key_nontransparent_pixels} "
+            f"transparent_rgb_residue={cutout.transparent_rgb_residue_pixels} "
+            f"edge_key_tint={cutout.edge_key_tint_pixels} "
             f"touched_edge={str(cutout.touched_edge).lower()}"
         )
-        if cutout.residue_pixels > max(24, stats.total_pixels // 1000):
-            print(
-                f"Warning: possible chroma-key residue pixels in {cutout.out}: "
-                f"{cutout.residue_pixels}"
-            )
-        if cutout.edge_spill_pixels > max(24, stats.total_pixels // 1000):
-            print(
-                f"Warning: possible edge spill pixels in {cutout.out}: "
-                f"{cutout.edge_spill_pixels}"
-            )
 
 
 def build_parser() -> argparse.ArgumentParser:

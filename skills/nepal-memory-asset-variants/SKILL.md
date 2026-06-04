@@ -51,8 +51,8 @@ description: 在 Nepal Studio 记忆书项目中，把用户原始素材或用�
    - 背景必须纯 `#00ff00`，无阴影、无渐变、无纹理、无纸张纤维、无地面和无光照变化。
    - 主体、白色贴纸边、邮票齿孔和内部装饰都不能使用接近 `#00ff00` 的绿色。
    - 需要多个小物时，主体之间要留出足够 padding；不要让外轮廓碰到 cell 边缘。
-   - 不要让 `image_gen` 直接生成透明背景；最终透明通道由 OpenCV 去背得到。
-   - 运行本 skill 附带的 OpenCV helper；单个和多个小物都使用同一条命令，helper 会自动识别并输出 `prefix-01.png`、`prefix-02.png`：
+   - 不要让 `image_gen` 直接生成透明背景；最终透明通道由 OpenCV + PyMatting 后处理得到。
+   - 运行本 skill 附带的 OpenCV helper；helper 依赖 `scripts/requirements-cutout.txt`，会自动识别前景单元、按外部背景和可选内部 key 洞生成 trimap、重估边界 alpha、修复半透明边缘 RGB、剥离低饱和脏描边，并输出 `prefix-01.png`、`prefix-02.png`：
      ```bash
      python3 <this-skill-dir>/scripts/cutout-chroma-key-opencv.py \
        --input tmp/imagegen/<chroma-key-source>.png \
@@ -61,8 +61,9 @@ description: 在 Nepal Studio 记忆书项目中，把用户原始素材或用�
        --force
      ```
    - 如果用户明确要求 1 个或 N 个，给命令增加 `--expected-count <N>`；登记前仍要确认实际输出数量和用户要求一致。
-   - 如果检测数量不对、主体触边、alpha 检查失败或出现明显 `edge_spill` warning，优先重生成主体更分散、背景更纯的图；不要登记还带底色或误拆的裁切图。
-   - 验证最终 PNG 有 alpha 通道、四角透明、主体没有明显绿色边。
+   - 内部空洞不是必需条件；如果画面里有纯 key 色内部洞，helper 会把它当背景处理；没有内部洞时，只处理外轮廓边界。
+   - 如果检测数量不对、主体触边、alpha 检查失败，或 helper 因 `near_key_nontransparent`、`transparent_rgb_residue`、`edge_key_tint` 质量门失败，优先重生成主体更分散、背景更纯的图；不要登记还带底色或误拆的裁切图。
+   - 验证最终 PNG 有 alpha 通道、四角透明、主体没有明显绿色边或灰紫脏描边。
    - 如果本 skill 的 OpenCV helper 不可用或去背失败，不要使用系统 imagegen skill 的脚本，也不要切到项目内 OpenAI API；向用户说明失败并停止登记。
 7. 将最终 PNG 保存到当前项目 `tmp/imagegen/`，调用 `registerGeneratedAssets` 登记；`sourceAssetIds` 是项目内 reference image，不是页面放置目标。如果用户要求放到页面，使用登记返回的 assetId 继续走页面放置流程，不要为了改标题、改用途或贴到页面重复登记同一张 PNG。
 

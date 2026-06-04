@@ -188,15 +188,16 @@ white_composite_bias = composite_on_white.green > max(red, blue) + 2
 
 ### P0：低成本止血
 
-- 把去绿边做成默认内部能力，并把处理范围限定到 alpha 外轮廓边缘圈。
-- 对 key channel 做显式 clamp：`G <= max(R, B) + allowance`。
-- 在 `cutout-chroma-key-opencv.py` 输出 edge spill count。
-- 如果默认去绿边后仍有明显 edge spill，打印 warning。
+- 把去绿边做成默认内部能力，并把处理范围扩展到所有 alpha 透明边界，包括内部 key 洞边缘。
+- 用 OpenCV 生成 mask/trimap；用 PyMatting alpha matting 重估外轮廓和内部 key 洞边界 alpha，再用 foreground estimation 修复半透明边缘 RGB。
+- 对 alpha 边界逐层剥离低饱和、中亮度的灰紫/灰绿硬 halo；这类脏边不一定是 key 色，不能只靠绿色通道指标发现。
+- 对 `alpha <= 8` 的透明像素清空 RGB，避免缩放采样带回 key 色。
+- 在 `cutout-chroma-key-opencv.py` 输出 `near_key_nontransparent`、`transparent_rgb_residue`、`edge_key_tint`，超过阈值直接失败。
 
 ### P1：让质量门真正可见
 
 - 增加内部 QA preview 能力，输出白底、浅灰、纸色、深色四宫格预览。
-- 在自动登记前接入 edge spill 质量门。
+- 后续在自动登记前接入 Python helper 的质量结果；当前登记层仍只做 alpha 格式门。
 - 在运行时 agent skill 里把“透明检查”改成“alpha 检查 + 边缘 QA”，不再只说四角透明。
 - 登记工具如果后续要更严格，可以在 Node 侧补一个轻量 PNG edge spill 检查；否则至少要求 Python helper 的 QA 结果进入登记流程。
 
@@ -221,10 +222,10 @@ white_composite_bias = composite_on_white.green > max(red, blue) + 2
 
 建议下一轮代码改动按这个顺序：
 
-1. 修改 `chroma_key_common.py` 的 `despill`，覆盖高 alpha 边缘。
-2. 增加 `edge_spill_pixels()` 和 `transparent_rgb_residue_pixels()`。
-3. 让两个 chroma-key helper 都打印 edge spill stats。
-4. 扩展 `test/chroma-key-cutout-script.test.ts`，构造一个 `alpha=252`、RGB 偏绿的白边 fixture，确保修复前失败、修复后通过。
+1. 修改 `chroma_key_common.py`，把 OpenCV mask 升级为 trimap，并让 PyMatting 同时参与 alpha 和 foreground RGB 修复。
+2. 增加内部 key 洞识别，但让它是可选能力；没有内部洞时只处理外轮廓。
+3. 增加 `edge_spill_pixels()`、`transparent_rgb_residue_pixels()` 和低饱和外沿 halo 测试。
+4. 让 chroma-key helper 打印质量 stats，并在超过阈值时写出前失败。
 5. 增加内部 QA preview 输出能力。
 6. 再做 `--sticker-border` 程序白边重建。
 

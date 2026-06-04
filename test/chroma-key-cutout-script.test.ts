@@ -42,8 +42,9 @@ describe("cutout-chroma-key-opencv.py", () => {
 
       expect(stats?.transparentPixels).toBeGreaterThan(0);
       expect(stats?.cornerAlphas.every((alpha) => alpha <= 8)).toBe(true);
-      expect(stats?.outerEdgeGreenSpillPixels).toBe(0);
-      expect(stats?.outerEdgeKeyTintPixels).toBe(0);
+      expect(stats?.edgeGreenSpillPixels).toBe(0);
+      expect(stats?.edgeKeyTintPixels).toBe(0);
+      expect(stats?.transparentRgbResiduePixels).toBe(0);
     } finally {
       await fixture.cleanup();
     }
@@ -76,8 +77,9 @@ describe("cutout-chroma-key-opencv.py", () => {
 
       expect(stats?.transparentPixels).toBeGreaterThan(0);
       expect(stats?.cornerAlphas.every((alpha) => alpha <= 8)).toBe(true);
-      expect(stats?.outerEdgeGreenSpillPixels).toBe(0);
-      expect(stats?.outerEdgeKeyTintPixels).toBe(0);
+      expect(stats?.edgeGreenSpillPixels).toBe(0);
+      expect(stats?.edgeKeyTintPixels).toBe(0);
+      expect(stats?.transparentRgbResiduePixels).toBe(0);
       expect(stats?.width).toBeGreaterThan(120);
     } finally {
       await fixture.cleanup();
@@ -119,10 +121,82 @@ describe("cutout-chroma-key-opencv.py", () => {
       for (const item of stats) {
         expect(item.transparentPixels).toBeGreaterThan(0);
         expect(item.cornerAlphas.every((alpha) => alpha <= 8)).toBe(true);
-        expect(item.outerEdgeGreenSpillPixels).toBe(0);
-        expect(item.outerEdgeKeyTintPixels).toBe(0);
+        expect(item.edgeGreenSpillPixels).toBe(0);
+        expect(item.edgeKeyTintPixels).toBe(0);
+        expect(item.transparentRgbResiduePixels).toBe(0);
       }
       expect(stats[1]?.nearKeyGreenOpaquePixels).toBeGreaterThan(100);
+    } finally {
+      await fixture.cleanup();
+    }
+  });
+
+  it("cleans internal key holes without deleting ordinary green details", async () => {
+    const fixture = await createFixture();
+
+    try {
+      await writeInternalHoleCutout(fixture.inputPath);
+      const { stdout } = await runPython([
+        cutoutScript,
+        "--input",
+        fixture.inputPath,
+        "--out-dir",
+        fixture.outputDirectory,
+        "--prefix",
+        "hole",
+        "--expected-count",
+        "1",
+      ]);
+
+      expect(stdout).toContain("Detected units: 1");
+      expect(stdout).toContain("near_key_nontransparent=0");
+      await expect(listPngs(fixture.outputDirectory)).resolves.toEqual([
+        "hole-01.png",
+      ]);
+      const [stats] = await inspectImages([
+        path.join(fixture.outputDirectory, "hole-01.png"),
+      ]);
+
+      expect(stats?.cornerAlphas.every((alpha) => alpha <= 8)).toBe(true);
+      expect(stats?.exactKeyOpaquePixels).toBe(0);
+      expect(stats?.internalTransparentPixels).toBeGreaterThan(60);
+      expect(stats?.nearKeyGreenOpaquePixels).toBeGreaterThan(100);
+      expect(stats?.edgeKeyTintPixels).toBe(0);
+      expect(stats?.transparentRgbResiduePixels).toBe(0);
+    } finally {
+      await fixture.cleanup();
+    }
+  });
+
+  it("removes low-chroma outer halos that are not key-colored", async () => {
+    const fixture = await createFixture();
+
+    try {
+      await writeLowChromaHaloCutout(fixture.inputPath);
+      const { stdout } = await runPython([
+        cutoutScript,
+        "--input",
+        fixture.inputPath,
+        "--out-dir",
+        fixture.outputDirectory,
+        "--prefix",
+        "halo",
+        "--expected-count",
+        "1",
+      ]);
+
+      expect(stdout).toContain("Detected units: 1");
+      await expect(listPngs(fixture.outputDirectory)).resolves.toEqual([
+        "halo-01.png",
+      ]);
+      const [stats] = await inspectImages([
+        path.join(fixture.outputDirectory, "halo-01.png"),
+      ]);
+
+      expect(stats?.cornerAlphas.every((alpha) => alpha <= 8)).toBe(true);
+      expect(stats?.edgeKeyTintPixels).toBe(0);
+      expect(stats?.hardEdgeHaloPixels).toBe(0);
+      expect(stats?.transparentRgbResiduePixels).toBe(0);
     } finally {
       await fixture.cleanup();
     }
@@ -246,6 +320,53 @@ if not cv2.imwrite(sys.argv[1], image):
   ]);
 }
 
+async function writeInternalHoleCutout(outputPath: string) {
+  await runPython([
+    "-c",
+    `
+import cv2
+import numpy as np
+import sys
+
+image = np.zeros((220, 220, 4), dtype=np.uint8)
+image[:] = [0, 255, 0, 255]
+
+cv2.rectangle(image, (42, 36), (178, 174), (245, 245, 238, 255), -1)
+cv2.rectangle(image, (48, 42), (172, 168), (255, 255, 255, 255), -1)
+cv2.circle(image, (110, 90), 18, (0, 255, 0, 255), -1)
+cv2.circle(image, (110, 90), 22, (68, 220, 68, 240), 3)
+cv2.rectangle(image, (126, 128), (148, 150), (0, 220, 0, 255), -1)
+cv2.circle(image, (78, 128), 24, (40, 80, 220, 255), -1)
+
+if not cv2.imwrite(sys.argv[1], image):
+    raise SystemExit("could not write image")
+`,
+    outputPath,
+  ]);
+}
+
+async function writeLowChromaHaloCutout(outputPath: string) {
+  await runPython([
+    "-c",
+    `
+import cv2
+import numpy as np
+import sys
+
+image = np.zeros((240, 240, 4), dtype=np.uint8)
+image[:] = [0, 255, 0, 255]
+
+cv2.circle(image, (120, 120), 66, (206, 180, 212, 255), -1)
+cv2.circle(image, (120, 120), 60, (255, 255, 255, 255), -1)
+cv2.circle(image, (120, 120), 34, (40, 80, 220, 255), -1)
+
+if not cv2.imwrite(sys.argv[1], image):
+    raise SystemExit("could not write image")
+`,
+    outputPath,
+  ]);
+}
+
 async function inspectImages(imagePaths: string[]) {
   const { stdout } = await runPython([
     "-c",
@@ -274,8 +395,12 @@ for image_path in sys.argv[1:]:
     border_labels = border_labels[border_labels != 0]
     external_background = np.isin(labels, border_labels).astype(np.uint8)
     kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
-    outer_edge = (
-        (cv2.dilate(external_background, kernel, iterations=2) > 0)
+    edge = (
+        (cv2.dilate(background, kernel, iterations=3) > 0)
+        & (foreground > 0)
+    )
+    edge1 = (
+        (cv2.dilate(background, kernel, iterations=1) > 0)
         & (foreground > 0)
     )
     green_spill = (
@@ -295,6 +420,26 @@ for image_path in sys.argv[1:]:
         & (np.abs(bgr[:, :, 2].astype(np.int16) - 0) <= 2)
         & (alpha > 200)
     )
+    exact_key = (
+        (np.abs(bgr[:, :, 0].astype(np.int16) - 0) <= 2)
+        & (np.abs(bgr[:, :, 1].astype(np.int16) - 255) <= 2)
+        & (np.abs(bgr[:, :, 2].astype(np.int16) - 0) <= 2)
+        & (alpha > 8)
+    )
+    transparent_rgb_residue = (
+        (alpha <= 8)
+        & np.any(bgr != 0, axis=2)
+    )
+    hard_edge_halo = (
+        edge1
+        & (alpha > 200)
+        & (channel_max < 235)
+        & (channel_max - channel_min <= 90)
+    )
+    internal_transparent = (
+        (alpha <= 8)
+        & (external_background == 0)
+    )
     items.append({
         "cornerAlphas": [
             int(alpha[0, 0]),
@@ -302,10 +447,14 @@ for image_path in sys.argv[1:]:
             int(alpha[alpha.shape[0] - 1, 0]),
             int(alpha[alpha.shape[0] - 1, alpha.shape[1] - 1]),
         ],
+        "edgeGreenSpillPixels": int(np.count_nonzero(edge & green_spill)),
+        "edgeKeyTintPixels": int(np.count_nonzero(edge & (green_spill | low_saturation_key_tint))),
+        "exactKeyOpaquePixels": int(np.count_nonzero(exact_key)),
+        "hardEdgeHaloPixels": int(np.count_nonzero(hard_edge_halo)),
+        "internalTransparentPixels": int(np.count_nonzero(internal_transparent)),
         "nearKeyGreenOpaquePixels": int(np.count_nonzero(near_key_green)),
-        "outerEdgeGreenSpillPixels": int(np.count_nonzero(outer_edge & green_spill)),
-        "outerEdgeKeyTintPixels": int(np.count_nonzero(outer_edge & (green_spill | low_saturation_key_tint))),
         "height": int(image.shape[0]),
+        "transparentRgbResiduePixels": int(np.count_nonzero(transparent_rgb_residue)),
         "transparentPixels": int(np.count_nonzero(alpha == 0)),
         "width": int(image.shape[1]),
     })
@@ -317,10 +466,14 @@ print(json.dumps(items))
 
   return JSON.parse(stdout) as Array<{
     cornerAlphas: number[];
+    edgeGreenSpillPixels: number;
+    edgeKeyTintPixels: number;
+    exactKeyOpaquePixels: number;
+    hardEdgeHaloPixels: number;
+    internalTransparentPixels: number;
     nearKeyGreenOpaquePixels: number;
-    outerEdgeGreenSpillPixels: number;
-    outerEdgeKeyTintPixels: number;
     height: number;
+    transparentRgbResiduePixels: number;
     transparentPixels: number;
     width: number;
   }>;

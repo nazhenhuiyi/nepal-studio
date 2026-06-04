@@ -147,20 +147,23 @@ srgba(51,51,51,104)
 - 动物、数字、内部装饰仍来自原始生成图。
 - 透明通道稳定，适合放在任意背景上。
 
-## 默认 alpha 素材管线：固定 chroma-key + OpenCV
+## 默认 alpha 素材管线：固定 chroma-key + OpenCV + PyMatting
 
-对 Nepal Studio 的贴纸、邮票、邮戳、冰箱贴、纸偶和头像角色这类最终要自由叠放的素材，默认不要让图片模型直接输出透明背景，也不要先生成浅色纸底再凭亮度硬抠。推荐固定使用 `#00ff00` 作为 chroma-key 背景，然后用 OpenCV 生成最终 alpha PNG：
+对 Nepal Studio 的贴纸、邮票、邮戳、冰箱贴、纸偶和头像角色这类最终要自由叠放的素材，默认不要让图片模型直接输出透明背景，也不要先生成浅色纸底再凭亮度硬抠。推荐固定使用 `#00ff00` 作为 chroma-key 背景，然后用 OpenCV 生成 alpha/mask，并用 PyMatting 修复半透明边缘 RGB，生成最终 alpha PNG：
 
 ```text
 image_gen 生成 chroma-key 图
 -> 背景必须是 flat #00ff00，无阴影、无渐变、无纹理
 -> 用 cutout-chroma-key-opencv.py 自动识别一个或多个前景单元
--> helper 默认自动采样 key、裁切 alpha、只在外轮廓去绿边
--> 检查有 alpha、透明像素 > 0、四角透明、无明显绿色边
+-> helper 默认自动采样 key，基于外部背景和可选内部 key 洞生成 trimap
+-> PyMatting 重估边界 alpha 和 foreground RGB
+-> 清空透明区 RGB，并剥离外轮廓/内部洞边缘的低饱和脏描边
+-> helper 对 near_key_nontransparent / transparent_rgb_residue / edge_key_tint 做硬质量门
+-> 检查有 alpha、透明像素 > 0、四角透明、无明显绿色边或灰紫脏描边
 -> 只登记最终 alpha PNG
 ```
 
-这个方案把模型负责的部分限制在“内容、风格和轮廓”，把透明通道交给确定性脚本。尤其不要在裁切时用 `(250, 246, 238, 255)` 这类浅色不透明底做 padding；padding 必须是透明，或在 OpenCV 去背后再加。
+这个方案把模型负责的部分限制在“内容、风格和大体轮廓”，把透明通道、边缘 foreground RGB 和外沿脏描边交给确定性脚本。内部空洞不是前置要求；如果生成图里有纯 key 色挂孔或镂空，helper 会把它作为内部背景处理，没有内部洞时则只处理外轮廓。尤其不要在裁切时用 `(250, 246, 238, 255)` 这类浅色不透明底做 padding；padding 必须是透明，或在 OpenCV 去背后再加。
 
 登记工具也应作为最后一道门：最终 alpha PNG 如果没有 alpha 通道、没有透明像素或四角不透明，就拒绝登记，避免素材库里出现“看起来像贴纸、文件也是 PNG、但实际是一整块白底”的资产。
 
