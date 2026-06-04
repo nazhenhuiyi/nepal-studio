@@ -54,7 +54,6 @@ type AccordionFold = {
   detail: string;
   id: string;
   imageSource: string;
-  title: string;
   typeLabel: string;
 };
 
@@ -74,6 +73,7 @@ export function AccordionMechanism({
   canvasOuterClassName,
   canvasMode,
   editController,
+  interactionState = "default",
   page,
   paperPreset,
 }: MechanismRendererProps) {
@@ -93,12 +93,14 @@ export function AccordionMechanism({
   const pullTabClosedLeft =
     closedAccordionRightEdge - skinConfig.pullTab.anchorOffset;
   const pullTabTop = foldBottom + skinConfig.pullTab.topOffsetFromFoldBottom;
+  const isReviewActivated = interactionState === "activated";
   const [progress, setProgress] = useState(closedProgress);
   const dragStateRef = useRef<DragState | null>(null);
   const didDragRef = useRef(false);
   const isCanvasEditing = canvasMode === "edit";
   const slots = resolvedMechanismSlots(page.mechanism);
-  const boundedProgress = isCanvasEditing ? openProgress : clamp(progress, 0, 1);
+  const boundedProgress =
+    isCanvasEditing || isReviewActivated ? openProgress : clamp(progress, 0, 1);
   const folds = createAccordionFolds(slots, assets, skinConfig);
 
   const foldCaptionText = slotText(slots, "foldCaptions");
@@ -322,7 +324,11 @@ export function AccordionMechanism({
         <div className={skinConfig.classNames.backgroundDecorFrame} />
       </div>
 
-      <div className="absolute inset-0 z-30" data-accordion-layer="folds">
+      <div
+        className="absolute inset-0 z-30"
+        data-accordion-layer="folds"
+        data-accordion-state={boundedProgress >= openProgress ? "open" : "closed"}
+      >
         {folds.map((fold, index) => {
           const isClosingFold =
             index === skinConfig.fold.count - 1 &&
@@ -564,15 +570,6 @@ function AccordionFoldPanel({
         )}
       </div>
 
-      {fold.title ? (
-        <div className="absolute left-[13px] top-[210px] w-[90px]">
-          <p className={skinConfig.classNames.foldTitle}>
-            {fold.title}
-          </p>
-          <div className="mx-auto mt-2 h-px w-12 bg-[#d0ad73]/70" />
-        </div>
-      ) : null}
-
       {children}
 
       <motion.p
@@ -721,7 +718,6 @@ function createAccordionFolds(
       detail: "",
       id: `empty-fold-${index + 1}`,
       imageSource: "",
-      title: "",
       typeLabel: "",
     })
   );
@@ -739,7 +735,6 @@ function assetToAccordionFold(
     detail: assetDescription(asset) || fieldText(asset.title),
     id: asset.id,
     imageSource: assetImageSource(asset),
-    title: fieldText(asset.title),
     typeLabel: assetTypeLabels[asset.type] ?? "ITEM",
   };
 }

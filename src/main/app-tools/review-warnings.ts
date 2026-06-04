@@ -14,6 +14,7 @@ const primaryAssetHiddenByDefaultTemplateIds = new Set([
 ]);
 
 const activatedReviewStateTemplateIds = new Set([
+  "accordion",
   "open-window",
   "pocket",
   "polaroid",

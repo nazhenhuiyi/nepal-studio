@@ -1328,6 +1328,22 @@ describe("Nepal app tools", () => {
     ).toContain("review.polaroid.shutterHint.belowFirstScreen");
   });
 
+  it("treats activated accordion review as supported", () => {
+    const accordionPage = page({
+      templateId: "accordion",
+    });
+
+    expect(
+      collectReviewWarnings(accordionPage, { interactionState: "activated" })
+    ).not.toContain("review.interactionState.unsupported:accordion");
+    expect(
+      collectReviewWarnings(accordionPage, { interactionState: "activated" })
+    ).not.toContain("review.interaction.requiresManualElectronCheck:accordion");
+    expect(
+      collectReviewWarnings(accordionPage, { interactionState: "activated" })
+    ).not.toContain("review.defaultState.primaryAssetMayBeHidden:accordion");
+  });
+
   it("serves app tool calls through the local token-gated IPC service", async () => {
     const fixture = await createAppToolsFixture();
 

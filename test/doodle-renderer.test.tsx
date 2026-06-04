@@ -726,6 +726,24 @@ describe("doodle renderer smoke", () => {
     expect(html).toContain("回头");
     expect(html).toContain("原来这一段一直都在。");
     expect(html).toContain("拉开这一段");
+    expect(html).not.toContain("路上的照片");
+    expect(html).not.toContain("车票");
+  });
+
+  it("renders accordion activated review state expanded", () => {
+    const defaultHtml = renderToString(
+      <MechanismPreview assets={createAccordionAssets()} page={createAccordionPage()} />
+    );
+    const activatedHtml = renderToString(
+      <MechanismPreview
+        assets={createAccordionAssets()}
+        interactionState="activated"
+        page={createAccordionPage()}
+      />
+    );
+
+    expect(defaultHtml).toContain('data-accordion-state="closed"');
+    expect(activatedHtml).toContain('data-accordion-state="open"');
   });
 
   it("renders stop-motion fireworks ignition without summary assets", () => {

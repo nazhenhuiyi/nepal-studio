@@ -11,7 +11,6 @@ export type AccordionSkinConfig = {
     foldBase: string;
     foldImageFrame: string;
     foldSurface: string;
-    foldTitle: string;
     pullTabPaper: string;
   };
   fold: {
@@ -101,8 +100,6 @@ const defaultClassNames = {
     "absolute left-[12px] top-[24px] h-[166px] w-[92px] overflow-hidden rounded-[5px] border border-[#d8c49f]/70 bg-[#fffdf4]/82 shadow-[0_8px_14px_rgba(77,55,28,0.12)]",
   foldSurface:
     "absolute inset-0 bg-[linear-gradient(90deg,rgba(86,61,28,0.12),transparent_13%,transparent_86%,rgba(86,61,28,0.1)),linear-gradient(180deg,rgba(255,255,255,0.48),rgba(230,211,172,0.18))]",
-  foldTitle:
-    "m-0 truncate text-center text-[0.68rem] font-bold tracking-normal text-[#4b3927]",
   pullTabPaper:
     "absolute left-0 top-[50px] z-20 flex h-[54px] w-[178px] items-center justify-center rounded-full border border-[#d8c49f]/70 bg-[#fff8e7]/90 px-5 shadow-[0_14px_15px_rgba(92,52,29,0.16)] before:absolute before:right-[27px] before:top-[8px] before:h-[5px] before:w-[5px] before:rounded-full before:bg-[#d8c49f]/70 before:content-['']",
 } satisfies AccordionSkinConfig["classNames"];
