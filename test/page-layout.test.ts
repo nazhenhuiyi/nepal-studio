@@ -241,7 +241,7 @@ content: {},
         type: "mechanismSlot",
         slotId: "fortuneText",
       })
-    ).toMatchObject({ height: 286, width: 58, x: 331, y: 48, zIndex: 34 });
+    ).toMatchObject({ height: 340, width: 64, x: 328, y: 112, zIndex: 34 });
     expect(
       resolveCurrentPageTextPlacement(page, {
         type: "mechanismSlot",

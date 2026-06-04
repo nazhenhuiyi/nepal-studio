@@ -139,11 +139,11 @@ const fortuneDrawTextPlacements = {
     zIndex: 49,
   },
   fortuneText: {
-    height: 286,
+    height: 340,
     rotation: 0,
-    width: 58,
-    x: 331,
-    y: 48,
+    width: 64,
+    x: 328,
+    y: 112,
     zIndex: 34,
   },
 } satisfies Record<string, PageLayoutPlacement>;

@@ -361,7 +361,6 @@ describe("doodle renderer smoke", () => {
     const html = renderToString(
       <MechanismPreview assets={[]} page={createFortuneDrawPage()} />
     );
-    const boxBackStart = html.indexOf('data-fortune-box-layer="back"');
     const stickLayerStart = html.indexOf('data-text-layer="fortune-draw-stick"');
     const fortuneTextStart = html.indexOf(
       'data-text-binding="mechanismSlot:fortuneText"'
@@ -369,18 +368,25 @@ describe("doodle renderer smoke", () => {
     const boxFrontStart = html.indexOf('data-fortune-box-layer="front"');
     const boxLidStart = html.indexOf('data-fortune-box-layer="lid"');
 
-    expect(boxBackStart).toBeGreaterThan(-1);
+    expect(html).not.toContain('data-fortune-box-layer="back"');
     expect(stickLayerStart).toBeGreaterThan(-1);
-    expect(stickLayerStart).toBeGreaterThan(boxBackStart);
     expect(fortuneTextStart).toBeGreaterThan(stickLayerStart);
     expect(boxFrontStart).toBeGreaterThan(fortuneTextStart);
     expect(boxLidStart).toBeGreaterThan(boxFrontStart);
     expect(html).toContain('data-fortune-draw-layer="moving-stick"');
     expect(html).toContain('data-fortune-draw-layer="waiting-sticks"');
-    expect(html.slice(fortuneTextStart, fortuneTextStart + 420)).toContain(
+    expect(html).toContain('data-fortune-draw-text-part="heading"');
+    expect(html).toContain('data-fortune-draw-text-part="body"');
+    const fortuneBodyStart = html.indexOf(
+      'data-fortune-draw-text-part="body"'
+    );
+
+    expect(fortuneBodyStart).toBeGreaterThan(fortuneTextStart);
+    expect(html.slice(fortuneBodyStart, fortuneBodyStart + 520)).toContain(
       "writing-mode:vertical-rl"
     );
-    expect(html).toContain("上上签一切都顺顺顺");
+    expect(html).toContain("上上签");
+    expect(html).toContain("一切都顺顺顺");
     expect(html).toContain('data-text-layer="fortune-draw"');
   });
 
