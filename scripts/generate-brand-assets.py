@@ -20,7 +20,7 @@ BORDER = (230, 221, 205)
 
 TITLE = "所念成册"
 SUBTITLE = "记忆书创作台"
-SLOGAN = "不是编造回忆，是认真成册。"
+SLOGAN = "让所思、所念、所忆，慢慢成册。"
 VALUE = "把真实素材里的所念，整理成一本可送出的记忆书。"
 
 FONT_CANDIDATES = [
@@ -218,11 +218,11 @@ def write_brand_board(mark: Image.Image) -> None:
     canvas = Image.new("RGBA", (1800, 1400), (*PAPER, 255))
     draw = ImageDraw.Draw(canvas)
     draw.text((112, 90), "所念成册品牌系统", font=font(74, "bold"), fill=INK)
-    draw.text((116, 178), "诗意但不古风；温柔但不甜腻；真实素材，认真成册。", font=font(34), fill=INK_SOFT)
+    draw.text((116, 178), "诗意而克制；温柔而清爽；真实素材，慢慢成册。", font=font(34), fill=INK_SOFT)
     round_rect(draw, (110, 260, 780, 812), 28, fill=(*PAPER_2, 255), outline=BORDER, width=3)
     paste_fit(canvas, mark, (334, 332, 556, 640))
     draw.text((210, 684), "主 logo 使用紧边距透明 PNG", font=font(34, "medium"), fill=INK)
-    draw.text((210, 736), "界面中按高度显示，避免拉伸成方形。", font=font(27), fill=INK_SOFT)
+    draw.text((210, 736), "界面中按高度显示，保持竖向比例。", font=font(27), fill=INK_SOFT)
     round_rect(draw, (860, 260, 1690, 812), 28, fill=(*PAPER_2, 255), outline=BORDER, width=3)
     draw.text((940, 342), TITLE, font=font(98, "bold"), fill=INK)
     draw.text((948, 468), SUBTITLE, font=font(38, "medium"), fill=INK_SOFT)
@@ -236,7 +236,7 @@ def write_brand_board(mark: Image.Image) -> None:
         draw.text((x, y + 190), name, font=font(32, "medium"), fill=INK)
         draw.text((x, y + 238), hex_value, font=latin_font(26), fill=INK_SOFT)
     draw.text((940, 912), "传播短句", font=font(44, "bold"), fill=INK)
-    for index, line in enumerate(["把没说出口的话，放进一册里。", "每一页，都有真实来处。", "给重要的人，做一本有根据的心意。"]):
+    for index, line in enumerate(["让所念有归处。", "让感动常在。", "给重要的人，做一本有来处的心意。"]):
         draw.text((946, 988 + index * 74), line, font=font(32), fill=INK_SOFT)
     canvas.convert("RGB").save(MATERIALS_DIR / "suonian-brand-board.png", quality=95)
 
