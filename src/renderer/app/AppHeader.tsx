@@ -8,6 +8,7 @@ import {
   Upload,
 } from "lucide-react";
 import type { Ref } from "react";
+import suonianChengceMark from "@/assets/brand/suonian-chengce-mark.png";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,
@@ -52,10 +53,15 @@ export function AppHeader({
   return (
     <header className="grid h-[52px] grid-cols-[minmax(220px,1fr)_auto_minmax(260px,1fr)] items-center gap-4 border-b border-border bg-sidebar px-4">
       <div className="flex min-w-0 items-center gap-3">
-        <BookOpenText className="size-4 text-primary" aria-hidden="true" />
+        <img
+          src={suonianChengceMark}
+          className="h-6 w-auto shrink-0"
+          alt=""
+          aria-hidden="true"
+        />
         <div className="flex min-w-0 items-center gap-2">
           <h1 className="m-0 text-lg font-semibold tracking-normal">
-            Nepal Studio
+            所念成册
           </h1>
           <span className="max-w-48 truncate rounded-md border border-border bg-background px-2 py-0.5 text-xs text-muted-foreground">
             {projectTitle ?? "未选择记忆书"}

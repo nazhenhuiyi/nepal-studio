@@ -10,3 +10,4 @@ eval/
 *.tsbuildinfo
 __pycache__/
 *.pyc
+.brand-drafts/

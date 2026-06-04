@@ -1,4 +1,4 @@
-import { app, BrowserWindow, protocol, shell } from "electron";
+import { app, BrowserWindow, nativeImage, protocol, shell } from "electron";
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { access, mkdir, readFile, rename, rm, stat } from "node:fs/promises";
@@ -12,6 +12,10 @@ import { registerProjectIpc } from "./ipc/project-ipc";
 const currentDir = dirname(fileURLToPath(import.meta.url));
 const isDevelopment = !app.isPackaged;
 const localFileProtocol = "nepal-local";
+const productName = "所念成册";
+const appIconPath = isDevelopment
+  ? join(currentDir, "../../build/icon.png")
+  : join(process.resourcesPath, "icon.png");
 const execFileAsync = promisify(execFile);
 const sdrVariant = "sdr";
 const sdrSourceExtensions = new Set([".jpeg", ".jpg"]);
@@ -190,7 +194,8 @@ function createMainWindow() {
     height: 860,
     minWidth: 1024,
     minHeight: 720,
-    title: "Nepal Studio",
+    title: productName,
+    icon: appIconPath,
     backgroundColor: "#f7f1e6",
     show: false,
     webPreferences: {
@@ -222,7 +227,7 @@ function createMainWindow() {
     "did-fail-load",
     (_event, errorCode, errorDescription, validatedUrl) => {
       console.error(
-        `Failed to load Nepal Studio window (${errorCode}): ${errorDescription} ${validatedUrl}`
+        `Failed to load ${productName} window (${errorCode}): ${errorDescription} ${validatedUrl}`
       );
     }
   );
@@ -246,6 +251,10 @@ app.whenReady().then(() => {
   registerProjectIpc();
   registerChatIpc();
   registerLibraryIpc();
+  const appIcon = nativeImage.createFromPath(appIconPath);
+  if (process.platform === "darwin" && !appIcon.isEmpty()) {
+    app.dock.setIcon(appIcon);
+  }
   createMainWindow();
 
   app.on("activate", () => {

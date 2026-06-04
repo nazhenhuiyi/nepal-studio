@@ -1,5 +1,5 @@
 appId: studio.nepal.app
-productName: Nepal Studio
+productName: 所念成册
 directories:
   output: release
 files:
@@ -8,7 +8,10 @@ files:
 extraResources:
   - from: skills
     to: skills
+  - from: build/icon.png
+    to: icon.png
 mac:
   category: public.app-category.graphics-design
+  icon: build/icon.icns
   target:
     - dmg
