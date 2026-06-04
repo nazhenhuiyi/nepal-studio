@@ -11,6 +11,7 @@ import type {
   MechanismVisualSlot,
 } from "../types";
 import type { BuiltinMechanismAssetId } from "./builtin-assets";
+import { materialNoteFeatureAssetPlacement } from "./emotion-static";
 
 type TextSlotInput = {
   id: string;
@@ -593,13 +594,7 @@ export const mechanismTemplates: MechanismTemplate[] = [
           "stamp",
           "transparent-cutout",
         ],
-        editBounds: slotEditBounds({
-          height: 172,
-          rotation: -3,
-          width: 155,
-          x: 430,
-          y: 612,
-        }),
+        editBounds: slotEditBounds(materialNoteFeatureAssetPlacement),
       }),
     ],
     skinSlots: [],

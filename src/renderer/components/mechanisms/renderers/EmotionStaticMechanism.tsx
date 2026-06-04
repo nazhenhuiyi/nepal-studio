@@ -2,9 +2,10 @@ import { hasMechanismSlotDoodle } from "@/components/doodles/doodle-utils";
 import { cn } from "@/lib/utils";
 import {
   emotionStaticTextSlots,
+  materialNoteFeatureAssetPlacement,
   resolveEmotionStaticVariantId,
 } from "@shared/mechanisms/emotion-static";
-import type { PageTextBinding } from "@shared/types";
+import type { Asset, MechanismSlotEditBounds, PageTextBinding } from "@shared/types";
 import { MechanismCanvasFrame } from "../canvas/MechanismCanvasFrame";
 import type { MechanismRendererProps } from "../registry/mechanism-renderer-types";
 import { MechanismCanvasEditLayer } from "../canvas/MechanismCanvasEditLayer";
@@ -170,6 +171,8 @@ function MaterialFeatureCard({
 }) {
   const source = assetImageSource(asset);
   const title = fieldText(asset?.title) || "素材卡片";
+  const layout = resolveMaterialFeatureCardLayout(asset);
+  const imageFit = resolveMaterialFeatureImageFit(asset);
   const detail =
     fieldText(asset?.description) ||
     fieldText(asset?.text) ||
@@ -180,16 +183,27 @@ function MaterialFeatureCard({
     <div
       aria-hidden="true"
       className={cn(
-        "absolute left-[430px] top-[612px] z-[43] h-[172px] w-[155px] rotate-[-3deg] overflow-hidden rounded-[5px]",
-        "border border-[#d4b985]/58 bg-[#fffaf0] p-[10px] shadow-[0_12px_18px_rgba(91,66,36,0.13),inset_0_0_0_5px_rgba(255,255,255,0.35)]"
+        "absolute z-[43] overflow-hidden rounded-[6px]",
+        "border border-[#d4b985]/58 bg-[#fffaf0] p-[12px] shadow-[0_16px_24px_rgba(91,66,36,0.15),inset_0_0_0_5px_rgba(255,255,255,0.35)]"
       )}
       data-emotion-static-layer="feature-card"
+      style={{
+        height: layout.height,
+        left: layout.x,
+        top: layout.y,
+        transform: `rotate(${layout.rotation}deg)`,
+        width: layout.width,
+      }}
     >
       <div className="relative size-full overflow-hidden rounded-[3px] bg-[#efe5d2]">
         {source ? (
           <img
             alt={title}
-            className="size-full object-cover sepia-[0.08] saturate-[0.9]"
+            className={cn(
+              "size-full sepia-[0.04] saturate-[0.98]",
+              imageFit === "contain" ? "object-contain p-0.5" : "object-cover"
+            )}
+            data-emotion-static-fit={imageFit}
             draggable={false}
             src={source}
           />
@@ -216,6 +230,76 @@ function MaterialFeatureCard({
       </div>
     </div>
   );
+}
+
+type ImageFit = "contain" | "cover";
+
+const containFirstCapabilities = new Set<NonNullable<Asset["capabilities"]>[number]>([
+  "comic-panel",
+  "label-card",
+  "magnet-card",
+  "photo-card",
+  "stamp",
+  "transparent-cutout",
+]);
+
+function resolveMaterialFeatureCardLayout(asset?: Asset): MechanismSlotEditBounds {
+  const aspectRatio = assetAspectRatio(asset);
+
+  if (aspectRatio && aspectRatio > 1.28) {
+    return {
+      ...materialNoteFeatureAssetPlacement,
+      height: 204,
+      width: 250,
+      x: 374,
+      y: 628,
+    };
+  }
+
+  if (aspectRatio && aspectRatio < 0.78) {
+    return {
+      ...materialNoteFeatureAssetPlacement,
+      height: 260,
+      width: 206,
+      x: 406,
+      y: 592,
+    };
+  }
+
+  return { ...materialNoteFeatureAssetPlacement };
+}
+
+function resolveMaterialFeatureImageFit(asset?: Asset): ImageFit {
+  if (hasContainFirstCapability(asset)) {
+    return "contain";
+  }
+
+  const aspectRatio = assetAspectRatio(asset);
+
+  if (aspectRatio && (aspectRatio < 0.78 || aspectRatio > 1.28)) {
+    return "contain";
+  }
+
+  return "cover";
+}
+
+function hasContainFirstCapability(asset?: Asset) {
+  return Boolean(
+    asset?.capabilities?.some((capability) =>
+      containFirstCapabilities.has(capability)
+    )
+  );
+}
+
+function assetAspectRatio(asset?: Asset) {
+  const width = asset?.file?.width;
+  const height = asset?.file?.height;
+
+  if (!width || !height || width <= 0 || height <= 0) {
+    return undefined;
+  }
+
+  return width / height;
 }
 
 function createEmotionStaticTextNodes(

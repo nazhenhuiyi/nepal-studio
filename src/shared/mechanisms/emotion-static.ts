@@ -1,5 +1,6 @@
 import type {
   EmotionStaticVariantId,
+  MechanismSlotEditBounds,
   MechanismSettings,
   PageLayoutPlacement,
   PageTextStyle,
@@ -76,6 +77,14 @@ const sharedTextPlacements = {
   },
 } satisfies Record<EmotionStaticTextSlotId, PageLayoutPlacement>;
 
+export const materialNoteFeatureAssetPlacement = {
+  height: 236,
+  rotation: -3,
+  width: 220,
+  x: 394,
+  y: 604,
+} satisfies MechanismSlotEditBounds;
+
 const defaultEmotionStaticTextStyles = {
   body: {
     color: "#3d3026",
@@ -126,6 +135,22 @@ export const emotionStaticVariants: EmotionStaticVariant[] = [
     id: "material-note",
     label: "素材承接页",
     swatch: "#f5efe3",
+    textPlacements: {
+      tinyNote: {
+        height: 64,
+        rotation: -1.4,
+        width: 300,
+        x: 102,
+        y: 780,
+        zIndex: 55,
+      },
+    },
+    textStyles: {
+      tinyNote: {
+        fontSize: 20,
+        textAlign: "left",
+      },
+    },
   }),
 ];
 

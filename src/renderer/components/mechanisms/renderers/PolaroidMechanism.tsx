@@ -10,7 +10,7 @@ import { motion } from "motion/react";
 import { hasMechanismSlotDoodle } from "@/components/doodles/doodle-utils";
 import { PageDecorationLayer } from "@/components/decorations/PageDecorationLayer";
 import { cn } from "@/lib/utils";
-import type { PageTextBinding } from "@shared/types";
+import type { Asset, PageTextBinding } from "@shared/types";
 import { MechanismCanvasFrame } from "../canvas/MechanismCanvasFrame";
 import type { MechanismRendererProps } from "../registry/mechanism-renderer-types";
 import { MechanismCanvasEditLayer } from "../canvas/MechanismCanvasEditLayer";
@@ -47,8 +47,8 @@ const slotMouthInsideWidth = 320;
 const slotMouthInsideHeight = 25;
 const slotMouthSeamY = 316 + slotMouthOffsetY;
 const slotMouthLayerHeight = slotMouthFrameY + slotMouthFrameHeight + 12;
-const cardWidth = 300;
-const cardHeight = 400;
+const cardWidth = 340;
+const cardHeight = 430;
 const cardLeft = cameraLeft + (cameraWidth - cardWidth) / 2;
 const cardTop = cameraTop + 314 + slotMouthOffsetY;
 const stageWidth = 720;
@@ -123,6 +123,7 @@ export function PolaroidMechanism({
   const backgroundSource = slotAssetSource(assets, slots, "backgroundAsset");
   const photoAsset = slotAsset(assets, slots, "photoAsset");
   const photoSource = assetImageSource(photoAsset);
+  const photoDisplayMode = resolvePolaroidPhotoDisplayMode(photoAsset);
 
   useEffect(() => {
     if (interactionState === "activated") {
@@ -307,21 +308,29 @@ export function PolaroidMechanism({
             transformStyle: "preserve-3d",
           }}
         >
-          <div className="absolute inset-0 overflow-hidden rounded-[6px] border border-[#886f4c]/15 bg-[#fffaf0] p-[22px_22px_28px] shadow-[0_18px_28px_rgba(86,58,35,0.17),0_7px_10px_rgba(86,58,35,0.08),inset_0_0_0_6px_rgba(255,255,255,0.34)] [backface-visibility:hidden]">
-            <div className="relative h-[238px] overflow-hidden rounded-[4px] bg-[#ddd5c1] shadow-[inset_0_0_0_1px_rgba(47,38,31,0.14)]">
+          <div className="absolute inset-0 overflow-hidden rounded-[6px] border border-[#886f4c]/15 bg-[#fffaf0] p-[18px_18px_34px] shadow-[0_18px_28px_rgba(86,58,35,0.17),0_7px_10px_rgba(86,58,35,0.08),inset_0_0_0_6px_rgba(255,255,255,0.34)] [backface-visibility:hidden]">
+            <div
+              className="relative h-[292px] overflow-hidden rounded-[4px] bg-[#ddd5c1] shadow-[inset_0_0_0_1px_rgba(47,38,31,0.14)]"
+              data-polaroid-layer="photo-frame"
+            >
               {photoSource ? (
                 <motion.img
                   alt={captionText || fieldText(photoAsset?.title) || "拍立得照片"}
                   animate={{
                     filter: isCardVisible
                       ? [
-                          "brightness(1.64) contrast(0.62) saturate(0.14) sepia(0.26)",
-                          "brightness(1.22) contrast(0.82) saturate(0.46) sepia(0.2)",
-                          "brightness(1.04) contrast(0.94) saturate(0.78) sepia(0.13)",
+                          "brightness(1.24) contrast(0.82) saturate(0.62) sepia(0.14)",
+                          "brightness(1.08) contrast(0.94) saturate(0.86) sepia(0.06)",
+                          "brightness(1) contrast(1) saturate(1) sepia(0.02)",
                         ]
-                      : "brightness(1.64) contrast(0.62) saturate(0.14) sepia(0.26)",
+                      : "brightness(1.24) contrast(0.82) saturate(0.62) sepia(0.14)",
                   }}
-                  className="size-full object-cover"
+                  className={cn(
+                    "size-full",
+                    photoDisplayMode === "contain" ? "object-contain p-1" : "object-cover"
+                  )}
+                  data-polaroid-fit={photoDisplayMode}
+                  data-polaroid-layer="photo-image"
                   draggable={false}
                   initial={false}
                   src={photoSource}
@@ -330,7 +339,7 @@ export function PolaroidMechanism({
               ) : null}
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 opacity-70 mix-blend-overlay"
+                className="pointer-events-none absolute inset-0 opacity-30 mix-blend-overlay"
                 style={{
                   background:
                     "radial-gradient(circle at 16% 22%, rgba(255, 247, 218, 0.42), transparent 32%), radial-gradient(circle at 82% 72%, rgba(58, 122, 164, 0.22), transparent 34%), linear-gradient(180deg, rgba(255,255,255,0.1), rgba(112,84,55,0.18))",
@@ -338,7 +347,7 @@ export function PolaroidMechanism({
               />
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 opacity-35 mix-blend-multiply"
+                className="pointer-events-none absolute inset-0 opacity-[0.16] mix-blend-multiply"
                 style={{
                   background:
                     "repeating-radial-gradient(circle at 28% 32%, rgba(38, 29, 20, 0.14) 0 1px, transparent 1px 5px), repeating-linear-gradient(0deg, rgba(255,255,255,0.12) 0 1px, transparent 1px 9px)",
@@ -347,7 +356,7 @@ export function PolaroidMechanism({
               <motion.span
                 aria-hidden="true"
                 animate={{
-                  opacity: isCardVisible ? [0.94, 0.74, 0.28, 0.1] : 0.94,
+                  opacity: isCardVisible ? [0.76, 0.48, 0.14, 0.04] : 0.76,
                 }}
                 className="pointer-events-none absolute inset-0 mix-blend-lighten"
                 initial={false}
@@ -434,7 +443,9 @@ export function PolaroidMechanism({
 
       <PolaroidFlashLayer flashPulse={flashPulse} />
 
-      <PageTextLayer layerName="polaroid" nodes={hintTextNodes} />
+      {!isCardVisible || isCanvasEditing ? (
+        <PageTextLayer layerName="polaroid" nodes={hintTextNodes} />
+      ) : null}
 
       <MechanismCanvasEditLayer
         editController={editController}
@@ -1034,4 +1045,48 @@ function createTextNode(
 
 function limitText(value: string, limit: number) {
   return Array.from(value.trim()).slice(0, limit).join("");
+}
+
+type ImageDisplayMode = "contain" | "cover";
+
+const detailPreservingCapabilities = new Set<NonNullable<Asset["capabilities"]>[number]>([
+  "comic-panel",
+  "label-card",
+  "magnet-card",
+  "photo-card",
+  "stamp",
+  "transparent-cutout",
+]);
+
+function resolvePolaroidPhotoDisplayMode(asset?: Asset): ImageDisplayMode {
+  if (hasDetailPreservingCapability(asset)) {
+    return "contain";
+  }
+
+  const aspectRatio = assetAspectRatio(asset);
+
+  if (aspectRatio && (aspectRatio < 0.72 || aspectRatio > 1.42)) {
+    return "contain";
+  }
+
+  return "cover";
+}
+
+function hasDetailPreservingCapability(asset?: Asset) {
+  return Boolean(
+    asset?.capabilities?.some((capability) =>
+      detailPreservingCapabilities.has(capability)
+    )
+  );
+}
+
+function assetAspectRatio(asset?: Asset) {
+  const width = asset?.file?.width;
+  const height = asset?.file?.height;
+
+  if (!width || !height || width <= 0 || height <= 0) {
+    return undefined;
+  }
+
+  return width / height;
 }

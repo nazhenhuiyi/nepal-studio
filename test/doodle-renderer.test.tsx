@@ -921,6 +921,22 @@ describe("doodle renderer smoke", () => {
     expect(html).toContain("她说今天要开心");
   });
 
+  it("preserves generated material note cards inside the feature frame", () => {
+    const asset: Asset = {
+      ...createImageAsset("asset-feature-card", "assets/generated/card.png"),
+      capabilities: ["magnet-card", "transparent-cutout"],
+    };
+    const html = renderToString(
+      <MechanismPreview
+        assets={[asset]}
+        page={createMaterialNotePage(asset.id)}
+      />
+    );
+
+    expect(html).toContain('data-emotion-static-layer="feature-card"');
+    expect(html).toContain('data-emotion-static-fit="contain"');
+  });
+
   it("renders birthday cake default and activated text states", () => {
     const page = withDecorations(createBirthdayCakePage(), [
       createDecoration(

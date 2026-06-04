@@ -150,27 +150,27 @@ const fortuneDrawTextPlacements = {
 
 const polaroidTextPlacements = {
   backNote: {
-    height: 140,
+    height: 160,
     rotation: -0.8,
-    width: 202,
-    x: 266,
-    y: 570,
+    width: 268,
+    x: 246,
+    y: 542,
     zIndex: 47,
   },
   dateLabel: {
     height: 34,
     rotation: 2.5,
-    width: 86,
-    x: 405,
-    y: 750,
+    width: 90,
+    x: 445,
+    y: 845,
     zIndex: 47,
   },
   photoCaption: {
-    height: 58,
+    height: 52,
     rotation: -1.2,
-    width: 154,
-    x: 239,
-    y: 696,
+    width: 206,
+    x: 235,
+    y: 790,
     zIndex: 47,
   },
   shutterHint: {

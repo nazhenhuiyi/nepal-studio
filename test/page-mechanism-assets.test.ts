@@ -12,6 +12,7 @@ import {
   updateMechanismAssetSlotIds,
   updateMechanismSkinOverride,
 } from "../src/shared/mechanisms/asset-slots";
+import { materialNoteFeatureAssetPlacement } from "../src/shared/mechanisms/emotion-static";
 import { getMechanismTemplate } from "../src/shared/mechanisms/templates";
 import type {
   Asset,
@@ -382,13 +383,7 @@ describe("page mechanism asset helpers", () => {
         "stamp",
         "transparent-cutout",
       ],
-      editBounds: {
-        height: 172,
-        rotation: -3,
-        width: 155,
-        x: 430,
-        y: 612,
-      },
+      editBounds: materialNoteFeatureAssetPlacement,
       label: "小照片/卡片",
     });
     expect(
