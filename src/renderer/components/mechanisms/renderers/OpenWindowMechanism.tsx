@@ -1,6 +1,6 @@
 import { useState, type KeyboardEvent, type ReactNode } from "react";
 import { motion } from "motion/react";
-import { PageDecorationLayer } from "@/components/decorations/PageDecorationLayer";
+import { DecorationAnchorSlot } from "@/components/decorations/DecorationPortal";
 import { cn } from "@/lib/utils";
 import type { PageTextBinding } from "@shared/types";
 import {
@@ -233,9 +233,8 @@ export function OpenWindowMechanism({
             />
           ) : null}
           <div className="absolute inset-0 rounded-[3px] bg-[radial-gradient(circle_at_42%_26%,rgba(255,255,255,0.25),transparent_36%),linear-gradient(180deg,rgba(45,118,150,0.02),rgba(49,110,76,0.1))]" />
-          <PageDecorationLayer
+          <DecorationAnchorSlot
             anchor={{ type: "mechanismPart", partId: "open-window-inside" }}
-            page={page}
           />
         </motion.div>
         <img
@@ -255,9 +254,8 @@ export function OpenWindowMechanism({
           side="left"
           textNodes={leftDoorTextNodes}
         >
-          <PageDecorationLayer
+          <DecorationAnchorSlot
             anchor={{ type: "mechanismPart", partId: "open-window-left-door" }}
-            page={page}
           />
         </WindowDoor>
         <WindowDoor
@@ -268,9 +266,8 @@ export function OpenWindowMechanism({
           side="right"
           textNodes={rightDoorTextNodes}
         >
-          <PageDecorationLayer
+          <DecorationAnchorSlot
             anchor={{ type: "mechanismPart", partId: "open-window-right-door" }}
-            page={page}
           />
         </WindowDoor>
       </div>
@@ -304,9 +301,8 @@ export function OpenWindowMechanism({
             draggable={false}
             src={noteStripSource}
           />
-          <PageDecorationLayer
+          <DecorationAnchorSlot
             anchor={{ type: "mechanismPart", partId: "open-window-note-strip" }}
-            page={page}
           />
         </div>
         <PageTextLayer layerName="open-window-reveal" nodes={revealTextNodes} />

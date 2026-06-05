@@ -1,6 +1,6 @@
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
-import { PageDecorationLayer } from "@/components/decorations/PageDecorationLayer";
+import { DecorationAnchorSlot } from "@/components/decorations/DecorationPortal";
 import { clamp, interpolate } from "@/lib/math";
 import { cn } from "@/lib/utils";
 import { MechanismCanvasFrame } from "../canvas/MechanismCanvasFrame";
@@ -230,9 +230,8 @@ export function PullTabMechanism({
               paperEdge={paperEdge}
               presetId={materialPreset.id}
             />
-            <PageDecorationLayer
+            <DecorationAnchorSlot
               anchor={{ type: "mechanismPart", partId: "pull-tab-card" }}
-              page={page}
             />
           </div>
           <PageTextLayer
@@ -248,9 +247,8 @@ export function PullTabMechanism({
         presetId={materialPreset.id}
         progress={boundedProgress}
       >
-        <PageDecorationLayer
+        <DecorationAnchorSlot
           anchor={{ type: "mechanismPart", partId: "pull-tab-pocket" }}
-          page={page}
         />
       </PullTabPocket>
       <motion.button

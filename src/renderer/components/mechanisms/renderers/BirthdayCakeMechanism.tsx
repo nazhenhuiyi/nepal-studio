@@ -1,10 +1,10 @@
 import { useEffect, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { motion } from "motion/react";
+import { DecorationAnchorSlot } from "@/components/decorations/DecorationPortal";
 import { cn } from "@/lib/utils";
 import type { PageTextBinding } from "@shared/types";
 import { MechanismCanvasEditLayer } from "../canvas/MechanismCanvasEditLayer";
 import { MechanismCanvasFrame } from "../canvas/MechanismCanvasFrame";
-import { PageDecorationLayer } from "@/components/decorations/PageDecorationLayer";
 import { PageTextLayer, type PageTextLayerNode } from "../canvas/PageTextLayer";
 import {
   defaultPageTextPlacement,
@@ -148,9 +148,8 @@ export function BirthdayCakeMechanism({
             className="absolute left-[168px] top-[-4px] h-24 w-48 rounded-full bg-[#ffd66b]/35 blur-2xl"
           />
         ) : null}
-        <PageDecorationLayer
+        <DecorationAnchorSlot
           anchor={{ type: "mechanismPart", partId: "birthday-cake-base" }}
-          page={page}
         />
       </motion.button>
 

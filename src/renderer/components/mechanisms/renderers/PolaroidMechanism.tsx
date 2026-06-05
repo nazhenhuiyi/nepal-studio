@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import { motion } from "motion/react";
-import { PageDecorationLayer } from "@/components/decorations/PageDecorationLayer";
+import { DecorationAnchorSlot } from "@/components/decorations/DecorationPortal";
 import { cn } from "@/lib/utils";
 import type { Asset, PageTextBinding } from "@shared/types";
 import { MechanismCanvasFrame } from "../canvas/MechanismCanvasFrame";
@@ -387,13 +387,12 @@ export function PolaroidMechanism({
             <CanvasOffsetLayer>
               <PageTextLayer layerName="polaroid-front" nodes={frontTextNodes} />
             </CanvasOffsetLayer>
-            <PageDecorationLayer
+            <DecorationAnchorSlot
               anchor={{
                 type: "mechanismPart",
                 partId: "polaroid-paper",
                 side: "front",
               }}
-              page={page}
             />
           </div>
 
@@ -414,13 +413,12 @@ export function PolaroidMechanism({
             <CanvasOffsetLayer>
               <PageTextLayer layerName="polaroid-back" nodes={backTextNodes} />
             </CanvasOffsetLayer>
-            <PageDecorationLayer
+            <DecorationAnchorSlot
               anchor={{
                 type: "mechanismPart",
                 partId: "polaroid-paper",
                 side: "back",
               }}
-              page={page}
             />
           </div>
         </div>

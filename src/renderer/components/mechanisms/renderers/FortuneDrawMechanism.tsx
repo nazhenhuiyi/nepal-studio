@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import { motion } from "motion/react";
-import { PageDecorationLayer } from "@/components/decorations/PageDecorationLayer";
+import { DecorationAnchorSlot } from "@/components/decorations/DecorationPortal";
 import { clamp, interpolate } from "@/lib/math";
 import { cn } from "@/lib/utils";
 import type { PageTextBinding } from "@shared/types";
@@ -274,9 +274,8 @@ export function FortuneDrawMechanism({
           transition={{ type: "spring", stiffness: 330, damping: 33 }}
         >
           <FortuneMovingStick>
-            <PageDecorationLayer
+            <DecorationAnchorSlot
               anchor={{ type: "mechanismPart", partId: "fortune-stick" }}
-              page={page}
             />
           </FortuneMovingStick>
           <FortuneStickTextLayer
@@ -287,9 +286,8 @@ export function FortuneDrawMechanism({
       </div>
 
       <FortuneBoxFront boxLift={boxLift} progress={boundedProgress}>
-        <PageDecorationLayer
+        <DecorationAnchorSlot
           anchor={{ type: "mechanismPart", partId: "fortune-box-front" }}
-          page={page}
         />
       </FortuneBoxFront>
       <FortuneBoxLid boxLift={boxLift} progress={boundedProgress} />

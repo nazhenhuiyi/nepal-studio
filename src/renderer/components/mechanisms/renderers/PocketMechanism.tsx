@@ -5,7 +5,7 @@ import {
   type ReactNode,
 } from "react";
 import { motion } from "motion/react";
-import { PageDecorationLayer } from "@/components/decorations/PageDecorationLayer";
+import { DecorationAnchorSlot } from "@/components/decorations/DecorationPortal";
 import { cn } from "@/lib/utils";
 import type { Asset, PageTextBinding, SlotValue } from "@shared/types";
 import { MechanismCanvasFrame } from "../canvas/MechanismCanvasFrame";
@@ -357,9 +357,8 @@ export function PocketMechanism({
             index={normalizedActiveIndex}
             showDetails={cardDetailsVisible}
           >
-            <PageDecorationLayer
+            <DecorationAnchorSlot
               anchor={{ type: "mechanismPart", partId: "pocket-card" }}
-              page={page}
             />
           </PocketMemoryCard>
           {cardDetailsVisible ? (
@@ -403,9 +402,8 @@ export function PocketMechanism({
           draggable={false}
           src={pocketFrontSource}
         />
-        <PageDecorationLayer
+        <DecorationAnchorSlot
           anchor={{ type: "mechanismPart", partId: "pocket-front" }}
-          page={page}
         />
       </motion.div>
 

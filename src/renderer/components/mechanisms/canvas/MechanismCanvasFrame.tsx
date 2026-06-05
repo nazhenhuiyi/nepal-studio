@@ -9,7 +9,11 @@ import {
   type ReactNode,
 } from "react";
 import { cn } from "@/lib/utils";
-import { PageDecorationLayer } from "@/components/decorations/PageDecorationLayer";
+import {
+  DecorationAnchorSlot,
+  DecorationPortalProvider,
+  PageDecorationPortalRenderer,
+} from "@/components/decorations/DecorationPortal";
 import type { Page } from "@shared/types";
 import type { CanvasPaperPreset } from "./canvas-paper";
 import paperSurfaceStyles from "@/components/paper/PaperSurface.module.css";
@@ -108,22 +112,20 @@ export const MechanismCanvasFrame = forwardRef<
           )}
           style={stageStyle}
         >
-          <PageDecorationLayer
-            className="z-0"
-            page={page}
-            renderMode="decorations"
-          />
-          <div
-            className="absolute inset-0 z-10"
-            data-mechanism-canvas-layer="mechanism-content"
-          >
-            {children}
-          </div>
-          <PageDecorationLayer
-            className="z-[490]"
-            page={page}
-            renderMode="editOverlays"
-          />
+          <DecorationPortalProvider page={page}>
+            <DecorationAnchorSlot className="z-0" surface="decorations" />
+            <div
+              className="absolute inset-0 z-10"
+              data-mechanism-canvas-layer="mechanism-content"
+            >
+              {children}
+            </div>
+            <DecorationAnchorSlot
+              className="z-[490]"
+              surface="editOverlays"
+            />
+            <PageDecorationPortalRenderer />
+          </DecorationPortalProvider>
         </div>
       </div>
     </section>

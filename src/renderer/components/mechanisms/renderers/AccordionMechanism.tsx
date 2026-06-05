@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { motion } from "motion/react";
-import { PageDecorationLayer } from "@/components/decorations/PageDecorationLayer";
+import { DecorationAnchorSlot } from "@/components/decorations/DecorationPortal";
 import { clamp, interpolate } from "@/lib/math";
 import { cn } from "@/lib/utils";
 import type { Asset, PageTextBinding, SlotValue } from "@shared/types";
@@ -347,12 +347,11 @@ export function AccordionMechanism({
               progress={boundedProgress}
               skinConfig={skinConfig}
             >
-              <PageDecorationLayer
+              <DecorationAnchorSlot
                 anchor={{
                   type: "mechanismPart",
                   partId: `accordion-fold-${index}`,
                 }}
-                page={page}
               />
             </AccordionFoldPanel>
           );
@@ -462,9 +461,8 @@ export function AccordionMechanism({
             </span>
           )}
         </span>
-        <PageDecorationLayer
+        <DecorationAnchorSlot
           anchor={{ type: "mechanismPart", partId: "accordion-pull-tab" }}
-          page={page}
         />
       </motion.button>
 
