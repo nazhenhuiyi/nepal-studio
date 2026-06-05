@@ -9,52 +9,6 @@ import {
 import type { Page } from "../src/shared/types";
 
 describe("page text editor data helpers", () => {
-  it("collects editable mechanism text slots without page metadata fields", () => {
-    const items = collectPageTextEditorItems(createLightRevealPage());
-
-    expect(items.map((item) => item.key)).not.toContain("pageField:title");
-    expect(items.map((item) => item.key)).not.toContain("pageField:story");
-    expect(items.map((item) => item.key)).not.toContain("pageField:caption");
-    expect(
-      items.find((item) => item.key === "mechanismSlot:darkLayerText")
-    ).toMatchObject({
-      group: "机关文字",
-      label: "明面短句",
-      required: true,
-      value: "明面短句",
-    });
-    expect(items.map((item) => item.key)).toContain("mechanismSlot:revealText");
-    expect(
-      items.find((item) => item.key === "mechanismSlot:revealText")
-    ).toMatchObject({
-      group: "机关文字",
-      label: "光照显露文字",
-      required: true,
-      value: "显露文字",
-    });
-  });
-
-  it("collects film projector text slots", () => {
-    const items = collectPageTextEditorItems(createFilmProjectorPage());
-
-    expect(
-      items.find((item) => item.key === "mechanismSlot:filmLines")
-    ).toMatchObject({
-      group: "机关文字",
-      label: "胶片短句",
-      required: true,
-      value: "那天风很轻。\n光落在你肩上。",
-    });
-    expect(
-      items.find((item) => item.key === "mechanismSlot:playHint")
-    ).toMatchObject({
-      group: "机关文字",
-      label: "播放提示",
-      required: false,
-      value: "按下播放键",
-    });
-  });
-
   it("collects the pull-tab ticket text slot", () => {
     const items = collectPageTextEditorItems(createPullTabPage());
 
@@ -118,27 +72,6 @@ describe("page text editor data helpers", () => {
     });
   });
 
-  it("collects fortune draw text slots", () => {
-    const items = collectPageTextEditorItems(createFortuneDrawPage());
-
-    expect(
-      items.find((item) => item.key === "mechanismSlot:fortuneText")
-    ).toMatchObject({
-      group: "机关文字",
-      label: "签文",
-      required: true,
-      value: "上上签一切都顺顺顺",
-    });
-    expect(
-      items.find((item) => item.key === "mechanismSlot:drawHint")
-    ).toMatchObject({
-      group: "机关文字",
-      label: "抽签提示",
-      required: false,
-      value: "抽一支看看",
-    });
-  });
-
   it("collects polaroid text slots", () => {
     const items = collectPageTextEditorItems(createPolaroidPage());
 
@@ -173,85 +106,6 @@ describe("page text editor data helpers", () => {
       label: "快门提示",
       required: false,
       value: "按下快门",
-    });
-  });
-
-  it("collects retro gachapon text slots", () => {
-    const items = collectPageTextEditorItems(createRetroGachaponPage());
-
-    expect(
-      items.find((item) => item.key === "mechanismSlot:capsuleText")
-    ).toMatchObject({
-      group: "机关文字",
-      label: "胶囊纸条",
-      required: true,
-      value: "你今天也被认真喜欢着。",
-    });
-    expect(
-      items.find((item) => item.key === "mechanismSlot:machineLabel")
-    ).toMatchObject({
-      group: "机关文字",
-      label: "机器标签",
-      required: false,
-      value: "今日扭蛋",
-    });
-    expect(
-      items.find((item) => item.key === "mechanismSlot:pullHint")
-    ).toMatchObject({
-      group: "机关文字",
-      label: "拉杆提示",
-      required: false,
-      value: "拉下拉杆",
-    });
-  });
-
-  it("collects scratch card text slots", () => {
-    const items = collectPageTextEditorItems(createScratchCardPage());
-
-    expect(
-      items.find((item) => item.key === "mechanismSlot:hiddenText")
-    ).toMatchObject({
-      group: "机关文字",
-      label: "隐藏短句",
-      required: true,
-      value: "你拥有一整天的偏爱。",
-    });
-    expect(
-      items.find((item) => item.key === "mechanismSlot:dateLabel")
-    ).toMatchObject({
-      group: "机关文字",
-      label: "日期标签",
-      required: false,
-      value: "2026.05.20",
-    });
-    expect(
-      items.find((item) => item.key === "mechanismSlot:prizeText")
-    ).toMatchObject({
-      group: "机关文字",
-      label: "奖品文案",
-      required: false,
-      value: "奖励：一个拥抱",
-    });
-  });
-
-  it("collects lucky wheel text slots", () => {
-    const items = collectPageTextEditorItems(createLuckyWheelPage());
-
-    expect(
-      items.find((item) => item.key === "mechanismSlot:wheelOptions")
-    ).toMatchObject({
-      group: "机关文字",
-      label: "转盘选项",
-      required: true,
-      value: "拥抱券\n奶茶券\n散步券\n电影夜",
-    });
-    expect(
-      items.find((item) => item.key === "mechanismSlot:resultText")
-    ).toMatchObject({
-      group: "机关文字",
-      label: "中奖纸条",
-      required: true,
-      value: "中奖：今晚一起散步。",
     });
   });
 
@@ -358,38 +212,21 @@ describe("page text editor data helpers", () => {
     });
   });
 
-  it("collects piano text slots without exposing song settings", () => {
-    const items = collectPageTextEditorItems(createPianoPage());
-
-    expect(items.map((item) => item.key)).toContain("mechanismSlot:songTitle");
-    expect(items.map((item) => item.key)).toContain("mechanismSlot:playHint");
-    expect(items.map((item) => item.key)).not.toContain("mechanismSlot:songId");
-    expect(
-      items.find((item) => item.key === "mechanismSlot:songTitle")
-    ).toMatchObject({
-      group: "机关文字",
-      label: "曲名",
-      required: false,
-      value: "两只老虎",
-    });
-  });
-
   it("saves mechanism slot text", () => {
-    const page = createLightRevealPage();
+    const page = createOpenWindowPage();
     const nextPage = updatePageTextValue(
       page,
-      { type: "mechanismSlot", slotId: "darkLayerText" },
-      "新的明面短句",
+      { type: "mechanismSlot", slotId: "windowTitle" },
+      "新的窗上标题",
       "2026-05-17T00:00:01.000Z"
     );
 
-    expect(nextPage.mechanism.content.darkLayerText).toEqual({
+    expect(nextPage.mechanism.content.windowTitle).toEqual({
       type: "text",
       field: {
         confirmedByUser: true,
         origin: "user",
-        sourceIds: ["asset-1"],
-        value: "新的明面短句",
+        value: "新的窗上标题",
       },
     });
     expect(nextPage.layout).toBe(page.layout);
@@ -397,10 +234,10 @@ describe("page text editor data helpers", () => {
   });
 
   it("saves core typography style on the text layout node", () => {
-    const page = createLightRevealPage();
+    const page = createOpenWindowPage();
     const nextPage = updatePageTextStyle(
       page,
-      { type: "mechanismSlot", slotId: "darkLayerText" },
+      { type: "mechanismSlot", slotId: "windowTitle" },
       {
         color: "#2459bc",
         fontFamily: "kaiti",
@@ -414,11 +251,11 @@ describe("page text editor data helpers", () => {
     const textNode = nextPage.layout?.textNodes?.find(
       (node) =>
         node.binding.type === "mechanismSlot" &&
-        node.binding.slotId === "darkLayerText"
+        node.binding.slotId === "windowTitle"
     );
 
     expect(textNode).toMatchObject({
-      binding: { type: "mechanismSlot", slotId: "darkLayerText" },
+      binding: { type: "mechanismSlot", slotId: "windowTitle" },
       style: {
         color: "#2459bc",
         fontFamily: "kaiti",
@@ -432,10 +269,10 @@ describe("page text editor data helpers", () => {
   });
 
   it("normalizes unsafe text style values before saving", () => {
-    const page = createLightRevealPage();
+    const page = createOpenWindowPage();
     const nextPage = updatePageTextStyle(
       page,
-      { type: "mechanismSlot", slotId: "darkLayerText" },
+      { type: "mechanismSlot", slotId: "windowTitle" },
       {
         color: "blue",
         fontSize: 300,
@@ -448,7 +285,7 @@ describe("page text editor data helpers", () => {
     const textNode = nextPage.layout?.textNodes?.find(
       (node) =>
         node.binding.type === "mechanismSlot" &&
-        node.binding.slotId === "darkLayerText"
+        node.binding.slotId === "windowTitle"
     );
 
     expect(textNode?.style).toEqual({
@@ -458,10 +295,10 @@ describe("page text editor data helpers", () => {
   });
 
   it("saves text expression on the text layout node", () => {
-    const page = createLightRevealPage();
+    const page = createOpenWindowPage();
     const nextPage = updatePageTextExpression(
       page,
-      { type: "mechanismSlot", slotId: "darkLayerText" },
+      { type: "mechanismSlot", slotId: "windowTitle" },
       {
         emphasis: [
           { text: "明面", treatment: "warm-marker" },
@@ -474,7 +311,7 @@ describe("page text editor data helpers", () => {
     const textNode = nextPage.layout?.textNodes?.find(
       (node) =>
         node.binding.type === "mechanismSlot" &&
-        node.binding.slotId === "darkLayerText"
+        node.binding.slotId === "windowTitle"
     );
 
     expect(textNode).toMatchObject({
@@ -597,10 +434,10 @@ describe("page text editor data helpers", () => {
   });
 
   it("normalizes empty text expression values before saving", () => {
-    const page = createLightRevealPage();
+    const page = createOpenWindowPage();
     const nextPage = updatePageTextExpression(
       page,
-      { type: "mechanismSlot", slotId: "darkLayerText" },
+      { type: "mechanismSlot", slotId: "windowTitle" },
       {
         emphasis: [{ text: " ", treatment: "warm-marker" }],
         preset: "unknown",
@@ -613,79 +450,25 @@ describe("page text editor data helpers", () => {
   });
 
   it("creates an optional mechanism text slot when saving", () => {
-    const page = createLightRevealPage();
+    const page = createPullTabPage();
     const nextPage = updatePageTextValue(
       page,
-      { type: "mechanismSlot", slotId: "revealHint" },
-      "拖动光片",
+      { type: "mechanismSlot", slotId: "pullHint" },
+      "拖出票根",
       "2026-05-17T00:00:01.000Z"
     );
 
-    expect(nextPage.mechanism.content.revealHint).toEqual({
+    expect(nextPage.mechanism.content.pullHint).toEqual({
       type: "text",
       field: {
         confirmedByUser: true,
         origin: "user",
-        value: "拖动光片",
+        value: "拖出票根",
       },
     });
     expect(nextPage.layout).toBe(page.layout);
   });
 });
-
-function createLightRevealPage(): Page {
-  const now = "2026-05-17T00:00:00.000Z";
-
-  return {
-    id: "page-text",
-    order: 0,
-    title: { value: "标题", origin: "ai", confirmedByUser: false },
-    chapter: { value: "章节", origin: "ai", confirmedByUser: false },
-    story: { value: "故事", origin: "ai", confirmedByUser: false },
-    layout: {
-      textNodes: [
-        {
-          id: "text-mechanismSlot-darkLayerText",
-          binding: { type: "mechanismSlot", slotId: "darkLayerText" },
-          placement: {
-            height: 100,
-            rotation: 0,
-            width: 320,
-            x: 120,
-            y: 240,
-            zIndex: 4,
-          },
-        },
-      ],
-    },
-    mechanism: {
-      id: "mechanism-light",
-      templateId: "light-reveal",
-      skin: { id: "default" },
-content: {
-        darkLayerText: {
-          type: "text",
-          field: {
-            value: "明面短句",
-            origin: "ai",
-            confirmedByUser: false,
-            sourceIds: ["asset-1"],
-          },
-        },
-        revealText: {
-          type: "text",
-          field: {
-            value: "显露文字",
-            origin: "ai",
-            confirmedByUser: false,
-          },
-        },
-      },
-    },
-    createdAt: now,
-    updatedAt: now,
-  };
-}
 
 function createEmotionStaticPage(layout?: Page["layout"]): Page {
   const now = "2026-05-17T00:00:00.000Z";
@@ -734,43 +517,6 @@ function createEmotionStaticPage(layout?: Page["layout"]): Page {
   };
 }
 
-function createFilmProjectorPage(): Page {
-  const now = "2026-05-17T00:00:00.000Z";
-
-  return {
-    id: "page-film-projector",
-    order: 0,
-    title: { value: "旧电影", origin: "ai", confirmedByUser: false },
-    chapter: { value: "放映室", origin: "ai", confirmedByUser: false },
-    story: { value: "点击播放键，把照片投到幕布上。", origin: "ai", confirmedByUser: false },
-    mechanism: {
-      id: "mechanism-film-projector",
-      templateId: "film-projector",
-      skin: { id: "default" },
-content: {
-        filmLines: {
-          type: "text",
-          field: {
-            value: "那天风很轻。\n光落在你肩上。",
-            origin: "ai",
-            confirmedByUser: false,
-          },
-        },
-        playHint: {
-          type: "text",
-          field: {
-            value: "按下播放键",
-            origin: "ai",
-            confirmedByUser: false,
-          },
-        },
-      },
-    },
-    createdAt: now,
-    updatedAt: now,
-  };
-}
-
 function createPullTabPage(): Page {
   const now = "2026-05-17T00:00:00.000Z";
 
@@ -785,43 +531,6 @@ function createPullTabPage(): Page {
       templateId: "pull-tab",
       skin: { id: "default" },
 content: {},
-    },
-    createdAt: now,
-    updatedAt: now,
-  };
-}
-
-function createFortuneDrawPage(): Page {
-  const now = "2026-05-17T00:00:00.000Z";
-
-  return {
-    id: "page-fortune-draw",
-    order: 0,
-    title: { value: "标题", origin: "ai", confirmedByUser: false },
-    chapter: { value: "章节", origin: "ai", confirmedByUser: false },
-    story: { value: "故事", origin: "ai", confirmedByUser: false },
-    mechanism: {
-      id: "mechanism-fortune-draw",
-      templateId: "fortune-draw",
-      skin: { id: "default" },
-content: {
-        drawHint: {
-          type: "text",
-          field: {
-            value: "抽一支看看",
-            origin: "ai",
-            confirmedByUser: false,
-          },
-        },
-        fortuneText: {
-          type: "text",
-          field: {
-            value: "上上签一切都顺顺顺",
-            origin: "ai",
-            confirmedByUser: false,
-          },
-        },
-      },
     },
     createdAt: now,
     updatedAt: now,
@@ -878,177 +587,6 @@ content: {
           type: "text",
           field: {
             value: "按下快门",
-            origin: "ai",
-            confirmedByUser: false,
-          },
-        },
-      },
-    },
-    createdAt: now,
-    updatedAt: now,
-  };
-}
-
-function createRetroGachaponPage(): Page {
-  const now = "2026-05-17T00:00:00.000Z";
-
-  return {
-    id: "page-retro-gachapon",
-    order: 0,
-    title: { value: "抽到今天的小惊喜", origin: "ai", confirmedByUser: false },
-    chapter: { value: "扭蛋时间", origin: "ai", confirmedByUser: false },
-    story: {
-      value: "拉下拉杆，让胶囊掉出一句小纸条。",
-      origin: "ai",
-      confirmedByUser: false,
-    },
-    mechanism: {
-      id: "mechanism-retro-gachapon",
-      templateId: "retro-gachapon",
-      skin: { id: "default" },
-content: {
-        capsuleText: {
-          type: "text",
-          field: {
-            value: "你今天也被认真喜欢着。",
-            origin: "ai",
-            confirmedByUser: false,
-          },
-        },
-        machineLabel: {
-          type: "text",
-          field: {
-            value: "今日扭蛋",
-            origin: "ai",
-            confirmedByUser: false,
-          },
-        },
-        pullHint: {
-          type: "text",
-          field: {
-            value: "拉下拉杆",
-            origin: "ai",
-            confirmedByUser: false,
-          },
-        },
-      },
-    },
-    createdAt: now,
-    updatedAt: now,
-  };
-}
-
-function createScratchCardPage(): Page {
-  const now = "2026-05-17T00:00:00.000Z";
-
-  return {
-    id: "page-scratch-card",
-    order: 0,
-    title: { value: "刮开今天的奖励", origin: "ai", confirmedByUser: false },
-    chapter: { value: "幸运刮刮卡", origin: "ai", confirmedByUser: false },
-    story: {
-      value: "拖动刮开银色涂层，看看藏着什么。",
-      origin: "ai",
-      confirmedByUser: false,
-    },
-    mechanism: {
-      id: "mechanism-scratch-card",
-      templateId: "scratch-card",
-      skin: { id: "default" },
-      content: {
-        scratchTitle: {
-          type: "text",
-          field: {
-            value: "今日兑奖",
-            origin: "ai",
-            confirmedByUser: false,
-          },
-        },
-        scratchHint: {
-          type: "text",
-          field: {
-            value: "刮开这里",
-            origin: "ai",
-            confirmedByUser: false,
-          },
-        },
-        hiddenText: {
-          type: "text",
-          field: {
-            value: "你拥有一整天的偏爱。",
-            origin: "ai",
-            confirmedByUser: false,
-          },
-        },
-        dateLabel: {
-          type: "text",
-          field: {
-            value: "2026.05.20",
-            origin: "ai",
-            confirmedByUser: false,
-          },
-        },
-        prizeText: {
-          type: "text",
-          field: {
-            value: "奖励：一个拥抱",
-            origin: "ai",
-            confirmedByUser: false,
-          },
-        },
-      },
-    },
-    createdAt: now,
-    updatedAt: now,
-  };
-}
-
-function createLuckyWheelPage(): Page {
-  const now = "2026-05-17T00:00:00.000Z";
-
-  return {
-    id: "page-lucky-wheel",
-    order: 0,
-    title: { value: "转到今天的幸运", origin: "ai", confirmedByUser: false },
-    chapter: { value: "幸运转盘", origin: "ai", confirmedByUser: false },
-    story: {
-      value: "点击或拖动转盘，等指针停下。",
-      origin: "ai",
-      confirmedByUser: false,
-    },
-    mechanism: {
-      id: "mechanism-lucky-wheel",
-      templateId: "lucky-wheel",
-      skin: { id: "default" },
-      content: {
-        wheelTitle: {
-          type: "text",
-          field: {
-            value: "今日幸运盘",
-            origin: "ai",
-            confirmedByUser: false,
-          },
-        },
-        spinHint: {
-          type: "text",
-          field: {
-            value: "转一下",
-            origin: "ai",
-            confirmedByUser: false,
-          },
-        },
-        wheelOptions: {
-          type: "text",
-          field: {
-            value: "拥抱券\n奶茶券\n散步券\n电影夜",
-            origin: "ai",
-            confirmedByUser: false,
-          },
-        },
-        resultText: {
-          type: "text",
-          field: {
-            value: "中奖：今晚一起散步。",
             origin: "ai",
             confirmedByUser: false,
           },
@@ -1224,48 +762,6 @@ content: {
           type: "text",
           field: {
             value: "拉开这一段",
-            origin: "ai",
-            confirmedByUser: false,
-          },
-        },
-      },
-    },
-    createdAt: now,
-    updatedAt: now,
-  };
-}
-
-function createPianoPage(): Page {
-  const now = "2026-05-17T00:00:00.000Z";
-
-  return {
-    id: "page-piano",
-    order: 0,
-    title: { value: "最后弹一遍", origin: "ai", confirmedByUser: false },
-    chapter: { value: "下课铃前", origin: "ai", confirmedByUser: false },
-    story: {
-      value: "点开钢琴机关播放最后一首歌。",
-      origin: "ai",
-      confirmedByUser: false,
-    },
-    mechanism: {
-      id: "mechanism-piano",
-      settings: { songId: "two-tigers" },
-      templateId: "piano",
-      skin: { id: "default" },
-content: {
-        playHint: {
-          type: "text",
-          field: {
-            value: "播放两只老虎",
-            origin: "ai",
-            confirmedByUser: false,
-          },
-        },
-        songTitle: {
-          type: "text",
-          field: {
-            value: "两只老虎",
             origin: "ai",
             confirmedByUser: false,
           },

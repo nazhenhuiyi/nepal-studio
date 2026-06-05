@@ -22,21 +22,9 @@ export const MECHANISM_TEMPLATE_IDS = [
   "pocket",
   "accordion",
   "pull-tab",
-  "fortune-draw",
   "polaroid",
-  "retro-gachapon",
-  "scratch-card",
-  "lucky-wheel",
-  "like-button",
-  "wish-bottle",
-  "birthday-cake",
   "open-window",
-  "light-reveal",
-  "film-projector",
-  "piano",
-  "starry-tunnel",
   "emotion-static",
-  "stop-motion-fireworks",
 ] as const;
 export type MechanismTemplateId = (typeof MECHANISM_TEMPLATE_IDS)[number];
 
@@ -85,7 +73,6 @@ export type MechanismInstance = {
 
 export type MechanismSettings = {
   emotionStaticVariant?: EmotionStaticVariantId;
-  songId?: string;
 };
 
 export const MECHANISM_MATERIAL_PRESET_IDS = [
@@ -210,7 +197,6 @@ export type MechanismTemplate = {
   surface?: MechanismSurfaceDefinition;
   animationPattern:
     | "cover-open"
-    | "light-reveal"
     | "static";
   difficulty: 1 | 2 | 3;
   interactionMode: "click" | "drag" | "toggle" | "none";

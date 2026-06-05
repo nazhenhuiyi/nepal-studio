@@ -97,21 +97,9 @@
               "pocket",
               "accordion",
               "pull-tab",
-              "fortune-draw",
               "polaroid",
-              "retro-gachapon",
-              "scratch-card",
-              "lucky-wheel",
-              "like-button",
-              "wish-bottle",
-              "birthday-cake",
               "open-window",
-              "light-reveal",
-              "film-projector",
-              "piano",
-              "starry-tunnel",
               "emotion-static",
-              "stop-motion-fireworks",
               "ending",
               "decoration"
             ]
@@ -711,21 +699,9 @@
             "pocket",
             "accordion",
             "pull-tab",
-            "fortune-draw",
             "polaroid",
-            "retro-gachapon",
-            "scratch-card",
-            "lucky-wheel",
-            "like-button",
-            "wish-bottle",
-            "birthday-cake",
             "open-window",
-            "light-reveal",
-            "film-projector",
-            "piano",
-            "starry-tunnel",
-            "emotion-static",
-            "stop-motion-fireworks"
+            "emotion-static"
           ]
         }
       }
@@ -756,9 +732,6 @@
             "quote",
             "material-note"
           ]
-        },
-        "songId": {
-          "type": "string"
         }
       }
     },

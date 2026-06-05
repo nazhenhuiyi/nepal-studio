@@ -589,7 +589,7 @@ function suggestedUsesForCapability(
   capability: AssetCapability
 ): AssetSuggestedUse[] {
   if (capability === "background-scene") {
-    return ["open-window", "starry-tunnel"];
+    return ["open-window"];
   }
 
   if (capability === "photo-card" || capability === "label-card") {

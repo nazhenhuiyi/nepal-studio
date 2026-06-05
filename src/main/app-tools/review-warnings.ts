@@ -4,13 +4,10 @@ import type { ReviewPageInteractionState } from "./nepal-app-tools";
 
 const primaryAssetHiddenByDefaultTemplateIds = new Set([
   "accordion",
-  "fortune-draw",
   "open-window",
   "pocket",
   "polaroid",
   "pull-tab",
-  "scratch-card",
-  "wish-bottle",
 ]);
 
 const activatedReviewStateTemplateIds = new Set([
@@ -19,7 +16,6 @@ const activatedReviewStateTemplateIds = new Set([
   "pocket",
   "polaroid",
   "pull-tab",
-  "starry-tunnel",
 ]);
 
 export function collectReviewWarnings(

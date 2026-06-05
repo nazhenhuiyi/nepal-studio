@@ -316,7 +316,7 @@ Verdict 也应拆开：
 - 梳理当前所有机制模板的 slots。
 - 为每个 template 定义 semantic extractor。
 - 明确字段命名、`sourcePath` 和 provenance 保留规则。
-- 先覆盖高频模板：`cover`、`polaroid`、`accordion`、`pocket`、`film-projector`、`stop-motion-fireworks`。
+- 先覆盖高频模板：`cover`、`emotion-static`、`polaroid`、`accordion`、`pocket`、`pull-tab`、`open-window`。
 
 ### Phase 2：实现只读 snapshot builder
 

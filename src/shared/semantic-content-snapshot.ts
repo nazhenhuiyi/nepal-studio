@@ -323,7 +323,6 @@ function slotContent(context: SnapshotContext) {
 function settingContent(context: SnapshotContext) {
   return compactRecord({
     emotionStaticVariant: context.page.mechanism.settings?.emotionStaticVariant,
-    songId: context.page.mechanism.settings?.songId,
   });
 }
 

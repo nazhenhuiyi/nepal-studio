@@ -89,52 +89,6 @@ const coverTextPlacements = {
   },
 } satisfies Record<string, PageLayoutPlacement>;
 
-const lightRevealTextPlacements = {
-  darkLayerText: {
-    height: 154,
-    rotation: 0,
-    width: 310,
-    x: 132,
-    y: 614,
-    zIndex: 38,
-  },
-  revealHint: {
-    height: 48,
-    rotation: 0,
-    width: 230,
-    x: 16,
-    y: 894,
-    zIndex: 44,
-  },
-  revealText: {
-    height: 170,
-    rotation: 0,
-    width: 300,
-    x: 256,
-    y: 236,
-    zIndex: 62,
-  },
-} satisfies Record<string, PageLayoutPlacement>;
-
-const fortuneDrawTextPlacements = {
-  drawHint: {
-    height: 40,
-    rotation: 0,
-    width: 286,
-    x: 217,
-    y: 820,
-    zIndex: 49,
-  },
-  fortuneText: {
-    height: 340,
-    rotation: 0,
-    width: 64,
-    x: 328,
-    y: 112,
-    zIndex: 34,
-  },
-} satisfies Record<string, PageLayoutPlacement>;
-
 const polaroidTextPlacements = {
   backNote: {
     height: 160,
@@ -170,208 +124,6 @@ const polaroidTextPlacements = {
   },
 } satisfies Record<string, PageLayoutPlacement>;
 
-const retroGachaponTextPlacements = {
-  capsuleText: {
-    height: 86,
-    rotation: -1.2,
-    width: 250,
-    x: 235,
-    y: 690,
-    zIndex: 61,
-  },
-  machineLabel: {
-    height: 48,
-    rotation: -0.8,
-    width: 172,
-    x: 274,
-    y: 463,
-    zIndex: 76,
-  },
-  pullHint: {
-    height: 38,
-    rotation: -1,
-    width: 256,
-    x: 232,
-    y: 840,
-    zIndex: 78,
-  },
-} satisfies Record<string, PageLayoutPlacement>;
-
-const scratchCardTextPlacements = {
-  dateLabel: {
-    height: 34,
-    rotation: -1.2,
-    width: 150,
-    x: 180,
-    y: 535,
-    zIndex: 52,
-  },
-  hiddenText: {
-    height: 96,
-    rotation: -0.8,
-    width: 404,
-    x: 158,
-    y: 425,
-    zIndex: 52,
-  },
-  scratchHint: {
-    height: 38,
-    rotation: -1,
-    width: 250,
-    x: 235,
-    y: 706,
-    zIndex: 78,
-  },
-  prizeText: {
-    height: 36,
-    rotation: 1.2,
-    width: 188,
-    x: 354,
-    y: 535,
-    zIndex: 52,
-  },
-  scratchTitle: {
-    height: 66,
-    rotation: -0.8,
-    width: 444,
-    x: 138,
-    y: 274,
-    zIndex: 74,
-  },
-} satisfies Record<string, PageLayoutPlacement>;
-
-const luckyWheelTextPlacements = {
-  resultText: {
-    height: 76,
-    rotation: -0.8,
-    width: 332,
-    x: 194,
-    y: 532,
-    zIndex: 70,
-  },
-  spinHint: {
-    height: 38,
-    rotation: -1,
-    width: 256,
-    x: 232,
-    y: 780,
-    zIndex: 78,
-  },
-  wheelOptions: {
-    height: 280,
-    rotation: 0,
-    width: 376,
-    x: 172,
-    y: 336,
-    zIndex: 50,
-  },
-  wheelTitle: {
-    height: 66,
-    rotation: -0.8,
-    width: 500,
-    x: 110,
-    y: 118,
-    zIndex: 74,
-  },
-} satisfies Record<string, PageLayoutPlacement>;
-
-const likeButtonTextPlacements = {
-  likeHint: {
-    height: 38,
-    rotation: -1,
-    width: 260,
-    x: 230,
-    y: 788,
-    zIndex: 78,
-  },
-  likePrompt: {
-    height: 44,
-    rotation: -1.2,
-    width: 304,
-    x: 116,
-    y: 292,
-    zIndex: 76,
-  },
-  likeResponse: {
-    height: 58,
-    rotation: -0.8,
-    width: 416,
-    x: 152,
-    y: 644,
-    zIndex: 82,
-  },
-  likeTitle: {
-    height: 58,
-    rotation: -0.8,
-    width: 500,
-    x: 110,
-    y: 124,
-    zIndex: 74,
-  },
-} satisfies Record<string, PageLayoutPlacement>;
-
-const wishBottleTextPlacements = {
-  bottleLabel: {
-    height: 40,
-    rotation: -0.8,
-    width: 172,
-    x: 274,
-    y: 642,
-    zIndex: 78,
-  },
-  openHint: {
-    height: 34,
-    rotation: -0.6,
-    width: 252,
-    x: 234,
-    y: 846,
-    zIndex: 82,
-  },
-  signature: {
-    height: 34,
-    rotation: -1.1,
-    width: 152,
-    x: 396,
-    y: 402,
-    zIndex: 84,
-  },
-  wishText: {
-    height: 126,
-    rotation: -1.1,
-    width: 366,
-    x: 178,
-    y: 250,
-    zIndex: 84,
-  },
-} satisfies Record<string, PageLayoutPlacement>;
-
-const birthdayCakeTextPlacements = {
-  cakeHint: {
-    height: 38,
-    rotation: -1,
-    width: 276,
-    x: 222,
-    y: 808,
-    zIndex: 82,
-  },
-  cakeTitle: {
-    height: 78,
-    rotation: -1.2,
-    width: 420,
-    x: 150,
-    y: 142,
-    zIndex: 72,
-  },
-  wishText: {
-    height: 112,
-    rotation: -0.8,
-    width: 390,
-    x: 165,
-    y: 630,
-    zIndex: 84,
-  },
-} satisfies Record<string, PageLayoutPlacement>;
-
 const pocketTextPlacements = {
   cardNote: {
     height: 62,
@@ -396,60 +148,6 @@ const pocketTextPlacements = {
     x: 233,
     y: 724,
     zIndex: 58,
-  },
-} satisfies Record<string, PageLayoutPlacement>;
-
-const stopMotionFireworksTextPlacements = {
-  finalSealText: {
-    height: 48,
-    rotation: -2,
-    width: 128,
-    x: 296,
-    y: 497,
-    zIndex: 84,
-  },
-  freezeNote: {
-    height: 76,
-    rotation: 0.7,
-    width: 408,
-    x: 156,
-    y: 668,
-    zIndex: 74,
-  },
-  launchHint: {
-    height: 40,
-    rotation: -1,
-    width: 228,
-    x: 246,
-    y: 792,
-    zIndex: 82,
-  },
-  summaryIntro: {
-    height: 86,
-    rotation: -0.5,
-    width: 580,
-    x: 70,
-    y: 82,
-    zIndex: 72,
-  },
-} satisfies Record<string, PageLayoutPlacement>;
-
-const filmProjectorTextPlacements = {
-  filmLines: {
-    height: 112,
-    rotation: -0.4,
-    width: 390,
-    x: 258,
-    y: 526,
-    zIndex: 92,
-  },
-  playHint: {
-    height: 40,
-    rotation: -2,
-    width: 198,
-    x: 68,
-    y: 818,
-    zIndex: 90,
   },
 } satisfies Record<string, PageLayoutPlacement>;
 
@@ -496,41 +194,6 @@ const openWindowTextPlacements = {
   },
 } satisfies Record<string, PageLayoutPlacement>;
 
-const pianoTextPlacements = {
-  captionText: {
-    height: 36,
-    rotation: -1.2,
-    width: 300,
-    x: 210,
-    y: 464,
-    zIndex: 86,
-  },
-  playHint: {
-    height: 38,
-    rotation: -2,
-    width: 142,
-    x: 488,
-    y: 330,
-    zIndex: 86,
-  },
-  songTitle: {
-    height: 48,
-    rotation: -0.4,
-    width: 250,
-    x: 235,
-    y: 532,
-    zIndex: 80,
-  },
-  title: {
-    height: 78,
-    rotation: -0.7,
-    width: 520,
-    x: 100,
-    y: 112,
-    zIndex: 74,
-  },
-} satisfies Record<string, PageLayoutPlacement>;
-
 type PageTextField = Extract<
   PageTextBinding,
   { type: "pageField" }
@@ -539,25 +202,10 @@ type PageTextField = Extract<
 const fixedMechanismTextPlacements: Partial<
   Record<MechanismTemplateId, Record<string, PageLayoutPlacement>>
 > = {
-  "birthday-cake": birthdayCakeTextPlacements,
   cover: coverTextPlacements,
-  "film-projector": filmProjectorTextPlacements,
-  "fortune-draw": fortuneDrawTextPlacements,
-  "light-reveal": lightRevealTextPlacements,
-  "like-button": likeButtonTextPlacements,
-  "lucky-wheel": luckyWheelTextPlacements,
   "open-window": openWindowTextPlacements,
-  piano: {
-    captionText: pianoTextPlacements.captionText,
-    playHint: pianoTextPlacements.playHint,
-    songTitle: pianoTextPlacements.songTitle,
-  },
   pocket: pocketTextPlacements,
   polaroid: polaroidTextPlacements,
-  "retro-gachapon": retroGachaponTextPlacements,
-  "scratch-card": scratchCardTextPlacements,
-  "stop-motion-fireworks": stopMotionFireworksTextPlacements,
-  "wish-bottle": wishBottleTextPlacements,
 };
 
 const fixedPageFieldTextPlacements: Partial<
@@ -565,9 +213,6 @@ const fixedPageFieldTextPlacements: Partial<
 > = {
   "open-window": {
     title: openWindowTextPlacements.windowTitle,
-  },
-  piano: {
-    title: pianoTextPlacements.title,
   },
 };
 

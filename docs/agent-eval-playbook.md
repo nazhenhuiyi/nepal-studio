@@ -349,7 +349,7 @@ userConfirmationNeeded:
 
 agent 容易为了展示能力而每页换机关。eval 要看机关是否匹配内容，而不是模板是否足够多。
 
-同一组旅行照片里，连续使用 `polaroid`、`accordion`、`open-window` 也可能比强行塞 `pocket`、`stop-motion-fireworks` 更好。机关选择必须服务内容。
+同一组旅行照片里，连续使用 `polaroid`、`accordion`、`open-window` 也可能比强行塞 `pocket` 或额外抽拉页更好。机关选择必须服务内容。
 
 ### 默认态也要好看
 

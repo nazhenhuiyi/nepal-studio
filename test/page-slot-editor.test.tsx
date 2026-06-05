@@ -45,8 +45,8 @@ describe("page slot editor", () => {
     const html = renderToString(
       <PageSlotEditor
         onGenerateVariant={async () => undefined}
-        page={starryTunnelPage()}
-        preferredSlotId="rightCharacter"
+        page={openWindowPage()}
+        preferredSlotId="windowImage"
         projectDocument={projectDocument([])}
       />
     );
@@ -54,8 +54,7 @@ describe("page slot editor", () => {
       html.match(/<button[^>]*aria-pressed="true"[^>]*>([\s\S]*?)<\/button>/)?.[1] ??
       "";
 
-    expect(selectedButton).toContain("右侧剪纸人物");
-    expect(selectedButton).not.toContain("星空背景");
+    expect(selectedButton).toContain("窗后画面");
   });
 });
 
@@ -79,8 +78,8 @@ function pullTabPage(): Page {
   return page("pull-tab", {});
 }
 
-function starryTunnelPage(): Page {
-  return page("starry-tunnel", {});
+function openWindowPage(): Page {
+  return page("open-window", {});
 }
 
 function page(

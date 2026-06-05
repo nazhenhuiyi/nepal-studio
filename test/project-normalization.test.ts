@@ -167,10 +167,10 @@ function createInvalidLegacyProjectDocument() {
         status: "preview-ready",
         mechanism: {
           id: "mechanism-1",
-          templateId: "scratch-card",
+          templateId: "polaroid",
           skin: { id: "default" },
 content: {
-            hiddenText: { type: "text", field: field("背面") },
+            photoCaption: { type: "text", field: field("背面") },
           },
         },
         createdAt: now,

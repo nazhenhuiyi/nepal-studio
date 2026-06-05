@@ -7,7 +7,6 @@ import { useWorkbenchDocumentWriter } from "@/app/WorkbenchContext";
 import {
   Eye,
   Images,
-  Music2,
   PenLine,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -102,8 +101,7 @@ export function PageDetailPanel({
   const projectPaperPreset = getCanvasPaperPreset(projectDocument?.theme?.paperPresetId);
   const activeEditorTitle = getPageEditorTitle(activeEditor, page);
   const hasMechanismSettings = page
-    ? page.mechanism.templateId === "piano" ||
-      page.mechanism.templateId === "emotion-static" ||
+    ? page.mechanism.templateId === "emotion-static" ||
       (template?.skins.length ?? 0) > 1
     : false;
   const hasContentAssetSlots = Boolean(
@@ -210,13 +208,7 @@ export function PageDetailPanel({
             {canEditCanvas && viewMode === "edit" ? (
               <PageEditDock
                 activeEditor={activeEditor}
-                mechanismSettingsIcon={
-                  page.mechanism.templateId === "piano" ? (
-                    <Music2 className="size-3.5" aria-hidden="true" />
-                  ) : (
-                    <Images className="size-3.5" aria-hidden="true" />
-                  )
-                }
+                mechanismSettingsIcon={<Images className="size-3.5" aria-hidden="true" />}
                 paperPreset={paperPreset}
                 selectedCanvasNode={selectedCanvasNode}
                 showMechanismSettings={hasMechanismSettings}
@@ -430,10 +422,6 @@ function getPageEditorTitle(
 
   if (activeEditor === "slot") {
     return "机关插槽";
-  }
-
-  if (activeEditor === "mechanism" && page?.mechanism.templateId === "piano") {
-    return "钢琴机关设置";
   }
 
   if (

@@ -207,10 +207,10 @@ describe("project document schema", () => {
           story: field("页面状态由校验器计算。"),
           mechanism: {
             id: "mechanism-derived-status",
-            templateId: "scratch-card",
+            templateId: "polaroid",
             skin: { id: "default" },
 content: {
-              hiddenText: { type: "text", field: field("背面") },
+              photoCaption: { type: "text", field: field("背面") },
             },
           },
           createdAt: now,
@@ -237,10 +237,10 @@ content: {
       story: field("页面文字和机关文字已经分层。"),
       mechanism: {
         id: "mechanism-no-legacy-fields",
-        templateId: "scratch-card",
+        templateId: "polaroid",
         skin: { id: "default" },
 content: {
-          hiddenText: { type: "text", field: field("背面") },
+          photoCaption: { type: "text", field: field("背面") },
         },
       },
       caption: field("旧页面短句"),
@@ -683,47 +683,6 @@ content: {},
     expect(validate(project)).toBe(false);
   });
 
-  it("accepts a fortune draw mechanism page", () => {
-    const ajv = new Ajv2020({ allErrors: true });
-    addFormats(ajv);
-    const validate = ajv.compile(schema);
-    const now = "2026-05-17T00:00:00.000Z";
-    const project = {
-      schemaVersion: 1,
-      assets: [],
-      pages: [
-        {
-          id: "page-fortune-draw",
-          order: 1,
-          title: field("我的幸运签"),
-          chapter: field("好运"),
-          story: field("抽出一支给朋友的好运签"),
-          mechanism: {
-            id: "mechanism-fortune-draw",
-            templateId: "fortune-draw",
-            skin: { id: "default" },
-content: {
-              drawHint: {
-                type: "text",
-                field: field("抽一支看看"),
-              },
-              fortuneText: {
-                type: "text",
-                field: field("上上签一切都顺顺顺"),
-              },
-            },
-          },
-          createdAt: now,
-          updatedAt: now,
-        },
-      ],
-      createdAt: now,
-      updatedAt: now,
-    };
-
-    expect(validate(project), JSON.stringify(validate.errors)).toBe(true);
-  });
-
   it("accepts a polaroid mechanism page", () => {
     const ajv = new Ajv2020({ allErrors: true });
     addFormats(ajv);
@@ -782,202 +741,6 @@ content: {
               shutterHint: {
                 type: "text",
                 field: field("按下快门"),
-              },
-            },
-          },
-          createdAt: now,
-          updatedAt: now,
-        },
-      ],
-      createdAt: now,
-      updatedAt: now,
-    };
-
-    expect(validate(project), JSON.stringify(validate.errors)).toBe(true);
-  });
-
-  it("accepts a retro gachapon mechanism page", () => {
-    const ajv = new Ajv2020({ allErrors: true });
-    addFormats(ajv);
-    const validate = ajv.compile(schema);
-    const now = "2026-05-17T00:00:00.000Z";
-    const project = {
-      schemaVersion: 1,
-      assets: [],
-      pages: [
-        {
-          id: "page-retro-gachapon",
-          order: 3,
-          title: field("抽到今天的小惊喜"),
-          chapter: field("扭蛋时间"),
-          story: field("拉下拉杆，让胶囊掉出一句小纸条。"),
-          mechanism: {
-            id: "mechanism-retro-gachapon",
-            templateId: "retro-gachapon",
-            skin: { id: "default" },
-content: {
-              capsuleText: {
-                type: "text",
-                field: field("你今天也被认真喜欢着。"),
-              },
-              machineLabel: {
-                type: "text",
-                field: field("今日扭蛋"),
-              },
-              pullHint: {
-                type: "text",
-                field: field("拉下拉杆"),
-              },
-            },
-          },
-          createdAt: now,
-          updatedAt: now,
-        },
-      ],
-      createdAt: now,
-      updatedAt: now,
-    };
-
-    expect(validate(project), JSON.stringify(validate.errors)).toBe(true);
-  });
-
-  it("accepts a scratch card mechanism page", () => {
-    const ajv = new Ajv2020({ allErrors: true });
-    addFormats(ajv);
-    const validate = ajv.compile(schema);
-    const now = "2026-05-17T00:00:00.000Z";
-    const project = {
-      schemaVersion: 1,
-      assets: [],
-      pages: [
-        {
-          id: "page-scratch-card",
-          order: 4,
-          title: field("刮开今天的奖励"),
-          chapter: field("幸运刮刮卡"),
-          story: field("拖动刮开银色涂层，看看藏着什么。"),
-          mechanism: {
-            id: "mechanism-scratch-card",
-            templateId: "scratch-card",
-            skin: { id: "default" },
-            content: {
-              scratchTitle: {
-                type: "text",
-                field: field("今日兑奖"),
-              },
-              scratchHint: {
-                type: "text",
-                field: field("刮开这里"),
-              },
-              hiddenText: {
-                type: "text",
-                field: field("你拥有一整天的偏爱。"),
-              },
-              dateLabel: {
-                type: "text",
-                field: field("2026.05.20"),
-              },
-              prizeText: {
-                type: "text",
-                field: field("奖励：一个拥抱"),
-              },
-            },
-          },
-          createdAt: now,
-          updatedAt: now,
-        },
-      ],
-      createdAt: now,
-      updatedAt: now,
-    };
-
-    expect(validate(project), JSON.stringify(validate.errors)).toBe(true);
-  });
-
-  it("accepts a lucky wheel mechanism page", () => {
-    const ajv = new Ajv2020({ allErrors: true });
-    addFormats(ajv);
-    const validate = ajv.compile(schema);
-    const now = "2026-05-17T00:00:00.000Z";
-    const project = {
-      schemaVersion: 1,
-      assets: [],
-      pages: [
-        {
-          id: "page-lucky-wheel",
-          order: 5,
-          title: field("转到今天的幸运"),
-          chapter: field("幸运转盘"),
-          story: field("点击或拖动转盘，等指针停下。"),
-          mechanism: {
-            id: "mechanism-lucky-wheel",
-            templateId: "lucky-wheel",
-            skin: { id: "default" },
-            content: {
-              wheelTitle: {
-                type: "text",
-                field: field("今日幸运盘"),
-              },
-              spinHint: {
-                type: "text",
-                field: field("转一下"),
-              },
-              wheelOptions: {
-                type: "text",
-                field: field("拥抱券\n奶茶券\n散步券\n电影夜"),
-              },
-              resultText: {
-                type: "text",
-                field: field("中奖：今晚一起散步。"),
-              },
-            },
-          },
-          createdAt: now,
-          updatedAt: now,
-        },
-      ],
-      createdAt: now,
-      updatedAt: now,
-    };
-
-    expect(validate(project), JSON.stringify(validate.errors)).toBe(true);
-  });
-
-  it("accepts a like button mechanism page", () => {
-    const ajv = new Ajv2020({ allErrors: true });
-    addFormats(ajv);
-    const validate = ajv.compile(schema);
-    const now = "2026-05-17T00:00:00.000Z";
-    const project = {
-      schemaVersion: 1,
-      assets: [],
-      pages: [
-        {
-          id: "page-like-button",
-          order: 6,
-          title: field("给今天点赞"),
-          chapter: field("小小应援"),
-          story: field("点击页面，小角色会伸手送出一个赞。"),
-          mechanism: {
-            id: "mechanism-like-button",
-            templateId: "like-button",
-            skin: { id: "default" },
-            content: {
-              likeTitle: {
-                type: "text",
-                field: field("给今天点赞"),
-              },
-              likePrompt: {
-                type: "text",
-                field: field("这一刻值得一个赞"),
-              },
-              likeResponse: {
-                type: "text",
-                field: field("已点赞：你真的很棒。"),
-              },
-              likeHint: {
-                type: "text",
-                field: field("点一下送出这个赞"),
               },
             },
           },
@@ -1250,128 +1013,6 @@ content: {
               pullHint: {
                 type: "text",
                 field: field("拉开这一段"),
-              },
-            },
-          },
-          createdAt: now,
-          updatedAt: now,
-        },
-      ],
-      createdAt: now,
-      updatedAt: now,
-    };
-
-    expect(validate(project), JSON.stringify(validate.errors)).toBe(true);
-  });
-
-  it("accepts a stop-motion fireworks summary page with an asset group", () => {
-    const ajv = new Ajv2020({ allErrors: true });
-    addFormats(ajv);
-    const validate = ajv.compile(schema);
-    const now = "2026-05-17T00:00:00.000Z";
-    const project = {
-      schemaVersion: 1,
-      assets: [
-        {
-          id: "asset-firework-polaroid",
-          type: "photo",
-          origin: "user",
-          title: field("拍立得机关"),
-          description: field("洗出一张能翻面的照片"),
-          people: field([]),
-          tags: field(["机关", "总结"]),
-          suggestedUses: field(["ending"]),
-          createdAt: now,
-          updatedAt: now,
-        },
-        {
-          id: "asset-firework-pocket",
-          type: "ticket",
-          origin: "user",
-          title: field("口袋机关"),
-          text: field("把碎片都收好"),
-          people: field([]),
-          tags: field(["机关"]),
-          suggestedUses: field(["ending"]),
-          createdAt: now,
-          updatedAt: now,
-        },
-      ],
-      pages: [
-        {
-          id: "page-fireworks",
-          order: 5,
-          title: field("定格烟花"),
-          chapter: field("阶段总结"),
-          story: field("把已经完成的机关定格成一场烟花"),
-          mechanism: {
-            id: "mechanism-stop-motion-fireworks",
-            templateId: "stop-motion-fireworks",
-            skin: { id: "default" },
-content: {
-              finalSealText: {
-                type: "text",
-                field: field("阶段完成"),
-              },
-              freezeNote: {
-                type: "text",
-                field: field("每一朵都留在这一帧。"),
-              },
-              launchHint: {
-                type: "text",
-                field: field("点燃引线"),
-              },
-              summaryIntro: {
-                type: "text",
-                field: field("我们把这些机关做完了"),
-              },
-              summaryItems: {
-                type: "assetGroup",
-                assets: ["asset-firework-polaroid", "asset-firework-pocket"].map((assetId) => ({ ref: { source: "project" as const, assetId } })),
-              },
-            },
-          },
-          createdAt: now,
-          updatedAt: now,
-        },
-      ],
-      createdAt: now,
-      updatedAt: now,
-    };
-
-    expect(validate(project), JSON.stringify(validate.errors)).toBe(true);
-  });
-
-  it("accepts a piano mechanism page", () => {
-    const ajv = new Ajv2020({ allErrors: true });
-    addFormats(ajv);
-    const validate = ajv.compile(schema);
-    const now = "2026-05-17T00:00:00.000Z";
-    const project = {
-      schemaVersion: 1,
-      assets: [],
-      pages: [
-        {
-          id: "page-piano",
-          order: 6,
-          title: field("会唱歌的钢琴"),
-          chapter: field("纯音乐"),
-          story: field("点开钢琴机关播放一首两只老虎。"),
-          mechanism: {
-            id: "mechanism-piano",
-            templateId: "piano",
-            skin: { id: "default" },
-settings: {
-              songId: "birthday",
-            },
-            content: {
-              playHint: {
-                type: "text",
-                field: field("播放两只老虎"),
-              },
-              songTitle: {
-                type: "text",
-                field: field("两只老虎"),
               },
             },
           },

@@ -140,17 +140,17 @@ describe("Nepal app tools", () => {
   });
 
   it("returns the mechanism catalog with slot contracts", () => {
-    const catalog = getMechanismCatalog({ templateIds: ["light-reveal"] });
+    const catalog = getMechanismCatalog({ templateIds: ["open-window"] });
 
     expect(catalog.templates).toHaveLength(1);
     expect(catalog.templates[0]).toMatchObject({
-      id: "light-reveal",
+      id: "open-window",
       description: expect.any(String),
       contentSlots: expect.arrayContaining([
         expect.objectContaining({
-          id: "revealText",
+          id: "windowImage",
           role: "content",
-          type: "text",
+          type: "asset",
           required: true,
         }),
       ]),

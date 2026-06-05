@@ -64,16 +64,16 @@ describe("project document validation", () => {
       pages: [
         page({
           content: {
-            hiddenText: { type: "text", field: field("背面", "ai", false) },
+            pullHint: { type: "text", field: field("背面", "ai", false) },
           },
-          templateId: "scratch-card",
+          templateId: "pull-tab",
         }),
       ],
     });
 
     expect(result.pageResults[0]).toMatchObject({
       computedStatus: "needs-confirmation",
-      unconfirmedFields: ["slot.hiddenText"],
+      unconfirmedFields: ["slot.pullHint"],
     });
   });
 
@@ -83,7 +83,7 @@ describe("project document validation", () => {
       pages: [
         page({
           content: {},
-          templateId: "scratch-card",
+          templateId: "polaroid",
         }),
       ],
     });
@@ -91,7 +91,7 @@ describe("project document validation", () => {
     expect(result.pageResults[0]).toMatchObject({
       canPreview: false,
       computedStatus: "missing-assets",
-      missingSlots: ["slot.hiddenText"],
+      missingSlots: ["slot.photoAsset", "slot.photoCaption"],
     });
   });
 
@@ -239,10 +239,10 @@ describe("project document validation", () => {
     const duplicateTextPage = {
       ...page({
         content: {
-          scratchTitle: { type: "text", field: field("同一句话") },
-          hiddenText: { type: "text", field: field("同一句话") },
+          windowTitle: { type: "text", field: field("同一句话") },
+          insideNote: { type: "text", field: field("同一句话") },
         },
-        templateId: "scratch-card",
+        templateId: "open-window",
       }),
       id: "page-duplicate",
     };
@@ -296,7 +296,7 @@ describe("project document validation", () => {
       ])
     );
     expect(result.pageResults[2].semanticWarnings).toContain(
-      "text.duplicate:slot.scratchTitle,slot.hiddenText"
+      "text.duplicate:slot.windowTitle,slot.insideNote"
     );
   });
 

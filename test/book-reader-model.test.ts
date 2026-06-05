@@ -133,8 +133,8 @@ describe("book reader model", () => {
         createPage("p1", 1, "emotion-static"),
         createPage("p2", 2, "pocket"),
         createPage("p3", 3, "accordion"),
-        createPage("p4", 4, "scratch-card"),
-        createPage("p5", 5, "lucky-wheel"),
+        createPage("p4", 4, "open-window"),
+        createPage("p5", 5, "pull-tab"),
       ]),
       projectTitle: "书",
     });

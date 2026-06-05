@@ -119,24 +119,12 @@ type AssetFileExif = {
 
 type AssetUse =
   | 'cover'
-  | 'flip'
-  | 'envelope'
   | 'pocket'
   | 'accordion'
   | 'pull-tab'
-  | 'fortune-draw'
   | 'polaroid'
-  | 'retro-gachapon'
-  | 'scratch-card'
-  | 'lucky-wheel'
-  | 'like-button'
-  | 'wish-bottle'
   | 'open-window'
-  | 'light-reveal'
-  | 'film-projector'
-  | 'piano'
   | 'emotion-static'
-  | 'stop-motion-fireworks'
   | 'ending'
   | 'decoration'
 ```
@@ -200,24 +188,12 @@ type MechanismInstance = {
 
 type MechanismTemplateId =
   | 'cover'
-  | 'flip'
-  | 'envelope'
   | 'pocket'
   | 'accordion'
   | 'pull-tab'
   | 'polaroid'
-  | 'fortune-draw'
-  | 'retro-gachapon'
-  | 'scratch-card'
-  | 'lucky-wheel'
-  | 'like-button'
-  | 'wish-bottle'
   | 'open-window'
-  | 'light-reveal'
-  | 'film-projector'
   | 'emotion-static'
-  | 'piano'
-  | 'stop-motion-fireworks'
 
 type SlotValue =
   | { type: 'text'; field: Field<string> }

@@ -90,9 +90,7 @@ mcp__nepal_app_tools__.getProjectSnapshot({ includeNotes: true, includeAssetMeta
 mcp__nepal_app_tools__.getMechanismCatalog({})
 exec_command: 读取 page-arrangement / page-review-repair recipe
 exec_command: 读取 project-json-contract / truth-boundaries / emotional-quality-bar
-mcp__nepal_app_tools__.getMechanismCatalog({
-  templateIds: ["cover", "accordion", "polaroid", "film-projector", "pocket", "stop-motion-fireworks"]
-})
+mcp__nepal_app_tools__.getMechanismCatalog({ templateIds })
 mcp__nepal_app_tools__.validateBookSemantic({ draftPages })
 mcp__nepal_app_tools__.validateBookSemantic({ draftPages })
 mcp__nepal_app_tools__.applyPageDraft({ pages, arrangementMarkdown })
@@ -105,7 +103,7 @@ exec_command: 只读 jq 检查 project.json 页数
 关键结论：
 
 - Codex 正确先读取 skill，再调用项目快照和机关目录。
-- 第二次 `getMechanismCatalog` 只请求合法机制：`cover`、`accordion`、`polaroid`、`film-projector`、`pocket`、`stop-motion-fireworks`。
+- 第二次 `getMechanismCatalog` 只请求当时合法的机制；其中两种旧版机制后来已从当前产品中删除，本文不再把旧 `templateId` 作为当前契约示例保留。
 - 没有请求 `ending` 机制。
 - 没有直接写入 `project.json` 的 shell / Node 文件写操作；最后的 `jq` 是只读兜底检查。
 
@@ -118,9 +116,9 @@ exec_command: 只读 jq 检查 project.json 页数
 | 0 | `page_00_cover_game_route` | `cover` | 通关路线开始 | 1 |
 | 1 | `page_01_quiet_prologue` | `accordion` | 出发前的安静铺垫 | 4 |
 | 2 | `page_02_first_night_toast` | `polaroid` | 夜晚这一关 | 1 |
-| 3 | `page_03_castle_gate` | `film-projector` | 看到城堡区 | 1 |
+| 3 | `page_03_castle_gate` | 旧版已删除机制 | 看到城堡区 | 1 |
 | 4 | `page_04_pose_pocket` | `pocket` | Pose 道具袋 | 4 |
-| 5 | `page_05_question_block_final` | `stop-motion-fireworks` | 问号方块旁通关 | 6 |
+| 5 | `page_05_question_block_final` | 旧版已删除机制 | 问号方块旁通关 | 6 |
 
 结构检查：
 
@@ -150,7 +148,7 @@ Codex 第一次 `validateBookSemantic` 后发现 2 个 semantic warnings：
 ```text
 已完成 6 页左右记忆书草稿编排，并通过 Nepal Studio app tools 写入，没有直接手改 project.json。
 
-写入页序：封面 cover、出发铺垫 accordion、第一晚举杯 polaroid、城堡入园片头 film-projector、园区 pose 收集 pocket、问号方块结尾 stop-motion-fireworks。
+写入页序：封面 cover、出发铺垫 accordion、第一晚举杯 polaroid、城堡入园片头旧版机制、园区 pose 收集 pocket、问号方块结尾旧版机制。
 
 校验结果：写入前修掉了 2 个 semantic warnings，最终无缺槽位、无缺素材、无真实性 warning、无 semantic warning。
 
@@ -215,7 +213,7 @@ getProjectSnapshot({ includeNotes: true, includeAssetMetadata: false })
 - 超时后释放或重建 renderer / review target，避免污染同一 app tools session 的后续调用。
 - 如果 `renderPagesForReview` 已返回 `visibleText`，skill 可明确不要再强制补跑 `getSelectedPageVisibleText`，除非用户要求看当前选中页。
 
-### 2. `film-projector` 初始态只有播放提示，点击后没有明显进入播放态
+### 2. 旧版放映机关初始态只有播放提示，点击后没有明显进入播放态
 
 `renderPagesForReview` 返回的第 4 页可见文字只有：
 
@@ -225,7 +223,7 @@ getProjectSnapshot({ includeNotes: true, includeAssetMetadata: false })
 
 真实 Electron 中点击文字和画布后，也没有看到明显播放状态变化。DOM 上外层 `paper-surface` 是 `cursor: default`，提示文本层是 `pointer-events: none`。
 
-这可能是 `film-projector` 机制的交互点击区域或状态切换问题。
+这可能是旧版放映机关的交互点击区域或状态切换问题。
 
 ### 3. `cover` 页绑定了照片，但封面视觉没有展示主照片
 
@@ -270,7 +268,7 @@ Check the render method of `Primitive.button.SlotClone`.
 下一步最值得优先处理的是工具稳定性和交互验收质量：
 
 1. 修 `getSelectedPageVisibleText` / 后续 app tools 超时恢复。
-2. 修或明确 `film-projector` 播放交互。
+2. 修或明确旧版放映机关播放交互。
 3. 修 `cover` 照片展示或更新机制选型 guidance。
 4. 增加首屏可点击性 / CTA 可见性 warning，覆盖 `polaroid` 这类交互页。
 
@@ -281,7 +279,7 @@ Check the render method of `Primitive.button.SlotClone`.
 - 主窗口在 `ready-to-show` 时调用 `maximize()`，保留普通窗口形态，不进入 macOS fullscreen。
 - `getSelectedPageVisibleText` 的 Electron renderer 路径失败时会降级返回结构化页面文字，并附带 `project-document-fallback` source 和 warning，避免单个可见文字工具拖住后续 app tools。
 - review renderer 的页面加载和 runtime state 读取增加内部短超时；`renderPagesForReview` 增加 `review.polaroid.shutterHint.belowFirstScreen` warning，用于发现拍立得关键提示落到首屏安全区外的情况。
-- `film-projector` 保持明确播放按钮作为唯一播放入口，播放后照片和胶片短句会明显进入可见状态。
+- 旧版放映机关保持明确播放按钮作为唯一播放入口，播放后照片和胶片短句会明显进入可见状态。
 - `cover` 改为专属封面预览，`coverImage` 作为主视觉渲染，不再只显示通用素材说明卡。
 - `polaroid` 的默认 `shutterHint` 位置从画布底部上移到首屏安全区内。
 - 基础 `Button` 改成 `forwardRef`，用于修复 `TooltipTrigger asChild` 触发的 React ref warning。

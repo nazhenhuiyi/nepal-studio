@@ -339,7 +339,7 @@ MechanismInstance
 - `Asset.file` 保存项目内文件路径，也可能带 `width/height/sizeBytes/exif`；EXIF 里可有拍摄时间、相机和 `gps`。
 - `Asset.capabilities` 描述素材能力，例如透明 cutout、纸娃娃、邮票、背景场景；`Asset.derivation` 记录 AI 派生素材的来源素材、model 和输出能力。旧项目可能还有 `derivation.prompt`，新登记不再把完整图片 prompt 写入 `project.json`。
 - `AssetUse` 是页面里实际引用图片的形状：`ref` 指向 project/builtin asset，可选 `crop` 和 `focus` 给渲染器做裁切与主体位置。
-- `Mechanism.settings` 当前用于 `emotionStaticVariant` 和 `songId`，分别服务 emotion-static 和 piano。
+- `Mechanism.settings` 当前用于 `emotionStaticVariant`，服务 emotion-static 的静态页版式选择。
 - `Page.layout.textNodes[].style` 是 `PageTextStyle`，包含颜色、字体族、字号、字重、行高和对齐；`Page.layout.textNodes[].expression` 用于静态页文字 preset 和局部 emphasis 短语，渲染层会按文字颜色派生荧光笔、手绘下划线、手绘画圈等重点效果。
 
 `Field<T>` 是真实性边界的关键：
@@ -673,7 +673,7 @@ PageDetailPanel
   -> project-document-store schema + validation + write project.json
 ```
 
-`PageMechanismSettings` 负责机制级设置：piano 曲目、emotion-static variant，以及有多套 skin 的机制皮肤切换。
+`PageMechanismSettings` 负责机制级设置：emotion-static variant，以及有多套 skin 的机制皮肤切换。
 
 几个 editor 的写入语义：
 
@@ -945,8 +945,8 @@ sequenceDiagram
 - app tools：`nepal-app-tools.test.ts`、`nepal-app-tools-mcp.test.ts`。
 - assets/library：`project-asset-delete.test.ts`、`project-asset-generation.test.ts`、`project-asset-variant.test.ts`、`workbench-assets.test.ts`、`library.test.ts`、`library-codex-image-generation.test.ts`、`library-conversation-store.test.ts`。
 - semantic/eval：`semantic-content-snapshot.test.ts`、`semantic-warning-copy.test.ts`、`agent-eval-summary.test.ts`。
-- mechanisms/layout/renderer：`page-mechanism-assets.test.ts`、`page-layout.test.ts`、`canvas-paper.test.ts`、`page-text-editor.test.ts`、`book-reader-model.test.ts`、`doodle-reducer.test.ts`、`doodle-renderer.test.tsx`、`starry-tunnel-renderer.test.tsx`。
+- mechanisms/layout/renderer：`page-mechanism-assets.test.ts`、`page-layout.test.ts`、`canvas-paper.test.ts`、`page-text-editor.test.ts`、`book-reader-model.test.ts`、`doodle-reducer.test.ts`、`doodle-renderer.test.tsx`。
 - publishing：`publish-project.test.ts`、`published-book-payload.test.ts`。
-- smaller contracts：`project-state-store.test.ts`、`piano-songs.test.ts`、`workbench-metrics.test.ts`。
+- smaller contracts：`project-state-store.test.ts`、`workbench-metrics.test.ts`。
 
 读一个流程时，通常可以先找同名 test。这个项目的测试往往比 docs 更贴近当前行为。

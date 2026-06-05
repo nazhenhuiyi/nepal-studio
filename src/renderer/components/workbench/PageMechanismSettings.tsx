@@ -5,11 +5,6 @@ import {
 } from "@/components/mechanisms/materials/mechanism-materials";
 import { getAccordionSkinConfig } from "@/components/mechanisms/presets/accordion-skins";
 import { updateEmotionStaticVariantForPage } from "@/components/mechanisms/canvas/page-layout";
-import {
-  getPianoSong,
-  pianoSongs,
-  updatePianoSongForPage,
-} from "@/components/mechanisms/presets/piano-songs";
 import { setMechanismSkin } from "@shared/mechanisms/asset-slots";
 import {
   emotionStaticVariants,
@@ -94,64 +89,7 @@ export function PageMechanismSettings({
     );
   }
 
-  if (page.mechanism.templateId !== "piano") {
-    return <GenericMechanismSkinSettings onPageChange={onPageChange} page={page} />;
-  }
-
-  const selectedSong = getPianoSong(page.mechanism.settings?.songId);
-
-  return (
-    <section className="flex h-full min-h-0 flex-col bg-card">
-      <header className="grid gap-1 border-b border-border px-5 py-4 pr-14">
-        <p className="m-0 text-xs font-medium text-muted-foreground">钢琴机关</p>
-        <h4 className="m-0 text-base font-semibold tracking-normal">
-          {selectedSong?.title ?? "选择曲目"}
-        </h4>
-      </header>
-      <div className="grid gap-2 overflow-y-auto px-5 py-4">
-        {pianoSongs.map((song) => {
-          const isSelected = song.id === selectedSong?.id;
-
-          return (
-            <button
-              key={song.id}
-              aria-pressed={isSelected}
-              className={`grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-md border px-3 py-3 text-left transition-colors ${
-                isSelected
-                  ? "border-primary/35 bg-primary/5"
-                  : "border-border bg-background/75 hover:bg-muted/40"
-              }`}
-              type="button"
-              onClick={() => {
-                if (!isSelected) {
-                  onPageChange(updatePianoSongForPage(page, song.id));
-                }
-              }}
-            >
-              <span
-                aria-hidden="true"
-                className="size-8 rounded-full border border-border shadow-sm"
-                style={{ backgroundColor: song.activeColor }}
-              />
-              <span className="grid min-w-0 gap-0.5">
-                <span className="text-sm font-medium text-foreground">
-                  {song.title}
-                </span>
-                <span className="line-clamp-2 text-xs leading-5 text-muted-foreground">
-                  {song.mood}
-                </span>
-              </span>
-              {isSelected ? (
-                <Check className="size-4 text-primary" aria-hidden="true" />
-              ) : (
-                <span className="size-4" aria-hidden="true" />
-              )}
-            </button>
-          );
-        })}
-      </div>
-    </section>
-  );
+  return <GenericMechanismSkinSettings onPageChange={onPageChange} page={page} />;
 }
 
 function GenericMechanismSkinSettings({
