@@ -31,10 +31,8 @@ export function MechanismCanvasEditLayer({
       textNodes={textNodes}
       onCommitPageChange={editController.onCommitPageChange}
       onDeleteDecoration={editController.onDeleteDecoration}
-      onDeleteDoodle={editController.onDeleteDoodle}
       onDraftPageChange={editController.onDraftPageChange}
       onEditDecoration={editController.onEditDecoration}
-      onEditDoodle={editController.onEditDoodle}
       onEditText={editController.onEditText}
       onSelectNode={editController.onSelectCanvasNode}
     />

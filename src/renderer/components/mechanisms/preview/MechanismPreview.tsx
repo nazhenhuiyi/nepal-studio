@@ -21,10 +21,6 @@ import {
   type PageTextLayerNode,
 } from "../canvas/PageTextLayer";
 import { MechanismCanvasFrame } from "../canvas/MechanismCanvasFrame";
-import {
-  hasMechanismSlotDoodle,
-  hasPageFieldDoodle,
-} from "@/components/doodles/doodle-utils";
 import type { CanvasPaperPreset } from "../canvas/canvas-paper";
 import { fieldText, findAsset } from "../data/mechanism-data";
 import {
@@ -58,13 +54,11 @@ type MechanismPreviewProps = {
   canvasOuterClassName?: string;
   highlightDecorationAnchor?: PageDecorationAnchor | null;
   interactionState?: MechanismInteractionState;
-  onEditDoodle?: (doodleId: string) => void;
   onEditDecoration?: (decorationId: string) => void;
   onEditSlot?: (slotId: string) => void;
   onEditText?: (binding: PageTextBinding) => void;
   onPageChange?: (page: Page) => void;
   onDeleteDecoration?: (decorationId: string) => void;
-  onDeleteDoodle?: (doodleId: string) => void;
   onSelectCanvasNode?: (node: CanvasNodeRef | null) => void;
   onTapeToolCommit?: (decorationId: string) => void;
   page: Page;
@@ -79,13 +73,11 @@ export function MechanismPreview({
   canvasOuterClassName,
   highlightDecorationAnchor = null,
   interactionState = "default",
-  onEditDoodle,
   onEditDecoration,
   onEditSlot,
   onEditText,
   onPageChange,
   onDeleteDecoration,
-  onDeleteDoodle,
   onSelectCanvasNode,
   onTapeToolCommit,
   page,
@@ -104,10 +96,8 @@ export function MechanismPreview({
     canEditCanvas: canvasMode === "edit" && Boolean(onPageChange),
     onCommitPageChange: onPageChange,
     onDeleteDecoration,
-    onDeleteDoodle,
     onDraftPageChange: setDraftPage,
     onEditDecoration,
-    onEditDoodle,
     onEditSlot,
     onEditText,
     onSelectCanvasNode,
@@ -116,7 +106,7 @@ export function MechanismPreview({
 
   useEffect(() => {
     setDraftPage(null);
-  }, [page.doodles, page.id, page.layout, page.updatedAt]);
+  }, [page.id, page.layout, page.updatedAt]);
 
   return (
     <DecorationAssetProvider assets={resolvedAssets}>
@@ -186,17 +176,13 @@ function GenericMechanismPreview({
     .map((ref) => findAsset(assets, ref.assetId))
     .filter((asset): asset is Asset => Boolean(asset));
 
-  const hasTitleDoodle = hasPageFieldDoodle(page, "title");
   const bodyText = bodySlot?.text || fieldText(page.story);
-  const hasBodyDoodle = bodySlot
-    ? hasMechanismSlotDoodle(page, bodySlot.slotId)
-    : false;
   const textNodes = createGenericTextNodes(page, {
     bodySlotId: bodySlot?.slotId,
-    bodyHidden: hasBodyDoodle,
+    bodyHidden: false,
     bodyText,
     title,
-    titleHidden: hasTitleDoodle,
+    titleHidden: false,
   });
   return (
     <MechanismCanvasFrame

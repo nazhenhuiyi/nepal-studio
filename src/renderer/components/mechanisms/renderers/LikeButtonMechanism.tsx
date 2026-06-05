@@ -4,7 +4,6 @@ import likeButtonDogWindowImage from "@/assets/mechanisms/like-button/dog-window
 import likeButtonPunchHandImage from "@/assets/mechanisms/like-button/like-punch-hand.png";
 import likeButtonPaperCardImage from "@/assets/mechanisms/like-button/paper-card.png";
 import likeButtonStickerClusterImage from "@/assets/mechanisms/like-button/sticker-cluster.png";
-import { hasMechanismSlotDoodle } from "@/components/doodles/doodle-utils";
 import { cn } from "@/lib/utils";
 import type { PageTextBinding } from "@shared/types";
 import { MechanismCanvasFrame } from "../canvas/MechanismCanvasFrame";
@@ -73,7 +72,7 @@ export function LikeButtonMechanism({
 
   const { allTextNodes, responseTextNodes, stageTextNodes } =
     createLikeButtonTextNodes(page, {
-      hintHidden: hasMechanismSlotDoodle(page, "likeHint"),
+      hintHidden: false,
       likeHintBinding,
       likeHintText,
       likePromptBinding,
@@ -82,9 +81,9 @@ export function LikeButtonMechanism({
       likeResponseText,
       likeTitleBinding,
       likeTitleText,
-      promptHidden: hasMechanismSlotDoodle(page, "likePrompt"),
-      responseHidden: hasMechanismSlotDoodle(page, "likeResponse"),
-      titleHidden: hasMechanismSlotDoodle(page, "likeTitle"),
+      promptHidden: false,
+      responseHidden: false,
+      titleHidden: false,
     });
 
   function revealLike() {

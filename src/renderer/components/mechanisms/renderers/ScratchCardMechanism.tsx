@@ -6,7 +6,6 @@ import {
   type PointerEvent,
 } from "react";
 import { motion } from "motion/react";
-import { hasMechanismSlotDoodle } from "@/components/doodles/doodle-utils";
 import { clamp } from "@/lib/math";
 import { cn } from "@/lib/utils";
 import type { PageTextBinding } from "@shared/types";
@@ -105,11 +104,11 @@ export function ScratchCardMechanism({
     type: "mechanismSlot",
     slotId: "prizeText",
   };
-  const titleHidden = hasMechanismSlotDoodle(page, "scratchTitle");
-  const hintHidden = hasMechanismSlotDoodle(page, "scratchHint");
-  const hiddenTextHidden = hasMechanismSlotDoodle(page, "hiddenText");
-  const dateHidden = hasMechanismSlotDoodle(page, "dateLabel");
-  const prizeHidden = hasMechanismSlotDoodle(page, "prizeText");
+  const titleHidden = false;
+  const hintHidden = false;
+  const hiddenTextHidden = false;
+  const dateHidden = false;
+  const prizeHidden = false;
   const { allTextNodes, revealTextNodes, stageTextNodes } =
     createScratchCardTextNodes(page, {
       dateHidden,

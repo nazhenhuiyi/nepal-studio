@@ -24,10 +24,8 @@ export type MechanismEditController = {
   canEditCanvas: boolean;
   onCommitPageChange?: (page: Page) => void;
   onDeleteDecoration?: (decorationId: string) => void;
-  onDeleteDoodle?: (doodleId: string) => void;
   onDraftPageChange?: (page: Page) => void;
   onEditDecoration?: (decorationId: string) => void;
-  onEditDoodle?: (doodleId: string) => void;
   onEditSlot?: (slotId: string) => void;
   onEditText?: (binding: PageTextBinding) => void;
   onSelectCanvasNode?: (node: CanvasNodeRef | null) => void;

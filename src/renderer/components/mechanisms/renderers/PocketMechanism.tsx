@@ -5,9 +5,6 @@ import {
   type ReactNode,
 } from "react";
 import { motion } from "motion/react";
-import {
-  hasMechanismSlotDoodle,
-} from "@/components/doodles/doodle-utils";
 import { PageDecorationLayer } from "@/components/decorations/PageDecorationLayer";
 import { cn } from "@/lib/utils";
 import type { Asset, PageTextBinding, SlotValue } from "@shared/types";
@@ -149,21 +146,21 @@ export function PocketMechanism({
     type: "mechanismSlot",
     slotId: "pocketLabel",
   };
-  const labelHidden = hasMechanismSlotDoodle(page, "pocketLabel");
+  const labelHidden = false;
 
   const cardNoteText = slotText(slots, "cardNote") || activeCard?.detail || "";
   const cardNoteBinding: PageTextBinding = {
     type: "mechanismSlot",
     slotId: "cardNote",
   };
-  const cardNoteHidden = hasMechanismSlotDoodle(page, "cardNote");
+  const cardNoteHidden = false;
 
   const hintText = slotText(slots, "pocketHint");
   const hintBinding: PageTextBinding = {
     type: "mechanismSlot",
     slotId: "pocketHint",
   };
-  const hintHidden = hasMechanismSlotDoodle(page, "pocketHint");
+  const hintHidden = false;
   const { allTextNodes, cardTextNodes, stageTextNodes } =
     createPocketTextNodes(page, {
       cardNoteBinding,

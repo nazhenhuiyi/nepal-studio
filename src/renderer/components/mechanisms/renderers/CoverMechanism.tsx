@@ -1,4 +1,3 @@
-import { hasMechanismSlotDoodle } from "@/components/doodles/doodle-utils";
 import type { PageTextBinding } from "@shared/types";
 import { MechanismCanvasEditLayer } from "../canvas/MechanismCanvasEditLayer";
 import { MechanismCanvasFrame } from "../canvas/MechanismCanvasFrame";
@@ -34,11 +33,11 @@ export function CoverMechanism({
   const openingHint = slotText(slots, "openingHint");
   const textNodes = createCoverTextNodes(page, {
     bookTitle,
-    bookTitleHidden: hasMechanismSlotDoodle(page, "bookTitle"),
+    bookTitleHidden: false,
     openingHint,
-    openingHintHidden: hasMechanismSlotDoodle(page, "openingHint"),
+    openingHintHidden: false,
     subtitle,
-    subtitleHidden: hasMechanismSlotDoodle(page, "subtitle"),
+    subtitleHidden: false,
   });
 
   return (

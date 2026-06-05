@@ -1,6 +1,5 @@
 import type { Field } from "./field";
 import type { MechanismInstance } from "./mechanism";
-import type { PageDoodle } from "./doodle";
 import type { PageLayout } from "./layout";
 
 export const PAGE_STATUSES = [
@@ -17,7 +16,6 @@ export type Page = {
   title: Field<string>;
   chapter: Field<string>;
   story: Field<string>;
-  doodles?: PageDoodle[];
   layout?: PageLayout;
   mechanism: MechanismInstance;
   visualNote?: Field<string>;

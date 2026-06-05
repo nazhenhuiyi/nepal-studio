@@ -1,4 +1,4 @@
-import type { SketchState, Stroke } from "@shared/types";
+import type { SketchState, Stroke } from "@shared/types/doodle";
 import { clamp, interpolate } from "../math";
 
 const SLOW_BRUSH_SPEED = 0.08;

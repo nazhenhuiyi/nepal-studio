@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, type CSSProperties } from "react";
 import { deriveSketchState } from "@shared/sketch/reducer";
-import type { PageDoodle } from "@shared/types";
+import type { PageDoodle } from "@shared/types/doodle";
 import { cn } from "@/lib/utils";
 import { renderSketch, setupCanvasDpi } from "@/lib/sketch/drawing";
 

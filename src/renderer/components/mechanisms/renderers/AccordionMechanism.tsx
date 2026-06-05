@@ -8,10 +8,6 @@ import {
   type ReactNode,
 } from "react";
 import { motion } from "motion/react";
-import {
-  hasMechanismSlotDoodle,
-  hasPageFieldDoodle,
-} from "@/components/doodles/doodle-utils";
 import { PageDecorationLayer } from "@/components/decorations/PageDecorationLayer";
 import { clamp, interpolate } from "@/lib/math";
 import { cn } from "@/lib/utils";
@@ -109,7 +105,7 @@ export function AccordionMechanism({
     type: "mechanismSlot",
     slotId: "foldCaptions",
   };
-  const foldCaptionsHidden = hasMechanismSlotDoodle(page, "foldCaptions");
+  const foldCaptionsHidden = false;
   const foldCaptionStyle = resolveFoldCaptionStyle(page, foldCaptionBinding);
 
   const closingNoteText = slotText(slots, "closingNote");
@@ -117,17 +113,17 @@ export function AccordionMechanism({
     type: "mechanismSlot",
     slotId: "closingNote",
   };
-  const closingNoteHidden = hasMechanismSlotDoodle(page, "closingNote");
+  const closingNoteHidden = false;
 
   const hintText = slotText(slots, "pullHint");
   const hintBinding: PageTextBinding = {
     type: "mechanismSlot",
     slotId: "pullHint",
   };
-  const hintHidden = hasMechanismSlotDoodle(page, "pullHint");
+  const hintHidden = false;
   const titleText = fieldText(page.title);
   const titleBinding: PageTextBinding = { type: "pageField", field: "title" };
-  const titleHidden = hasPageFieldDoodle(page, "title");
+  const titleHidden = false;
   const { allTextNodes, titleNodes } = createAccordionTextNodes(page, {
     closingNoteBinding,
     closingNoteHidden,

@@ -4,7 +4,7 @@ import {
   deriveSketchState,
   sketchReducer,
 } from "../src/shared/sketch/reducer";
-import type { SketchEvent } from "../src/shared/types";
+import type { SketchEvent } from "../src/shared/types/doodle";
 
 describe("doodle sketch reducer", () => {
   it("records pencil strokes with points", () => {

@@ -7,7 +7,6 @@ import {
   type PointerEvent,
 } from "react";
 import { motion } from "motion/react";
-import { hasMechanismSlotDoodle } from "@/components/doodles/doodle-utils";
 import { clamp, interpolate } from "@/lib/math";
 import { cn } from "@/lib/utils";
 import type { PageTextBinding } from "@shared/types";
@@ -77,9 +76,9 @@ export function RetroGachaponMechanism({
     type: "mechanismSlot",
     slotId: "capsuleText",
   };
-  const machineLabelHidden = hasMechanismSlotDoodle(page, "machineLabel");
-  const pullHintHidden = hasMechanismSlotDoodle(page, "pullHint");
-  const capsuleTextHidden = hasMechanismSlotDoodle(page, "capsuleText");
+  const machineLabelHidden = false;
+  const pullHintHidden = false;
+  const capsuleTextHidden = false;
   const { allTextNodes, noteTextNodes, stageTextNodes } =
     createRetroGachaponTextNodes(page, {
       capsuleText,

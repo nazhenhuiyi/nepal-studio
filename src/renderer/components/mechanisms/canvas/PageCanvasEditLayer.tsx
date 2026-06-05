@@ -15,7 +15,6 @@ import {
   resolveDecorationAnchor,
 } from "@/components/decorations/decoration-anchors";
 import { getDecorationAsset } from "@/components/decorations/decoration-assets";
-import { pageDoodleLabel } from "@/components/doodles/doodle-utils";
 import { cn } from "@/lib/utils";
 import type {
   Page,
@@ -40,9 +39,7 @@ import {
 type PageCanvasEditLayerProps = {
   onDeleteDecoration?: (decorationId: string) => void;
   onCommitPageChange: (page: Page) => void;
-  onDeleteDoodle?: (doodleId: string) => void;
   onDraftPageChange: (page: Page) => void;
-  onEditDoodle?: (doodleId: string) => void;
   onEditDecoration?: (decorationId: string) => void;
   onEditText?: (binding: PageTextBinding) => void;
   onSelectNode?: (node: CanvasNodeRef | null) => void;
@@ -75,10 +72,8 @@ type TransformState = {
 export function PageCanvasEditLayer({
   onCommitPageChange,
   onDeleteDecoration,
-  onDeleteDoodle,
   onDraftPageChange,
   onEditDecoration,
-  onEditDoodle,
   onEditText,
   onSelectNode,
   page,
@@ -88,7 +83,6 @@ export function PageCanvasEditLayer({
   const layerRef = useRef<HTMLDivElement>(null);
   const transformRef = useRef<TransformState | null>(null);
   const [selectedKey, setSelectedKey] = useState("");
-  const doodles = useMemo(() => page.doodles ?? [], [page.doodles]);
   const editableTextNodes = useMemo(
     () =>
       textNodes.filter(
@@ -129,20 +123,17 @@ export function PageCanvasEditLayer({
     const hasSelectedTextNode = editableTextNodes.some(
       (node) => canvasNodeKey({ type: "text", binding: node.binding }) === selectedKey
     );
-    const hasSelectedDoodle = doodles.some(
-      (doodle) => canvasNodeKey({ type: "doodle", doodleId: doodle.id }) === selectedKey
-    );
     const hasSelectedDecoration = pageDecorations.some(
       (decoration) =>
         canvasNodeKey({ type: "decoration", decorationId: decoration.id }) ===
         selectedKey
     );
 
-    if (!hasSelectedTextNode && !hasSelectedDoodle && !hasSelectedDecoration) {
+    if (!hasSelectedTextNode && !hasSelectedDecoration) {
       setSelectedKey("");
       onSelectNode?.(null);
     }
-  }, [doodles, editableTextNodes, onSelectNode, pageDecorations, selectedKey]);
+  }, [editableTextNodes, onSelectNode, pageDecorations, selectedKey]);
 
   function beginTransform(
     event: PointerEvent<HTMLElement>,
@@ -328,47 +319,6 @@ export function PageCanvasEditLayer({
                 label={textNode.label}
                 typeLabel="文字"
                 onEdit={() => onEditText(textNode.binding)}
-              />
-            ) : null}
-          </EditHandle>
-        );
-      })}
-
-      {doodles.map((doodle) => {
-        const node: CanvasNodeRef = { type: "doodle", doodleId: doodle.id };
-        const isSelected = selectedKey === canvasNodeKey(node);
-
-        return (
-          <EditHandle
-            key={doodle.id}
-            isSelected={isSelected}
-            label={pageDoodleLabel(doodle)}
-            placement={doodle.placement}
-            typeLabel="涂鸦"
-            onDoubleClick={() => onEditDoodle?.(doodle.id)}
-            onMovePointerDown={(event) =>
-              beginTransform(event, node, doodle.placement, "move")
-            }
-            onRotatePointerDown={(event) =>
-              beginTransform(event, node, doodle.placement, "rotate")
-            }
-            onScalePointerDown={(event) =>
-              beginTransform(event, node, doodle.placement, "scale")
-            }
-          >
-            {isSelected && onEditDoodle ? (
-              <EditNodeToolbar
-                label={pageDoodleLabel(doodle)}
-                typeLabel="涂鸦"
-                onDelete={
-                  onDeleteDoodle
-                    ? () => {
-                        selectNode(null);
-                        onDeleteDoodle(doodle.id);
-                      }
-                    : undefined
-                }
-                onEdit={() => onEditDoodle(doodle.id)}
               />
             ) : null}
           </EditHandle>
@@ -565,11 +515,7 @@ function canvasNodeKey(node: CanvasNodeRef) {
     return `text:${textBindingKey(node.binding)}`;
   }
 
-  if (node.type === "decoration") {
-    return `decoration:${node.decorationId}`;
-  }
-
-  return `doodle:${node.doodleId}`;
+  return `decoration:${node.decorationId}`;
 }
 
 function placementForNode(
@@ -594,7 +540,7 @@ function placementForNode(
     );
   }
 
-  return page.doodles?.find((doodle) => doodle.id === node.doodleId)?.placement ?? fallback;
+  return fallback;
 }
 
 function centerOfPlacement(placement: PageLayoutPlacement): CanvasPoint {

@@ -1,6 +1,5 @@
 import { useEffect, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { motion } from "motion/react";
-import { hasMechanismSlotDoodle } from "@/components/doodles/doodle-utils";
 import { cn } from "@/lib/utils";
 import type { PageTextBinding } from "@shared/types";
 import { MechanismCanvasEditLayer } from "../canvas/MechanismCanvasEditLayer";
@@ -53,11 +52,11 @@ export function BirthdayCakeMechanism({
   const hintText = limitText(slotText(slots, "cakeHint"), hintLimit);
   const textNodes = createBirthdayCakeTextNodes(page, {
     cakeTitle,
-    cakeTitleHidden: hasMechanismSlotDoodle(page, "cakeTitle"),
-    hintHidden: hasMechanismSlotDoodle(page, "cakeHint"),
+    cakeTitleHidden: false,
+    hintHidden: false,
     hintText,
     isWishVisible,
-    wishHidden: hasMechanismSlotDoodle(page, "wishText"),
+    wishHidden: false,
     wishText,
   });
 

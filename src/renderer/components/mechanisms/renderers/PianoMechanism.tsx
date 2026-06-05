@@ -8,10 +8,6 @@ import {
 import { Music2 } from "lucide-react";
 import { motion } from "motion/react";
 import pianoNightStagePaperImage from "@/assets/mechanisms/piano/night-stage-paper.png";
-import {
-  hasMechanismSlotDoodle,
-  hasPageFieldDoodle,
-} from "@/components/doodles/doodle-utils";
 import { cn } from "@/lib/utils";
 import type { PageTextBinding } from "@shared/types";
 import { MechanismCanvasFrame } from "../canvas/MechanismCanvasFrame";
@@ -821,7 +817,7 @@ function createPianoTextNodes(
   return [
     {
       binding: titleBinding,
-      hidden: hasPageFieldDoodle(page, "title"),
+      hidden: false,
       label: "标题",
       placement: resolvePageTextPlacement(
         page,
@@ -834,7 +830,7 @@ function createPianoTextNodes(
     },
     {
       binding: captionBinding,
-      hidden: hasMechanismSlotDoodle(page, "captionText"),
+      hidden: false,
       label: "旋律短句",
       placement: resolvePageTextPlacement(
         page,
@@ -847,7 +843,7 @@ function createPianoTextNodes(
     },
     {
       binding: songTitleBinding,
-      hidden: hasMechanismSlotDoodle(page, "songTitle"),
+      hidden: false,
       label: "曲名",
       placement: resolvePageTextPlacement(
         page,
@@ -860,7 +856,7 @@ function createPianoTextNodes(
     },
     {
       binding: playHintBinding,
-      hidden: hasMechanismSlotDoodle(page, "playHint"),
+      hidden: false,
       label: "播放提示",
       placement: resolvePageTextPlacement(
         page,

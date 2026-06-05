@@ -7,7 +7,6 @@ import {
   type ReactNode,
 } from "react";
 import { motion } from "motion/react";
-import { hasMechanismSlotDoodle } from "@/components/doodles/doodle-utils";
 import { PageDecorationLayer } from "@/components/decorations/PageDecorationLayer";
 import { cn } from "@/lib/utils";
 import type { Asset, PageTextBinding } from "@shared/types";
@@ -83,27 +82,27 @@ export function PolaroidMechanism({
     type: "mechanismSlot",
     slotId: "photoCaption",
   };
-  const captionHidden = hasMechanismSlotDoodle(page, "photoCaption");
+  const captionHidden = false;
 
   const dateText = limitText(slotText(slots, "dateLabel"), dateLabelLimit);
   const dateBinding: PageTextBinding = {
     type: "mechanismSlot",
     slotId: "dateLabel",
   };
-  const dateHidden = hasMechanismSlotDoodle(page, "dateLabel");
+  const dateHidden = false;
 
   const backNoteBinding: PageTextBinding = {
     type: "mechanismSlot",
     slotId: "backNote",
   };
-  const backNoteHidden = hasMechanismSlotDoodle(page, "backNote");
+  const backNoteHidden = false;
 
   const hintText = slotText(slots, "shutterHint");
   const hintBinding: PageTextBinding = {
     type: "mechanismSlot",
     slotId: "shutterHint",
   };
-  const hintHidden = hasMechanismSlotDoodle(page, "shutterHint");
+  const hintHidden = false;
   const { allTextNodes, backTextNodes, frontTextNodes, hintTextNodes } =
     createPolaroidTextNodes(page, {
       backNoteBinding,

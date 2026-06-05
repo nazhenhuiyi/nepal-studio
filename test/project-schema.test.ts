@@ -14,13 +14,11 @@ import {
   MECHANISM_TEMPLATE_IDS,
   ORIGINS,
   PAGE_DECORATION_KINDS,
-  PAGE_DOODLE_CANVAS_PRESETS,
   PAGE_TEXT_ALIGNMENTS,
   PAGE_TEXT_EMPHASIS_TREATMENTS,
   PAGE_TEXT_EXPRESSION_PRESETS,
   PAGE_TEXT_FONT_FAMILIES,
   PAGE_TEXT_FONT_WEIGHTS,
-  SKETCH_TOOLS,
 } from "../src/shared/types";
 import sampleProject from "../src/shared/fixtures/sample-project.json";
 
@@ -103,18 +101,8 @@ describe("project document schema", () => {
     expect(schema.$defs.pageTextEmphasis.properties.treatment.enum).toEqual(
       PAGE_TEXT_EMPHASIS_TREATMENTS
     );
-    expect(schema.$defs.pageDoodleCanvas.properties.preset.enum).toEqual(
-      PAGE_DOODLE_CANVAS_PRESETS
-    );
     expect(schema.$defs.pageDecoration.properties.kind.enum).toEqual(
       PAGE_DECORATION_KINDS
-    );
-    expect(schema.$defs.sketchEvent.oneOf).toContainEqual(
-      expect.objectContaining({
-        properties: expect.objectContaining({
-          tool: expect.objectContaining({ enum: SKETCH_TOOLS }),
-        }),
-      })
     );
     expect(
       schema.$defs.mechanismSettings.properties.emotionStaticVariant.enum
@@ -301,7 +289,7 @@ content: {
     expect(validate(project)).toBe(false);
   });
 
-  it("accepts a page with structured doodle events", () => {
+  it("accepts a page with structured layout, text nodes, and decorations", () => {
     const ajv = new Ajv2020({ allErrors: true });
     addFormats(ajv);
     const validate = ajv.compile(schema);
@@ -316,49 +304,6 @@ content: {
           title: field("第六页"),
           chapter: field("手写测试"),
           story: field("保留标准文本语义"),
-          doodles: [
-            {
-              id: "doodle-1",
-              title: "标题手写",
-              canvas: { width: 640, height: 150, preset: "wide" },
-              placement: {
-                x: 84,
-                y: 86,
-                width: 552,
-                height: 128,
-                rotation: -1.2,
-                zIndex: 1,
-              },
-              binding: { type: "pageField", field: "title" },
-              events: [
-                {
-                  type: "stroke:start",
-                  id: "event-1",
-                  at: 1,
-                  strokeId: "stroke-1",
-                  tool: "pencil",
-                  color: "#2f261f",
-                  size: 4,
-                  point: { x: 10, y: 20, t: 1, pressure: 0.5 },
-                },
-                {
-                  type: "stroke:point",
-                  id: "event-2",
-                  at: 2,
-                  strokeId: "stroke-1",
-                  point: { x: 30, y: 40, t: 2, pressure: 0.5 },
-                },
-                {
-                  type: "stroke:end",
-                  id: "event-3",
-                  at: 3,
-                  strokeId: "stroke-1",
-                },
-              ],
-              createdAt: now,
-              updatedAt: now,
-            },
-          ],
           layout: {
             decorations: [
               {
@@ -487,6 +432,48 @@ content: {},
     };
 
     expect(validate(project), JSON.stringify(validate.errors)).toBe(true);
+  });
+
+  it("rejects page doodles in the current project schema", () => {
+    const ajv = new Ajv2020({ allErrors: true });
+    addFormats(ajv);
+    const validate = ajv.compile(schema);
+    const now = "2026-05-17T00:00:00.000Z";
+    const project = {
+      schemaVersion: 1,
+      assets: [],
+      pages: [
+        {
+          id: "page-with-legacy-doodles",
+          order: 0,
+          title: field("旧涂鸦页"),
+          chapter: field("章节"),
+          story: field("故事"),
+          doodles: [],
+          mechanism: {
+            id: "mechanism-1",
+            templateId: "emotion-static",
+            skin: { id: "default" },
+            content: {},
+          },
+          createdAt: now,
+          updatedAt: now,
+        },
+      ],
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    expect(validate(project)).toBe(false);
+    expect(validate.errors).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          instancePath: "/pages/0",
+          keyword: "additionalProperties",
+          params: { additionalProperty: "doodles" },
+        }),
+      ])
+    );
   });
 
   it("rejects invalid page text style values", () => {

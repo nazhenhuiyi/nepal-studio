@@ -24,7 +24,6 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { PageDoodleEditor } from "@/components/doodles/PageDoodleEditor";
 import type { ActiveTapeTool } from "@/components/decorations/decoration-edit";
 import { MechanismPreview } from "@/components/mechanisms/preview/MechanismPreview";
 import type { PageCanvasMode } from "@/components/mechanisms/registry/mechanism-renderer-types";
@@ -87,7 +86,6 @@ export function PageDetailPanel({
   const [viewMode, setViewMode] = useState<PageDetailViewMode>("preview");
   const [activeEditor, setActiveEditor] = useState<PageEditorSection | null>(null);
   const [requestedDecorationId, setRequestedDecorationId] = useState("");
-  const [requestedDoodleId, setRequestedDoodleId] = useState("");
   const [requestedTextBinding, setRequestedTextBinding] =
     useState<PageTextBinding | null>(null);
   const [requestedSlotId, setRequestedSlotId] = useState("");
@@ -117,7 +115,6 @@ export function PageDetailPanel({
   useEffect(() => {
     setActiveEditor(null);
     setRequestedDecorationId("");
-    setRequestedDoodleId("");
     setHighlightDecorationAnchor(null);
     setRequestedTextBinding(null);
     setRequestedSlotId("");
@@ -136,13 +133,6 @@ export function PageDetailPanel({
         <EmptyLine text="还没有可编排的页面。素材够用后，先生成页面草稿。" />
       </section>
     );
-  }
-
-  function openDoodleEditor(doodleId?: string) {
-    setViewMode("edit");
-    setActiveEditor("doodle");
-    setHighlightDecorationAnchor(null);
-    setRequestedDoodleId(doodleId ?? "");
   }
 
   function openDecorationEditor(decorationId?: string) {
@@ -185,18 +175,6 @@ export function PageDetailPanel({
     }
   }
 
-  function deleteDoodle(doodleId: string) {
-    if (!page) {
-      return;
-    }
-
-    writePage({
-      ...page,
-      doodles: (page.doodles ?? []).filter((doodle) => doodle.id !== doodleId),
-      updatedAt: new Date().toISOString(),
-    });
-  }
-
   function deleteDecoration(decorationId: string) {
     if (!page) {
       return;
@@ -236,7 +214,6 @@ export function PageDetailPanel({
                 showMechanismSettings={hasMechanismSettings}
                 showSlotEditor={hasPilotSlots}
                 onOpenDecoration={openDecorationEditor}
-                onOpenDoodle={openDoodleEditor}
                 onOpenMechanism={openMechanismEditor}
                 onOpenPaper={openPaperEditor}
                 onOpenSlot={openSlotEditor}
@@ -340,10 +317,8 @@ export function PageDetailPanel({
           page={page}
           paperPreset={paperPreset}
           projectRootPath={projectRootPath}
-          onDeleteDoodle={deleteDoodle}
           onDeleteDecoration={deleteDecoration}
           onEditDecoration={openDecorationEditor}
-          onEditDoodle={openDoodleEditor}
           onEditSlot={openSlotEditor}
           onEditText={openTextEditor}
           onPageChange={canEditCanvas ? writePage : undefined}
@@ -379,13 +354,6 @@ export function PageDetailPanel({
             {activeEditor === "text" ? (
               <PageTextEditor
                 preferredBinding={requestedTextBinding}
-                onPageChange={writePage}
-                page={page}
-              />
-            ) : null}
-            {activeEditor === "doodle" ? (
-              <PageDoodleEditor
-                preferredDoodleId={requestedDoodleId}
                 onPageChange={writePage}
                 page={page}
               />
@@ -441,10 +409,6 @@ function getPageEditorTitle(
 ) {
   if (activeEditor === "text") {
     return "页面文字编辑";
-  }
-
-  if (activeEditor === "doodle") {
-    return "页面手写涂鸦";
   }
 
   if (activeEditor === "decoration") {

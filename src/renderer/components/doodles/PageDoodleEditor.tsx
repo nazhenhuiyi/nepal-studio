@@ -39,19 +39,23 @@ import {
 import { pageDoodleLabel } from "./doodle-utils";
 import { getMechanismTemplate } from "@shared/mechanisms/templates";
 import { deriveSketchState, sketchReducer } from "@shared/sketch/reducer";
+import type { Page } from "@shared/types";
 import type {
-  Page,
   PageDoodle,
   PageDoodleBinding,
   SketchEvent,
   SketchPoint,
   SketchTool,
-} from "@shared/types";
+} from "@shared/types/doodle";
 
 type PageDoodleEditorProps = {
-  onPageChange?: (page: Page) => void;
-  page: Page;
+  onPageChange?: (page: LegacyDoodlePage) => void;
+  page: LegacyDoodlePage;
   preferredDoodleId?: string;
+};
+
+type LegacyDoodlePage = Page & {
+  doodles?: PageDoodle[];
 };
 
 const pencilColors = ["#2f261f", "#2459bc", "#14724f", "#df6246", "#e96b98", "#7a4f32"];
@@ -115,7 +119,7 @@ export function PageDoodleEditor({
     }
   }, [activeDoodle]);
 
-  function writePage(nextPage: Page) {
+  function writePage(nextPage: LegacyDoodlePage) {
     onPageChange?.(nextPage);
   }
 

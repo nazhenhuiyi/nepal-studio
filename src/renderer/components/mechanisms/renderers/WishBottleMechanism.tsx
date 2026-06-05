@@ -6,7 +6,6 @@ import {
   type PointerEvent,
 } from "react";
 import { motion } from "motion/react";
-import { hasMechanismSlotDoodle } from "@/components/doodles/doodle-utils";
 import { clamp, interpolate } from "@/lib/math";
 import { cn } from "@/lib/utils";
 import type { PageTextBinding } from "@shared/types";
@@ -469,14 +468,14 @@ function createWishBottleTextNodes(
 ) {
   const wishTextNode = createTextNode(page, {
     binding: mechanismSlotBinding("wishText"),
-    hidden: hasMechanismSlotDoodle(page, "wishText"),
+    hidden: false,
     label: "愿望文字",
     text: wishText,
     variant: "wish-bottle-text",
   });
   const signatureTextNode = createTextNode(page, {
     binding: mechanismSlotBinding("signature"),
-    hidden: hasMechanismSlotDoodle(page, "signature"),
+    hidden: false,
     label: "纸卷落款",
     text: signatureText,
     variant: "wish-bottle-signature",
@@ -484,14 +483,14 @@ function createWishBottleTextNodes(
   const stageTextNodes = [
     createTextNode(page, {
       binding: mechanismSlotBinding("bottleLabel"),
-      hidden: hasMechanismSlotDoodle(page, "bottleLabel"),
+      hidden: false,
       label: "瓶身标签",
       text: bottleLabelText,
       variant: "wish-bottle-label",
     }),
     createTextNode(page, {
       binding: mechanismSlotBinding("openHint"),
-      hidden: hasMechanismSlotDoodle(page, "openHint"),
+      hidden: false,
       label: "开瓶提示",
       text: openHintText,
       variant: "wish-bottle-hint",

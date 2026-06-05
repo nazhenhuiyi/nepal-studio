@@ -26,7 +26,6 @@ import {
 
 export type CanvasNodeRef =
   | { type: "text"; binding: PageTextBinding }
-  | { type: "doodle"; doodleId: string }
   | { type: "decoration"; decorationId: string };
 
 const genericTextPlacements = {
@@ -604,7 +603,7 @@ export function applyCanvasNodePlacement(
     );
   }
 
-  return updatePageDoodlePlacement(page, node.doodleId, placement, updatedAt);
+  return page;
 }
 
 export function resolvePageTextPlacement(
@@ -730,29 +729,6 @@ export function upsertPageTextPlacement(
         ...page.layout,
         textNodes: nextTextNodes,
       },
-    },
-    updatedAt
-  );
-}
-
-export function updatePageDoodlePlacement(
-  page: Page,
-  doodleId: string,
-  placement: PageLayoutPlacement,
-  updatedAt?: string
-): Page {
-  return withOptionalUpdatedAt(
-    {
-      ...page,
-      doodles: (page.doodles ?? []).map((doodle) =>
-        doodle.id === doodleId
-          ? {
-              ...doodle,
-              placement,
-              updatedAt: updatedAt ?? doodle.updatedAt,
-            }
-          : doodle
-      ),
     },
     updatedAt
   );

@@ -4,10 +4,6 @@ import {
   type CSSProperties,
   type KeyboardEvent,
 } from "react";
-import {
-  hasMechanismSlotDoodle,
-  hasPageFieldDoodle,
-} from "@/components/doodles/doodle-utils";
 import defaultLeftCharacterImage from "@/assets/mechanisms/starry-tunnel/left-character-cutout.png";
 import defaultRightCharacterImage from "@/assets/mechanisms/starry-tunnel/right-character-cutout.png";
 import defaultSkyImage from "@/assets/mechanisms/starry-tunnel/starry-sky-backdrop.png";
@@ -395,22 +391,22 @@ function createStarryTunnelTextNodes(
     createTextNode(page, {
       binding: titleBinding,
       hidden: titleUsesPageField
-        ? hasPageFieldDoodle(page, "title")
-        : hasMechanismSlotDoodle(page, "sceneTitle"),
+        ? false
+        : false,
       label: "星空标题",
       text: titleText,
       variant: "starry-tunnel-title",
     }),
     createTextNode(page, {
       binding: captionBinding,
-      hidden: hasMechanismSlotDoodle(page, "captionText"),
+      hidden: false,
       label: "星空短句",
       text: captionText,
       variant: "starry-tunnel-caption",
     }),
     createTextNode(page, {
       binding: hintBinding,
-      hidden: hasMechanismSlotDoodle(page, "meteorHint"),
+      hidden: false,
       label: "流星提示",
       text: hintText,
       variant: "starry-tunnel-hint",

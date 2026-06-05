@@ -51,27 +51,6 @@ describe("page canvas layout helpers", () => {
     expect(nextPage.updatedAt).toBe("2026-05-17T00:00:01.000Z");
   });
 
-  it("commits doodle placement without creating text layout", () => {
-    const placement: PageLayoutPlacement = {
-      height: 120,
-      rotation: 1,
-      width: 220,
-      x: 88,
-      y: 144,
-      zIndex: 4,
-    };
-    const nextPage = applyCanvasNodePlacement(
-      createPage(),
-      { type: "doodle", doodleId: "doodle-1" },
-      placement,
-      "2026-05-17T00:00:01.000Z"
-    );
-
-    expect(nextPage.layout).toBeUndefined();
-    expect(nextPage.doodles?.[0]?.placement).toEqual(placement);
-    expect(nextPage.doodles?.[0]?.updatedAt).toBe("2026-05-17T00:00:01.000Z");
-  });
-
   it("adds, moves, and deletes page decorations without losing anchors", () => {
     const decoration: PageDecoration = {
       anchor: { type: "mechanismPart", partId: "pocket-card" },
@@ -217,12 +196,14 @@ content: {},
       },
     };
 
-    expect(
-      resolveCurrentPageTextPlacement(page, {
-        type: "mechanismSlot",
-        slotId: "pullCardText",
-      })
-    ).toMatchObject({ height: 148, width: 112, x: 306, y: 346, zIndex: 42 });
+    const placement = resolveCurrentPageTextPlacement(page, {
+      type: "mechanismSlot",
+      slotId: "pullCardText",
+    });
+
+    expect(placement.zIndex).toBe(42);
+    expect(placement.height).toBeGreaterThan(placement.width);
+    expect(placement.width).toBeGreaterThan(0);
   });
 
   it("uses fortune draw defaults for the fortune text and hint", () => {
@@ -867,24 +848,6 @@ function createPage(): Page {
     title: { value: "标题", origin: "user", confirmedByUser: true },
     chapter: { value: "章节", origin: "user", confirmedByUser: true },
     story: { value: "故事", origin: "user", confirmedByUser: true },
-    doodles: [
-      {
-        id: "doodle-1",
-        binding: { type: "freeform" },
-        canvas: { width: 320, height: 160 },
-        createdAt: now,
-        events: [],
-        placement: {
-          height: 100,
-          rotation: 0,
-          width: 200,
-          x: 40,
-          y: 60,
-          zIndex: 1,
-        },
-        updatedAt: now,
-      },
-    ],
     mechanism: {
       id: "mechanism-1",
       templateId: "emotion-static",

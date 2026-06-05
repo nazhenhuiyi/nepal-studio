@@ -1,6 +1,5 @@
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
-import { hasMechanismSlotDoodle } from "@/components/doodles/doodle-utils";
 import { PageDecorationLayer } from "@/components/decorations/PageDecorationLayer";
 import { clamp, interpolate } from "@/lib/math";
 import { cn } from "@/lib/utils";
@@ -105,13 +104,13 @@ export function PullTabMechanism({
     type: "mechanismSlot",
     slotId: "pullHint",
   };
-  const hintHidden = hasMechanismSlotDoodle(page, "pullHint");
+  const hintHidden = false;
   const cardText = formatPullCardText(slotText(slots, "pullCardText"));
   const cardTextBinding: PageTextBinding = {
     type: "mechanismSlot",
     slotId: "pullCardText",
   };
-  const cardTextHidden = hasMechanismSlotDoodle(page, "pullCardText");
+  const cardTextHidden = false;
   const { allTextNodes, cardTextNodes, hintTextNodes } = createPullTabTextNodes(page, {
     cardText,
     cardTextBinding,

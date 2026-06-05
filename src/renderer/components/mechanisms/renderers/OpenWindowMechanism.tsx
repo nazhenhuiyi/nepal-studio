@@ -1,9 +1,5 @@
 import { useState, type KeyboardEvent, type ReactNode } from "react";
 import { motion } from "motion/react";
-import {
-  hasMechanismSlotDoodle,
-  hasPageFieldDoodle,
-} from "@/components/doodles/doodle-utils";
 import { PageDecorationLayer } from "@/components/decorations/PageDecorationLayer";
 import { cn } from "@/lib/utils";
 import type { PageTextBinding } from "@shared/types";
@@ -98,35 +94,35 @@ export function OpenWindowMechanism({
     ? { type: "mechanismSlot", slotId: "windowTitle" }
     : { type: "pageField", field: "title" };
   const titleHidden = explicitTitle
-    ? hasMechanismSlotDoodle(page, "windowTitle")
-    : hasPageFieldDoodle(page, "title");
+    ? false
+    : false;
 
   const leftDoorText = compactDoorText(slotText(slots, "leftDoorText"));
   const leftDoorBinding: PageTextBinding = {
     type: "mechanismSlot",
     slotId: "leftDoorText",
   };
-  const leftDoorHidden = hasMechanismSlotDoodle(page, "leftDoorText");
+  const leftDoorHidden = false;
   const rightDoorText = compactDoorText(slotText(slots, "rightDoorText"));
   const rightDoorBinding: PageTextBinding = {
     type: "mechanismSlot",
     slotId: "rightDoorText",
   };
-  const rightDoorHidden = hasMechanismSlotDoodle(page, "rightDoorText");
+  const rightDoorHidden = false;
 
   const insideNoteText = slotText(slots, "insideNote");
   const insideNoteBinding: PageTextBinding = {
     type: "mechanismSlot",
     slotId: "insideNote",
   };
-  const insideNoteHidden = hasMechanismSlotDoodle(page, "insideNote");
+  const insideNoteHidden = false;
 
   const hintText = slotText(slots, "openHint");
   const hintBinding: PageTextBinding = {
     type: "mechanismSlot",
     slotId: "openHint",
   };
-  const hintHidden = hasMechanismSlotDoodle(page, "openHint");
+  const hintHidden = false;
 
   const {
     allTextNodes,

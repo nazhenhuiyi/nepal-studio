@@ -1,4 +1,3 @@
-import { hasMechanismSlotDoodle } from "@/components/doodles/doodle-utils";
 import { cn } from "@/lib/utils";
 import {
   emotionStaticTextSlots,
@@ -315,7 +314,7 @@ function createEmotionStaticTextNodes(
 
     return {
       binding,
-      hidden: hasMechanismSlotDoodle(page, slot.id),
+      hidden: false,
       label: slot.label,
       placement: resolvePageTextPlacement(
         page,

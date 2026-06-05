@@ -7,9 +7,6 @@ import {
   type PointerEvent,
 } from "react";
 import { motion } from "motion/react";
-import {
-  hasMechanismSlotDoodle,
-} from "@/components/doodles/doodle-utils";
 import sparkScrap01Image from "@/assets/mechanisms/stop-motion-fireworks/spark-scrap-01.png";
 import sparkScrap02Image from "@/assets/mechanisms/stop-motion-fireworks/spark-scrap-02.png";
 import sparkScrap03Image from "@/assets/mechanisms/stop-motion-fireworks/spark-scrap-03.png";
@@ -998,28 +995,28 @@ function createFireworksTextNodes(
   return [
     textNode(page, {
       binding: introBinding,
-      hidden: hasMechanismSlotDoodle(page, "summaryIntro"),
+      hidden: false,
       label: "总结引言",
       text: limitText(introText, 70),
       variant: "fireworks-intro",
     }),
     textNode(page, {
       binding: freezeNoteBinding,
-      hidden: hasMechanismSlotDoodle(page, "freezeNote"),
+      hidden: false,
       label: "定格短句",
       text: limitText(freezeNoteText, 56),
       variant: "fireworks-note",
     }),
     textNode(page, {
       binding: launchHintBinding,
-      hidden: hasMechanismSlotDoodle(page, "launchHint"),
+      hidden: false,
       label: "点燃提示",
       text: limitText(launchHintText, 16),
       variant: "fireworks-hint",
     }),
     textNode(page, {
       binding: sealBinding,
-      hidden: hasMechanismSlotDoodle(page, "finalSealText") || !finalSealVisible,
+      hidden: false || !finalSealVisible,
       label: "完成章文字",
       text: limitText(sealText, 12),
       variant: "fireworks-seal",

@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import projectorDarkMetalTexture from "@/assets/mechanisms/film-projector/projector-dark-metal-texture.jpg";
 import screenCanvasTexture from "@/assets/mechanisms/film-projector/screen-canvas-texture.jpg";
 import { Play } from "lucide-react";
-import { hasMechanismSlotDoodle } from "@/components/doodles/doodle-utils";
 import { cn } from "@/lib/utils";
 import type { Page, PageTextBinding } from "@shared/types";
 import { MechanismCanvasFrame } from "../canvas/MechanismCanvasFrame";
@@ -72,13 +71,10 @@ export function FilmProjectorMechanism({
       ? filmLines[frameIndex % filmLines.length]
       : "";
   const lineText = isCanvasEditing ? filmLines[0] ?? "" : activeLine;
-  const hasFilmLinesDoodle = hasMechanismSlotDoodle(page, "filmLines");
-  const hasPlayHintDoodle = hasMechanismSlotDoodle(page, "playHint");
   const textNodes = createFilmProjectorTextNodes(page, {
-    filmLineHidden:
-      hasFilmLinesDoodle || (!isCanvasEditing && playbackState === "idle"),
+    filmLineHidden: !isCanvasEditing && playbackState === "idle",
     filmLineText: lineText,
-    playHintHidden: hasPlayHintDoodle || (!isCanvasEditing && isPlaying),
+    playHintHidden: !isCanvasEditing && isPlaying,
     playHintText: playHint,
   });
   const stageLabel = `${fieldText(page.title) || "老式放映机页"}，点击播放键观看投影`;

@@ -9,28 +9,28 @@ import type {
   PageDecorationKind,
 } from "../src/shared/types";
 
-describe("doodle renderer smoke", () => {
-  it("renders a page doodle overlay without breaking mechanism preview", () => {
+describe("mechanism renderer smoke", () => {
+  it("renders emotion static without a page doodle layer", () => {
     const html = renderToString(
-      <MechanismPreview assets={[]} page={createPageWithDoodle()} />
+      <MechanismPreview assets={[]} page={createRendererBasePage()} />
     );
 
-    expect(html).toContain("canvas");
+    expect(html).not.toContain('data-doodle-layer="page"');
     expect(html).toContain('data-emotion-static-variant="letter"');
   });
 
-  it("renders light reveal text doodles inside the reveal layer", () => {
+  it("renders light reveal without a page doodle layer", () => {
     const html = renderToString(
-      <MechanismPreview assets={[]} page={createLightRevealPageWithDoodle()} />
+      <MechanismPreview assets={[]} page={createLightRevealPage()} />
     );
 
-    expect(html).toContain('data-doodle-layer="light-reveal"');
+    expect(html).not.toContain('data-doodle-layer="light-reveal"');
     expect(html).not.toContain('data-doodle-layer="page"');
   });
 
-  it("keeps the visible light reveal surface text when reveal text has a doodle", () => {
+  it("keeps the visible light reveal surface text readable", () => {
     const html = renderToString(
-      <MechanismPreview assets={[]} page={createLightRevealPageWithDoodle()} />
+      <MechanismPreview assets={[]} page={createLightRevealPage()} />
     );
     const surfaceTextStart = html.indexOf(
       'data-text-binding="mechanismSlot:darkLayerText"'
@@ -70,7 +70,7 @@ describe("doodle renderer smoke", () => {
 
   it("renders default emotion static preview text on the fixed paper grid", () => {
     const html = renderToString(
-      <MechanismPreview assets={[]} page={{ ...createPageWithDoodle(), doodles: [] }} />
+      <MechanismPreview assets={[]} page={createRendererBasePage()} />
     );
     const titleStart = html.indexOf('data-text-binding="mechanismSlot:headline"');
 
@@ -101,24 +101,21 @@ describe("doodle renderer smoke", () => {
     expect(html).not.toContain("通用画布预览");
   });
 
-  it("puts text and doodles in the same visual z-index range", () => {
+  it("keeps preview text layered in the mechanism canvas", () => {
     const html = renderToString(
-      <MechanismPreview assets={[]} page={createPageWithDoodle()} />
+      <MechanismPreview assets={[]} page={createRendererBasePage()} />
     );
     const titleStart = html.indexOf('data-text-binding="mechanismSlot:headline"');
-    const doodleStart = html.indexOf("left:96px");
 
     expect(titleStart).toBeGreaterThan(-1);
-    expect(doodleStart).toBeGreaterThan(-1);
     expect(html.slice(titleStart, titleStart + 320)).toContain("z-index:155");
-    expect(html.slice(doodleStart, doodleStart + 260)).toContain("z-index:101");
   });
 
   it("renders page-level decorations in the global decoration layer", () => {
     const html = renderToString(
       <MechanismPreview
         assets={[]}
-        page={withDecorations(createPageWithDoodle(), [
+        page={withDecorations(createRendererBasePage(), [
           createDecoration("page-sticker", "sticker", "sticker-01"),
         ])}
       />
@@ -139,7 +136,7 @@ describe("doodle renderer smoke", () => {
         anchor: { type: "page" } as const,
         id: "birthday-page-magnet",
         layer: "page",
-        page: createPageWithDoodle(),
+        page: createRendererBasePage(),
       },
       {
         anchor: {
@@ -204,7 +201,7 @@ describe("doodle renderer smoke", () => {
     const html = renderToString(
       <MechanismPreview
         assets={[]}
-        page={withDecorations(createPageWithDoodle(), [
+        page={withDecorations(createRendererBasePage(), [
           createDecoration("page-tape", "tape", "tape-pattern-01", undefined, {
             maskId: "tape-mask-03",
           }),
@@ -982,7 +979,7 @@ describe("doodle renderer smoke", () => {
   });
 });
 
-function createPageWithDoodle(): Page {
+function createRendererBasePage(): Page {
   const now = "2026-05-17T00:00:00.000Z";
 
   return {
@@ -991,49 +988,6 @@ function createPageWithDoodle(): Page {
     title: { value: "第六页", origin: "user", confirmedByUser: true },
     chapter: { value: "手写测试", origin: "user", confirmedByUser: true },
     story: { value: "保留标准文本语义", origin: "user", confirmedByUser: true },
-    doodles: [
-      {
-        id: "doodle-1",
-        title: "自由涂鸦",
-        canvas: { width: 320, height: 160, preset: "landscape" },
-        placement: {
-          x: 96,
-          y: 120,
-          width: 300,
-          height: 150,
-          rotation: -2,
-          zIndex: 1,
-        },
-        binding: { type: "freeform" },
-        events: [
-          {
-            type: "stroke:start",
-            id: "event-1",
-            at: 1,
-            strokeId: "stroke-1",
-            tool: "pencil",
-            color: "#2f261f",
-            size: 4,
-            point: { x: 10, y: 20, t: 1, pressure: 0.5 },
-          },
-          {
-            type: "stroke:point",
-            id: "event-2",
-            at: 2,
-            strokeId: "stroke-1",
-            point: { x: 48, y: 54, t: 2, pressure: 0.5 },
-          },
-          {
-            type: "stroke:end",
-            id: "event-3",
-            at: 3,
-            strokeId: "stroke-1",
-          },
-        ],
-        createdAt: now,
-        updatedAt: now,
-      },
-    ],
     mechanism: {
       id: "mechanism-1",
       templateId: "emotion-static",
@@ -1056,7 +1010,7 @@ function createPageWithDoodle(): Page {
 
 function createCoverPage(): Page {
   return {
-    ...createPageWithDoodle(),
+    ...createRendererBasePage(),
     title: {
       value: "通关路线开始",
       origin: "ai",
@@ -1141,54 +1095,9 @@ function createDecoration(
   };
 }
 
-function createLightRevealPageWithDoodle(): Page {
-  const now = "2026-05-17T00:00:00.000Z";
-
+function createLightRevealPage(): Page {
   return {
-    ...createPageWithDoodle(),
-    doodles: [
-      {
-        id: "doodle-reveal",
-        title: "光照显露文字",
-        canvas: { width: 560, height: 220, preset: "landscape" },
-        placement: {
-          x: 118,
-          y: 360,
-          width: 484,
-          height: 150,
-          rotation: -1,
-          zIndex: 1,
-        },
-        binding: { type: "mechanismSlot", slotId: "revealText" },
-        events: [
-          {
-            type: "stroke:start",
-            id: "event-reveal-1",
-            at: 1,
-            strokeId: "stroke-reveal-1",
-            tool: "pencil",
-            color: "#2f261f",
-            size: 4,
-            point: { x: 20, y: 40, t: 1, pressure: 0.5 },
-          },
-          {
-            type: "stroke:point",
-            id: "event-reveal-2",
-            at: 2,
-            strokeId: "stroke-reveal-1",
-            point: { x: 80, y: 70, t: 2, pressure: 0.5 },
-          },
-          {
-            type: "stroke:end",
-            id: "event-reveal-3",
-            at: 3,
-            strokeId: "stroke-reveal-1",
-          },
-        ],
-        createdAt: now,
-        updatedAt: now,
-      },
-    ],
+    ...createRendererBasePage(),
     mechanism: {
       id: "mechanism-light-reveal",
       templateId: "light-reveal",
@@ -1217,7 +1126,7 @@ content: {
 
 function createPageWithTextLayout(): Page {
   return {
-    ...createPageWithDoodle(),
+    ...createRendererBasePage(),
     layout: {
       textNodes: [
         {
@@ -1243,8 +1152,7 @@ function createPageWithTextLayout(): Page {
 
 function createLightRevealPageWithTextLayout(): Page {
   return {
-    ...createLightRevealPageWithDoodle(),
-    doodles: [],
+    ...createLightRevealPage(),
     layout: {
       textNodes: [
         {
@@ -1266,8 +1174,7 @@ function createLightRevealPageWithTextLayout(): Page {
 
 function createPullTabPageWithCardText(): Page {
   return {
-    ...createPageWithDoodle(),
-    doodles: [],
+    ...createRendererBasePage(),
     mechanism: {
       id: "mechanism-pull-tab",
       templateId: "pull-tab",
@@ -1288,8 +1195,7 @@ content: {
 
 function createFortuneDrawPage(): Page {
   return {
-    ...createPageWithDoodle(),
-    doodles: [],
+    ...createRendererBasePage(),
     mechanism: {
       id: "mechanism-fortune-draw",
       templateId: "fortune-draw",
@@ -1318,8 +1224,7 @@ content: {
 
 function createRetroGachaponPage(): Page {
   return {
-    ...createPageWithDoodle(),
-    doodles: [],
+    ...createRendererBasePage(),
     mechanism: {
       id: "mechanism-retro-gachapon",
       templateId: "retro-gachapon",
@@ -1356,8 +1261,7 @@ function createRetroGachaponPage(): Page {
 
 function createScratchCardPage(): Page {
   return {
-    ...createPageWithDoodle(),
-    doodles: [],
+    ...createRendererBasePage(),
     mechanism: {
       id: "mechanism-scratch-card",
       templateId: "scratch-card",
@@ -1410,8 +1314,7 @@ function createScratchCardPage(): Page {
 
 function createBirthdayCakePage(): Page {
   return {
-    ...createPageWithDoodle(),
-    doodles: [],
+    ...createRendererBasePage(),
     title: {
       value: "生日快乐",
       origin: "ai",
@@ -1453,8 +1356,7 @@ function createBirthdayCakePage(): Page {
 
 function createLuckyWheelPage(): Page {
   return {
-    ...createPageWithDoodle(),
-    doodles: [],
+    ...createRendererBasePage(),
     mechanism: {
       id: "mechanism-lucky-wheel",
       templateId: "lucky-wheel",
@@ -1499,8 +1401,7 @@ function createLuckyWheelPage(): Page {
 
 function createLikeButtonPage(): Page {
   return {
-    ...createPageWithDoodle(),
-    doodles: [],
+    ...createRendererBasePage(),
     mechanism: {
       id: "mechanism-like-button",
       templateId: "like-button",
@@ -1545,8 +1446,7 @@ function createLikeButtonPage(): Page {
 
 function createWishBottlePage(): Page {
   return {
-    ...createPageWithDoodle(),
-    doodles: [],
+    ...createRendererBasePage(),
     mechanism: {
       id: "mechanism-wish-bottle",
       templateId: "wish-bottle",
@@ -1648,8 +1548,7 @@ function createTextAsset(id: string): Asset {
 
 function createPolaroidPage(): Page {
   return {
-    ...createPageWithDoodle(),
-    doodles: [],
+    ...createRendererBasePage(),
     mechanism: {
       id: "mechanism-polaroid",
       templateId: "polaroid",
@@ -1698,8 +1597,7 @@ content: {
 
 function createOpenWindowPage(): Page {
   return {
-    ...createPageWithDoodle(),
-    doodles: [],
+    ...createRendererBasePage(),
     mechanism: {
       id: "mechanism-open-window",
       templateId: "open-window",
@@ -1792,8 +1690,7 @@ function createPocketPage(
   pocketAssetIds = ["asset-pocket-photo", "asset-pocket-ticket"]
 ): Page {
   return {
-    ...createPageWithDoodle(),
-    doodles: [],
+    ...createRendererBasePage(),
     mechanism: {
       id: "mechanism-pocket",
       templateId: "pocket",
@@ -1834,8 +1731,7 @@ content: {
 
 function createAccordionPage(): Page {
   return {
-    ...createPageWithDoodle(),
-    doodles: [],
+    ...createRendererBasePage(),
     mechanism: {
       id: "mechanism-accordion",
       templateId: "accordion",
@@ -1876,8 +1772,7 @@ content: {
 
 function createFireworksPage(summaryAssetIds: string[] = []): Page {
   return {
-    ...createPageWithDoodle(),
-    doodles: [],
+    ...createRendererBasePage(),
     mechanism: {
       id: "mechanism-stop-motion-fireworks",
       templateId: "stop-motion-fireworks",
@@ -1932,8 +1827,7 @@ content: {
 
 function createFilmProjectorPage(projectedPhotoId?: string): Page {
   return {
-    ...createPageWithDoodle(),
-    doodles: [],
+    ...createRendererBasePage(),
     mechanism: {
       id: "mechanism-film-projector",
       templateId: "film-projector",
@@ -1972,8 +1866,7 @@ content: {
 
 function createPianoPage(): Page {
   return {
-    ...createPageWithDoodle(),
-    doodles: [],
+    ...createRendererBasePage(),
     mechanism: {
       id: "mechanism-piano",
       settings: { songId: "two-tigers" },
@@ -2011,8 +1904,7 @@ content: {
 
 function createEmotionStaticPage(withText: boolean): Page {
   return {
-    ...createPageWithDoodle(),
-    doodles: [],
+    ...createRendererBasePage(),
     mechanism: {
       id: "mechanism-emotion-static",
       templateId: "emotion-static",

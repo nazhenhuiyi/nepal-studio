@@ -7,7 +7,6 @@ import {
   type PointerEvent,
 } from "react";
 import { motion } from "motion/react";
-import { hasMechanismSlotDoodle } from "@/components/doodles/doodle-utils";
 import { clamp } from "@/lib/math";
 import { cn } from "@/lib/utils";
 import type { PageTextBinding } from "@shared/types";
@@ -119,10 +118,10 @@ export function LuckyWheelMechanism({
     type: "mechanismSlot",
     slotId: "resultText",
   };
-  const titleHidden = hasMechanismSlotDoodle(page, "wheelTitle");
-  const hintHidden = hasMechanismSlotDoodle(page, "spinHint");
-  const optionsHidden = hasMechanismSlotDoodle(page, "wheelOptions");
-  const resultHidden = hasMechanismSlotDoodle(page, "resultText");
+  const titleHidden = false;
+  const hintHidden = false;
+  const optionsHidden = false;
+  const resultHidden = false;
   const options = parseWheelOptions(wheelOptionsText, resultText);
   const selectedOptionIndex = selectedIndexForResult(options, resultText);
   const { allTextNodes, resultTextNodes, stageTextNodes } =

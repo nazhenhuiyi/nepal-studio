@@ -10,7 +10,6 @@ import {
 } from "react";
 import { cn } from "@/lib/utils";
 import { PageDecorationLayer } from "@/components/decorations/PageDecorationLayer";
-import { PageDoodleLayer } from "@/components/doodles/PageDoodleLayer";
 import type { Page } from "@shared/types";
 import type { CanvasPaperPreset } from "./canvas-paper";
 import paperSurfaceStyles from "@/components/paper/PaperSurface.module.css";
@@ -119,10 +118,6 @@ export const MechanismCanvasFrame = forwardRef<
             data-mechanism-canvas-layer="mechanism-content"
           >
             {children}
-            <PageDoodleLayer
-              doodles={page.doodles}
-              filterDoodle={(doodle) => doodle.binding.type !== "mechanismSlot"}
-            />
           </div>
           <PageDecorationLayer
             className="z-[490]"

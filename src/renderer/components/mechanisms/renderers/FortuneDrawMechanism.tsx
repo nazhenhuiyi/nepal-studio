@@ -7,7 +7,6 @@ import {
   type ReactNode,
 } from "react";
 import { motion } from "motion/react";
-import { hasMechanismSlotDoodle } from "@/components/doodles/doodle-utils";
 import { PageDecorationLayer } from "@/components/decorations/PageDecorationLayer";
 import { clamp, interpolate } from "@/lib/math";
 import { cn } from "@/lib/utils";
@@ -117,13 +116,13 @@ export function FortuneDrawMechanism({
     type: "mechanismSlot",
     slotId: "drawHint",
   };
-  const drawHintHidden = hasMechanismSlotDoodle(page, "drawHint");
+  const drawHintHidden = false;
   const fortuneTextLayout = formatFortuneText(slotText(slots, "fortuneText"));
   const fortuneTextBinding: PageTextBinding = {
     type: "mechanismSlot",
     slotId: "fortuneText",
   };
-  const fortuneTextHidden = hasMechanismSlotDoodle(page, "fortuneText");
+  const fortuneTextHidden = false;
   const { allTextNodes, stageTextNodes, stickTextNodes } =
     createFortuneDrawTextNodes(page, {
       drawHintBinding,

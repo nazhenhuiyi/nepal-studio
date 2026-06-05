@@ -8,10 +8,6 @@ import {
   type TouchEvent,
 } from "react";
 import { motion } from "motion/react";
-import { PageDoodleLayer } from "@/components/doodles/PageDoodleLayer";
-import {
-  hasMechanismSlotDoodle,
-} from "@/components/doodles/doodle-utils";
 import { clamp } from "@/lib/math";
 import { cn } from "@/lib/utils";
 import { MechanismCanvasFrame } from "../canvas/MechanismCanvasFrame";
@@ -82,20 +78,13 @@ export function LightRevealMechanism({
   const revealText = slotText(slots, "revealText");
   const revealHint = slotText(slots, "revealHint");
   const visibleText = surfaceText;
-  const hasSurfaceTextDoodle = hasMechanismSlotDoodle(page, "darkLayerText");
-  const hasRevealTextDoodle = hasMechanismSlotDoodle(page, "revealText");
-  const hasRevealHintDoodle = hasMechanismSlotDoodle(page, "revealHint");
-  const revealLayerDoodles = (page.doodles ?? []).filter(isRevealLayerDoodle);
-  const stageDoodles = (page.doodles ?? []).filter(
-    (doodle) => !isRevealLayerDoodle(doodle)
-  );
   const { revealTextNodes, stageTextNodes } = createLightRevealTextNodes(page, {
     revealHint,
-    revealHintHidden: hasRevealHintDoodle,
+    revealHintHidden: false,
     revealText,
-    revealTextHidden: hasRevealTextDoodle,
+    revealTextHidden: false,
     surfaceText: visibleText,
-    surfaceTextHidden: hasSurfaceTextDoodle,
+    surfaceTextHidden: false,
   });
   const textNodes = [...stageTextNodes, ...revealTextNodes];
   const isCanvasEditing = canvasMode === "edit";
@@ -284,12 +273,10 @@ export function LightRevealMechanism({
         data-stage-overlay-layer="light-stage"
       >
         <PageTextLayer layerName="light-stage" nodes={stageTextNodes} />
-        <PageDoodleLayer doodles={stageDoodles} layerName="light-stage" />
       </div>
       <FlashlightPaper isDragging={isDragging} />
       <SpotlightGlow isDragging={isDragging} />
       <RevealTextLayer
-        doodles={revealLayerDoodles}
         revealStyle={revealStyle}
         textNodes={revealTextNodes}
       />
@@ -325,18 +312,16 @@ function SingleRevealPage() {
       </div>
 
       <div className="absolute bottom-[8%] left-[11%] h-px w-[78%] bg-[#e6d8ba]" />
-      <DoodleStar className="bottom-[10%] left-[10%] h-5 w-5 rotate-[-14deg] text-[#f1cc23]" />
-      <DoodleStar className="bottom-[9%] right-[12%] h-4 w-4 rotate-[12deg] text-[#f1cc23]" />
+      <PaperStar className="bottom-[10%] left-[10%] h-5 w-5 rotate-[-14deg] text-[#f1cc23]" />
+      <PaperStar className="bottom-[9%] right-[12%] h-4 w-4 rotate-[12deg] text-[#f1cc23]" />
     </section>
   );
 }
 
 function RevealTextLayer({
-  doodles,
   revealStyle,
   textNodes,
 }: {
-  doodles: NonNullable<MechanismRendererProps["page"]["doodles"]>;
   revealStyle: RevealMaskStyle;
   textNodes: PageTextLayerNode[];
 }) {
@@ -347,10 +332,9 @@ function RevealTextLayer({
       style={revealStyle}
     >
       <div className="absolute left-[14%] right-[14%] top-[18.5%] h-[34.2%] rotate-[0.7deg] overflow-hidden rounded-[3px]">
-        <DoodleStar className="bottom-[10%] right-[10%] h-6 w-6 rotate-[14deg] text-[#fff19d]" />
+        <PaperStar className="bottom-[10%] right-[10%] h-6 w-6 rotate-[14deg] text-[#fff19d]" />
       </div>
       <PageTextLayer layerName="light-reveal" nodes={textNodes} />
-      <PageDoodleLayer doodles={doodles} layerName="light-reveal" />
     </div>
   );
 }
@@ -506,13 +490,13 @@ function FallbackPaperBackground() {
 function YellowStarField() {
   return (
     <div aria-hidden="true" className="absolute inset-0 text-[#edcb22]">
-      <DoodleStar className="left-[14%] top-[7%] h-4 w-4 rotate-[-10deg]" />
-      <DoodleStar className="left-[29%] top-[8%] h-5 w-5 rotate-[8deg]" />
-      <DoodleStar className="left-[45%] top-[7%] h-4 w-4 rotate-[18deg]" />
-      <DoodleStar className="right-[28%] top-[8%] h-5 w-5 rotate-[-8deg]" />
-      <DoodleStar className="right-[13%] top-[7%] h-4 w-4 rotate-[16deg]" />
-      <DoodleStar className="left-[8%] top-[53%] h-4 w-4 rotate-[18deg]" />
-      <DoodleStar className="right-[8%] top-[54%] h-4 w-4 rotate-[-14deg]" />
+      <PaperStar className="left-[14%] top-[7%] h-4 w-4 rotate-[-10deg]" />
+      <PaperStar className="left-[29%] top-[8%] h-5 w-5 rotate-[8deg]" />
+      <PaperStar className="left-[45%] top-[7%] h-4 w-4 rotate-[18deg]" />
+      <PaperStar className="right-[28%] top-[8%] h-5 w-5 rotate-[-8deg]" />
+      <PaperStar className="right-[13%] top-[7%] h-4 w-4 rotate-[16deg]" />
+      <PaperStar className="left-[8%] top-[53%] h-4 w-4 rotate-[18deg]" />
+      <PaperStar className="right-[8%] top-[54%] h-4 w-4 rotate-[-14deg]" />
       <span className="absolute left-[20%] top-[11%] size-1.5 rounded-full bg-current" />
       <span className="absolute right-[21%] top-[13%] size-1 rounded-full bg-current" />
       <span className="absolute left-[12%] top-[59%] size-1 rounded-full bg-current" />
@@ -520,7 +504,7 @@ function YellowStarField() {
   );
 }
 
-function DoodleStar({ className }: { className: string }) {
+function PaperStar({ className }: { className: string }) {
   return (
     <span
       aria-hidden="true"
@@ -554,13 +538,4 @@ function splitText(text: string, size: number) {
   }
 
   return lines;
-}
-
-function isRevealLayerDoodle(
-  doodle: NonNullable<MechanismRendererProps["page"]["doodles"]>[number]
-) {
-  return (
-    doodle.binding.type === "mechanismSlot" &&
-    doodle.binding.slotId === "revealText"
-  );
 }
