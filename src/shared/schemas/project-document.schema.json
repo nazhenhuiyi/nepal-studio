@@ -220,8 +220,7 @@
         "photo-card",
         "label-card",
         "magnet-card",
-        "background-scene",
-        "mechanism-visual"
+        "background-scene"
       ]
     },
     "assetDerivation": {
@@ -405,7 +404,7 @@
       "required": [
         "id",
         "kind",
-        "variantId",
+        "decorationAssetId",
         "placement",
         "createdAt",
         "updatedAt"
@@ -423,7 +422,7 @@
         "kind": {
           "enum": ["postmark", "postage-stamp", "sticker", "tape"]
         },
-        "variantId": {
+        "decorationAssetId": {
           "type": "string"
         },
         "placement": {

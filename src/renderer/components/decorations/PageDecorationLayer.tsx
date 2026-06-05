@@ -228,7 +228,7 @@ function getResolvedDecorationAsset(
     }
   }
 
-  return getDecorationAsset(decoration.kind, decoration.variantId);
+  return getDecorationAsset(decoration.kind, decoration.decorationAssetId);
 }
 
 function fieldText(field?: { value: string }) {
@@ -309,7 +309,7 @@ function TapeRollInteractionLayer({
       ),
       title: tool.title,
       updatedAt: now,
-      variantId: tool.variantId,
+      decorationAssetId: tool.decorationAssetId,
     };
 
     rollRef.current = {

@@ -411,7 +411,7 @@ function pageDecoration(id: string, assetId: string): PageDecoration {
     },
     title: id,
     updatedAt: now,
-    variantId: assetId,
+    decorationAssetId: assetId,
   };
 }
 

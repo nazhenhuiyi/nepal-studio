@@ -1,7 +1,4 @@
-import {
-  getMechanismTemplate,
-  getMechanismTemplateSlots,
-} from "./templates";
+import { getMechanismTemplate } from "./templates";
 import type {
   Asset,
   AssetRef,
@@ -11,8 +8,6 @@ import type {
   MechanismAssetSlot,
   MechanismContentSlot,
   MechanismInstance,
-  MechanismSlot,
-  MechanismVisualSlot,
   NepalProjectDocument,
   Page,
   SlotValue,
@@ -362,21 +357,9 @@ export function resolveMechanismSlots(
 }
 
 export function isMechanismAssetSlot(
-  slot: MechanismSlot
+  slot: MechanismContentSlot
 ): slot is MechanismAssetSlot {
   return slot.role === "content" && (slot.type === "asset" || slot.type === "assetGroup");
-}
-
-export function isMechanismVisualSlot(
-  slot: MechanismSlot
-): slot is MechanismVisualSlot {
-  return slot.role === "visual";
-}
-
-export function getAllTemplateSlots(templateId: Page["mechanism"]["templateId"]) {
-  const template = getMechanismTemplate(templateId);
-
-  return template ? getMechanismTemplateSlots(template) : [];
 }
 
 function assertContentSlotValue(

@@ -323,7 +323,7 @@ describe("page mechanism asset helpers", () => {
             },
             title: "生日冰箱贴",
             updatedAt: now,
-            variantId: "asset-birthday-magnet",
+            decorationAssetId: "asset-birthday-magnet",
           },
         ],
       },

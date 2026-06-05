@@ -1,7 +1,7 @@
 import { getMechanismTemplate } from "@shared/mechanisms/templates";
 import type {
   Field,
-  MechanismSlot,
+  MechanismContentSlot,
   Page,
   PageDecorationAnchor,
   PageLayoutPlacement,
@@ -57,7 +57,10 @@ export function collectPageTextEditorItems(page: Page): PageTextEditorItem[] {
       required: false,
       type: "text" as const,
     }));
-  const slotMap = new Map<string, Pick<MechanismSlot, "id" | "label" | "required">>();
+  const slotMap = new Map<
+    string,
+    Pick<MechanismContentSlot, "id" | "label" | "required">
+  >();
 
   for (const slot of [...templateSlots, ...existingTextSlots]) {
     if (!slotMap.has(slot.id)) {

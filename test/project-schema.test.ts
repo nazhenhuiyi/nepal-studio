@@ -51,22 +51,16 @@ describe("project document schema", () => {
           "default"
         );
       }
-      const visualSlotIds = new Set(
-        template.visualParts.map((slot) => slot.id)
-      );
-
-      for (const slot of [...template.contentSlots, ...template.visualParts]) {
+      for (const slot of template.contentSlots) {
         expect(slot.purpose).toBeTruthy();
 
         if (slot.type === "asset" || slot.type === "assetGroup") {
-          expect(["content", "visual"]).toContain(slot.role);
+          expect(slot.role).toBe("content");
         }
       }
 
       for (const variant of template.variants) {
-        for (const [slotId, value] of Object.entries(variant.defaultSlots)) {
-          expect(visualSlotIds.has(slotId)).toBe(true);
-
+        for (const value of Object.values(variant.defaultSlots)) {
           for (const assetUse of assetUsesForSlotValue(value)) {
             expect(assetUse.ref.source).toBe("builtin");
 
@@ -353,7 +347,7 @@ content: {
               {
                 id: "decoration-1",
                 kind: "sticker",
-                variantId: "gold-star",
+                decorationAssetId: "gold-star",
                 placement: {
                   x: 512,
                   y: 82,
@@ -372,7 +366,7 @@ content: {
               {
                 id: "decoration-2",
                 kind: "tape",
-                variantId: "tape-pattern-01",
+                decorationAssetId: "tape-pattern-01",
                 maskId: "tape-mask-01",
                 anchor: {
                   type: "mechanismPart",
@@ -393,7 +387,7 @@ content: {
               {
                 id: "decoration-generated-birthday",
                 kind: "sticker",
-                variantId: "asset-generated-birthday-magnet",
+                decorationAssetId: "asset-generated-birthday-magnet",
                 assetRef: {
                   source: "project",
                   assetId: "asset-generated-birthday-magnet",

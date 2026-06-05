@@ -87,8 +87,6 @@ export type MechanismDesignHint = {
   recommendedDecorationSlots: MechanismRecommendedDecorationSlot[];
 };
 
-export type MechanismSlotRole = "content" | "visual";
-export type MechanismVisualPartCategory = "decoration" | "structure";
 export type MechanismSurfaceBounds = {
   height: number;
   rotation: number;
@@ -120,15 +118,7 @@ export type MechanismAssetSlot = MechanismSlotBase & {
     | { type: "assetGroup"; maxItems?: number; minItems?: number }
   );
 
-export type MechanismVisualSlot = MechanismSlotBase & {
-  acceptedAssetTypes?: AssetType[];
-  category: MechanismVisualPartCategory;
-  role: "visual";
-  type: "asset";
-};
-
 export type MechanismContentSlot = MechanismTextSlot | MechanismAssetSlot;
-export type MechanismSlot = MechanismContentSlot | MechanismVisualSlot;
 
 export type MechanismVariantDefinition = {
   defaultSlots: Record<string, AssetSlotValue>;
@@ -195,5 +185,4 @@ export type MechanismTemplate = {
   interactionMode: "click" | "drag" | "toggle" | "none";
   name: string;
   variants: MechanismVariantDefinition[];
-  visualParts: MechanismVisualSlot[];
 };

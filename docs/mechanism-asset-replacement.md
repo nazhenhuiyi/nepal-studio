@@ -17,7 +17,7 @@
 - 页面叙事：`title`、`chapter`、`story` 和可选创作说明。
 - 机关内容：`mechanism.content`，只放真实内容槽位，如照片、票根、素材组、用户可见文字。
 - 外观变体：`mechanism.variantId`，选择模板声明的一套机关外观和行为预设。
-- 页面装饰：`page.layout.decorations`，只放独立贴纸、胶带、邮戳等页面层装饰。
+- 页面装饰：`page.layout.decorations`，只放独立贴纸、胶带、邮戳等页面层装饰，装饰资产 id 写在 `decorationAssetId`。
 
 页面不再持久化素材列表。页面引用的素材由 `mechanism.content`、`page.layout.decorations` 和字段 `sourceIds` 派生。
 
@@ -59,7 +59,6 @@
 
 - `contentSlots`：用户内容槽位。
 - `variants`：模板声明的外观和行为变体，内置视觉资源使用 builtin 引用。
-- `visualParts`：模板内部默认视觉资源的合同，只供 renderer 和校验使用，不作为页面可写入口。
 - `description` 和 `bestFor`：用简短文字说明这个机关能做什么、适合承载什么内容。
 
 ## 编辑落点

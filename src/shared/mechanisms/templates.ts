@@ -7,8 +7,6 @@ import type {
   MechanismTemplateId,
   MechanismTextSlot,
   MechanismVariantDefinition,
-  MechanismVisualPartCategory,
-  MechanismVisualSlot,
 } from "../types";
 import type { BuiltinMechanismAssetId } from "./builtin-assets";
 import {
@@ -70,7 +68,6 @@ export const mechanismTemplates: MechanismTemplate[] = [
         },
       ],
     },
-    visualParts: [],
     variants: [defaultVariant(), namedVariant("birthday-handmade", "生日手作封面")],
     interactionMode: "click",
     animationPattern: "cover-open",
@@ -115,12 +112,6 @@ export const mechanismTemplates: MechanismTemplate[] = [
         },
       ],
     },
-    visualParts: [
-      visualPart("backgroundAsset", "纸页背景", "口袋页的背景纸。", "structure"),
-      visualPart("pocketBack", "口袋后片", "口袋结构后片。", "structure"),
-      visualPart("pocketFront", "口袋前片", "口袋正面外观。", "structure"),
-      visualPart("cardFrame", "卡片框", "卡片上的装饰边框，不改变卡片内容。", "decoration"),
-    ],
     variants: [
       defaultVariant({
         backgroundAsset: builtin("pocket-paper-page"),
@@ -164,9 +155,6 @@ export const mechanismTemplates: MechanismTemplate[] = [
         },
       ],
     },
-    visualParts: [
-      visualPart("backgroundAsset", "纸页背景", "风琴页的背景纸。", "structure"),
-    ],
     variants: [
       defaultVariant({ backgroundAsset: builtin("accordion-paper-page") }),
       namedVariant("botanical", "植物手帐", {
@@ -253,7 +241,6 @@ export const mechanismTemplates: MechanismTemplate[] = [
         },
       ],
     },
-    visualParts: [],
     variants: [
       defaultVariant(),
       namedVariant("soft-fiber", "柔纤纸票根"),
@@ -298,9 +285,6 @@ export const mechanismTemplates: MechanismTemplate[] = [
         },
       ],
     },
-    visualParts: [
-      visualPart("backgroundAsset", "纸页背景", "拍立得页背景纸。", "structure"),
-    ],
     variants: [defaultVariant({ backgroundAsset: builtin("polaroid-paper-page") })],
     interactionMode: "click",
     animationPattern: "static",
@@ -346,13 +330,6 @@ export const mechanismTemplates: MechanismTemplate[] = [
         },
       ],
     },
-    visualParts: [
-      visualPart("backgroundAsset", "纸页背景", "开窗页背景纸。", "structure"),
-      visualPart("windowFrame", "窗框", "窗户外框。", "structure"),
-      visualPart("windowLeftDoor", "左窗扇", "左侧可开启窗扇。", "structure"),
-      visualPart("windowRightDoor", "右窗扇", "右侧可开启窗扇。", "structure"),
-      visualPart("noteStrip", "便签条", "窗下方承载短句的装饰便签。", "decoration"),
-    ],
     variants: [
       defaultVariant({
         backgroundAsset: builtin("open-window-paper-page"),
@@ -403,7 +380,6 @@ export const mechanismTemplates: MechanismTemplate[] = [
         },
       ],
     },
-    visualParts: [],
     variants: emotionStaticVariants.map((variant) => ({
       defaultSlots: {},
       description: variant.description,
@@ -419,13 +395,6 @@ export const mechanismTemplates: MechanismTemplate[] = [
 
 export function getMechanismTemplate(templateId: MechanismTemplateId) {
   return mechanismTemplates.find((template) => template.id === templateId);
-}
-
-export function getMechanismTemplateSlots(template: MechanismTemplate) {
-  return [
-    ...template.contentSlots,
-    ...template.visualParts,
-  ];
 }
 
 function text(
@@ -483,25 +452,6 @@ function contentAssetGroup(
     required: options.required ?? false,
     role: "content",
     type: "assetGroup",
-  };
-}
-
-function visualPart(
-  id: string,
-  label: string,
-  purpose: string,
-  category: MechanismVisualPartCategory
-): MechanismVisualSlot {
-  return {
-    acceptedAssetTypes: ["decoration", "photo", "other"],
-    category,
-    id,
-    label,
-    provenanceRequirement: "any",
-    purpose,
-    required: false,
-    role: "visual",
-    type: "asset",
   };
 }
 

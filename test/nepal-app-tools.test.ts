@@ -146,7 +146,7 @@ describe("Nepal app tools", () => {
     expect(catalog.templates[0]).toMatchObject({
       id: "open-window",
       description: expect.any(String),
-      slots: expect.arrayContaining([
+      contentFields: expect.arrayContaining([
         expect.objectContaining({
           id: "windowImage",
           type: "asset",
@@ -1165,7 +1165,7 @@ describe("Nepal app tools", () => {
       kind: "sticker",
       placement: decoration.placement,
       title: "新透明贴纸",
-      variantId: "asset-new-sticker",
+      decorationAssetId: "asset-new-sticker",
     });
     expect(document.pages[0]?.title.value).toBe("京都桥上的合影");
   });
@@ -1586,7 +1586,7 @@ function pageDecoration({
     },
     title: "旧贴纸标题",
     updatedAt: now,
-    variantId: assetId,
+    decorationAssetId: assetId,
   };
 }
 

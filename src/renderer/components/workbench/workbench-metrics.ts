@@ -73,7 +73,6 @@ export const assetCapabilityLabels: Record<AssetCapability, string> = {
   "comic-panel": "四格漫画",
   "label-card": "标签卡",
   "magnet-card": "冰箱贴",
-  "mechanism-visual": "机关视觉部件",
   "original-photo": "原图",
   "paper-cut-silhouette": "剪纸",
   "paper-doll": "纸偶",

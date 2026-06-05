@@ -73,7 +73,7 @@ export type PageDecoration = {
   assetRef?: AssetRef;
   id: string;
   kind: PageDecorationKind;
-  variantId: string;
+  decorationAssetId: string;
   placement: PageLayoutPlacement;
   title?: string;
   text?: string;

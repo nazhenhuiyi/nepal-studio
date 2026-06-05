@@ -646,7 +646,6 @@ app tools 有意分成窄写入：
 
 - `id/name/description/bestFor`。
 - `contentSlots`：真实内容，例如照片、文案、素材组。
-- `visualParts`：模板内部视觉资源合同，例如口袋、背景纸、盒子、便签条。
 - `variants`：外观和行为变体，声明默认内置视觉资源。
 - `interactionMode`、`animationPattern`、`difficulty`。
 
@@ -717,7 +716,7 @@ PageDetailPanel 切到 edit
 
 - `layout.paperPresetId`：单页纸张预设，覆盖 project theme。
 - `layout.textNodes`：把 `page.title/story` 或机制 text slot 显示在指定位置。
-- `layout.decorations`：邮戳、邮票、贴纸、胶带等装饰，可有 `assetRef`、placement、anchor。
+- `layout.decorations`：邮戳、邮票、贴纸、胶带等装饰，用 `decorationAssetId` 记录装饰资产 id，可有 `assetRef`、placement、anchor。
 
 `src/shared/types/doodle.ts` 定义手绘：
 

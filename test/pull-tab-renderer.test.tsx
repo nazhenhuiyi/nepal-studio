@@ -130,7 +130,7 @@ describe("pull-tab mechanism v2 renderer", () => {
           height: 46,
           maskId: "tape-mask-01",
           title: "页面胶带",
-          variantId: "tape-pattern-08",
+          decorationAssetId: "tape-pattern-08",
         }}
         assets={[]}
         canvasMode="edit"
@@ -206,7 +206,7 @@ function createPullTabPage({
 function decoration(
   id: string,
   kind: PageDecoration["kind"],
-  variantId: string,
+  decorationAssetId: string,
   anchor: NonNullable<PageDecoration["anchor"]>
 ): PageDecoration {
   return {
@@ -224,7 +224,7 @@ function decoration(
       zIndex: 1,
     },
     updatedAt: now,
-    variantId,
+    decorationAssetId,
   };
 }
 

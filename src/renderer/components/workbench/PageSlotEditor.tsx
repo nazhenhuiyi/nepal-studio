@@ -45,7 +45,6 @@ const capabilityLabels: Record<AssetCapability, string> = {
   "label-card": "标注卡",
   "magnet-card": "冰箱贴",
   "background-scene": "场景",
-  "mechanism-visual": "机关视觉部件",
 };
 const generatableSlotCapabilities = new Set<AssetCapability>([
   "background-scene",

@@ -50,7 +50,6 @@ const assetCapabilities = [
   "label-card",
   "magnet-card",
   "background-scene",
-  "mechanism-visual",
 ];
 
 const mechanismTemplateIds = [
@@ -279,7 +278,7 @@ const tools = [
   {
     name: "getMechanismCatalog",
     description:
-      "Return supported Nepal Studio mechanism templates with concise capability descriptions, content slots, and appearance variants. templateIds must be mechanism template ids, not asset suggestedUses or page roles like ending.",
+      "Return supported Nepal Studio mechanism templates with concise capability descriptions, content fields, and appearance variants. templateIds must be mechanism template ids, not asset suggestedUses or page roles like ending.",
     inputSchema: {
       type: "object",
       properties: {

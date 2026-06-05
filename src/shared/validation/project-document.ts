@@ -3,16 +3,13 @@ import {
   collectPageAssetRefs,
 } from "../mechanisms/asset-slots";
 import { isBuiltinMechanismAssetId } from "../mechanisms/builtin-assets";
-import {
-  getMechanismTemplate,
-  getMechanismTemplateSlots,
-} from "../mechanisms/templates";
+import { getMechanismTemplate } from "../mechanisms/templates";
 import type {
   Asset,
   AssetRef,
   Field,
   MechanismAssetSlot,
-  MechanismSlot,
+  MechanismContentSlot,
   NepalProjectDocument,
   Page,
   PageStatus,
@@ -65,9 +62,6 @@ export function validateProjectPage(
     const contentSlotById = new Map(
       template.contentSlots.map((slot) => [slot.id, slot])
     );
-    const visualSlotById = new Map(
-      template.visualParts.map((slot) => [slot.id, slot])
-    );
     const selectedVariant = template.variants.find(
       (variant) => variant.id === page.mechanism.variantId
     );
@@ -83,23 +77,15 @@ export function validateProjectPage(
     }
 
     for (const variant of template.variants) {
-      for (const slotId of Object.keys(variant.defaultSlots)) {
-        const slot = visualSlotById.get(slotId);
+      for (const [slotId, slotValue] of Object.entries(variant.defaultSlots)) {
+        validateAssetSlotUse({
+          allowBuiltin: true,
+          missingSlots,
+          path: `variant.${variant.id}.${slotId}`,
+          slotValue,
+        });
 
-        if (!slot) {
-          missingSlots.push(`variant.${variant.id}.${slotId}.unknown`);
-        } else {
-          validateAssetSlotUse({
-            allowBuiltin: true,
-            missingSlots,
-            path: `variant.${variant.id}.${slotId}`,
-            slotValue: variant.defaultSlots[slotId],
-          });
-        }
-
-        for (const assetUse of assetUsesForSlotValue(
-          variant.defaultSlots[slotId]
-        )) {
+        for (const assetUse of assetUsesForSlotValue(slotValue)) {
           collectMissingAssetReference(
             assetUse.ref,
             assetById,
@@ -175,7 +161,7 @@ export function validateProjectPage(
       }
     }
 
-    for (const slot of getMechanismTemplateSlots(template)) {
+    for (const slot of template.contentSlots) {
       validateSlotDefinition(slot, missingSlots);
     }
   }
@@ -578,7 +564,7 @@ function validateAssetGroupSize(
   }
 }
 
-function validateSlotDefinition(slot: MechanismSlot, missingSlots: string[]) {
+function validateSlotDefinition(slot: MechanismContentSlot, missingSlots: string[]) {
   if (!slot.purpose.trim()) {
     missingSlots.push(`template.${slot.id}.purpose`);
   }

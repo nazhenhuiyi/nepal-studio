@@ -57,7 +57,6 @@ type MechanismTemplate = {
   description: string
   bestFor: string[]
   contentSlots: MechanismContentSlot[]
-  visualParts: MechanismVisualSlot[]
   variants: MechanismVariantDefinition[]
   interactionMode: InteractionMode
   animationPattern: AnimationPattern
@@ -81,17 +80,6 @@ type MechanismContentSlot = {
   purpose: string
   type: 'text' | 'asset' | 'assetGroup'
   role: 'content'
-  required: boolean
-  provenanceRequirement: 'user' | 'ai' | 'any'
-}
-
-type MechanismVisualSlot = {
-  id: string
-  label: string
-  purpose: string
-  type: 'asset'
-  role: 'visual'
-  category: 'structure' | 'decoration'
   required: boolean
   provenanceRequirement: 'user' | 'ai' | 'any'
 }

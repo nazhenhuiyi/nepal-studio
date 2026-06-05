@@ -814,7 +814,7 @@ function summarizeMechanismTemplate(template: MechanismTemplate) {
     interactionMode: template.interactionMode,
     animationPattern: template.animationPattern,
     difficulty: template.difficulty,
-    slots: template.contentSlots.map(summarizeMechanismContentSlot),
+    contentFields: template.contentSlots.map(summarizeMechanismContentSlot),
     variants: template.variants.map(summarizeMechanismVariant),
     ...(designHints
       ? {
@@ -1246,7 +1246,7 @@ function resolveDecorationForReplacement(
     (decoration) =>
       (decoration.assetRef?.source === "project" &&
         decoration.assetRef.assetId === replacement.fromAssetId) ||
-      decoration.variantId === replacement.fromAssetId
+      decoration.decorationAssetId === replacement.fromAssetId
   );
 
   if (matches.length === 0) {
@@ -1333,7 +1333,7 @@ function replacePageDecorationAssetRefs(
           replacement.title ??
           (fieldText(replacementAsset?.title) || decoration.title),
         updatedAt: now,
-        variantId: replacement.toAssetId,
+        decorationAssetId: replacement.toAssetId,
       };
     }),
     replacements: decorationReplacements.map(({ decoration, replacement }) => ({

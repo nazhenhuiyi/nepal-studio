@@ -137,7 +137,7 @@
 }
 ```
 
-注意：上面只是目标形态。真实字段要根据现有 `Page`、`MechanismSlot`、`Field<T>`、asset 数据和 validation 结构精确设计，不能为了 eval 引入一套和产品数据脱节的 parallel model。
+注意：上面只是目标形态。真实字段要根据现有 `Page`、`MechanismContentSlot`、`Field<T>`、asset 数据和 validation 结构精确设计，不能为了 eval 引入一套和产品数据脱节的 parallel model。
 
 ## 字段命名原则
 

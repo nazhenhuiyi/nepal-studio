@@ -820,7 +820,7 @@ function withDecorations(page: Page, decorations: PageDecoration[]): Page {
 function createDecoration(
   id: string,
   kind: PageDecorationKind,
-  variantId: string,
+  decorationAssetId: string,
   anchor: PageDecorationAnchor = { type: "page" },
   overrides: Partial<PageDecoration> = {}
 ): PageDecoration {
@@ -841,7 +841,7 @@ function createDecoration(
     },
     title: id,
     updatedAt: now,
-    variantId,
+    decorationAssetId,
     ...overrides,
   };
 }

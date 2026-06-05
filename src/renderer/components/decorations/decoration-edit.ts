@@ -10,7 +10,7 @@ export type ActiveTapeTool = {
   height: number;
   maskId: string;
   title: string;
-  variantId: string;
+  decorationAssetId: string;
 };
 
 export type DecorationEditContextValue = {

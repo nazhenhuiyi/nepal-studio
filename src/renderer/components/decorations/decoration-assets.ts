@@ -138,8 +138,13 @@ export const decorationAssetsByKind = {
   tape: tapePatternAssets,
 } satisfies Record<PageDecorationKind, Array<DecorationAsset | TapePatternAsset>>;
 
-export function getDecorationAsset(kind: PageDecorationKind, variantId: string) {
-  return decorationAssetsByKind[kind].find((asset) => asset.id === variantId);
+export function getDecorationAsset(
+  kind: PageDecorationKind,
+  decorationAssetId: string
+) {
+  return decorationAssetsByKind[kind].find(
+    (asset) => asset.id === decorationAssetId
+  );
 }
 
 export function getTapeMaskAsset(maskId: string | undefined) {

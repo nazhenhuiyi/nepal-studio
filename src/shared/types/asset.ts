@@ -38,7 +38,6 @@ export const ASSET_CAPABILITIES = [
   "label-card",
   "magnet-card",
   "background-scene",
-  "mechanism-visual",
 ] as const;
 export type AssetCapability = (typeof ASSET_CAPABILITIES)[number];
 

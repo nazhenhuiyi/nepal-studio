@@ -167,7 +167,7 @@ type PageStatus = 'draft' | 'missing-assets' | 'needs-confirmation' | 'preview-r
 - `story` 如果来自 AI，进入预览前需要用户确认。
 - 机关实际显示的用户内容必须写入 `mechanism.content`；页面层不保存 `caption`、`hiddenNote`、`status` 或 `assetIds`。
 - 机关外观只通过 `mechanism.variantId` 选择模板声明的变体；页面数据不支持单独覆盖背景、结构件或装饰件。
-- 页面引用素材通过 `mechanism.content`、`page.layout.decorations` 和 `Field.sourceIds` 派生。
+- 页面引用素材通过 `mechanism.content`、`page.layout.decorations` 和 `Field.sourceIds` 派生；页面装饰用 `decorationAssetId` 记录装饰资产 id，项目生成装饰另带 `assetRef`。
 - 页面状态由 `ProjectValidation` 根据槽位完整度、素材绑定和用户确认状态派生。
 
 ## MechanismInstance

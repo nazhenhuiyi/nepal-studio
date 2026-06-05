@@ -562,7 +562,6 @@ function inferTitle(userRequest: string, outputCapability: AssetCapability) {
     "comic-panel": "生成漫画素材",
     "label-card": "生成标签卡片",
     "magnet-card": "生成冰箱贴",
-    "mechanism-visual": "生成机关视觉部件",
     "original-photo": "生成图片素材",
     "paper-cut-silhouette": "生成剪纸素材",
     "paper-doll": "生成纸偶素材",

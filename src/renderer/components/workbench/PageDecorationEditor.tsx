@@ -184,7 +184,7 @@ export function PageDecorationEditor({
       placement,
       title: asset.title,
       updatedAt: now,
-      variantId: asset.id,
+      decorationAssetId: asset.id,
     };
 
     writePage(upsertPageDecoration(page, decoration, now));
@@ -203,7 +203,7 @@ export function PageDecorationEditor({
       height: asset.defaultHeight,
       maskId,
       title: asset.title,
-      variantId: asset.id,
+      decorationAssetId: asset.id,
     });
     onHighlightAnchor?.(anchor);
   }
@@ -290,7 +290,7 @@ export function PageDecorationEditor({
     : "";
   const activeTapeAsset =
     activeDecoration?.kind === "tape"
-      ? getDecorationAsset("tape", activeDecoration.variantId)
+      ? getDecorationAsset("tape", activeDecoration.decorationAssetId)
       : null;
   const tapeToolAnchor =
     activeTapeTool?.anchor ??
@@ -724,7 +724,7 @@ function DecorationAssetBrowser({
             const isTapeAsset = asset.kind === "tape";
             const isRolling =
               isTapeAsset &&
-              activeTapeTool?.variantId === asset.id &&
+              activeTapeTool?.decorationAssetId === asset.id &&
               isSameDecorationAnchor(activeTapeTool.anchor, rollAnchor);
 
             return (
@@ -909,7 +909,7 @@ function DecorationListItem({
   onDelete: () => void;
   onSelect: () => void;
 }) {
-  const asset = getDecorationAsset(decoration.kind, decoration.variantId);
+  const asset = getDecorationAsset(decoration.kind, decoration.decorationAssetId);
   const assetRef = decoration.assetRef;
   const projectAsset =
     assetRef?.source === "project"

@@ -68,7 +68,7 @@ describe("page canvas layout helpers", () => {
       },
       title: "贴纸",
       updatedAt: "2026-05-17T00:00:00.000Z",
-      variantId: "sticker-01",
+      decorationAssetId: "sticker-01",
     };
     const addedPage = upsertPageDecoration(
       createPage(),
