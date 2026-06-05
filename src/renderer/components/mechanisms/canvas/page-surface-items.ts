@@ -17,7 +17,6 @@ import type {
 import type { PageSurfaceItem } from "./PageSurfaceLayer";
 import type { PageTextLayerNode } from "./PageTextLayer";
 import {
-  defaultPageTextPlacement,
   resolvePageTextExpression,
   resolvePageTextPlacement,
   resolvePageTextStyle,
@@ -169,12 +168,10 @@ function buildTextContentSurfaceItem({
   item: MechanismSurfaceTextContentTemplateItem;
   page: Page;
 }): PageSurfaceItem {
-  const fallbackPlacement =
-    item.placement ?? defaultPageTextPlacement(page, item.binding);
   const surfacePlacement = resolvePageTextPlacement(
     page,
     item.binding,
-    fallbackPlacement,
+    item.placement,
     item.anchor
   );
   const text = textForBinding(page, item.binding);

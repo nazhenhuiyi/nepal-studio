@@ -178,7 +178,7 @@ export type MechanismSurfaceTextContentItem = {
   format?: MechanismSurfaceTextFormat;
   id: string;
   label: string;
-  placement?: PageLayoutPlacement;
+  placement: PageLayoutPlacement;
   renderAs: "text-content";
   variant: PageTextRenderVariant;
 };
