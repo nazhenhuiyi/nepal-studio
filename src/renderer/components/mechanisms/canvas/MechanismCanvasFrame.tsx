@@ -109,11 +109,25 @@ export const MechanismCanvasFrame = forwardRef<
           )}
           style={stageStyle}
         >
-          {children}
-          <PageDecorationLayer page={page} />
-          <PageDoodleLayer
-            doodles={page.doodles}
-            filterDoodle={(doodle) => doodle.binding.type !== "mechanismSlot"}
+          <PageDecorationLayer
+            className="z-0"
+            page={page}
+            renderMode="decorations"
+          />
+          <div
+            className="absolute inset-0 z-10"
+            data-mechanism-canvas-layer="mechanism-content"
+          >
+            {children}
+            <PageDoodleLayer
+              doodles={page.doodles}
+              filterDoodle={(doodle) => doodle.binding.type !== "mechanismSlot"}
+            />
+          </div>
+          <PageDecorationLayer
+            className="z-[490]"
+            page={page}
+            renderMode="editOverlays"
           />
         </div>
       </div>

@@ -17,6 +17,7 @@ import {
 import { PROJECT_NOTE_PATHS, type ProjectNotePath } from "@shared/data/project-notes";
 import { emotionStaticVariants } from "@shared/mechanisms/emotion-static";
 import { collectPageAssetRefs } from "@shared/mechanisms/asset-slots";
+import { getMechanismDesignHint } from "@shared/mechanisms/design-hints";
 import { mechanismTemplates } from "@shared/mechanisms/templates";
 import {
   ASSET_USES,
@@ -798,6 +799,8 @@ async function readProjectNotes(
 }
 
 function summarizeMechanismTemplate(template: MechanismTemplate) {
+  const designHints = getMechanismDesignHint(template.id);
+
   return {
     id: template.id,
     name: template.name,
@@ -814,6 +817,7 @@ function summarizeMechanismTemplate(template: MechanismTemplate) {
       name: skin.name,
       ...(skin.preview ? { preview: skin.preview } : {}),
     })),
+    ...(designHints ? { designHints } : {}),
     ...(template.id === "emotion-static"
       ? {
           settings: {

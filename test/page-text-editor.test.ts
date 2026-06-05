@@ -55,14 +55,14 @@ describe("page text editor data helpers", () => {
     });
   });
 
-  it("collects the pull-tab card text slot", () => {
+  it("collects the pull-tab ticket text slot", () => {
     const items = collectPageTextEditorItems(createPullTabPage());
 
     expect(
       items.find((item) => item.key === "mechanismSlot:pullCardText")
     ).toMatchObject({
       group: "机关文字",
-      label: "卡片竖排文字",
+      label: "票根竖排文字",
       required: false,
       value: "",
     });

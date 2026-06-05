@@ -1,0 +1,294 @@
+.materialScope {
+  --mechanism-paper-base: #f2dfbd;
+  --mechanism-paper-border: rgba(124, 82, 38, 0.24);
+  --mechanism-paper-edge: rgba(82, 53, 23, 0.13);
+  --mechanism-paper-highlight: rgba(255, 252, 239, 0.62);
+  --mechanism-paper-wash: rgba(255, 248, 227, 0.42);
+  --mechanism-fiber-opacity: 0.26;
+  --mechanism-grain-opacity: 0.16;
+  --mechanism-image-texture-opacity: 0.13;
+  --mechanism-print-line-opacity: 0;
+  --mechanism-shadow-rgb: 58 39 18;
+}
+
+.warmPaper {
+  --mechanism-paper-base: #f0dfbf;
+  --mechanism-paper-border: rgba(132, 88, 42, 0.24);
+  --mechanism-paper-edge: rgba(88, 58, 24, 0.14);
+  --mechanism-paper-highlight: rgba(255, 252, 236, 0.62);
+  --mechanism-paper-wash: rgba(255, 248, 224, 0.44);
+  --mechanism-fiber-opacity: 0.28;
+  --mechanism-grain-opacity: 0.15;
+  --mechanism-image-texture-opacity: 0.12;
+  --mechanism-shadow-rgb: 58 39 18;
+}
+
+.softFiber {
+  --mechanism-paper-base: #f3ebd9;
+  --mechanism-paper-border: rgba(105, 98, 75, 0.2);
+  --mechanism-paper-edge: rgba(68, 60, 42, 0.1);
+  --mechanism-paper-highlight: rgba(255, 255, 249, 0.72);
+  --mechanism-paper-wash: rgba(247, 241, 223, 0.52);
+  --mechanism-fiber-opacity: 0.22;
+  --mechanism-grain-opacity: 0.12;
+  --mechanism-image-texture-opacity: 0.1;
+  --mechanism-shadow-rgb: 48 45 33;
+}
+
+.printedTicket {
+  --mechanism-paper-base: #e7d1a3;
+  --mechanism-paper-border: rgba(105, 63, 28, 0.32);
+  --mechanism-paper-edge: rgba(79, 43, 17, 0.2);
+  --mechanism-paper-highlight: rgba(255, 239, 192, 0.48);
+  --mechanism-paper-wash: rgba(202, 145, 70, 0.16);
+  --mechanism-fiber-opacity: 0.34;
+  --mechanism-grain-opacity: 0.22;
+  --mechanism-image-texture-opacity: 0.16;
+  --mechanism-print-line-opacity: 0.18;
+  --mechanism-shadow-rgb: 64 39 16;
+}
+
+.stageLayer {
+  background:
+    radial-gradient(circle at 24% 15%, var(--mechanism-paper-highlight), transparent 32%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.12), var(--mechanism-paper-wash)),
+    var(--mechanism-paper-base);
+  mix-blend-mode: multiply;
+  opacity: 0.56;
+}
+
+.stageLayer::before,
+.paperPart::before,
+.imageMaterialOverlay::before {
+  background-image:
+    var(--paper-texture-image),
+    url("/textures/paper001-grain.webp"),
+    repeating-linear-gradient(
+      0deg,
+      rgba(84, 55, 24, var(--mechanism-print-line-opacity)) 0 1px,
+      transparent 1px 13px
+    );
+  background-repeat: repeat;
+  background-size: 360px 360px, 180px 180px, 100% 100%;
+  content: "";
+  inset: 0;
+  mix-blend-mode: multiply;
+  opacity: calc(var(--mechanism-fiber-opacity) + var(--mechanism-grain-opacity));
+  pointer-events: none;
+  position: absolute;
+}
+
+.paperPart {
+  background:
+    radial-gradient(circle at 22% 8%, var(--mechanism-paper-highlight), transparent 36%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.2), var(--mechanism-paper-wash)),
+    var(--mechanism-paper-base);
+  border: 1px solid var(--mechanism-paper-border);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.28),
+    inset 0 -18px 34px var(--mechanism-paper-edge);
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.edgeDeckled {
+  border-radius: 9px;
+  clip-path: polygon(
+    0.4% 1.1%,
+    10% 0.2%,
+    23% 0.8%,
+    36% 0,
+    51% 0.6%,
+    66% 0.1%,
+    82% 0.9%,
+    99.4% 0.3%,
+    100% 17%,
+    99.5% 34%,
+    100% 51%,
+    99.2% 69%,
+    99.8% 88%,
+    98.9% 99.1%,
+    83% 99.7%,
+    66% 99.2%,
+    48% 100%,
+    31% 99.3%,
+    15% 99.8%,
+    0.5% 98.8%,
+    0% 82%,
+    0.6% 65%,
+    0.1% 47%,
+    0.7% 29%
+  );
+}
+
+.edgeTicket {
+  border-radius: 5px;
+}
+
+.paperPart::before {
+  z-index: 1;
+}
+
+.paperPart::after {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.35), transparent 28%),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.22), transparent 16%, transparent 84%, rgba(76, 47, 18, 0.08));
+  content: "";
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+  z-index: 2;
+}
+
+.paperPartContent {
+  height: 100%;
+  position: relative;
+  width: 100%;
+  z-index: 3;
+}
+
+.imageMaterialOverlay {
+  background:
+    radial-gradient(circle at 28% 12%, var(--mechanism-paper-highlight), transparent 34%),
+    var(--mechanism-paper-base);
+  inset: 0;
+  mix-blend-mode: multiply;
+  opacity: var(--mechanism-image-texture-opacity);
+  pointer-events: none;
+  position: absolute;
+}
+
+.imageMaterialOverlay::before {
+  z-index: 1;
+}
+
+.printGrain {
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      rgba(75, 46, 21, calc(var(--mechanism-print-line-opacity) + 0.04)) 0 1px,
+      transparent 1px 11px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(75, 46, 21, 0.025) 0 1px,
+      transparent 1px 17px
+    );
+  inset: 0;
+  mix-blend-mode: multiply;
+  opacity: 0.52;
+  pointer-events: none;
+  position: absolute;
+  z-index: 4;
+}
+
+.creaseLine {
+  --mechanism-crease-opacity: 0.22;
+  background:
+    linear-gradient(
+      90deg,
+      transparent,
+      rgb(var(--mechanism-shadow-rgb, 58 39 18) / var(--mechanism-crease-opacity)) 16%,
+      rgba(255, 255, 255, 0.38) 52%,
+      rgb(var(--mechanism-shadow-rgb, 58 39 18) / calc(var(--mechanism-crease-opacity) * 0.62)) 84%,
+      transparent
+    );
+  box-shadow:
+    0 -1px 0 rgba(255, 255, 255, 0.36),
+    0 1px 0 rgb(var(--mechanism-shadow-rgb, 58 39 18) / 0.07);
+  height: 2px;
+  pointer-events: none;
+  position: absolute;
+  transform-origin: center;
+  z-index: 5;
+}
+
+.creaseVertical {
+  height: auto;
+  width: 2px;
+}
+
+.creaseVertical.creaseLine {
+  background:
+    linear-gradient(
+      180deg,
+      transparent,
+      rgb(var(--mechanism-shadow-rgb, 58 39 18) / var(--mechanism-crease-opacity)) 16%,
+      rgba(255, 255, 255, 0.38) 52%,
+      rgb(var(--mechanism-shadow-rgb, 58 39 18) / calc(var(--mechanism-crease-opacity) * 0.62)) 84%,
+      transparent
+    );
+  box-shadow:
+    -1px 0 0 rgba(255, 255, 255, 0.34),
+    1px 0 0 rgb(var(--mechanism-shadow-rgb, 58 39 18) / 0.07);
+}
+
+.ticketPerforation {
+  --mechanism-ticket-hole-size: 8px;
+  --mechanism-ticket-hole-step: 18px;
+  background:
+    radial-gradient(
+      circle,
+      var(--paper, #f7f1e6) 0 calc(var(--mechanism-ticket-hole-size) / 2),
+      transparent calc(var(--mechanism-ticket-hole-size) / 2 + 0.7px)
+    )
+    repeat;
+  filter: drop-shadow(0 1px 0 rgb(var(--mechanism-shadow-rgb, 58 39 18) / 0.08));
+  pointer-events: none;
+  position: absolute;
+  z-index: 8;
+}
+
+.ticketPerforationTop,
+.ticketPerforationBottom {
+  height: calc(var(--mechanism-ticket-hole-size) + 4px);
+  left: 10px;
+  right: 10px;
+  background-size: var(--mechanism-ticket-hole-step)
+    calc(var(--mechanism-ticket-hole-size) + 4px);
+}
+
+.ticketPerforationTop {
+  top: calc(var(--mechanism-ticket-hole-size) / -2);
+}
+
+.ticketPerforationBottom {
+  bottom: calc(var(--mechanism-ticket-hole-size) / -2);
+}
+
+.ticketPerforationLeft,
+.ticketPerforationRight {
+  bottom: 10px;
+  top: 10px;
+  width: calc(var(--mechanism-ticket-hole-size) + 4px);
+  background-size: calc(var(--mechanism-ticket-hole-size) + 4px)
+    var(--mechanism-ticket-hole-step);
+}
+
+.ticketPerforationLeft {
+  left: calc(var(--mechanism-ticket-hole-size) / -2);
+}
+
+.ticketPerforationRight {
+  right: calc(var(--mechanism-ticket-hole-size) / -2);
+}
+
+.contactShadow {
+  --mechanism-contact-opacity: 0.18;
+  --mechanism-contact-blur: 14px;
+  --mechanism-contact-y: 0px;
+  --mechanism-contact-scale-x: 1;
+  background: radial-gradient(
+    ellipse at center,
+    rgb(var(--mechanism-shadow-rgb, 58 39 18) / 0.58),
+    rgb(var(--mechanism-shadow-rgb, 58 39 18) / 0.18) 46%,
+    transparent 72%
+  );
+  filter: blur(var(--mechanism-contact-blur));
+  opacity: var(--mechanism-contact-opacity);
+  pointer-events: none;
+  position: absolute;
+  transform: translate3d(0, var(--mechanism-contact-y), 0)
+    scaleX(var(--mechanism-contact-scale-x));
+  transform-origin: center;
+}

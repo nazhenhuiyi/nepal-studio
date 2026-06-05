@@ -291,12 +291,12 @@ describe("page mechanism asset helpers", () => {
         "photo-card",
       ],
       editBounds: {
-        height: 214,
-        width: 154,
-        x: 284,
-        y: 110,
+        height: 360,
+        width: 216,
+        x: 252,
+        y: 188,
       },
-      label: "拉出后出现的角色",
+      label: "抽出的票根内容",
     });
     expect(contentAssetSlot("open-window", "windowImage")).toMatchObject({
       acceptedCapabilities: [

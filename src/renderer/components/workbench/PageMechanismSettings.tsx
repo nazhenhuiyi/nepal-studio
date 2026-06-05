@@ -1,4 +1,8 @@
 import { Check } from "lucide-react";
+import {
+  getMechanismMaterialPreset,
+  resolveMechanismMaterialPresetId,
+} from "@/components/mechanisms/materials/mechanism-materials";
 import { getAccordionSkinConfig } from "@/components/mechanisms/presets/accordion-skins";
 import { updateEmotionStaticVariantForPage } from "@/components/mechanisms/canvas/page-layout";
 import {
@@ -186,6 +190,10 @@ function GenericMechanismSkinSettings({
           const swatch =
             page.mechanism.templateId === "accordion"
               ? getAccordionSkinConfig(skin.id).swatch
+              : page.mechanism.templateId === "pull-tab"
+                ? getMechanismMaterialPreset(
+                    resolveMechanismMaterialPresetId(skin.id)
+                  ).swatch
               : "#d8c49f";
 
           return (

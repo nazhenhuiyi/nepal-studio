@@ -112,11 +112,11 @@ const lightRevealTextPlacements = {
 
 const pullTabTextPlacements = {
   pullCardText: {
-    height: 148,
+    height: 154,
     rotation: -1,
-    width: 112,
-    x: 306,
-    y: 346,
+    width: 118,
+    x: 310,
+    y: 318,
     zIndex: 42,
   },
   pullHint: {
@@ -124,7 +124,7 @@ const pullTabTextPlacements = {
     rotation: -1,
     width: 300,
     x: 210,
-    y: 764,
+    y: 806,
     zIndex: 48,
   },
 } satisfies Record<string, PageLayoutPlacement>;

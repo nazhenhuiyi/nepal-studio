@@ -1,5 +1,6 @@
 import type { AssetCapability, AssetType } from "./asset";
 import type { Field } from "./field";
+import type { PageDecorationAnchor, PageDecorationKind } from "./layout";
 import type { BuiltinMechanismAssetId } from "../mechanisms/builtin-assets";
 
 export const EMOTION_STATIC_VARIANT_IDS = [
@@ -79,6 +80,28 @@ export type MechanismInstance = {
 export type MechanismSettings = {
   emotionStaticVariant?: EmotionStaticVariantId;
   songId?: string;
+};
+
+export const MECHANISM_MATERIAL_PRESET_IDS = [
+  "warm-paper",
+  "soft-fiber",
+  "printed-ticket",
+] as const;
+export type MechanismMaterialPresetId =
+  (typeof MECHANISM_MATERIAL_PRESET_IDS)[number];
+
+export type MechanismRecommendedDecorationSlot = {
+  anchor: PageDecorationAnchor;
+  id: string;
+  kinds: PageDecorationKind[];
+  label: string;
+  purpose: string;
+};
+
+export type MechanismDesignHint = {
+  defaultMaterialPreset: MechanismMaterialPresetId;
+  materialPresets: MechanismMaterialPresetId[];
+  recommendedDecorationSlots: MechanismRecommendedDecorationSlot[];
 };
 
 export type MechanismSlotRole = "content" | "skin" | "decoration";

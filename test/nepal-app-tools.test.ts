@@ -162,6 +162,43 @@ describe("Nepal app tools", () => {
     ).toThrow("Unknown mechanism template id");
   });
 
+  it("returns pull-tab material and decoration design hints", () => {
+    const catalog = getMechanismCatalog({ templateIds: ["pull-tab"] });
+
+    expect(catalog.templates).toHaveLength(1);
+    expect(catalog.templates[0]).toMatchObject({
+      id: "pull-tab",
+      decorationSlots: [],
+      designHints: {
+        defaultMaterialPreset: "warm-paper",
+        materialPresets: ["warm-paper", "soft-fiber", "printed-ticket"],
+        recommendedDecorationSlots: expect.arrayContaining([
+          expect.objectContaining({
+            anchor: { type: "mechanismPart", partId: "pull-tab-pocket" },
+            id: "pocket-stamp",
+            kinds: ["postage-stamp", "postmark"],
+          }),
+          expect.objectContaining({
+            anchor: { type: "mechanismPart", partId: "pull-tab-card" },
+            id: "card-sticker-tape",
+            kinds: ["sticker", "tape"],
+          }),
+          expect.objectContaining({
+            anchor: { type: "page" },
+            id: "page-corner-tape",
+            kinds: ["tape"],
+          }),
+        ]),
+      },
+      skinSlots: [],
+      skins: expect.arrayContaining([
+        expect.objectContaining({ id: "default" }),
+        expect.objectContaining({ id: "soft-fiber" }),
+        expect.objectContaining({ id: "printed-ticket" }),
+      ]),
+    });
+  });
+
   it("returns read-only semantic content snapshots for current and draft pages", async () => {
     const fixture = await createAppToolsFixture();
 

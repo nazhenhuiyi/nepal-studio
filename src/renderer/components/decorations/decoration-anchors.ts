@@ -107,8 +107,8 @@ const anchorsByTemplateId: Record<string, DecorationAnchorOption[]> = {
     part("polaroid-paper", "相纸背面", 300, 400, { side: "back" }),
   ],
   "pull-tab": [
-    part("pull-tab-pocket", "礼盒口袋", 464, 280),
-    part("pull-tab-card", "抽拉卡片", 154, 214),
+    part("pull-tab-pocket", "口袋套筒", 464, 330),
+    part("pull-tab-card", "抽拉票根", 216, 360),
   ],
 };
 

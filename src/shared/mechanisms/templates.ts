@@ -133,12 +133,12 @@ export const mechanismTemplates: MechanismTemplate[] = [
   },
   {
     id: "pull-tab",
-    name: "礼盒抽拉页",
-    description: "通过抽拉制造一个礼物或角色出现的惊喜瞬间。",
-    bestFor: ["惊喜", "隐藏角色", "礼物"],
+    name: "票根抽拉页",
+    description: "把照片、剪纸或一句话藏进口袋套筒里，拉出票根时露出隐藏内容。",
+    bestFor: ["惊喜", "票根", "隐藏短句"],
     contentSlots: [
       text("pullHint", "抽拉提示", "提示用户拖动抽拉机关。"),
-      contentAsset("pullCard", "拉出后出现的角色", "被抽出来的真实内容素材、角色纸偶或剪纸卡片。", {
+      contentAsset("pullCard", "抽出的票根内容", "贴在抽拉票根上的真实照片、角色纸偶、剪纸或小卡片。", {
         acceptedCapabilities: [
           "paper-doll",
           "paper-cut-silhouette",
@@ -147,29 +147,20 @@ export const mechanismTemplates: MechanismTemplate[] = [
           "photo-card",
         ],
         editBounds: slotEditBounds({
-          height: 214,
-          width: 154,
-          x: 284,
-          y: 110,
+          height: 360,
+          width: 216,
+          x: 252,
+          y: 188,
         }),
       }),
-      text("pullCardText", "卡片竖排文字", "隐藏卡片上显示的竖排短句。"),
+      text("pullCardText", "票根竖排文字", "抽拉票根上显示的竖排短句。"),
     ],
-    skinSlots: [
-      skin("backgroundAsset", "纸页背景", "礼盒页背景纸。"),
-      skin("giftPocket", "礼盒口袋", "礼盒口袋外观。"),
-      skin("guideStrip", "顶部盒盖", "抽拉导轨或盒盖外观。"),
-    ],
-    decorationSlots: [
-      decoration("ribbonBow", "蓝色蝴蝶结", "礼盒上的蝴蝶结装饰。"),
-    ],
+    skinSlots: [],
+    decorationSlots: [],
     skins: [
-      defaultSkin({
-        backgroundAsset: builtin("gift-box-paper-page"),
-        giftPocket: builtin("gift-pocket"),
-        guideStrip: builtin("gift-guide-strip"),
-        ribbonBow: builtin("gift-ribbon-bow"),
-      }),
+      defaultSkin(),
+      namedSkin("soft-fiber", "柔纤纸票根"),
+      namedSkin("printed-ticket", "印刷票根"),
     ],
     interactionMode: "drag",
     animationPattern: "static",

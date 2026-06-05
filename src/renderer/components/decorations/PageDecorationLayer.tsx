@@ -31,6 +31,7 @@ type PageDecorationLayerProps = {
   assets?: Asset[];
   className?: string;
   page: Page;
+  renderMode?: "all" | "decorations" | "editOverlays";
 };
 
 type TapeStyle = CSSProperties & {
@@ -47,6 +48,7 @@ export function PageDecorationLayer({
   assets,
   className,
   page,
+  renderMode = "all",
 }: PageDecorationLayerProps) {
   const layerRef = useRef<HTMLDivElement>(null);
   const contextAssets = useDecorationAssets();
@@ -78,33 +80,49 @@ export function PageDecorationLayer({
       editContext.onCommitPageChange &&
       editContext.onDraftPageChange
     );
+  const renderDecorations = renderMode !== "editOverlays";
+  const renderEditOverlays = renderMode !== "decorations";
+  const showHighlight = renderEditOverlays && isHighlighted;
+  const showLocalDecorationControls =
+    renderEditOverlays && canEditLocalDecorations;
+  const showTapeRollTool = renderEditOverlays && canRollTape;
 
-  if (decorations.length === 0 && !isHighlighted) {
+  if (
+    (!renderDecorations || decorations.length === 0) &&
+    !showHighlight &&
+    !showLocalDecorationControls &&
+    !showTapeRollTool
+  ) {
     return null;
   }
 
   return (
     <div
-      aria-hidden={canEditLocalDecorations || canRollTape ? undefined : true}
+      aria-hidden={
+        showLocalDecorationControls || showTapeRollTool ? undefined : true
+      }
       ref={layerRef}
       className={cn("pointer-events-none absolute inset-0", className)}
       data-decoration-layer={decorationAnchorKey(resolvedAnchor)}
+      data-decoration-layer-mode={renderMode}
     >
-      {isHighlighted ? <DecorationAnchorHighlight /> : null}
-      {decorations.map((decoration) => (
-        <RenderedDecoration
-          assets={resolvedAssets}
-          decoration={decoration}
-          key={decoration.id}
-        />
-      ))}
-      {canEditLocalDecorations ? (
+      {showHighlight ? <DecorationAnchorHighlight /> : null}
+      {renderDecorations
+        ? decorations.map((decoration) => (
+            <RenderedDecoration
+              assets={resolvedAssets}
+              decoration={decoration}
+              key={decoration.id}
+            />
+          ))
+        : null}
+      {showLocalDecorationControls ? (
         <LocalDecorationEditOverlay
           decorations={decorations}
           layerRef={layerRef}
         />
       ) : null}
-      {canRollTape ? (
+      {showTapeRollTool ? (
         <TapeRollInteractionLayer layerRef={layerRef} />
       ) : null}
     </div>
