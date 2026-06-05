@@ -62,7 +62,6 @@ export function ScratchCardMechanism({
   assets,
   canvasOuterClassName,
   canvasMode,
-  editController,
   page,
   paperPreset,
 }: MechanismRendererProps) {
@@ -442,7 +441,6 @@ export function ScratchCardMechanism({
       </svg>
 
       <MechanismCanvasEditLayer
-        editController={editController}
         page={page}
         textNodes={allTextNodes}
       />

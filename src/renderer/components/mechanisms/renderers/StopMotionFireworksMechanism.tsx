@@ -113,7 +113,6 @@ export function StopMotionFireworksMechanism({
   assets,
   canvasOuterClassName,
   canvasMode,
-  editController,
   page,
   paperPreset,
 }: MechanismRendererProps) {
@@ -406,7 +405,6 @@ export function StopMotionFireworksMechanism({
       </div>
 
       <MechanismCanvasEditLayer
-        editController={editController}
         page={page}
         textNodes={textNodes}
       />
@@ -1016,7 +1014,7 @@ function createFireworksTextNodes(
     }),
     textNode(page, {
       binding: sealBinding,
-      hidden: false || !finalSealVisible,
+      hidden: !finalSealVisible,
       label: "完成章文字",
       text: limitText(sealText, 12),
       variant: "fireworks-seal",

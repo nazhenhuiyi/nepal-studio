@@ -27,7 +27,6 @@ export function BirthdayCakeMechanism({
   assets,
   canvasMode,
   canvasOuterClassName,
-  editController,
   interactionState = "default",
   page,
   paperPreset,
@@ -154,7 +153,6 @@ export function BirthdayCakeMechanism({
       </motion.button>
 
       <MechanismCanvasEditLayer
-        editController={editController}
         page={page}
         showEmptyTextHandles
         textNodes={textNodes}

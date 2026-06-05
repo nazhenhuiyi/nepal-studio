@@ -82,11 +82,28 @@ describe("pull-tab mechanism v2 renderer", () => {
     expect(html).toContain('data-decoration-layer="page"');
     expect(html).toContain('data-decoration-layer-mode="decorations"');
     expect(html).toContain(
+      'data-surface-anchor-slot="mechanismPart:pull-tab-card::"'
+    );
+    expect(html).toContain(
+      'data-surface-layer="mechanismPart:pull-tab-card::"'
+    );
+    expect(html).toContain('data-surface-layer-pass="content"');
+    expect(html).toContain('data-surface-item="surface-item-pull-card"');
+    expect(html).toContain('data-surface-item-render="asset-window"');
+    expect(html).toContain('data-surface-item-placeholder="card-placeholder"');
+    expect(html).toContain(
+      'data-text-layer="surface:mechanismPart:pull-tab-card::"'
+    );
+    expect(html).toContain(
+      'data-text-binding="mechanismSlot:pullCardText"'
+    );
+    expect(html).toContain(
       'data-decoration-layer="mechanismPart:pull-tab-pocket::"'
     );
     expect(html).toContain(
       'data-decoration-layer="mechanismPart:pull-tab-card::"'
     );
+    expect(html).toContain('data-page-decoration="decoration-card-sticker"');
 
     const pageDecorationLayerStart = html.indexOf(
       'data-decoration-layer="page"'
@@ -135,9 +152,22 @@ describe("pull-tab mechanism v2 renderer", () => {
     const pageEditLayerStart = html.indexOf(
       'data-decoration-layer-mode="editOverlays"'
     );
+    const pocketAnchorStart = html.indexOf(
+      'data-pull-tab-layer="pocket-anchor"'
+    );
+    const cardEditOverlayStart = html.indexOf(
+      'data-pull-tab-layer="card-edit-overlay-anchor"'
+    );
 
     expect(mechanismContentStart).toBeGreaterThan(-1);
     expect(pageEditLayerStart).toBeGreaterThan(mechanismContentStart);
+    expect(pocketAnchorStart).toBeGreaterThan(mechanismContentStart);
+    expect(cardEditOverlayStart).toBeGreaterThan(pocketAnchorStart);
+    expect(html).toContain('data-surface-edit-handle="true"');
+    expect(html).toContain('data-surface-edit-item="surface-item-pull-card"');
+    expect(html).toContain(
+      'data-surface-edit-item="surface-item-pull-card-text"'
+    );
     expect(html).toContain('data-decoration-anchor-highlight="true"');
     expect(html).toContain('data-decoration-tape-roll-tool="true"');
     expect(html).toContain("拖拽铺胶带");

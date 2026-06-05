@@ -68,7 +68,6 @@ export function LuckyWheelMechanism({
   assets,
   canvasOuterClassName,
   canvasMode,
-  editController,
   page,
   paperPreset,
 }: MechanismRendererProps) {
@@ -603,7 +602,6 @@ export function LuckyWheelMechanism({
       </motion.div>
 
       <MechanismCanvasEditLayer
-        editController={editController}
         page={page}
         textNodes={allTextNodes}
       />

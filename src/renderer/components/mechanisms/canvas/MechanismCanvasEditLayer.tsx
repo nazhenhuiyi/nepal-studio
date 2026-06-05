@@ -1,23 +1,23 @@
 import type { Page } from "@shared/types";
-import type { MechanismEditController } from "../registry/mechanism-renderer-types";
+import { useCanvasEditController } from "./canvas-edit-context";
 import { PageCanvasEditLayer } from "./PageCanvasEditLayer";
 import type { PageTextLayerNode } from "./PageTextLayer";
 
 type MechanismCanvasEditLayerProps = {
-  editController?: MechanismEditController;
   page: Page;
   showEmptyTextHandles?: boolean;
   textNodes: PageTextLayerNode[];
 };
 
 export function MechanismCanvasEditLayer({
-  editController,
   page,
   showEmptyTextHandles,
   textNodes,
 }: MechanismCanvasEditLayerProps) {
+  const editController = useCanvasEditController();
+
   if (
-    !editController?.canEditCanvas ||
+    !editController.canEditCanvas ||
     !editController.onCommitPageChange ||
     !editController.onDraftPageChange
   ) {

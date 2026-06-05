@@ -83,7 +83,6 @@ export function StarryTunnelMechanism({
   assets,
   canvasMode,
   canvasOuterClassName,
-  editController,
   interactionState = "default",
   page,
   paperPreset,
@@ -196,9 +195,8 @@ export function StarryTunnelMechanism({
       </div>
 
       <PageTextLayer layerName="starry-tunnel" nodes={textNodes} />
-      <MechanismSlotOverlay editController={editController} page={page} />
+      <MechanismSlotOverlay page={page} />
       <MechanismCanvasEditLayer
-        editController={editController}
         page={page}
         showEmptyTextHandles
         textNodes={textNodes}

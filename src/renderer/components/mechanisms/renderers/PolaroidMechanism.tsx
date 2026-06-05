@@ -61,7 +61,6 @@ export function PolaroidMechanism({
   assets,
   canvasOuterClassName,
   canvasMode,
-  editController,
   interactionState = "default",
   page,
   paperPreset,
@@ -445,7 +444,6 @@ export function PolaroidMechanism({
       ) : null}
 
       <MechanismCanvasEditLayer
-        editController={editController}
         page={page}
         textNodes={allTextNodes}
       />

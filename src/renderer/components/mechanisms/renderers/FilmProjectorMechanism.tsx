@@ -49,7 +49,6 @@ export function FilmProjectorMechanism({
   assets,
   canvasOuterClassName,
   canvasMode,
-  editController,
   page,
   paperPreset,
 }: MechanismRendererProps) {
@@ -143,7 +142,6 @@ export function FilmProjectorMechanism({
       <DustLayer active={projectionStarted} />
       <PageTextLayer layerName="film-projector" nodes={textNodes} />
       <MechanismCanvasEditLayer
-        editController={editController}
         page={page}
         showEmptyTextHandles
         textNodes={textNodes}

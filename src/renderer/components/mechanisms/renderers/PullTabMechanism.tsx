@@ -1,28 +1,14 @@
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
-import { DecorationAnchorSlot } from "@/components/decorations/DecorationPortal";
-import { clamp, interpolate } from "@/lib/math";
+import { SurfaceAnchorSlot } from "@/components/decorations/DecorationPortal";
+import { interpolate } from "@/lib/math";
 import { cn } from "@/lib/utils";
 import { MechanismCanvasFrame } from "../canvas/MechanismCanvasFrame";
-import { MechanismSlotOverlay } from "../canvas/MechanismSlotOverlay";
+import { buildPageSurfaceItems } from "../canvas/page-surface-items";
 import type { MechanismRendererProps } from "../registry/mechanism-renderer-types";
-import { MechanismCanvasEditLayer } from "../canvas/MechanismCanvasEditLayer";
-import { PageTextLayer, type PageTextLayerNode } from "../canvas/PageTextLayer";
-import {
-  assetImageSource,
-  fieldText,
-  resolvedMechanismSlots,
-  slotAsset,
-  slotText,
-} from "../data/mechanism-data";
-import {
-  defaultPageTextPlacement,
-  resolvePageTextPlacement,
-  resolvePageTextStyle,
-} from "../canvas/page-layout";
+import { fieldText } from "../data/mechanism-data";
 import {
   MechanismCreaseLine,
-  MechanismImageMaterialOverlay,
   MechanismPaperPart,
   MechanismPrintGrain,
   MechanismStageMaterial,
@@ -38,7 +24,8 @@ import {
   resolveInteractionProgress,
   useDragToOpen,
 } from "../motion/mechanism-motion";
-import type { MechanismMaterialPresetId, PageTextBinding } from "@shared/types";
+import type { MechanismMaterialPresetId } from "@shared/types";
+import { createPullTabSurfaceContract } from "./pull-tab-surface-contract";
 
 const closedProgress = 0;
 const openProgress = 1;
@@ -54,32 +41,11 @@ const lidWidth = 464;
 const lidHeight = 138;
 const lidClosedTop = 310;
 const lidOpenTop = 20;
-const pullCardTextColumnLimit = 10;
-const pullCardTextMaxColumnLength = 12;
-const pullCardTextMinColumnLength = 3;
-const pullCardTextLimit = 30;
-const pullCardTextMaxColumns = 3;
-const pullCardTextBreakPunctuation = new Set([
-  "，",
-  "。",
-  "、",
-  "；",
-  "：",
-  "！",
-  "？",
-  ",",
-  ".",
-  ";",
-  ":",
-  "!",
-  "?",
-]);
 
 export function PullTabMechanism({
   assets,
   canvasOuterClassName,
   canvasMode,
-  editController,
   interactionState = "default",
   page,
   paperPreset,
@@ -97,30 +63,11 @@ export function PullTabMechanism({
     page.mechanism.skin.id
   );
   const materialPreset = getMechanismMaterialPreset(materialPresetId);
-
-  const slots = resolvedMechanismSlots(page.mechanism);
-  const hintText = slotText(slots, "pullHint");
-  const hintBinding: PageTextBinding = {
-    type: "mechanismSlot",
-    slotId: "pullHint",
-  };
-  const hintHidden = false;
-  const cardText = formatPullCardText(slotText(slots, "pullCardText"));
-  const cardTextBinding: PageTextBinding = {
-    type: "mechanismSlot",
-    slotId: "pullCardText",
-  };
-  const cardTextHidden = false;
-  const { allTextNodes, cardTextNodes, hintTextNodes } = createPullTabTextNodes(page, {
-    cardText,
-    cardTextBinding,
-    cardTextHidden,
-    hintBinding,
-    hintHidden,
-    hintText,
-  });
-
-  const cardSource = assetImageSource(slotAsset(assets, slots, "pullCard"));
+  const surfaceItems = buildPageSurfaceItems(
+    page,
+    assets,
+    createPullTabSurfaceContract({ materialPresetId: materialPreset.id })
+  );
   const paperEdge = paperEdgeForMaterial(materialPreset.id);
   const hasTicketDetails = materialPreset.id === "printed-ticket";
 
@@ -162,6 +109,7 @@ export function PullTabMechanism({
       outerClassName={canvasOuterClassName}
       paperPreset={paperPreset}
       role={isCanvasEditing ? "img" : "application"}
+      surfaceItems={surfaceItems}
       tabIndex={isCanvasEditing ? -1 : 0}
       onClick={isCanvasEditing ? undefined : pullMotion.stageHandlers.onClick}
       onKeyDown={
@@ -225,20 +173,19 @@ export function PullTabMechanism({
               )}
             />
             <PullTabCard
-              cardSource={cardSource}
               hasTicketDetails={hasTicketDetails}
               paperEdge={paperEdge}
               presetId={materialPreset.id}
             />
-            <DecorationAnchorSlot
+            <SurfaceAnchorSlot
               anchor={{ type: "mechanismPart", partId: "pull-tab-card" }}
+              surface="content"
+            />
+            <SurfaceAnchorSlot
+              anchor={{ type: "mechanismPart", partId: "pull-tab-card" }}
+              surface="decorations"
             />
           </div>
-          <PageTextLayer
-            className="z-[45]"
-            layerName="pull-tab-card"
-            nodes={cardTextNodes}
-          />
         </motion.div>
       </div>
       <PullTabPocket
@@ -247,10 +194,39 @@ export function PullTabMechanism({
         presetId={materialPreset.id}
         progress={boundedProgress}
       >
-        <DecorationAnchorSlot
+        <SurfaceAnchorSlot
           anchor={{ type: "mechanismPart", partId: "pull-tab-pocket" }}
         />
       </PullTabPocket>
+      <div
+        className="pointer-events-none absolute inset-x-0 z-[520] overflow-visible"
+        data-pull-tab-layer="card-edit-overlay-track"
+        style={{ height: cardRevealHeight, top: cardRevealTop }}
+      >
+        <motion.div
+          animate={{ y: cardOffsetY }}
+          className="absolute left-0 h-[960px] w-[720px]"
+          initial={false}
+          style={{ top: -cardRevealTop }}
+          transition={{ type: "spring", stiffness: 330, damping: 33 }}
+        >
+          <div
+            className="pointer-events-none absolute"
+            data-pull-tab-layer="card-edit-overlay-anchor"
+            style={{
+              height: cardHeight,
+              left: cardLeft,
+              top: cardOpenTop,
+              width: cardWidth,
+            }}
+          >
+            <SurfaceAnchorSlot
+              anchor={{ type: "mechanismPart", partId: "pull-tab-card" }}
+              surface="editOverlays"
+            />
+          </div>
+        </motion.div>
+      </div>
       <motion.button
         aria-label="拉动盒盖"
         animate={{ rotate: lidRotation, top: lidTop }}
@@ -274,15 +250,6 @@ export function PullTabMechanism({
           presetId={materialPreset.id}
         />
       </motion.button>
-
-      <PageTextLayer layerName="pull-tab" nodes={hintTextNodes} />
-      <MechanismSlotOverlay editController={editController} page={page} />
-
-      <MechanismCanvasEditLayer
-        editController={editController}
-        page={page}
-        textNodes={allTextNodes}
-      />
     </MechanismCanvasFrame>
   );
 }
@@ -294,13 +261,10 @@ type PullTabMaterialProps = {
 };
 
 function PullTabCard({
-  cardSource,
   hasTicketDetails,
   paperEdge,
   presetId,
-}: PullTabMaterialProps & {
-  cardSource: string;
-}) {
+}: PullTabMaterialProps) {
   return (
     <MechanismPaperPart
       className="absolute inset-0 rounded-[10px] shadow-[0_16px_20px_rgba(56,39,18,0.18)]"
@@ -323,31 +287,10 @@ function PullTabCard({
         data-pull-tab-layer="ticket-grip-panel"
       />
       <div
+        aria-hidden="true"
         className="absolute left-[18px] right-[18px] top-[76px] h-[178px] overflow-hidden rounded-[6px]"
         data-pull-tab-layer="ticket-asset-window"
-      >
-        {cardSource ? (
-          <>
-            <img
-              alt=""
-              className="absolute inset-0 size-full object-contain"
-              draggable={false}
-              src={cardSource}
-            />
-            <MechanismImageMaterialOverlay
-              className="opacity-[0.1]"
-              presetId={presetId}
-              source={cardSource}
-            />
-          </>
-        ) : (
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 bg-[radial-gradient(circle_at_50%_26%,rgba(255,255,255,0.45),transparent_30%),linear-gradient(180deg,rgba(255,255,255,0.24),rgba(116,72,30,0.05))]"
-            data-pull-tab-layer="card-placeholder"
-          />
-        )}
-      </div>
+      />
       <div
         aria-hidden="true"
         className="absolute bottom-[24px] left-[26px] right-[26px] grid gap-[10px]"
@@ -548,181 +491,4 @@ function paperEdgeForMaterial(
   }
 
   return "soft";
-}
-
-function createPullTabTextNodes(
-  page: MechanismRendererProps["page"],
-  {
-    cardText,
-    cardTextBinding,
-    cardTextHidden,
-    hintBinding,
-    hintHidden,
-    hintText,
-  }: {
-    cardText: string;
-    cardTextBinding: PageTextBinding;
-    cardTextHidden: boolean;
-    hintBinding: PageTextBinding;
-    hintHidden: boolean;
-    hintText: string;
-  }
-): {
-  allTextNodes: PageTextLayerNode[];
-  cardTextNodes: PageTextLayerNode[];
-  hintTextNodes: PageTextLayerNode[];
-} {
-  const hintTextNodes: PageTextLayerNode[] = [
-    createTextNode(page, {
-      binding: hintBinding,
-      hidden: hintHidden,
-      label: "抽拉提示",
-      text: hintText,
-      variant: "gift-hint",
-    }),
-  ];
-  const cardTextNodes: PageTextLayerNode[] = [
-    createTextNode(page, {
-      binding: cardTextBinding,
-      hidden: cardTextHidden,
-      label: "票根竖排文字",
-      text: cardText,
-      variant: "pull-card-vertical",
-    }),
-  ];
-
-  return {
-    allTextNodes: [...hintTextNodes, ...cardTextNodes],
-    cardTextNodes,
-    hintTextNodes,
-  };
-}
-
-function createTextNode(
-  page: MechanismRendererProps["page"],
-  {
-    binding,
-    hidden,
-    label,
-    text,
-    variant,
-  }: Pick<PageTextLayerNode, "binding" | "hidden" | "label" | "text" | "variant">
-): PageTextLayerNode {
-  return {
-    binding,
-    hidden,
-    label,
-    placement: resolvePageTextPlacement(
-      page,
-      binding,
-      defaultPageTextPlacement(page, binding)
-    ),
-    style: resolvePageTextStyle(page, binding),
-    text,
-    variant,
-  };
-}
-
-function formatPullCardText(text: string) {
-  const lines = text
-    .replace(/\r\n/g, "\n")
-    .split("\n")
-    .map((line) => line.trim())
-    .filter(Boolean);
-
-  if (lines.length > 1) {
-    let remaining = pullCardTextLimit;
-
-    return lines
-      .slice(0, pullCardTextMaxColumns)
-      .map((line) => {
-        const nextLine = sliceGraphemes(line, remaining);
-        remaining -= Array.from(nextLine).length;
-        return nextLine;
-      })
-      .filter(Boolean)
-      .join("\n");
-  }
-
-  return chunkPullCardText(lines[0] ?? text.trim());
-}
-
-function chunkPullCardText(text: string) {
-  const graphemes = Array.from(text).slice(0, pullCardTextLimit);
-  const columnCount = Math.min(
-    pullCardTextMaxColumns,
-    Math.max(1, Math.ceil(graphemes.length / pullCardTextColumnLimit))
-  );
-
-  return splitBalancedColumns(graphemes, columnCount).join("\n");
-}
-
-function splitBalancedColumns(graphemes: string[], columnCount: number) {
-  const chunks: string[] = [];
-  let remaining = graphemes;
-  let remainingColumns = columnCount;
-
-  while (remainingColumns > 1 && remaining.length > 0) {
-    const breakIndex = bestColumnBreakIndex(remaining, remainingColumns);
-
-    chunks.push(remaining.slice(0, breakIndex).join(""));
-    remaining = remaining.slice(breakIndex);
-    remainingColumns -= 1;
-  }
-
-  if (remaining.length > 0) {
-    chunks.push(remaining.join(""));
-  }
-
-  return chunks;
-}
-
-function bestColumnBreakIndex(graphemes: string[], remainingColumns: number) {
-  const idealLength = Math.ceil(graphemes.length / remainingColumns);
-  const remainingSlots = remainingColumns - 1;
-  const minIndex = Math.max(
-    pullCardTextMinColumnLength,
-    graphemes.length - remainingSlots * pullCardTextMaxColumnLength
-  );
-  const maxIndex = Math.min(
-    pullCardTextMaxColumnLength,
-    graphemes.length - remainingSlots * pullCardTextMinColumnLength
-  );
-  let bestIndex = clamp(Math.min(idealLength, maxIndex), minIndex, maxIndex);
-  let bestScore = Number.POSITIVE_INFINITY;
-
-  for (let index = minIndex; index <= maxIndex; index += 1) {
-    const score = columnBreakScore(graphemes, index, idealLength);
-
-    if (score < bestScore) {
-      bestScore = score;
-      bestIndex = index;
-    }
-  }
-
-  return bestIndex;
-}
-
-function columnBreakScore(
-  graphemes: string[],
-  breakIndex: number,
-  idealLength: number
-) {
-  const previous = graphemes[breakIndex - 1];
-  const next = graphemes[breakIndex];
-  let score = Math.abs(breakIndex - idealLength) * 4;
-
-  if (pullCardTextBreakPunctuation.has(previous)) {
-    score -= 12;
-  }
-
-  if (next && pullCardTextBreakPunctuation.has(next)) {
-    score += 10;
-  }
-
-  return score;
-}
-
-function sliceGraphemes(value: string, limit: number) {
-  return Array.from(value).slice(0, Math.max(0, limit)).join("");
 }

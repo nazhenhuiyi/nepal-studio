@@ -68,7 +68,6 @@ export function AccordionMechanism({
   assets,
   canvasOuterClassName,
   canvasMode,
-  editController,
   interactionState = "default",
   page,
   paperPreset,
@@ -476,7 +475,6 @@ export function AccordionMechanism({
       </motion.div>
 
       <MechanismCanvasEditLayer
-        editController={editController}
         page={page}
         textNodes={allTextNodes}
       />

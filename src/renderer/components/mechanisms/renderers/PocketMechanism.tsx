@@ -112,7 +112,6 @@ export function PocketMechanism({
   assets,
   canvasOuterClassName,
   canvasMode,
-  editController,
   interactionState = "default",
   page,
   paperPreset,
@@ -408,10 +407,9 @@ export function PocketMechanism({
       </motion.div>
 
       <PageTextLayer layerName="pocket" nodes={stageTextNodes} />
-      <MechanismSlotOverlay editController={editController} page={page} />
+      <MechanismSlotOverlay page={page} />
 
       <MechanismCanvasEditLayer
-        editController={editController}
         page={page}
         textNodes={allTextNodes}
       />

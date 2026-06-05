@@ -74,7 +74,6 @@ export function OpenWindowMechanism({
   assets,
   canvasOuterClassName,
   canvasMode,
-  editController,
   interactionState = "default",
   page,
   paperPreset,
@@ -308,9 +307,8 @@ export function OpenWindowMechanism({
         <PageTextLayer layerName="open-window-reveal" nodes={revealTextNodes} />
       </motion.div>
 
-      <MechanismSlotOverlay editController={editController} page={page} />
+      <MechanismSlotOverlay page={page} />
       <MechanismCanvasEditLayer
-        editController={editController}
         page={page}
         textNodes={allTextNodes}
       />

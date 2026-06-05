@@ -4,18 +4,16 @@ import {
 } from "@shared/mechanisms/asset-slots";
 import { getMechanismTemplate } from "@shared/mechanisms/templates";
 import type { Page } from "@shared/types";
-import type { MechanismEditController } from "../registry/mechanism-renderer-types";
+import { useCanvasEditController } from "./canvas-edit-context";
 
 type MechanismSlotOverlayProps = {
-  editController?: MechanismEditController;
   page: Page;
 };
 
-export function MechanismSlotOverlay({
-  editController,
-  page,
-}: MechanismSlotOverlayProps) {
-  if (!editController?.canEditCanvas || !editController.onEditSlot) {
+export function MechanismSlotOverlay({ page }: MechanismSlotOverlayProps) {
+  const editController = useCanvasEditController();
+
+  if (!editController.canEditCanvas || !editController.onEditSlot) {
     return null;
   }
 

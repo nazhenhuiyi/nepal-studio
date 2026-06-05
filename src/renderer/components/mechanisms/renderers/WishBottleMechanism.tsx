@@ -52,7 +52,6 @@ export function WishBottleMechanism({
   assets,
   canvasOuterClassName,
   canvasMode,
-  editController,
   page,
   paperPreset,
 }: MechanismRendererProps) {
@@ -444,7 +443,6 @@ export function WishBottleMechanism({
       />
 
       <MechanismCanvasEditLayer
-        editController={editController}
         page={page}
         textNodes={textNodeContext.allTextNodes}
       />

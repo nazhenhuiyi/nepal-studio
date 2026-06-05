@@ -47,7 +47,6 @@ export function RetroGachaponMechanism({
   assets,
   canvasOuterClassName,
   canvasMode,
-  editController,
   page,
   paperPreset,
 }: MechanismRendererProps) {
@@ -577,7 +576,6 @@ export function RetroGachaponMechanism({
       <PageTextLayer layerName="retro-gachapon" nodes={stageTextNodes} />
 
       <MechanismCanvasEditLayer
-        editController={editController}
         page={page}
         textNodes={allTextNodes}
       />

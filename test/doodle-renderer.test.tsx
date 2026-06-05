@@ -340,7 +340,9 @@ describe("mechanism renderer smoke", () => {
     const html = renderToString(
       <MechanismPreview assets={[]} page={createPullTabPageWithCardText()} />
     );
-    const cardLayerStart = html.indexOf('data-text-layer="pull-tab-card"');
+    const cardLayerStart = html.indexOf(
+      'data-text-layer="surface:mechanismPart:pull-tab-card::"'
+    );
     const cardTextStart = html.indexOf(
       'data-text-binding="mechanismSlot:pullCardText"'
     );

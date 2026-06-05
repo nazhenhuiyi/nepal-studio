@@ -29,6 +29,7 @@ import {
   resolvePageTextStyle,
   type CanvasNodeRef,
 } from "../canvas/page-layout";
+import { CanvasEditProvider } from "../canvas/CanvasEditProvider";
 import {
   getMechanismPreviewCapability,
   getMechanismRenderer,
@@ -91,18 +92,31 @@ export function MechanismPreview({
     [assets, projectRootPath]
   );
   const Renderer = getMechanismRenderer(page.mechanism.templateId);
-  const editController: MechanismEditController = {
-    activeTapeTool,
-    canEditCanvas: canvasMode === "edit" && Boolean(onPageChange),
-    onCommitPageChange: onPageChange,
-    onDeleteDecoration,
-    onDraftPageChange: setDraftPage,
-    onEditDecoration,
-    onEditSlot,
-    onEditText,
-    onSelectCanvasNode,
-    onTapeToolCommit,
-  };
+  const editController = useMemo<MechanismEditController>(
+    () => ({
+      activeTapeTool,
+      canEditCanvas: canvasMode === "edit" && Boolean(onPageChange),
+      onCommitPageChange: onPageChange,
+      onDeleteDecoration,
+      onDraftPageChange: setDraftPage,
+      onEditDecoration,
+      onEditSlot,
+      onEditText,
+      onSelectCanvasNode,
+      onTapeToolCommit,
+    }),
+    [
+      activeTapeTool,
+      canvasMode,
+      onDeleteDecoration,
+      onEditDecoration,
+      onEditSlot,
+      onEditText,
+      onPageChange,
+      onSelectCanvasNode,
+      onTapeToolCommit,
+    ]
+  );
 
   useEffect(() => {
     setDraftPage(null);
@@ -111,31 +125,31 @@ export function MechanismPreview({
   return (
     <DecorationAssetProvider assets={resolvedAssets}>
       <DecorationAnchorHighlightProvider anchor={highlightDecorationAnchor}>
-        <DecorationEditProvider
-          value={decorationEditValueFromController(editController, effectivePage)}
-        >
-          {Renderer ? (
-            <Renderer
-              assets={resolvedAssets}
-              canvasMode={canvasMode}
-              canvasOuterClassName={canvasOuterClassName}
-              editController={editController}
-              interactionState={interactionState}
-              page={effectivePage}
-              paperPreset={paperPreset}
-            />
-          ) : (
-            <GenericMechanismPreview
-              assets={resolvedAssets}
-              canvasMode={canvasMode}
-              canvasOuterClassName={canvasOuterClassName}
-              editController={editController}
-              interactionState={interactionState}
-              page={effectivePage}
-              paperPreset={paperPreset}
-            />
-          )}
-        </DecorationEditProvider>
+        <CanvasEditProvider value={editController}>
+          <DecorationEditProvider
+            value={decorationEditValueFromController(editController, effectivePage)}
+          >
+            {Renderer ? (
+              <Renderer
+                assets={resolvedAssets}
+                canvasMode={canvasMode}
+                canvasOuterClassName={canvasOuterClassName}
+                interactionState={interactionState}
+                page={effectivePage}
+                paperPreset={paperPreset}
+              />
+            ) : (
+              <GenericMechanismPreview
+                assets={resolvedAssets}
+                canvasMode={canvasMode}
+                canvasOuterClassName={canvasOuterClassName}
+                interactionState={interactionState}
+                page={effectivePage}
+                paperPreset={paperPreset}
+              />
+            )}
+          </DecorationEditProvider>
+        </CanvasEditProvider>
       </DecorationAnchorHighlightProvider>
     </DecorationAssetProvider>
   );
@@ -161,7 +175,6 @@ function decorationEditValueFromController(
 function GenericMechanismPreview({
   assets,
   canvasOuterClassName,
-  editController,
   page,
   paperPreset,
 }: MechanismRendererProps) {
@@ -224,7 +237,6 @@ function GenericMechanismPreview({
       </div>
       <PageTextLayer nodes={textNodes} />
       <MechanismCanvasEditLayer
-        editController={editController}
         page={page}
         textNodes={textNodes}
       />

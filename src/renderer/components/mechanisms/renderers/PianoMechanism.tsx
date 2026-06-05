@@ -136,7 +136,6 @@ const pianoPlaybackFinaleDelay = 260;
 export function PianoMechanism({
   canvasOuterClassName,
   canvasMode,
-  editController,
   page,
   paperPreset,
 }: MechanismRendererProps) {
@@ -501,7 +500,6 @@ export function PianoMechanism({
 
       <PageTextLayer layerName="piano" nodes={textNodes} />
       <MechanismCanvasEditLayer
-        editController={editController}
         page={page}
         textNodes={textNodes}
       />

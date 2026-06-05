@@ -27,7 +27,6 @@ const textLimits = {
 export function LikeButtonMechanism({
   canvasOuterClassName,
   canvasMode,
-  editController,
   page,
   paperPreset,
 }: MechanismRendererProps) {
@@ -450,7 +449,6 @@ export function LikeButtonMechanism({
       </motion.svg>
 
       <MechanismCanvasEditLayer
-        editController={editController}
         page={page}
         textNodes={allTextNodes}
       />

@@ -57,7 +57,6 @@ export function LightRevealMechanism({
   assets,
   canvasOuterClassName,
   canvasMode,
-  editController,
   page,
   paperPreset,
 }: MechanismRendererProps) {
@@ -288,7 +287,6 @@ export function LightRevealMechanism({
         </p>
       </div>
       <MechanismCanvasEditLayer
-        editController={editController}
         page={page}
         textNodes={textNodes}
       />

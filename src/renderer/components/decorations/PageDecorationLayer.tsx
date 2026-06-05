@@ -30,6 +30,8 @@ type PageDecorationLayerProps = {
   anchor?: PageDecorationAnchor;
   assets?: Asset[];
   className?: string;
+  decorationIds?: string[];
+  enablePageAnchorEditing?: boolean;
   page: Page;
   renderMode?: "all" | "decorations" | "editOverlays";
 };
@@ -47,6 +49,8 @@ export function PageDecorationLayer({
   anchor,
   assets,
   className,
+  decorationIds,
+  enablePageAnchorEditing = false,
   page,
   renderMode = "all",
 }: PageDecorationLayerProps) {
@@ -63,12 +67,15 @@ export function PageDecorationLayer({
     .filter((decoration) =>
       isSameDecorationAnchor(resolveDecorationAnchor(page, decoration), resolvedAnchor)
     )
+    .filter((decoration) =>
+      decorationIds ? decorationIds.includes(decoration.id) : true
+    )
     .sort(
       (left, right) => left.placement.zIndex - right.placement.zIndex
     );
   const canEditLocalDecorations =
     editContext.enabled &&
-    resolvedAnchor.type === "mechanismPart" &&
+    (resolvedAnchor.type === "mechanismPart" || enablePageAnchorEditing) &&
     decorations.length > 0 &&
     Boolean(editContext.page && editContext.onCommitPageChange);
   const canRollTape =
@@ -287,7 +294,7 @@ function TapeRollInteractionLayer({
 
     event.preventDefault();
     event.stopPropagation();
-    event.currentTarget.setPointerCapture(event.pointerId);
+    safeSetPointerCapture(event.currentTarget, event.pointerId);
 
     const now = new Date().toISOString();
     const decorationId = `decoration-${now.replace(/\D/g, "").slice(0, 14)}-${Math.random()
@@ -459,8 +466,8 @@ function LocalDecorationEditOverlay({
 
     event.preventDefault();
     event.stopPropagation();
-    event.currentTarget.setPointerCapture(event.pointerId);
     selectDecoration(decoration.id);
+    safeSetPointerCapture(event.currentTarget, event.pointerId);
 
     const centerPoint = centerOfPlacement(decoration.placement);
     transformRef.current = {
@@ -946,6 +953,15 @@ function angleBetween(center: LocalPoint, point: LocalPoint) {
 
 function distanceBetween(first: LocalPoint, second: LocalPoint) {
   return Math.hypot(second.x - first.x, second.y - first.y);
+}
+
+function safeSetPointerCapture(element: HTMLElement, pointerId: number) {
+  try {
+    element.setPointerCapture(pointerId);
+  } catch {
+    // Synthetic Electron/CDP pointer events may not be registered as active
+    // pointers. Keep the interaction state alive when move/up reach the layer.
+  }
 }
 
 function radiansToDegrees(value: number) {

@@ -10,10 +10,11 @@ import {
 } from "react";
 import { cn } from "@/lib/utils";
 import {
-  DecorationAnchorSlot,
   DecorationPortalProvider,
-  PageDecorationPortalRenderer,
+  PageSurfacePortalRenderer,
+  SurfaceAnchorSlot,
 } from "@/components/decorations/DecorationPortal";
+import type { PageSurfaceItem } from "./PageSurfaceLayer";
 import type { Page } from "@shared/types";
 import type { CanvasPaperPreset } from "./canvas-paper";
 import paperSurfaceStyles from "@/components/paper/PaperSurface.module.css";
@@ -23,6 +24,7 @@ type MechanismCanvasFrameProps = HTMLAttributes<HTMLDivElement> & {
   outerClassName?: string;
   page: Page;
   paperPreset?: CanvasPaperPreset;
+  surfaceItems?: PageSurfaceItem[];
 };
 
 export const MECHANISM_CANVAS_WIDTH = 720;
@@ -41,6 +43,7 @@ export const MechanismCanvasFrame = forwardRef<
     page,
     paperPreset,
     style,
+    surfaceItems = [],
     ...frameProps
   },
   ref
@@ -112,19 +115,23 @@ export const MechanismCanvasFrame = forwardRef<
           )}
           style={stageStyle}
         >
-          <DecorationPortalProvider page={page}>
-            <DecorationAnchorSlot className="z-0" surface="decorations" />
+          <DecorationPortalProvider
+            page={page}
+            surfaceItems={surfaceItems}
+          >
+            <SurfaceAnchorSlot className="z-0" surface="decorations" />
             <div
               className="absolute inset-0 z-10"
               data-mechanism-canvas-layer="mechanism-content"
             >
               {children}
             </div>
-            <DecorationAnchorSlot
+            <SurfaceAnchorSlot className="z-[480]" surface="content" />
+            <SurfaceAnchorSlot
               className="z-[490]"
               surface="editOverlays"
             />
-            <PageDecorationPortalRenderer />
+            <PageSurfacePortalRenderer />
           </DecorationPortalProvider>
         </div>
       </div>

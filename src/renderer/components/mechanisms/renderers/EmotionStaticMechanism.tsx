@@ -28,7 +28,6 @@ import {
 export function EmotionStaticMechanism({
   assets,
   canvasOuterClassName,
-  editController,
   page,
   paperPreset,
 }: MechanismRendererProps) {
@@ -51,7 +50,6 @@ export function EmotionStaticMechanism({
       ) : null}
       <PageTextLayer layerName="emotion-static" nodes={textNodes} />
       <MechanismCanvasEditLayer
-        editController={editController}
         page={page}
         showEmptyTextHandles
         textNodes={textNodes}

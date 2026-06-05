@@ -32,6 +32,4 @@ export type MechanismEditController = {
   onTapeToolCommit?: (decorationId: string) => void;
 };
 
-export type MechanismRendererProps = MechanismRenderProps & {
-  editController?: MechanismEditController;
-};
+export type MechanismRendererProps = MechanismRenderProps;

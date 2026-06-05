@@ -20,7 +20,6 @@ export function CoverMechanism({
   assets,
   canvasOuterClassName,
   canvasMode,
-  editController,
   page,
   paperPreset,
 }: MechanismRendererProps) {
@@ -84,7 +83,6 @@ export function CoverMechanism({
       />
       <PageTextLayer nodes={textNodes} />
       <MechanismCanvasEditLayer
-        editController={editController}
         page={page}
         showEmptyTextHandles
         textNodes={textNodes}

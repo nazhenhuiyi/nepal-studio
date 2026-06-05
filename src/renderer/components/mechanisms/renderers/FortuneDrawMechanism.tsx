@@ -101,7 +101,6 @@ export function FortuneDrawMechanism({
   assets,
   canvasOuterClassName,
   canvasMode,
-  editController,
   page,
   paperPreset,
 }: MechanismRendererProps) {
@@ -295,7 +294,6 @@ export function FortuneDrawMechanism({
       <PageTextLayer layerName="fortune-draw" nodes={stageTextNodes} />
 
       <MechanismCanvasEditLayer
-        editController={editController}
         page={page}
         textNodes={allTextNodes}
       />
