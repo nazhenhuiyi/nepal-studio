@@ -1,4 +1,0 @@
-interface:
-  display_name: "Nepal Memory Visual Assets"
-  short_description: "Create reusable memory book visual assets"
-  default_prompt: "Use $nepal-memory-visual-assets to generate and integrate reusable Nepal Studio memory book visual assets."

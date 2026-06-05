@@ -1,0 +1,4 @@
+interface:
+  display_name: "Nepal Mechanism Page Craft"
+  short_description: "Design and verify interactive memory book mechanism pages"
+  default_prompt: "Use $nepal-mechanism-page-craft to design, implement, and verify a Nepal Studio mechanism page."
