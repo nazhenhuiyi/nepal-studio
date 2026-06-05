@@ -13,9 +13,9 @@ import { clamp, interpolate } from "@/lib/math";
 import { cn } from "@/lib/utils";
 import type { Asset, PageTextBinding, SlotValue } from "@shared/types";
 import {
-  getAccordionSkinConfig,
-  type AccordionSkinConfig,
-} from "../presets/accordion-skins";
+  getAccordionVariantConfig,
+  type AccordionVariantConfig,
+} from "../presets/accordion-variants";
 import { MechanismCanvasFrame } from "../canvas/MechanismCanvasFrame";
 import type { MechanismRendererProps } from "../registry/mechanism-renderer-types";
 import { PageSurfaceTextLayer } from "../canvas/PageSurfaceTextLayer";
@@ -72,22 +72,22 @@ export function AccordionMechanism({
   page,
   paperPreset,
 }: MechanismRendererProps) {
-  const skinConfig = getAccordionSkinConfig(page.mechanism.skin.id);
-  const closedProgress = skinConfig.motion.closedProgress;
-  const openProgress = skinConfig.motion.openProgress;
+  const variantConfig = getAccordionVariantConfig(page.mechanism.variantId);
+  const closedProgress = variantConfig.motion.closedProgress;
+  const openProgress = variantConfig.motion.openProgress;
   const closedAccordionRightEdge =
-    skinConfig.stage.left +
-    (skinConfig.fold.count - 1) * skinConfig.motion.closedStep +
-    skinConfig.fold.width;
+    variantConfig.stage.left +
+    (variantConfig.fold.count - 1) * variantConfig.motion.closedStep +
+    variantConfig.fold.width;
   const openAccordionRightEdge =
-    skinConfig.stage.left +
-    (skinConfig.fold.count - 1) * skinConfig.motion.openStep +
-    skinConfig.fold.width;
+    variantConfig.stage.left +
+    (variantConfig.fold.count - 1) * variantConfig.motion.openStep +
+    variantConfig.fold.width;
   const accordionTravel = openAccordionRightEdge - closedAccordionRightEdge;
-  const foldBottom = skinConfig.stage.top + skinConfig.fold.height;
+  const foldBottom = variantConfig.stage.top + variantConfig.fold.height;
   const pullTabClosedLeft =
-    closedAccordionRightEdge - skinConfig.pullTab.anchorOffset;
-  const pullTabTop = foldBottom + skinConfig.pullTab.topOffsetFromFoldBottom;
+    closedAccordionRightEdge - variantConfig.pullTab.anchorOffset;
+  const pullTabTop = foldBottom + variantConfig.pullTab.topOffsetFromFoldBottom;
   const isReviewActivated = interactionState === "activated";
   const [progress, setProgress] = useState(closedProgress);
   const dragStateRef = useRef<DragState | null>(null);
@@ -96,10 +96,10 @@ export function AccordionMechanism({
   const slots = resolvedMechanismSlots(page.mechanism);
   const boundedProgress =
     isCanvasEditing || isReviewActivated ? openProgress : clamp(progress, 0, 1);
-  const folds = createAccordionFolds(slots, assets, skinConfig);
+  const folds = createAccordionFolds(slots, assets, variantConfig);
 
   const foldCaptionText = slotText(slots, "foldCaptions");
-  const foldCaptions = splitFoldCaptions(foldCaptionText, skinConfig.fold.count);
+  const foldCaptions = splitFoldCaptions(foldCaptionText, variantConfig.fold.count);
   const foldCaptionBinding: PageTextBinding = {
     type: "mechanismSlot",
     slotId: "foldCaptions",
@@ -293,7 +293,7 @@ export function AccordionMechanism({
       outerClassName={canvasOuterClassName}
       paperPreset={paperPreset}
       role={isCanvasEditing ? "img" : "application"}
-      style={{ backgroundColor: skinConfig.canvasBackground }}
+      style={{ backgroundColor: variantConfig.canvasBackground }}
       tabIndex={isCanvasEditing ? -1 : 0}
       onClick={isCanvasEditing ? undefined : handleStageClick}
       onKeyDown={isCanvasEditing ? undefined : handleKeyDown}
@@ -313,16 +313,16 @@ export function AccordionMechanism({
         draggable={false}
         src={backgroundSource}
       />
-      <div className={skinConfig.classNames.backgroundOverlay} />
-      <div className={skinConfig.classNames.backgroundGlow} />
+      <div className={variantConfig.classNames.backgroundOverlay} />
+      <div className={variantConfig.classNames.backgroundGlow} />
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-[12]"
         data-accordion-layer="background-decor"
       >
-        <div className={skinConfig.classNames.backgroundDecorLine} />
+        <div className={variantConfig.classNames.backgroundDecorLine} />
         <div className="absolute left-[98px] top-[724px] h-px w-[218px] -rotate-[1deg] bg-[#8b6841]/10" />
-        <div className={skinConfig.classNames.backgroundDecorFrame} />
+        <div className={variantConfig.classNames.backgroundDecorFrame} />
       </div>
 
       <div
@@ -332,7 +332,7 @@ export function AccordionMechanism({
       >
         {folds.map((fold, index) => {
           const isClosingFold =
-            index === skinConfig.fold.count - 1 &&
+            index === variantConfig.fold.count - 1 &&
             Boolean(closingNoteText) &&
             !closingNoteHidden;
 
@@ -350,7 +350,7 @@ export function AccordionMechanism({
               isClosingNoteCaption={isClosingFold}
               key={fold.id}
               progress={boundedProgress}
-              skinConfig={skinConfig}
+              variantConfig={variantConfig}
             >
               <SurfaceAnchorSlot
                 anchor={{
@@ -375,11 +375,11 @@ export function AccordionMechanism({
         disabled={isCanvasEditing}
         initial={false}
         style={{
-          height: skinConfig.pullTab.height,
+          height: variantConfig.pullTab.height,
           left: pullTabClosedLeft,
           top: pullTabTop,
           touchAction: "none",
-          width: skinConfig.pullTab.width,
+          width: variantConfig.pullTab.width,
         }}
         type="button"
         transition={{ type: "spring", stiffness: 310, damping: 30 }}
@@ -426,22 +426,22 @@ export function AccordionMechanism({
           aria-hidden="true"
           className="absolute left-[146px] top-0 z-10 h-[38px] w-[5px] rounded-full shadow-[0_1px_2px_rgba(91,24,16,0.18)]"
           data-accordion-layer="pull-tab-cord"
-          style={{ backgroundColor: skinConfig.pullTab.ringColor }}
+          style={{ backgroundColor: variantConfig.pullTab.ringColor }}
         />
         <span
           aria-hidden="true"
           className="absolute left-[135px] top-[24px] z-20 h-[28px] w-[24px] rounded-full border-[4px] bg-transparent shadow-[0_1px_1px_rgba(91,24,16,0.16)]"
           data-accordion-layer="pull-tab-ring"
-          style={{ borderColor: skinConfig.pullTab.ringColor }}
+          style={{ borderColor: variantConfig.pullTab.ringColor }}
         />
         <span
           aria-hidden="true"
           className="absolute left-[145px] top-[45px] z-30 h-[18px] w-[6px] rounded-full shadow-[0_1px_1px_rgba(91,24,16,0.2)]"
-          style={{ backgroundColor: skinConfig.pullTab.ringColor }}
+          style={{ backgroundColor: variantConfig.pullTab.ringColor }}
         />
         <span
           className={cn(
-            skinConfig.classNames.pullTabPaper,
+            variantConfig.classNames.pullTabPaper,
             isCanvasEditing ? "" : "cursor-grab active:cursor-grabbing"
           )}
           data-accordion-layer="pull-tab-paper"
@@ -459,7 +459,7 @@ export function AccordionMechanism({
               data-accordion-layer="pull-tab-label"
               style={{
                 fontFamily: defaultPageTextFontFamily,
-                color: skinConfig.pullTab.labelColor,
+                color: variantConfig.pullTab.labelColor,
               }}
             >
               {hintText}
@@ -498,7 +498,7 @@ function AccordionFoldPanel({
   index,
   isClosingNoteCaption,
   progress,
-  skinConfig,
+  variantConfig,
 }: {
   caption: string;
   captionHidden: boolean;
@@ -508,17 +508,17 @@ function AccordionFoldPanel({
   index: number;
   isClosingNoteCaption: boolean;
   progress: number;
-  skinConfig: AccordionSkinConfig;
+  variantConfig: AccordionVariantConfig;
 }) {
   const x = index * interpolate(
-    skinConfig.motion.closedStep,
-    skinConfig.motion.openStep,
+    variantConfig.motion.closedStep,
+    variantConfig.motion.openStep,
     progress
   );
-  const y = interpolate(skinConfig.motion.foldOffsets[index] ?? 0, 0, progress);
+  const y = interpolate(variantConfig.motion.foldOffsets[index] ?? 0, 0, progress);
   const rotate = interpolate(
-    skinConfig.motion.closedRotations[index] ?? 0,
-    skinConfig.motion.openRotations[index] ?? 0,
+    variantConfig.motion.closedRotations[index] ?? 0,
+    variantConfig.motion.openRotations[index] ?? 0,
     progress
   );
   const shadowAlpha = interpolate(0.12, 0.2, progress);
@@ -527,25 +527,25 @@ function AccordionFoldPanel({
   return (
     <motion.section
       animate={{ rotate, x, y }}
-      className={skinConfig.classNames.foldBase}
+      className={variantConfig.classNames.foldBase}
       data-accordion-fold={fold.id}
       initial={false}
       style={{
-        height: skinConfig.fold.height,
-        left: skinConfig.stage.left,
-        top: skinConfig.stage.top,
+        height: variantConfig.fold.height,
+        left: variantConfig.stage.left,
+        top: variantConfig.stage.top,
         transformOrigin: index === 0 ? "left center" : "center",
-        width: skinConfig.fold.width,
+        width: variantConfig.fold.width,
         zIndex: 35 + index,
         boxShadow: `0 18px 24px rgba(70, 50, 26, ${shadowAlpha})`,
       }}
       transition={{ type: "spring", stiffness: 295, damping: 32 }}
     >
-      <div className={skinConfig.classNames.foldSurface} />
+      <div className={variantConfig.classNames.foldSurface} />
       <div className="absolute inset-y-0 left-0 w-px bg-[#876b42]/18" />
       <div className="absolute inset-y-0 right-0 w-px bg-white/58" />
 
-      <div className={skinConfig.classNames.foldImageFrame}>
+      <div className={variantConfig.classNames.foldImageFrame}>
         {fold.imageSource ? (
           <img
             alt=""
@@ -699,16 +699,16 @@ function createTextNode(
 function createAccordionFolds(
   slots: Record<string, SlotValue>,
   assets: Asset[],
-  skinConfig: AccordionSkinConfig
+  variantConfig: AccordionVariantConfig
 ) {
   const groupedAssets = slotAssetGroup(assets, slots, "accordionItems");
   const assetFolds = groupedAssets
-    .slice(0, skinConfig.fold.count)
-    .map((asset, index) => assetToAccordionFold(asset, index, skinConfig));
+    .slice(0, variantConfig.fold.count)
+    .map((asset, index) => assetToAccordionFold(asset, index, variantConfig));
   const emptyFolds = Array.from(
-    { length: skinConfig.fold.count },
+    { length: variantConfig.fold.count },
     (_, index): AccordionFold => ({
-      accent: skinConfig.accents[index % skinConfig.accents.length],
+      accent: variantConfig.accents[index % variantConfig.accents.length],
       detail: "",
       id: `empty-fold-${index + 1}`,
       imageSource: "",
@@ -716,16 +716,16 @@ function createAccordionFolds(
     })
   );
 
-  return [...assetFolds, ...emptyFolds].slice(0, skinConfig.fold.count);
+  return [...assetFolds, ...emptyFolds].slice(0, variantConfig.fold.count);
 }
 
 function assetToAccordionFold(
   asset: Asset,
   index: number,
-  skinConfig: AccordionSkinConfig
+  variantConfig: AccordionVariantConfig
 ): AccordionFold {
   return {
-    accent: skinConfig.accents[index % skinConfig.accents.length],
+    accent: variantConfig.accents[index % variantConfig.accents.length],
     detail: assetDescription(asset) || fieldText(asset.title),
     id: asset.id,
     imageSource: assetImageSource(asset),

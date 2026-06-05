@@ -41,29 +41,30 @@ describe("project document schema", () => {
     );
   });
 
-  it("requires concise metadata for template slots and skins", () => {
+  it("requires concise metadata for template slots and variants", () => {
     for (const template of mechanismTemplates) {
       expect(template.description).toBeTruthy();
       expect(template.bestFor.length).toBeGreaterThan(0);
-      expect(template.skins.map((skin) => skin.id)).toContain("default");
+      expect(template.variants.length).toBeGreaterThan(0);
+      if (template.id !== "emotion-static") {
+        expect(template.variants.map((variant) => variant.id)).toContain(
+          "default"
+        );
+      }
       const visualSlotIds = new Set(
-        [...template.skinSlots, ...template.decorationSlots].map((slot) => slot.id)
+        template.visualParts.map((slot) => slot.id)
       );
 
-      for (const slot of [
-        ...template.contentSlots,
-        ...template.skinSlots,
-        ...template.decorationSlots,
-      ]) {
+      for (const slot of [...template.contentSlots, ...template.visualParts]) {
         expect(slot.purpose).toBeTruthy();
 
         if (slot.type === "asset" || slot.type === "assetGroup") {
-          expect(["content", "skin", "decoration"]).toContain(slot.role);
+          expect(["content", "visual"]).toContain(slot.role);
         }
       }
 
-      for (const skin of template.skins) {
-        for (const [slotId, value] of Object.entries(skin.defaultSlots)) {
+      for (const variant of template.variants) {
+        for (const [slotId, value] of Object.entries(variant.defaultSlots)) {
           expect(visualSlotIds.has(slotId)).toBe(true);
 
           for (const assetUse of assetUsesForSlotValue(value)) {
@@ -105,7 +106,8 @@ describe("project document schema", () => {
       PAGE_DECORATION_KINDS
     );
     expect(
-      schema.$defs.mechanismSettings.properties.emotionStaticVariant.enum
+      mechanismTemplates.find((template) => template.id === "emotion-static")
+        ?.variants.map((variant) => variant.id)
     ).toEqual(EMOTION_STATIC_VARIANT_IDS);
   });
 
@@ -208,7 +210,7 @@ describe("project document schema", () => {
           mechanism: {
             id: "mechanism-derived-status",
             templateId: "polaroid",
-            skin: { id: "default" },
+            variantId: "default",
 content: {
               photoCaption: { type: "text", field: field("背面") },
             },
@@ -238,7 +240,7 @@ content: {
       mechanism: {
         id: "mechanism-no-legacy-fields",
         templateId: "polaroid",
-        skin: { id: "default" },
+        variantId: "default",
 content: {
           photoCaption: { type: "text", field: field("背面") },
         },
@@ -258,6 +260,48 @@ content: {
     };
 
     expect(validate(project)).toBe(false);
+  });
+
+  it("rejects mechanism visual overrides", () => {
+    const ajv = new Ajv2020({ allErrors: true });
+    addFormats(ajv);
+    const validate = ajv.compile(schema);
+    const now = "2026-05-17T00:00:00.000Z";
+    const project = {
+      schemaVersion: 1,
+      assets: [],
+      pages: [
+        {
+          id: "page-no-visual-overrides",
+          order: 0,
+          title: field("不支持视觉覆盖"),
+          chapter: field("正式数据层"),
+          story: field("机关外观只能通过 variantId 选择。"),
+          mechanism: {
+            id: "mechanism-no-visual-overrides",
+            templateId: "pocket",
+            variantId: "default",
+            content: {},
+            visualOverrides: {},
+          },
+          createdAt: now,
+          updatedAt: now,
+        },
+      ],
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    expect(validate(project)).toBe(false);
+    expect(validate.errors).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          instancePath: "/pages/0/mechanism",
+          keyword: "additionalProperties",
+          params: { additionalProperty: "visualOverrides" },
+        }),
+      ])
+    );
   });
 
   it("rejects linkedPageIds on assets", () => {
@@ -424,7 +468,7 @@ content: {
           mechanism: {
             id: "mechanism-1",
             templateId: "emotion-static",
-            skin: { id: "default" },
+            variantId: "default",
 content: {},
           },
           createdAt: now,
@@ -457,7 +501,7 @@ content: {},
           mechanism: {
             id: "mechanism-1",
             templateId: "emotion-static",
-            skin: { id: "default" },
+            variantId: "default",
             content: {},
           },
           createdAt: now,
@@ -520,7 +564,7 @@ content: {},
           mechanism: {
             id: "mechanism-1",
             templateId: "emotion-static",
-            skin: { id: "default" },
+            variantId: "default",
 content: {},
           },
           createdAt: now,
@@ -569,7 +613,7 @@ content: {},
           mechanism: {
             id: "mechanism-1",
             templateId: "cover",
-            skin: { id: "default" },
+            variantId: "default",
             content: {},
           },
           createdAt: now,
@@ -621,7 +665,7 @@ content: {},
           mechanism: {
             id: "mechanism-1",
             templateId: "emotion-static",
-            skin: { id: "default" },
+            variantId: "default",
             content: {},
           },
           createdAt: now,
@@ -669,7 +713,7 @@ content: {},
           mechanism: {
             id: "mechanism-1",
             templateId: "emotion-static",
-            skin: { id: "default" },
+            variantId: "default",
 content: {},
           },
           createdAt: now,
@@ -720,7 +764,7 @@ content: {},
           mechanism: {
             id: "mechanism-polaroid",
             templateId: "polaroid",
-            skin: { id: "default" },
+            variantId: "default",
 content: {
               photoAsset: {
                 type: "asset",
@@ -773,7 +817,7 @@ content: {
           mechanism: {
             id: `mechanism-${templateId}`,
             templateId,
-            skin: { id: "default" },
+            variantId: "default",
             content: {
               body: {
                 type: "text",
@@ -830,7 +874,7 @@ content: {
           mechanism: {
             id: "mechanism-open-window",
             templateId: "open-window",
-            skin: { id: "default" },
+            variantId: "default",
 content: {
               insideNote: {
                 type: "text",
@@ -917,7 +961,7 @@ content: {
           mechanism: {
             id: "mechanism-pocket",
             templateId: "pocket",
-            skin: { id: "default" },
+            variantId: "default",
 content: {
               cardNote: {
                 type: "text",
@@ -996,7 +1040,7 @@ content: {
           mechanism: {
             id: "mechanism-accordion",
             templateId: "accordion",
-            skin: { id: "default" },
+            variantId: "default",
 content: {
               accordionItems: {
                 type: "assetGroup",
@@ -1047,10 +1091,7 @@ content: {
             mechanism: {
               id: "mechanism-emotion-static",
               templateId: "emotion-static",
-              skin: { id: "default" },
-              settings: {
-                emotionStaticVariant,
-              },
+              variantId: emotionStaticVariant,
               content: {
                 body: {
                   type: "text",

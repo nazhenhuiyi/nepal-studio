@@ -166,8 +166,8 @@ type PageStatus = 'draft' | 'missing-assets' | 'needs-confirmation' | 'preview-r
 
 - `story` 如果来自 AI，进入预览前需要用户确认。
 - 机关实际显示的用户内容必须写入 `mechanism.content`；页面层不保存 `caption`、`hiddenNote`、`status` 或 `assetIds`。
-- 皮肤和装饰替换写入 `mechanism.skin.overrides`，不得覆盖内容槽位。
-- 页面引用素材通过 `mechanism.content`、`mechanism.skin.overrides` 和 `Field.sourceIds` 派生。
+- 机关外观只通过 `mechanism.variantId` 选择模板声明的变体；页面数据不支持单独覆盖背景、结构件或装饰件。
+- 页面引用素材通过 `mechanism.content`、`page.layout.decorations` 和 `Field.sourceIds` 派生。
 - 页面状态由 `ProjectValidation` 根据槽位完整度、素材绑定和用户确认状态派生。
 
 ## MechanismInstance
@@ -178,12 +178,8 @@ type PageStatus = 'draft' | 'missing-assets' | 'needs-confirmation' | 'preview-r
 type MechanismInstance = {
   id: string
   templateId: MechanismTemplateId
-  settings?: MechanismSettings
+  variantId: string
   content: Record<string, SlotValue>
-  skin: {
-    id: string
-    overrides?: Record<string, AssetSlotValue>
-  }
 }
 
 type MechanismTemplateId =
@@ -213,9 +209,9 @@ type AssetUse = {
 
 - 文本槽位如果描述私人事实，`field.origin === 'ai'` 时必须 `confirmedByUser: true`。
 - 图片、聊天截图、票据等私人素材只写入 content 槽位。
-- 皮肤和装饰槽位只写入 `mechanism.skin.overrides`。
+- 背景、结构件和装饰件属于模板变体内部默认资源，不进入页面 JSON。
 - 全局素材库条目不能直接持久绑定，必须先加入 `Project.assets`，再以 `source: 'project'` 引用。
-- 内置皮肤资源使用 `source: 'builtin'`，不污染 `Project.assets`。
+- 内置视觉资源使用 `source: 'builtin'`，不污染 `Project.assets`。
 
 ## 不进入 JSON 的内容
 

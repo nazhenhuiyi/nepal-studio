@@ -1,7 +1,6 @@
 import type {
   EmotionStaticVariantId,
   MechanismSurfaceBounds,
-  MechanismSettings,
   PageLayoutPlacement,
   PageTextStyle,
 } from "../types";
@@ -175,10 +174,10 @@ export function isEmotionStaticTextSlotId(
 }
 
 export function resolveEmotionStaticVariantId(
-  settings?: MechanismSettings
+  variantId?: string
 ): EmotionStaticVariantId {
-  return isEmotionStaticVariantId(settings?.emotionStaticVariant)
-    ? settings.emotionStaticVariant
+  return isEmotionStaticVariantId(variantId)
+    ? variantId
     : defaultEmotionStaticVariantId;
 }
 

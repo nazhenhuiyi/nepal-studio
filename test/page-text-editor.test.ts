@@ -483,8 +483,7 @@ function createEmotionStaticPage(layout?: Page["layout"]): Page {
     mechanism: {
       id: "mechanism-emotion-static",
       templateId: "emotion-static",
-      skin: { id: "default" },
-      settings: { emotionStaticVariant: "letter" },
+      variantId: "letter",
       content: {
         body: {
           type: "text",
@@ -529,7 +528,7 @@ function createPullTabPage(): Page {
     mechanism: {
       id: "mechanism-pull-tab",
       templateId: "pull-tab",
-      skin: { id: "default" },
+      variantId: "default",
 content: {},
     },
     createdAt: now,
@@ -553,7 +552,7 @@ function createPolaroidPage(): Page {
     mechanism: {
       id: "mechanism-polaroid",
       templateId: "polaroid",
-      skin: { id: "default" },
+      variantId: "default",
 content: {
         photoAsset: {
           type: "asset",
@@ -614,7 +613,7 @@ function createOpenWindowPage(): Page {
     mechanism: {
       id: "mechanism-open-window",
       templateId: "open-window",
-      skin: { id: "default" },
+      variantId: "default",
 content: {
         insideNote: {
           type: "text",
@@ -683,7 +682,7 @@ function createPocketPage(): Page {
     mechanism: {
       id: "mechanism-pocket",
       templateId: "pocket",
-      skin: { id: "default" },
+      variantId: "default",
 content: {
         cardNote: {
           type: "text",
@@ -736,7 +735,7 @@ function createAccordionPage(): Page {
     mechanism: {
       id: "mechanism-accordion",
       templateId: "accordion",
-      skin: { id: "default" },
+      variantId: "default",
 content: {
         accordionItems: {
           type: "assetGroup",

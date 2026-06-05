@@ -221,7 +221,7 @@
         "label-card",
         "magnet-card",
         "background-scene",
-        "mechanism-skin"
+        "mechanism-visual"
       ]
     },
     "assetDerivation": {
@@ -676,7 +676,7 @@
     "mechanismInstance": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "templateId", "content", "skin"],
+      "required": ["id", "templateId", "content", "variantId"],
       "properties": {
         "content": {
           "type": "object",
@@ -686,12 +686,6 @@
         },
         "id": {
           "type": "string"
-        },
-        "settings": {
-          "$ref": "#/$defs/mechanismSettings"
-        },
-        "skin": {
-          "$ref": "#/$defs/mechanismSkinSelection"
         },
         "templateId": {
           "enum": [
@@ -703,35 +697,9 @@
             "open-window",
             "emotion-static"
           ]
-        }
-      }
-    },
-    "mechanismSkinSelection": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["id"],
-      "properties": {
-        "id": {
-          "type": "string"
         },
-        "overrides": {
-          "type": "object",
-          "additionalProperties": {
-            "$ref": "#/$defs/assetSlotValue"
-          }
-        }
-      }
-    },
-    "mechanismSettings": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "emotionStaticVariant": {
-          "enum": [
-            "letter",
-            "quote",
-            "material-note"
-          ]
+        "variantId": {
+          "type": "string"
         }
       }
     },

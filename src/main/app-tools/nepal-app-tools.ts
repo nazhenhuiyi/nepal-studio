@@ -15,7 +15,6 @@ import {
   readProjectName,
 } from "../project/project-paths";
 import { PROJECT_NOTE_PATHS, type ProjectNotePath } from "@shared/data/project-notes";
-import { emotionStaticVariants } from "@shared/mechanisms/emotion-static";
 import { collectPageAssetRefs } from "@shared/mechanisms/asset-slots";
 import { getMechanismDesignHint } from "@shared/mechanisms/design-hints";
 import { mechanismTemplates } from "@shared/mechanisms/templates";
@@ -37,9 +36,10 @@ import type {
   Asset,
   AssetSuggestedUse,
   Field,
-  MechanismSlot,
+  MechanismContentSlot,
   MechanismTemplate,
   MechanismTemplateId,
+  MechanismVariantDefinition,
   Page,
   PageDecoration,
   PageDecorationAnchor,
@@ -270,7 +270,7 @@ export async function getPageLayoutSnapshot(
       order: page.order,
       title: fieldText(page.title),
       templateId: page.mechanism.templateId,
-      settings: page.mechanism.settings ?? {},
+      variantId: pageVariantId(page),
       contentText: summarizeMechanismContentText(page),
       layout: {
         textNodes: page.layout?.textNodes ?? [],
@@ -814,38 +814,32 @@ function summarizeMechanismTemplate(template: MechanismTemplate) {
     interactionMode: template.interactionMode,
     animationPattern: template.animationPattern,
     difficulty: template.difficulty,
-    contentSlots: template.contentSlots.map(summarizeMechanismSlot),
-    skinSlots: template.skinSlots.map(summarizeMechanismSlot),
-    decorationSlots: template.decorationSlots.map(summarizeMechanismSlot),
-    skins: template.skins.map((skin) => ({
-      id: skin.id,
-      name: skin.name,
-      ...(skin.preview ? { preview: skin.preview } : {}),
-    })),
-    ...(designHints ? { designHints } : {}),
+    slots: template.contentSlots.map(summarizeMechanismContentSlot),
+    variants: template.variants.map(summarizeMechanismVariant),
+    ...(designHints
+      ? {
+          appearanceGuidance: {
+            defaultMaterialPreset: designHints.defaultMaterialPreset,
+            materialPresets: designHints.materialPresets,
+            recommendedDecorations: designHints.recommendedDecorationSlots,
+          },
+        }
+      : {}),
     ...(template.id === "emotion-static"
       ? {
-          settings: {
-            emotionStaticVariant: emotionStaticVariants.map((variant) => ({
-              id: variant.id,
-              label: variant.label,
-              description: variant.description,
-            })),
-            textExpression: {
-              presets: PAGE_TEXT_EXPRESSION_PRESETS,
-              emphasisTreatments: PAGE_TEXT_EMPHASIS_TREATMENTS,
-            },
+          textExpression: {
+            presets: PAGE_TEXT_EXPRESSION_PRESETS,
+            emphasisTreatments: PAGE_TEXT_EMPHASIS_TREATMENTS,
           },
         }
       : {}),
   };
 }
 
-function summarizeMechanismSlot(slot: MechanismSlot) {
+function summarizeMechanismContentSlot(slot: MechanismContentSlot) {
   return {
     id: slot.id,
     label: slot.label,
-    role: slot.role,
     type: slot.type,
     required: slot.required,
     purpose: slot.purpose,
@@ -861,8 +855,23 @@ function summarizeMechanismSlot(slot: MechanismSlot) {
   };
 }
 
+function summarizeMechanismVariant(variant: MechanismVariantDefinition) {
+  return {
+    id: variant.id,
+    name: variant.name,
+    dataPath: "mechanism.variantId",
+    ...(variant.description ? { description: variant.description } : {}),
+    ...(variant.preview ? { preview: variant.preview } : {}),
+    ...(variant.swatch ? { swatch: variant.swatch } : {}),
+  };
+}
+
 function fieldText(field?: Field<string>) {
   return typeof field?.value === "string" ? field.value.trim() : "";
+}
+
+function pageVariantId(page: Page) {
+  return page.mechanism.variantId;
 }
 
 function prepareDraftPages(pages: Page[], existingPages: Page[] = []) {

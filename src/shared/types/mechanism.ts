@@ -58,21 +58,11 @@ export type SlotValue =
   | AssetSlotValue
   | AssetGroupSlotValue;
 
-export type MechanismSkinSelection = {
-  id: string;
-  overrides?: Record<string, AssetSlotValue>;
-};
-
 export type MechanismInstance = {
   content: Record<string, SlotValue>;
   id: string;
-  skin: MechanismSkinSelection;
-  settings?: MechanismSettings;
   templateId: MechanismTemplateId;
-};
-
-export type MechanismSettings = {
-  emotionStaticVariant?: EmotionStaticVariantId;
+  variantId: string;
 };
 
 export const MECHANISM_MATERIAL_PRESET_IDS = [
@@ -97,7 +87,8 @@ export type MechanismDesignHint = {
   recommendedDecorationSlots: MechanismRecommendedDecorationSlot[];
 };
 
-export type MechanismSlotRole = "content" | "skin" | "decoration";
+export type MechanismSlotRole = "content" | "visual";
+export type MechanismVisualPartCategory = "decoration" | "structure";
 export type MechanismSurfaceBounds = {
   height: number;
   rotation: number;
@@ -131,18 +122,21 @@ export type MechanismAssetSlot = MechanismSlotBase & {
 
 export type MechanismVisualSlot = MechanismSlotBase & {
   acceptedAssetTypes?: AssetType[];
-  role: "skin" | "decoration";
+  category: MechanismVisualPartCategory;
+  role: "visual";
   type: "asset";
 };
 
 export type MechanismContentSlot = MechanismTextSlot | MechanismAssetSlot;
 export type MechanismSlot = MechanismContentSlot | MechanismVisualSlot;
 
-export type MechanismSkinDefinition = {
+export type MechanismVariantDefinition = {
   defaultSlots: Record<string, AssetSlotValue>;
+  description?: string;
   id: string;
   name: string;
   preview?: AssetRef;
+  swatch?: string;
 };
 
 export type MechanismSurfaceTextFormat = "pull-card-vertical-columns";
@@ -192,7 +186,6 @@ export type MechanismTemplate = {
   bestFor: string[];
   description: string;
   contentSlots: MechanismContentSlot[];
-  decorationSlots: MechanismVisualSlot[];
   id: MechanismTemplateId;
   surface?: MechanismSurfaceDefinition;
   animationPattern:
@@ -201,6 +194,6 @@ export type MechanismTemplate = {
   difficulty: 1 | 2 | 3;
   interactionMode: "click" | "drag" | "toggle" | "none";
   name: string;
-  skinSlots: MechanismVisualSlot[];
-  skins: MechanismSkinDefinition[];
+  variants: MechanismVariantDefinition[];
+  visualParts: MechanismVisualSlot[];
 };

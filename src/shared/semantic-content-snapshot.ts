@@ -290,8 +290,8 @@ function buildTemplateContent(context: SnapshotContext): SemanticTemplateContent
     default:
       return compactRecord({
         kind: context.page.mechanism.templateId,
+        variantId: context.page.mechanism.variantId,
         ...slotContent(context),
-        settings: settingContent(context),
       });
   }
 }
@@ -318,12 +318,6 @@ function slotContent(context: SnapshotContext) {
   }
 
   return compactRecord(fields);
-}
-
-function settingContent(context: SnapshotContext) {
-  return compactRecord({
-    emotionStaticVariant: context.page.mechanism.settings?.emotionStaticVariant,
-  });
 }
 
 function collectTextSnapshots(context: SnapshotContext): TextSnapshotWithRole[] {

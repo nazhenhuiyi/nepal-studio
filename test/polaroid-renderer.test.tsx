@@ -86,7 +86,7 @@ function createPolaroidPage(): Page {
     mechanism: {
       id: "mechanism-polaroid",
       templateId: "polaroid",
-      skin: { id: "default" },
+      variantId: "default",
       content: {
         photoAsset: assetSlot("asset-photo"),
         photoCaption: textSlot("咔嚓，小泡泡把可爱存好了。"),

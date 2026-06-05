@@ -93,7 +93,7 @@ function page(
     mechanism: {
       content,
       id: `mechanism-${templateId}`,
-      skin: { id: "default" },
+      variantId: "default",
       templateId,
     },
     order: 0,

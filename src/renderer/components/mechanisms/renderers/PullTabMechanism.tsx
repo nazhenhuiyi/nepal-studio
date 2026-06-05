@@ -58,7 +58,7 @@ export function PullTabMechanism({
     toggleOpenThreshold: 0.56,
   });
   const materialPresetId = resolveMechanismMaterialPresetId(
-    page.mechanism.skin.id
+    page.mechanism.variantId
   );
   const materialPreset = getMechanismMaterialPreset(materialPresetId);
   const paperEdge = paperEdgeForMaterial(materialPreset.id);

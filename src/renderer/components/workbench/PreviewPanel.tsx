@@ -1862,7 +1862,7 @@ function getAssetDeleteImpact(
   const cleanupItems = [
     "从 project.json.assets 移除素材记录",
     referencedPages.length > 0
-      ? "从页面槽位、皮肤覆盖和字段来源中解绑"
+      ? "从页面槽位、页面装饰和字段来源中解绑"
       : "清理字段来源中的素材痕迹",
     "删除 notes 中包含该素材 ID 或文件路径的行",
     asset.file?.path ? "删除项目内受控素材文件和空目录" : "没有素材文件需要删除",

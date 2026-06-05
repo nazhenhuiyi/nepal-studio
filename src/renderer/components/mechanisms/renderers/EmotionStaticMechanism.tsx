@@ -31,7 +31,7 @@ export function EmotionStaticMechanism({
   page,
   paperPreset,
 }: MechanismRendererProps) {
-  const variantId = resolveEmotionStaticVariantId(page.mechanism.settings);
+  const variantId = resolveEmotionStaticVariantId(page.mechanism.variantId);
   const textNodes = createEmotionStaticTextNodes(page);
   const slots = resolvedMechanismSlots(page.mechanism);
   const featureAsset = slotAsset(assets, slots, "featureAsset");

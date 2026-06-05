@@ -66,17 +66,14 @@ export function validateProjectPage(
       template.contentSlots.map((slot) => [slot.id, slot])
     );
     const visualSlotById = new Map(
-      [...template.skinSlots, ...template.decorationSlots].map((slot) => [
-        slot.id,
-        slot,
-      ])
+      template.visualParts.map((slot) => [slot.id, slot])
     );
-    const selectedSkin = template.skins.find(
-      (skin) => skin.id === page.mechanism.skin.id
+    const selectedVariant = template.variants.find(
+      (variant) => variant.id === page.mechanism.variantId
     );
 
-    if (!selectedSkin) {
-      missingSlots.push("mechanism.skin.id");
+    if (!selectedVariant) {
+      missingSlots.push("mechanism.variantId");
     }
 
     for (const slotId of Object.keys(page.mechanism.content)) {
@@ -85,39 +82,24 @@ export function validateProjectPage(
       }
     }
 
-    for (const [slotId, slotValue] of Object.entries(
-      page.mechanism.skin.overrides ?? {}
-    )) {
-      const slot = visualSlotById.get(slotId);
-
-      if (!slot) {
-        missingSlots.push(`skin.overrides.${slotId}.unknown`);
-      } else {
-        validateAssetSlotUse({
-          allowBuiltin: true,
-          missingSlots,
-          path: `skin.overrides.${slotId}`,
-          slotValue,
-        });
-      }
-    }
-
-    for (const skin of template.skins) {
-      for (const slotId of Object.keys(skin.defaultSlots)) {
+    for (const variant of template.variants) {
+      for (const slotId of Object.keys(variant.defaultSlots)) {
         const slot = visualSlotById.get(slotId);
 
         if (!slot) {
-          missingSlots.push(`skin.${skin.id}.${slotId}.unknown`);
+          missingSlots.push(`variant.${variant.id}.${slotId}.unknown`);
         } else {
           validateAssetSlotUse({
             allowBuiltin: true,
             missingSlots,
-            path: `skin.${skin.id}.${slotId}`,
-            slotValue: skin.defaultSlots[slotId],
+            path: `variant.${variant.id}.${slotId}`,
+            slotValue: variant.defaultSlots[slotId],
           });
         }
 
-        for (const assetUse of assetUsesForSlotValue(skin.defaultSlots[slotId])) {
+        for (const assetUse of assetUsesForSlotValue(
+          variant.defaultSlots[slotId]
+        )) {
           collectMissingAssetReference(
             assetUse.ref,
             assetById,

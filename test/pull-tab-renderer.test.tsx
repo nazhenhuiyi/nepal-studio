@@ -36,12 +36,12 @@ describe("pull-tab mechanism v2 renderer", () => {
     expect(html).not.toContain('data-pull-tab-layer="handle-ribbon"');
   });
 
-  it("maps pull-tab skins to material presets for activated review state", () => {
+  it("maps pull-tab variants to material presets for activated review state", () => {
     const html = renderToString(
       <MechanismPreview
         assets={[]}
         interactionState="activated"
-        page={createPullTabPage({ skinId: "printed-ticket" })}
+        page={createPullTabPage({ variantId: "printed-ticket" })}
       />
     );
 
@@ -176,10 +176,10 @@ describe("pull-tab mechanism v2 renderer", () => {
 
 function createPullTabPage({
   decorations = [],
-  skinId = "default",
+  variantId = "default",
 }: {
   decorations?: PageDecoration[];
-  skinId?: string;
+  variantId?: string;
 } = {}): Page {
   return {
     chapter: field("票根"),
@@ -193,8 +193,8 @@ function createPullTabPage({
         pullHint: textSlot("把票根抽出来"),
       },
       id: "mechanism-pull-tab",
-      skin: { id: skinId },
       templateId: "pull-tab",
+      variantId,
     },
     order: 0,
     story: field("用一个抽拉票根藏起一句小惊喜。"),

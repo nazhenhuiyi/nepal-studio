@@ -102,7 +102,7 @@ export function PageDetailPanel({
   const activeEditorTitle = getPageEditorTitle(activeEditor, page);
   const hasMechanismSettings = page
     ? page.mechanism.templateId === "emotion-static" ||
-      (template?.skins.length ?? 0) > 1
+      (template?.variants.length ?? 0) > 1
     : false;
   const hasContentAssetSlots = Boolean(
     template?.contentSlots.some((slot) => isMechanismAssetSlot(slot))

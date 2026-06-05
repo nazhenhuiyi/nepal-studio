@@ -50,7 +50,7 @@ const assetCapabilities = [
   "label-card",
   "magnet-card",
   "background-scene",
-  "mechanism-skin",
+  "mechanism-visual",
 ];
 
 const mechanismTemplateIds = [
@@ -279,7 +279,7 @@ const tools = [
   {
     name: "getMechanismCatalog",
     description:
-      "Return supported Nepal Studio mechanism templates with concise capability descriptions, slot contracts, skins, and settings options. templateIds must be mechanism template ids, not asset suggestedUses or page roles like ending.",
+      "Return supported Nepal Studio mechanism templates with concise capability descriptions, content slots, and appearance variants. templateIds must be mechanism template ids, not asset suggestedUses or page roles like ending.",
     inputSchema: {
       type: "object",
       properties: {
@@ -312,7 +312,7 @@ const tools = [
   {
     name: "getPageLayoutSnapshot",
     description:
-      "Return lightweight page layout snapshots for visual-only repairs: page ids, titles, template ids, settings, text content, and saved text layout nodes. Supports pageIds and templateIds filters.",
+      "Return lightweight page layout snapshots for visual-only repairs: page ids, titles, template ids, variant ids, text content, and saved text layout nodes. Supports pageIds and templateIds filters.",
     inputSchema: {
       type: "object",
       properties: {

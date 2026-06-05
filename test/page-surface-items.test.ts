@@ -65,7 +65,7 @@ describe("page surface item builder", () => {
 
   it("keeps a surface asset-content item when pullCard has no bound asset", () => {
     const item = buildPullTabPageSurfaceItems(
-      createPullTabPage({ includePullCard: false, skinId: "soft-fiber" })
+      createPullTabPage({ includePullCard: false, variantId: "soft-fiber" })
     ).find((candidate) => candidate.id === "surface-item-pull-card");
 
     expect(item).toMatchObject({
@@ -92,11 +92,11 @@ function buildPullTabPageSurfaceItems(page: Page) {
 function createPullTabPage({
   includePullCard = true,
   pullCardTextPlacement,
-  skinId = "default",
+  variantId = "default",
 }: {
   includePullCard?: boolean;
   pullCardTextPlacement?: PageLayoutPlacement;
-  skinId?: string;
+  variantId?: string;
 } = {}): Page {
   return {
     chapter: field("票根"),
@@ -121,8 +121,8 @@ function createPullTabPage({
         pullHint: textSlot("把票根抽出来"),
       },
       id: "mechanism-pull-tab",
-      skin: { id: skinId },
       templateId: "pull-tab",
+      variantId,
     },
     order: 0,
     story: field("用一个抽拉票根藏起一句小惊喜。"),

@@ -1,6 +1,6 @@
 import type { PageLayoutPlacement } from "@shared/types";
 
-export type AccordionSkinConfig = {
+export type AccordionVariantConfig = {
   accents: string[];
   canvasBackground: string;
   classNames: {
@@ -83,7 +83,7 @@ const defaultAccordionTextPlacements = {
     y: 192,
     zIndex: 70,
   },
-} satisfies AccordionSkinConfig["textPlacements"];
+} satisfies AccordionVariantConfig["textPlacements"];
 
 const defaultClassNames = {
   backgroundDecorFrame:
@@ -102,7 +102,7 @@ const defaultClassNames = {
     "absolute inset-0 bg-[linear-gradient(90deg,rgba(86,61,28,0.12),transparent_13%,transparent_86%,rgba(86,61,28,0.1)),linear-gradient(180deg,rgba(255,255,255,0.48),rgba(230,211,172,0.18))]",
   pullTabPaper:
     "absolute left-0 top-[50px] z-20 flex h-[54px] w-[178px] items-center justify-center rounded-full border border-[#d8c49f]/70 bg-[#fff8e7]/90 px-5 shadow-[0_14px_15px_rgba(92,52,29,0.16)] before:absolute before:right-[27px] before:top-[8px] before:h-[5px] before:w-[5px] before:rounded-full before:bg-[#d8c49f]/70 before:content-['']",
-} satisfies AccordionSkinConfig["classNames"];
+} satisfies AccordionVariantConfig["classNames"];
 
 const defaultAccordionGeometry = {
   fold: {
@@ -132,11 +132,11 @@ const defaultAccordionGeometry = {
     top: 316,
   },
 } satisfies Pick<
-  AccordionSkinConfig,
+  AccordionVariantConfig,
   "fold" | "motion" | "pullTab" | "stage"
 >;
 
-export const accordionSkinConfigs: AccordionSkinConfig[] = [
+export const accordionVariantConfigs: AccordionVariantConfig[] = [
   {
     ...defaultAccordionGeometry,
     accents: ["#d65f56", "#2e79a7", "#d2a646", "#719957", "#8c6ab0"],
@@ -179,18 +179,18 @@ export const accordionSkinConfigs: AccordionSkinConfig[] = [
   },
 ];
 
-const defaultAccordionSkinConfig = accordionSkinConfigs[0];
+const defaultAccordionVariantConfig = accordionVariantConfigs[0];
 
-export function getAccordionSkinConfig(skinId?: string) {
+export function getAccordionVariantConfig(variantId?: string) {
   return (
-    accordionSkinConfigs.find((skinConfig) => skinConfig.id === skinId) ??
-    defaultAccordionSkinConfig
+    accordionVariantConfigs.find((variantConfig) => variantConfig.id === variantId) ??
+    defaultAccordionVariantConfig
   );
 }
 
 export function getAccordionTextPlacement(
-  skinId: string | undefined,
-  key: keyof AccordionSkinConfig["textPlacements"]
+  variantId: string | undefined,
+  key: keyof AccordionVariantConfig["textPlacements"]
 ) {
-  return { ...getAccordionSkinConfig(skinId).textPlacements[key] };
+  return { ...getAccordionVariantConfig(variantId).textPlacements[key] };
 }

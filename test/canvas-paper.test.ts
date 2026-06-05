@@ -65,7 +65,7 @@ function createPage(): Page {
     mechanism: {
       id: "mechanism-paper",
       templateId: "emotion-static",
-      skin: { id: "default" },
+      variantId: "default",
 content: {},
     },
     createdAt: now,

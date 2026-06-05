@@ -2,16 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   addAssetToMechanismAssetGroup,
   collectMechanismContentSlots,
-  collectMechanismVisualSlots,
   collectPageAssetRefs,
   createProjectAssetSlotValue,
   isMechanismAssetSlot,
   mergeProjectAsset,
   moveMechanismAssetGroupItem,
   removeAssetFromMechanismAssetGroup,
-  resetMechanismSkinOverrides,
   updateMechanismAssetSlotIds,
-  updateMechanismSkinOverride,
 } from "../src/shared/mechanisms/asset-slots";
 import { materialNoteFeatureAssetPlacement } from "../src/shared/mechanisms/emotion-static";
 import {
@@ -24,7 +21,6 @@ import type {
   Field,
   MechanismAssetSlot,
   MechanismSurfaceItem,
-  MechanismVisualSlot,
   NepalProjectDocument,
   Page,
   SlotValue,
@@ -49,7 +45,7 @@ describe("page mechanism asset helpers", () => {
     });
   });
 
-  it("collects content slots and visual slots from the template definition", () => {
+  it("collects content slots from the template definition", () => {
     const sourcePage = page({
       content: {},
       templateId: "pocket",
@@ -64,25 +60,6 @@ describe("page mechanism asset helpers", () => {
       role: "content",
       type: "assetGroup",
     });
-    expect(
-      collectMechanismVisualSlots(sourcePage).find(
-        (slot) => slot.id === "pocketFront"
-      )
-    ).toMatchObject({
-      label: "口袋前片",
-      role: "skin",
-      type: "asset",
-    });
-    expect(
-      collectMechanismVisualSlots(sourcePage).find(
-        (slot) => slot.id === "cardFrame"
-      )
-    ).toMatchObject({
-      label: "卡片框",
-      role: "decoration",
-      type: "asset",
-    });
-
   });
 
   it("defines asset generation rules and explicit surface edit targets", () => {
@@ -248,7 +225,7 @@ describe("page mechanism asset helpers", () => {
     }
   });
 
-  it("replaces a single content asset without touching skin selection", () => {
+  it("replaces a single content asset without touching variant selection", () => {
     const sourcePage = page({
       content: {
         photoAsset: assetSlotValue("asset-old"),
@@ -266,7 +243,7 @@ describe("page mechanism asset helpers", () => {
     expect(nextPage.mechanism.content.photoAsset).toEqual(
       assetSlotValue("asset-new")
     );
-    expect(nextPage.mechanism.skin).toEqual({ id: "default" });
+    expect(nextPage.mechanism.variantId).toBe("default");
     expect(nextPage.updatedAt).toBe(now);
   });
 
@@ -314,33 +291,7 @@ describe("page mechanism asset helpers", () => {
     );
   });
 
-  it("sets and clears skin overrides without touching content", () => {
-    const sourcePage = page({
-      content: {
-        pocketItems: assetGroupSlotValue(["asset-memory"]),
-      },
-      templateId: "pocket",
-    });
-    const customPage = updateMechanismSkinOverride({
-      page: sourcePage,
-      slot: visualSlot("pocket", "pocketFront"),
-      value: createProjectAssetSlotValue("asset-new-skin"),
-    });
-    const defaultPage = resetMechanismSkinOverrides(customPage);
-
-    expect(customPage.mechanism.skin).toEqual({
-      id: "default",
-      overrides: {
-        pocketFront: assetSlotValue("asset-new-skin"),
-      },
-    });
-    expect(defaultPage.mechanism.skin).toEqual({ id: "default" });
-    expect(defaultPage.mechanism.content.pocketItems).toEqual(
-      assetGroupSlotValue(["asset-memory"])
-    );
-  });
-
-  it("derives page asset refs from content, skin overrides, and field sources", () => {
+  it("derives page asset refs from content, decorations, and field sources", () => {
     const sourcePage = {
       ...page({
         content: {
@@ -348,12 +299,6 @@ describe("page mechanism asset helpers", () => {
           pocketLabel: {
             type: "text",
             field: { ...field("口袋"), sourceIds: ["asset-label-source"] },
-          },
-        },
-        skin: {
-          id: "default",
-          overrides: {
-            pocketFront: assetSlotValue("asset-pocket-front"),
           },
         },
         templateId: "pocket",
@@ -387,7 +332,6 @@ describe("page mechanism asset helpers", () => {
     expect(collectPageAssetRefs(sourcePage)).toEqual([
       { source: "project", assetId: "asset-memory" },
       { source: "project", assetId: "asset-ticket" },
-      { source: "project", assetId: "asset-pocket-front" },
       { source: "project", assetId: "asset-birthday-magnet" },
       { source: "project", assetId: "asset-label-source" },
     ]);
@@ -436,12 +380,12 @@ function projectDocument({
 
 function page({
   content,
-  skin = { id: "default" },
+  variantId = "default",
   templateId,
 }: {
   content: Record<string, SlotValue>;
-  skin?: Page["mechanism"]["skin"];
   templateId: Page["mechanism"]["templateId"];
+  variantId?: string;
 }): Page {
   return {
     id: "page-1",
@@ -452,8 +396,8 @@ function page({
     mechanism: {
       content,
       id: "mechanism-1",
-      skin,
       templateId,
+      variantId,
     },
     createdAt: now,
     updatedAt: now,
@@ -504,22 +448,6 @@ function surfaceItem(
   return item;
 }
 
-function visualSlot(
-  templateId: Page["mechanism"]["templateId"],
-  slotId: string
-): MechanismVisualSlot {
-  const template = getMechanismTemplate(templateId);
-  const slot = [
-    ...(template?.skinSlots ?? []),
-    ...(template?.decorationSlots ?? []),
-  ].find((candidate) => candidate.id === slotId);
-
-  if (!slot) {
-    throw new Error(`Missing visual slot ${templateId}.${slotId}`);
-  }
-
-  return slot;
-}
 
 function assetSlotValue(assetId: string) {
   return createProjectAssetSlotValue(assetId);

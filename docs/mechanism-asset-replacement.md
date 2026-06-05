@@ -16,10 +16,10 @@
 
 - 页面叙事：`title`、`chapter`、`story` 和可选创作说明。
 - 机关内容：`mechanism.content`，只放真实内容槽位，如照片、票根、素材组、用户可见文字。
-- 皮肤选择：`mechanism.skin.id`，选择模板声明的皮肤。
-- 外观覆盖：`mechanism.skin.overrides`，只放背景、口袋、盒盖、框、贴纸等 skin 或 decoration 槽位。
+- 外观变体：`mechanism.variantId`，选择模板声明的一套机关外观和行为预设。
+- 页面装饰：`page.layout.decorations`，只放独立贴纸、胶带、邮戳等页面层装饰。
 
-页面不再持久化素材列表。页面引用的素材由 `mechanism.content`、`mechanism.skin.overrides` 和字段 `sourceIds` 派生。
+页面不再持久化素材列表。页面引用的素材由 `mechanism.content`、`page.layout.decorations` 和字段 `sourceIds` 派生。
 
 ## 持久化素材引用
 
@@ -49,7 +49,7 @@
 引用来源只有两种：
 
 - `project`：当前项目素材。
-- `builtin`：模板内置皮肤资源。
+- `builtin`：模板内置视觉资源。
 
 全局素材库不是持久来源。选择全局素材库条目时，必须先加入当前项目，再以 `project` 引用绑定。
 
@@ -58,17 +58,15 @@
 每个机关模板必须定义：
 
 - `contentSlots`：用户内容槽位。
-- `skinSlots`：背景、口袋、盒盖等主要外观槽位。
-- `decorationSlots`：边框、贴纸、完成章等装饰槽位。
-- `skins`：至少包含 `default`，内置皮肤资源使用 builtin 引用。
+- `variants`：模板声明的外观和行为变体，内置视觉资源使用 builtin 引用。
+- `visualParts`：模板内部默认视觉资源的合同，只供 renderer 和校验使用，不作为页面可写入口。
 - `description` 和 `bestFor`：用简短文字说明这个机关能做什么、适合承载什么内容。
 
 ## 编辑落点
 
 - 换照片：改 `mechanism.content.<slotId>`。
 - 调整素材组顺序：重排 `mechanism.content.<slotId>.assets`。
-- 换背景或视觉零件：改 `mechanism.skin.overrides.<slotId>`。
-- 恢复默认外观：清空 `mechanism.skin.overrides`。
-- 切换内置皮肤：改 `mechanism.skin.id`，保留 `mechanism.content`。
+- 切换机关外观：改 `mechanism.variantId`，保留 `mechanism.content`。
+- 换背景、结构件或机关内置装饰：不支持页面级覆盖；应新增或调整模板变体。
 
-换装永远不覆盖内容槽位。
+外观变体永远不覆盖内容槽位。

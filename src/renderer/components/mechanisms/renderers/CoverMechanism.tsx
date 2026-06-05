@@ -24,7 +24,7 @@ export function CoverMechanism({
   paperPreset,
 }: MechanismRendererProps) {
   const slots = resolvedMechanismSlots(page.mechanism);
-  const isBirthdaySkin = page.mechanism.skin.id === "birthday-handmade";
+  const isBirthdayVariant = page.mechanism.variantId === "birthday-handmade";
   const coverImage = slotAsset(assets, slots, "coverImage");
   const coverImageSource = assetImageSource(coverImage);
   const bookTitle = slotText(slots, "bookTitle") || fieldText(page.title);
@@ -67,7 +67,7 @@ export function CoverMechanism({
       <div
         aria-hidden="true"
         className={
-          isBirthdaySkin
+          isBirthdayVariant
             ? "absolute inset-0 bg-[linear-gradient(180deg,rgba(255,248,223,0.18)_0%,rgba(74,37,29,0.16)_42%,rgba(63,32,27,0.58)_100%)]"
             : "absolute inset-0 bg-[linear-gradient(180deg,rgba(14,11,8,0.18)_0%,rgba(14,11,8,0.38)_46%,rgba(14,11,8,0.7)_100%)]"
         }
@@ -76,7 +76,7 @@ export function CoverMechanism({
       <div
         aria-hidden="true"
         className={
-          isBirthdaySkin
+          isBirthdayVariant
             ? "absolute inset-x-8 top-8 bottom-8 rounded-[14px] border-[3px] border-[#fff2b7]/78 shadow-[inset_0_0_0_2px_rgba(244,128,155,0.28),0_16px_40px_rgba(85,43,30,0.24)]"
             : "absolute inset-x-9 top-9 bottom-9 rounded-[10px] border border-white/42 shadow-[inset_0_0_0_1px_rgba(31,22,12,0.16)]"
         }

@@ -20,7 +20,7 @@ import {
 } from "@shared/mechanisms/emotion-static";
 import { normalizePageTextExpression } from "@shared/page-text-expression";
 import { clamp } from "@/lib/math";
-import { getAccordionTextPlacement } from "../presets/accordion-skins";
+import { getAccordionTextPlacement } from "../presets/accordion-variants";
 import {
   MECHANISM_CANVAS_HEIGHT,
   MECHANISM_CANVAS_WIDTH,
@@ -468,10 +468,7 @@ export function updateEmotionStaticVariantForPage(
     ...page,
     mechanism: {
       ...page.mechanism,
-      settings: {
-        ...page.mechanism.settings,
-        emotionStaticVariant: variantId,
-      },
+      variantId,
     },
   };
   const textNodes = nextPage.layout?.textNodes;
@@ -676,7 +673,7 @@ function defaultDynamicTextPlacement(page: Page, binding: PageTextBinding) {
 
 function defaultAccordionTextPlacement(page: Page, binding: PageTextBinding) {
   if (binding.type === "pageField" && binding.field === "title") {
-    return getAccordionTextPlacement(page.mechanism.skin.id, "title");
+    return getAccordionTextPlacement(page.mechanism.variantId, "title");
   }
 
   if (binding.type !== "mechanismSlot") {
@@ -684,15 +681,15 @@ function defaultAccordionTextPlacement(page: Page, binding: PageTextBinding) {
   }
 
   if (binding.slotId === "foldCaptions") {
-    return getAccordionTextPlacement(page.mechanism.skin.id, "foldCaptions");
+    return getAccordionTextPlacement(page.mechanism.variantId, "foldCaptions");
   }
 
   if (binding.slotId === "closingNote") {
-    return getAccordionTextPlacement(page.mechanism.skin.id, "closingNote");
+    return getAccordionTextPlacement(page.mechanism.variantId, "closingNote");
   }
 
   if (binding.slotId === "pullHint") {
-    return getAccordionTextPlacement(page.mechanism.skin.id, "hint");
+    return getAccordionTextPlacement(page.mechanism.variantId, "hint");
   }
 
   return null;
@@ -705,7 +702,7 @@ function defaultEmotionStaticTextPlacement(page: Page, binding: PageTextBinding)
     return null;
   }
 
-  const variantId = resolveEmotionStaticVariantId(page.mechanism.settings);
+  const variantId = resolveEmotionStaticVariantId(page.mechanism.variantId);
 
   return getEmotionStaticTextPlacement(variantId, slotId);
 }
@@ -720,7 +717,7 @@ export function defaultEmotionStaticTextStyle(
     return {};
   }
 
-  const variantId = resolveEmotionStaticVariantId(page.mechanism.settings);
+  const variantId = resolveEmotionStaticVariantId(page.mechanism.variantId);
 
   return getEmotionStaticTextStyle(variantId, slotId);
 }
@@ -735,7 +732,7 @@ export function defaultEmotionStaticTextExpression(
     return {};
   }
 
-  const variantId = resolveEmotionStaticVariantId(page.mechanism.settings);
+  const variantId = resolveEmotionStaticVariantId(page.mechanism.variantId);
 
   return {
     preset: variantId === "quote" ? "quiet-confession" : "soft-letter",

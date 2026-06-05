@@ -3,14 +3,18 @@ import type {
   AssetCapability,
   AssetSlotValue,
   MechanismAssetSlot,
-  MechanismSkinDefinition,
   MechanismTemplate,
   MechanismTemplateId,
   MechanismTextSlot,
+  MechanismVariantDefinition,
+  MechanismVisualPartCategory,
   MechanismVisualSlot,
 } from "../types";
 import type { BuiltinMechanismAssetId } from "./builtin-assets";
-import { materialNoteFeatureAssetPlacement } from "./emotion-static";
+import {
+  emotionStaticVariants,
+  materialNoteFeatureAssetPlacement,
+} from "./emotion-static";
 
 type TextSlotInput = {
   id: string;
@@ -66,9 +70,8 @@ export const mechanismTemplates: MechanismTemplate[] = [
         },
       ],
     },
-    skinSlots: [],
-    decorationSlots: [],
-    skins: [defaultSkin(), namedSkin("birthday-handmade", "生日手作封面")],
+    visualParts: [],
+    variants: [defaultVariant(), namedVariant("birthday-handmade", "生日手作封面")],
     interactionMode: "click",
     animationPattern: "cover-open",
     difficulty: 1,
@@ -112,16 +115,14 @@ export const mechanismTemplates: MechanismTemplate[] = [
         },
       ],
     },
-    skinSlots: [
-      skin("backgroundAsset", "纸页背景", "口袋页的背景纸。"),
-      skin("pocketBack", "口袋后片", "口袋结构后片。"),
-      skin("pocketFront", "口袋前片", "口袋正面外观。"),
+    visualParts: [
+      visualPart("backgroundAsset", "纸页背景", "口袋页的背景纸。", "structure"),
+      visualPart("pocketBack", "口袋后片", "口袋结构后片。", "structure"),
+      visualPart("pocketFront", "口袋前片", "口袋正面外观。", "structure"),
+      visualPart("cardFrame", "卡片框", "卡片上的装饰边框，不改变卡片内容。", "decoration"),
     ],
-    decorationSlots: [
-      decoration("cardFrame", "卡片框", "卡片上的装饰边框，不改变卡片内容。"),
-    ],
-    skins: [
-      defaultSkin({
+    variants: [
+      defaultVariant({
         backgroundAsset: builtin("pocket-paper-page"),
         pocketFront: builtin("pocket-front"),
       }),
@@ -163,16 +164,15 @@ export const mechanismTemplates: MechanismTemplate[] = [
         },
       ],
     },
-    skinSlots: [
-      skin("backgroundAsset", "纸页背景", "风琴页的背景纸。"),
+    visualParts: [
+      visualPart("backgroundAsset", "纸页背景", "风琴页的背景纸。", "structure"),
     ],
-    decorationSlots: [],
-    skins: [
-      defaultSkin({ backgroundAsset: builtin("accordion-paper-page") }),
-      namedSkin("botanical", "植物手帐", {
+    variants: [
+      defaultVariant({ backgroundAsset: builtin("accordion-paper-page") }),
+      namedVariant("botanical", "植物手帐", {
         backgroundAsset: builtin("accordion-paper-page"),
       }),
-      namedSkin("blueprint", "蓝图纸带", {
+      namedVariant("blueprint", "蓝图纸带", {
         backgroundAsset: builtin("accordion-paper-page"),
       }),
     ],
@@ -253,12 +253,11 @@ export const mechanismTemplates: MechanismTemplate[] = [
         },
       ],
     },
-    skinSlots: [],
-    decorationSlots: [],
-    skins: [
-      defaultSkin(),
-      namedSkin("soft-fiber", "柔纤纸票根"),
-      namedSkin("printed-ticket", "印刷票根"),
+    visualParts: [],
+    variants: [
+      defaultVariant(),
+      namedVariant("soft-fiber", "柔纤纸票根"),
+      namedVariant("printed-ticket", "印刷票根"),
     ],
     interactionMode: "drag",
     animationPattern: "static",
@@ -299,11 +298,10 @@ export const mechanismTemplates: MechanismTemplate[] = [
         },
       ],
     },
-    skinSlots: [
-      skin("backgroundAsset", "纸页背景", "拍立得页背景纸。"),
+    visualParts: [
+      visualPart("backgroundAsset", "纸页背景", "拍立得页背景纸。", "structure"),
     ],
-    decorationSlots: [],
-    skins: [defaultSkin({ backgroundAsset: builtin("polaroid-paper-page") })],
+    variants: [defaultVariant({ backgroundAsset: builtin("polaroid-paper-page") })],
     interactionMode: "click",
     animationPattern: "static",
     difficulty: 2,
@@ -348,17 +346,15 @@ export const mechanismTemplates: MechanismTemplate[] = [
         },
       ],
     },
-    skinSlots: [
-      skin("backgroundAsset", "纸页背景", "开窗页背景纸。"),
-      skin("windowFrame", "窗框", "窗户外框。"),
-      skin("windowLeftDoor", "左窗扇", "左侧可开启窗扇。"),
-      skin("windowRightDoor", "右窗扇", "右侧可开启窗扇。"),
+    visualParts: [
+      visualPart("backgroundAsset", "纸页背景", "开窗页背景纸。", "structure"),
+      visualPart("windowFrame", "窗框", "窗户外框。", "structure"),
+      visualPart("windowLeftDoor", "左窗扇", "左侧可开启窗扇。", "structure"),
+      visualPart("windowRightDoor", "右窗扇", "右侧可开启窗扇。", "structure"),
+      visualPart("noteStrip", "便签条", "窗下方承载短句的装饰便签。", "decoration"),
     ],
-    decorationSlots: [
-      decoration("noteStrip", "便签条", "窗下方承载短句的装饰便签。"),
-    ],
-    skins: [
-      defaultSkin({
+    variants: [
+      defaultVariant({
         backgroundAsset: builtin("open-window-paper-page"),
         windowFrame: builtin("open-window-frame"),
         windowLeftDoor: builtin("open-window-left-door"),
@@ -407,9 +403,14 @@ export const mechanismTemplates: MechanismTemplate[] = [
         },
       ],
     },
-    skinSlots: [],
-    decorationSlots: [],
-    skins: [defaultSkin()],
+    visualParts: [],
+    variants: emotionStaticVariants.map((variant) => ({
+      defaultSlots: {},
+      description: variant.description,
+      id: variant.id,
+      name: variant.label,
+      swatch: variant.swatch,
+    })),
     interactionMode: "none",
     animationPattern: "static",
     difficulty: 1,
@@ -423,8 +424,7 @@ export function getMechanismTemplate(templateId: MechanismTemplateId) {
 export function getMechanismTemplateSlots(template: MechanismTemplate) {
   return [
     ...template.contentSlots,
-    ...template.skinSlots,
-    ...template.decorationSlots,
+    ...template.visualParts,
   ];
 }
 
@@ -486,51 +486,40 @@ function contentAssetGroup(
   };
 }
 
-function skin(id: string, label: string, purpose: string): MechanismVisualSlot {
-  return visual(id, label, purpose, "skin");
-}
-
-function decoration(
-  id: string,
-  label: string,
-  purpose: string
-): MechanismVisualSlot {
-  return visual(id, label, purpose, "decoration");
-}
-
-function visual(
+function visualPart(
   id: string,
   label: string,
   purpose: string,
-  role: MechanismVisualSlot["role"]
+  category: MechanismVisualPartCategory
 ): MechanismVisualSlot {
   return {
     acceptedAssetTypes: ["decoration", "photo", "other"],
+    category,
     id,
     label,
     provenanceRequirement: "any",
     purpose,
     required: false,
-    role,
+    role: "visual",
     type: "asset",
   };
 }
 
-function defaultSkin(
+function defaultVariant(
   defaultSlots: Record<string, AssetSlotValue> = {}
-): MechanismSkinDefinition {
+): MechanismVariantDefinition {
   return {
     defaultSlots,
     id: "default",
-    name: "默认皮肤",
+    name: "默认变体",
   };
 }
 
-function namedSkin(
+function namedVariant(
   id: string,
   name: string,
   defaultSlots: Record<string, AssetSlotValue> = {}
-): MechanismSkinDefinition {
+): MechanismVariantDefinition {
   return {
     defaultSlots,
     id,

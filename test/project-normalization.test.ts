@@ -168,7 +168,7 @@ function createInvalidLegacyProjectDocument() {
         mechanism: {
           id: "mechanism-1",
           templateId: "polaroid",
-          skin: { id: "default" },
+          variantId: "default",
 content: {
             photoCaption: { type: "text", field: field("背面") },
           },

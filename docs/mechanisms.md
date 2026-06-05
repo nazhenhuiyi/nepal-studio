@@ -57,9 +57,8 @@ type MechanismTemplate = {
   description: string
   bestFor: string[]
   contentSlots: MechanismContentSlot[]
-  skinSlots: MechanismVisualSlot[]
-  decorationSlots: MechanismVisualSlot[]
-  skins: MechanismSkinDefinition[]
+  visualParts: MechanismVisualSlot[]
+  variants: MechanismVariantDefinition[]
   interactionMode: InteractionMode
   animationPattern: AnimationPattern
   sourcePolicy: SourcePolicy[]
@@ -91,7 +90,8 @@ type MechanismVisualSlot = {
   label: string
   purpose: string
   type: 'asset'
-  role: 'skin' | 'decoration'
+  role: 'visual'
+  category: 'structure' | 'decoration'
   required: boolean
   provenanceRequirement: 'user' | 'ai' | 'any'
 }
@@ -99,12 +99,8 @@ type MechanismVisualSlot = {
 type MechanismInstance = {
   id: string
   templateId: string
-  settings?: MechanismSettings
+  variantId: string
   content: Record<string, SlotValue>
-  skin: {
-    id: string
-    overrides?: Record<string, AssetSlotValue>
-  }
 }
 
 type SlotValue =

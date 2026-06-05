@@ -41,10 +41,10 @@ const materialClassByPresetId: Record<MechanismMaterialPresetId, string> = {
 };
 
 export function resolveMechanismMaterialPresetId(
-  skinId?: string
+  variantId?: string
 ): MechanismMaterialPresetId {
-  if (skinId === "soft-fiber" || skinId === "printed-ticket") {
-    return skinId;
+  if (variantId === "soft-fiber" || variantId === "printed-ticket") {
+    return variantId;
   }
 
   return "warm-paper";

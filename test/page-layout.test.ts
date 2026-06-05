@@ -163,7 +163,7 @@ describe("page canvas layout helpers", () => {
       mechanism: {
         id: "mechanism-polaroid",
         templateId: "polaroid" as const,
-        skin: { id: "default" },
+        variantId: "default",
         content: {},
       },
     };
@@ -192,7 +192,7 @@ describe("page canvas layout helpers", () => {
       mechanism: {
         id: "mechanism-pocket",
         templateId: "pocket" as const,
-        skin: { id: "default" },
+        variantId: "default",
 content: {},
       },
     };
@@ -223,7 +223,7 @@ content: {},
       mechanism: {
         id: "mechanism-accordion",
         templateId: "accordion" as const,
-        skin: { id: "default" },
+        variantId: "default",
 content: {},
       },
     };
@@ -260,7 +260,7 @@ content: {},
       mechanism: {
         id: "mechanism-open-window",
         templateId: "open-window" as const,
-        skin: { id: "default" },
+        variantId: "default",
 content: {},
       },
     };
@@ -305,8 +305,7 @@ content: {},
         mechanism: {
           id: "mechanism-emotion-static",
           templateId: "emotion-static" as const,
-          skin: { id: "default" },
-          settings: { emotionStaticVariant },
+          variantId: emotionStaticVariant,
           content: {},
         },
       };
@@ -332,8 +331,7 @@ content: {},
       mechanism: {
         id: "mechanism-emotion-static",
         templateId: "emotion-static",
-        skin: { id: "default" },
-        settings: { emotionStaticVariant: "letter" },
+        variantId: "letter",
         content: {},
       },
     };
@@ -354,7 +352,7 @@ content: {},
       ...page,
       mechanism: {
         ...page.mechanism,
-        settings: { emotionStaticVariant: "quote" },
+        variantId: "quote",
       },
     };
     const bodyBinding = { type: "mechanismSlot" as const, slotId: "body" };
@@ -417,8 +415,7 @@ content: {},
       mechanism: {
         id: "mechanism-emotion-static",
         templateId: "emotion-static",
-        skin: { id: "default" },
-        settings: { emotionStaticVariant: "letter" },
+        variantId: "letter",
         content: {},
       },
     };
@@ -457,8 +454,7 @@ content: {},
       mechanism: {
         id: "mechanism-emotion-static",
         templateId: "emotion-static",
-        skin: { id: "default" },
-        settings: { emotionStaticVariant: "letter" },
+        variantId: "letter",
         content: {},
       },
       layout: {
@@ -495,9 +491,7 @@ content: {},
       "2026-05-17T00:00:01.000Z"
     );
 
-    expect(nextPage.mechanism.settings?.emotionStaticVariant).toBe(
-      "material-note"
-    );
+    expect(nextPage.mechanism.variantId).toBe("material-note");
     expect(nextPage.updatedAt).toBe("2026-05-17T00:00:01.000Z");
     expect(placementForSlot(nextPage, "headline")).toEqual(
       getEmotionStaticTextPlacement("material-note", "headline")
@@ -530,7 +524,7 @@ function createPage(): Page {
     mechanism: {
       id: "mechanism-1",
       templateId: "emotion-static",
-      skin: { id: "default" },
+      variantId: "default",
 content: {},
     },
     createdAt: now,

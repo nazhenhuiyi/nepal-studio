@@ -152,21 +152,6 @@ function stripPageAssetReferences(page: Page, assetId: string, updatedAt: string
     }
   }
 
-  const nextOverrides: NonNullable<Page["mechanism"]["skin"]["overrides"]> = {};
-
-  for (const [slotId, slotValue] of Object.entries(
-    page.mechanism.skin.overrides ?? {}
-  )) {
-    const result = stripSlotAssetReference(slotValue, assetId);
-
-    removed += result.removed;
-    changed ||= result.changed;
-
-    if (result.value?.type === "asset") {
-      nextOverrides[slotId] = result.value;
-    }
-  }
-
   const nextDecorations = (page.layout?.decorations ?? []).filter(
     (decoration) =>
       decoration.assetRef?.source !== "project" ||
@@ -178,10 +163,7 @@ function stripPageAssetReferences(page: Page, assetId: string, updatedAt: string
   removed += removedDecorations;
   changed ||= removedDecorations > 0;
 
-  const hadOverrides = Boolean(page.mechanism.skin.overrides);
-  const hasOverrides = Object.keys(nextOverrides).length > 0;
-
-  if (!changed && hadOverrides === hasOverrides) {
+  if (!changed) {
     return { page, removed };
   }
 
@@ -199,10 +181,6 @@ function stripPageAssetReferences(page: Page, assetId: string, updatedAt: string
       mechanism: {
         ...page.mechanism,
         content: nextContent,
-        skin: {
-          id: page.mechanism.skin.id,
-          ...(hasOverrides ? { overrides: nextOverrides } : {}),
-        },
       },
       updatedAt,
     },

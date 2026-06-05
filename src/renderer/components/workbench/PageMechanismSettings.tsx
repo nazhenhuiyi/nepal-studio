@@ -3,9 +3,9 @@ import {
   getMechanismMaterialPreset,
   resolveMechanismMaterialPresetId,
 } from "@/components/mechanisms/materials/mechanism-materials";
-import { getAccordionSkinConfig } from "@/components/mechanisms/presets/accordion-skins";
+import { getAccordionVariantConfig } from "@/components/mechanisms/presets/accordion-variants";
 import { updateEmotionStaticVariantForPage } from "@/components/mechanisms/canvas/page-layout";
-import { setMechanismSkin } from "@shared/mechanisms/asset-slots";
+import { setMechanismVariant } from "@shared/mechanisms/asset-slots";
 import {
   emotionStaticVariants,
   getEmotionStaticVariant,
@@ -22,7 +22,9 @@ export function PageMechanismSettings({
   page: Page;
 }) {
   if (page.mechanism.templateId === "emotion-static") {
-    const selectedVariantId = resolveEmotionStaticVariantId(page.mechanism.settings);
+    const selectedVariantId = resolveEmotionStaticVariantId(
+      page.mechanism.variantId
+    );
     const selectedVariant = getEmotionStaticVariant(selectedVariantId);
 
     return (
@@ -89,10 +91,15 @@ export function PageMechanismSettings({
     );
   }
 
-  return <GenericMechanismSkinSettings onPageChange={onPageChange} page={page} />;
+  return (
+    <GenericMechanismVariantSettings
+      onPageChange={onPageChange}
+      page={page}
+    />
+  );
 }
 
-function GenericMechanismSkinSettings({
+function GenericMechanismVariantSettings({
   onPageChange,
   page,
 }: {
@@ -100,9 +107,9 @@ function GenericMechanismSkinSettings({
   page: Page;
 }) {
   const template = getMechanismTemplate(page.mechanism.templateId);
-  const skins = template?.skins ?? [];
+  const variants = template?.variants ?? [];
 
-  if (skins.length <= 1) {
+  if (variants.length <= 1) {
     return (
       <section className="grid h-full place-items-center bg-card p-8 text-center text-xs text-muted-foreground">
         这一页没有额外机关设置。
@@ -110,33 +117,33 @@ function GenericMechanismSkinSettings({
     );
   }
 
-  const selectedSkinId = page.mechanism.skin.id;
+  const selectedVariantId = page.mechanism.variantId;
 
   return (
     <section className="flex h-full min-h-0 flex-col bg-card">
       <header className="grid gap-1 border-b border-border px-5 py-4 pr-14">
         <p className="m-0 text-xs font-medium text-muted-foreground">
-          {template?.name ?? "机关皮肤"}
+          {template?.name ?? "机关外观"}
         </p>
         <h4 className="m-0 text-base font-semibold tracking-normal">
-          选择皮肤
+          选择变体
         </h4>
       </header>
       <div className="grid gap-2 overflow-y-auto px-5 py-4">
-        {skins.map((skin) => {
-          const isSelected = skin.id === selectedSkinId;
+        {variants.map((variant) => {
+          const isSelected = variant.id === selectedVariantId;
           const swatch =
             page.mechanism.templateId === "accordion"
-              ? getAccordionSkinConfig(skin.id).swatch
+              ? getAccordionVariantConfig(variant.id).swatch
               : page.mechanism.templateId === "pull-tab"
                 ? getMechanismMaterialPreset(
-                    resolveMechanismMaterialPresetId(skin.id)
+                    resolveMechanismMaterialPresetId(variant.id)
                   ).swatch
               : "#d8c49f";
 
           return (
             <button
-              key={skin.id}
+              key={variant.id}
               aria-pressed={isSelected}
               className={`grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-md border px-3 py-3 text-left transition-colors ${
                 isSelected
@@ -145,9 +152,13 @@ function GenericMechanismSkinSettings({
               }`}
               type="button"
               onClick={() => {
-                if (!isSelected) {
-                  onPageChange(
-                    setMechanismSkin(page, skin.id, new Date().toISOString())
+                  if (!isSelected) {
+                    onPageChange(
+                    setMechanismVariant(
+                      page,
+                      variant.id,
+                      new Date().toISOString()
+                    )
                   );
                 }
               }}
@@ -159,10 +170,10 @@ function GenericMechanismSkinSettings({
               />
               <span className="grid min-w-0 gap-0.5">
                 <span className="text-sm font-medium text-foreground">
-                  {skin.name}
+                  {variant.name}
                 </span>
                 <span className="line-clamp-2 text-xs leading-5 text-muted-foreground">
-                  {skin.id}
+                  {variant.id}
                 </span>
               </span>
               {isSelected ? (

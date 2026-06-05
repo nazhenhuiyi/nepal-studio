@@ -116,7 +116,7 @@ describe("project document validation", () => {
     });
   });
 
-  it("rejects content assets with skin sources", () => {
+  it("rejects content assets with visual sources", () => {
     const result = validateProjectDocument("project-1", {
       ...baseDocument(),
       pages: [
@@ -183,25 +183,7 @@ describe("project document validation", () => {
     ]);
   });
 
-  it("treats asset type preferences as guidance for skin overrides", () => {
-    const result = validateProjectDocument("project-1", {
-      ...baseDocument(),
-      assets: [asset("asset-chat", "user", "chat")],
-      pages: [
-        page({
-          content: {},
-          skinOverrides: {
-            pocketFront: assetSlot("asset-chat"),
-          },
-          templateId: "pocket",
-        }),
-      ],
-    });
-
-    expect(result.pageResults[0].missingSlots).toEqual([]);
-  });
-
-  it("accepts supported accordion skins and rejects unknown skins", () => {
+  it("accepts supported accordion variants and rejects unknown variants", () => {
     const result = validateProjectDocument("project-1", {
       ...baseDocument(),
       pages: [
@@ -209,22 +191,22 @@ describe("project document validation", () => {
           content: {
             accordionItems: assetGroupSlot(["asset-1", "asset-2"]),
           },
-          skinId: "botanical",
+          variantId: "botanical",
           templateId: "accordion",
         }),
         page({
           content: {
             accordionItems: assetGroupSlot(["asset-1", "asset-2"]),
           },
-          skinId: "missing-skin",
+          variantId: "missing-variant",
           templateId: "accordion",
         }),
       ],
       assets: [asset("asset-1"), asset("asset-2")],
     });
 
-    expect(result.pageResults[0].missingSlots).not.toContain("mechanism.skin.id");
-    expect(result.pageResults[1].missingSlots).toContain("mechanism.skin.id");
+    expect(result.pageResults[0].missingSlots).not.toContain("mechanism.variantId");
+    expect(result.pageResults[1].missingSlots).toContain("mechanism.variantId");
   });
 
   it("reports semantic warnings for empty folds, repeated notes, generic titles, and duplicate text", () => {
@@ -379,13 +361,11 @@ function baseDocument(): NepalProjectDocument {
 
 function page({
   content,
-  skinId = "default",
-  skinOverrides,
+  variantId = "default",
   templateId,
 }: {
   content: Record<string, SlotValue>;
-  skinId?: string;
-  skinOverrides?: Record<string, Extract<SlotValue, { type: "asset" }>>;
+  variantId?: string;
   templateId: Page["mechanism"]["templateId"];
 }): Page {
   return {
@@ -397,11 +377,8 @@ function page({
     mechanism: {
       content,
       id: "mechanism-1",
-      skin: {
-        id: skinId,
-        ...(skinOverrides ? { overrides: skinOverrides } : {}),
-      },
       templateId,
+      variantId,
     },
     createdAt: now,
     updatedAt: now,

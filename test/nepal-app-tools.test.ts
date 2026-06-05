@@ -146,10 +146,9 @@ describe("Nepal app tools", () => {
     expect(catalog.templates[0]).toMatchObject({
       id: "open-window",
       description: expect.any(String),
-      contentSlots: expect.arrayContaining([
+      slots: expect.arrayContaining([
         expect.objectContaining({
           id: "windowImage",
-          role: "content",
           type: "asset",
           required: true,
         }),
@@ -168,11 +167,10 @@ describe("Nepal app tools", () => {
     expect(catalog.templates).toHaveLength(1);
     expect(catalog.templates[0]).toMatchObject({
       id: "pull-tab",
-      decorationSlots: [],
-      designHints: {
+      appearanceGuidance: {
         defaultMaterialPreset: "warm-paper",
         materialPresets: ["warm-paper", "soft-fiber", "printed-ticket"],
-        recommendedDecorationSlots: expect.arrayContaining([
+        recommendedDecorations: expect.arrayContaining([
           expect.objectContaining({
             anchor: { type: "mechanismPart", partId: "pull-tab-pocket" },
             id: "pocket-stamp",
@@ -190,8 +188,7 @@ describe("Nepal app tools", () => {
           }),
         ]),
       },
-      skinSlots: [],
-      skins: expect.arrayContaining([
+      variants: expect.arrayContaining([
         expect.objectContaining({ id: "default" }),
         expect.objectContaining({ id: "soft-fiber" }),
         expect.objectContaining({ id: "printed-ticket" }),
@@ -998,12 +995,12 @@ describe("Nepal app tools", () => {
   it("returns structured draft schema issues and fills boilerplate timestamps", async () => {
     const fixture = await createAppToolsFixture();
     const malformedPage = page({ id: "page-malformed" }) as Page & {
-      skin?: { id: string };
+      unexpectedPageField?: string;
     };
 
     delete (malformedPage as Partial<Page>).createdAt;
     delete (malformedPage as Partial<Page>).updatedAt;
-    malformedPage.skin = { id: "default" };
+    malformedPage.unexpectedPageField = "not allowed";
     (malformedPage.mechanism as Page["mechanism"] & {
       misplacedSlot?: SlotValue;
     }).misplacedSlot = { type: "text", field: field("放错层级") };
@@ -1022,7 +1019,7 @@ describe("Nepal app tools", () => {
     expect(result.validation.schemaIssues).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
-          additionalProperty: "skin",
+          additionalProperty: "unexpectedPageField",
           path: "/pages/0",
         }),
         expect.objectContaining({
@@ -1518,10 +1515,8 @@ function page({
         photoCaption: { type: "text", field: field("这一刻先别褪色") },
       },
       id: `${id}-mechanism`,
-      skin: {
-        id: "default",
-      },
       templateId,
+      variantId: "default",
     },
     createdAt: now,
     updatedAt: now,
@@ -1550,13 +1545,8 @@ function emotionStaticPage({
         tinyNote: { type: "text", field: field("soft save", "ai", false) },
       },
       id: `${id}-mechanism`,
-      settings: {
-        emotionStaticVariant: "quote",
-      },
-      skin: {
-        id: "default",
-      },
       templateId: "emotion-static",
+      variantId: "quote",
     },
     ...(textNodes.length > 0
       ? {

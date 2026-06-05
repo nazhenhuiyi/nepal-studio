@@ -351,7 +351,7 @@ async function createEvalFixture(
                   field: field(description),
                 },
               },
-              skin: { id: "default" },
+              variantId: "default",
             },
             createdAt: now,
             updatedAt: now,

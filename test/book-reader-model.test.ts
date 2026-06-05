@@ -203,7 +203,7 @@ function createPage(
               },
             }
           : {},
-      skin: { id: "default" },
+      variantId: "default",
     },
     updatedAt: "2026-05-17T00:00:00.000Z",
   };

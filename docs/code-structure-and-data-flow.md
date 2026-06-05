@@ -329,9 +329,8 @@ Page
   visualNote?/creatorNote?
 
 MechanismInstance
-  id/templateId/settings?
+  id/templateId/variantId
   content: Record<slotId, SlotValue>
-  skin: { id, overrides? }
 ```
 
 几个细字段读代码时很有用：
@@ -339,7 +338,7 @@ MechanismInstance
 - `Asset.file` 保存项目内文件路径，也可能带 `width/height/sizeBytes/exif`；EXIF 里可有拍摄时间、相机和 `gps`。
 - `Asset.capabilities` 描述素材能力，例如透明 cutout、纸娃娃、邮票、背景场景；`Asset.derivation` 记录 AI 派生素材的来源素材、model 和输出能力。旧项目可能还有 `derivation.prompt`，新登记不再把完整图片 prompt 写入 `project.json`。
 - `AssetUse` 是页面里实际引用图片的形状：`ref` 指向 project/builtin asset，可选 `crop` 和 `focus` 给渲染器做裁切与主体位置。
-- `Mechanism.settings` 当前用于 `emotionStaticVariant`，服务 emotion-static 的静态页版式选择。
+- `Mechanism.variantId` 选择模板声明的外观和行为变体；emotion-static 的 `letter`、`quote`、`material-note` 也是 variant。
 - `Page.layout.textNodes[].style` 是 `PageTextStyle`，包含颜色、字体族、字号、字重、行高和对齐；`Page.layout.textNodes[].expression` 用于静态页文字 preset 和局部 emphasis 短语，渲染层会按文字颜色派生荧光笔、手绘下划线、手绘画圈等重点效果。
 
 `Field<T>` 是真实性边界的关键：
@@ -358,7 +357,7 @@ type Field<T> = {
 - `project.json` 保存可渲染状态。
 - `notes/*.md` 保存创作上下文、素材开箱、编排说明、待确认问题。
 - 页面引用素材时不写文件路径，而是写 `{ source: "project", assetId }` 或 `{ source: "builtin", id }`。
-- `mechanism.content` 放真实内容槽位；`mechanism.skin.overrides` 放机关皮肤替换；`page.layout.decorations` 放页面装饰。
+- `mechanism.content` 放真实内容槽位；`mechanism.variantId` 选择模板变体；`page.layout.decorations` 放页面装饰。
 
 ## 项目创建与打开
 
@@ -444,7 +443,7 @@ renderer 每次 `activeTab`、`projectContext.pageId`、`chatPanelState` 变化�
 
 业务校验还有几个容易漏的点：
 
-- content slot 不允许引用 builtin asset；skin/decoration override 允许 builtin。
+- content slot 不允许引用 builtin asset；模板 variant 默认视觉资源允许引用 builtin。
 - `acceptedAssetTypes` 和 `acceptedCapabilities` 都是 UI/agent 的推荐和筛选提示，不作为 validation gate；业务校验只关心素材引用是否存在、内容槽是否误用 builtin、数量和来源真实性等结构/事实边界。
 - `provenanceRequirement` 会生成 truth warning，例如要求用户来源但绑定了 AI asset。
 
@@ -647,9 +646,8 @@ app tools 有意分成窄写入：
 
 - `id/name/description/bestFor`。
 - `contentSlots`：真实内容，例如照片、文案、素材组。
-- `skinSlots`：机关外观皮肤，例如口袋、背景纸、盒子。
-- `decorationSlots`：可装饰但不改变真实内容的视觉槽。
-- `skins`：默认内置素材。
+- `visualParts`：模板内部视觉资源合同，例如口袋、背景纸、盒子、便签条。
+- `variants`：外观和行为变体，声明默认内置视觉资源。
 - `interactionMode`、`animationPattern`、`difficulty`。
 
 页面渲染入口是 `src/renderer/components/mechanisms/preview/MechanismPreview.tsx`：
@@ -673,7 +671,7 @@ PageDetailPanel
   -> project-document-store schema + validation + write project.json
 ```
 
-`PageMechanismSettings` 负责机制级设置：emotion-static variant，以及有多套 skin 的机制皮肤切换。
+`PageMechanismSettings` 负责机制级设置：emotion-static variant，以及有多套外观的机制变体切换。
 
 几个 editor 的写入语义：
 
@@ -701,14 +699,13 @@ PageDetailPanel 切到 edit
 机制 slot 的增删改集中在 `src/shared/mechanisms/asset-slots.ts`，renderer 和 main/app tools 都复用这些函数：
 
 - `collectMechanismContentSlots(page)`：按 template 合同列出内容槽及当前值。
-- `collectMechanismVisualSlots(page)`：列出 skin/decoration 槽及当前 override。
 - `updateMechanismContentSlot()`：写 text/asset/assetGroup content。
 - `updateMechanismAssetSlotIds()`：把项目 asset id 写入单图或素材组 slot。
 - `addAssetToMechanismAssetGroup()`、`removeAssetFromMechanismAssetGroup()`、`moveMechanismAssetGroupItem()`：素材组操作。
-- `setMechanismSkin()`、`updateMechanismSkinOverride()`、`resetMechanismSkinOverrides()`：皮肤选择和 override。
-- `resolveMechanismSlots()`：把 skin 默认槽、skin overrides、content 合并成最终槽值。
+- `setMechanismVariant()`：切换机制变体。
+- `resolveMechanismSlots()`：把 variant 默认槽和 content 合并成最终槽值。
 
-读页面渲染时要记住优先级：`content` 最后合并，所以真实内容会覆盖皮肤默认值。
+读页面渲染时要记住优先级：`content` 最后合并，所以真实内容会覆盖 variant 默认值。
 
 ### 专属 renderer 与通用 fallback
 
@@ -731,7 +728,6 @@ PageDetailPanel 切到 edit
 `collectPageAssetRefs()` 会从这些地方收集项目素材引用：
 
 - `mechanism.content`。
-- `mechanism.skin.overrides`。
 - `page.layout.decorations[].assetRef`。
 - 文本 Field 的 `sourceIds`。
 
@@ -756,7 +752,7 @@ PageDetailPanel 切到 edit
 删除时会：
 
 1. 从 `project.json.assets` 移除目标 asset。
-2. 从所有页面的 `mechanism.content`、`skin.overrides`、`layout.decorations` 移除引用。
+2. 从所有页面的 `mechanism.content` 和 `layout.decorations` 移除引用。
 3. 深度移除所有 Field 里的 `sourceIds`。
 4. 清理 notes 中包含该 assetId 或文件路径的行。
 5. 删除项目拥有的素材文件。
@@ -930,7 +926,7 @@ sequenceDiagram
 - `project.json` 不保存项目名。项目名在 `metadata.json`；读到旧结构的 `project.title` 时，会用它修复/创建 `metadata.json`。
 - `notes/*.md` 是创作上下文，不是渲染必要数据；renderer 展示 readiness 时会读取它们，但页面渲染靠 `project.json`。
 - `Asset.suggestedUses` 不是页面机制选择；页面真正机制在 `page.mechanism.templateId`。
-- `mechanism.content` 是真实内容，`skin.overrides` 是机关外观，`layout.decorations` 是页面装饰。
+- `mechanism.content` 是真实内容，`mechanism.variantId` 是机关外观和行为变体，`layout.decorations` 是页面装饰。
 - 全局素材库资产不能直接被页面引用；必须先 `addLibraryAssetToProject()` 复制进项目资产，再用 project asset id。
 - 项目素材生成通过 Codex 运行时的 `image_gen`，最终登记为当前项目的 `Asset`。全局素材库当前不接入 AI 生成。
 - renderer 中显示图片时看到的 `asset.file.path` 可能已被转换成 `nepal-local://...`，但 project.json 里应该尽量保存项目内相对路径。

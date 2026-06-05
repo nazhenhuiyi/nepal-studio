@@ -742,7 +742,7 @@ function createRendererBasePage(): Page {
     mechanism: {
       id: "mechanism-1",
       templateId: "emotion-static",
-      skin: { id: "default" },
+      variantId: "default",
       content: {
         headline: {
           type: "text",
@@ -770,7 +770,7 @@ function createCoverPage(): Page {
     mechanism: {
       id: "mechanism-cover",
       templateId: "cover",
-      skin: { id: "default" },
+      variantId: "default",
       content: {
         bookTitle: {
           type: "text",
@@ -878,7 +878,7 @@ function createPullTabPageWithCardText(): Page {
     mechanism: {
       id: "mechanism-pull-tab",
       templateId: "pull-tab",
-      skin: { id: "default" },
+      variantId: "default",
 content: {
         pullCardText: {
           type: "text",
@@ -956,7 +956,7 @@ function createPolaroidPage(): Page {
     mechanism: {
       id: "mechanism-polaroid",
       templateId: "polaroid",
-      skin: { id: "default" },
+      variantId: "default",
 content: {
         photoAsset: {
           type: "asset",
@@ -1005,7 +1005,7 @@ function createOpenWindowPage(): Page {
     mechanism: {
       id: "mechanism-open-window",
       templateId: "open-window",
-      skin: { id: "default" },
+      variantId: "default",
 content: {
         insideNote: {
           type: "text",
@@ -1098,7 +1098,7 @@ function createPocketPage(
     mechanism: {
       id: "mechanism-pocket",
       templateId: "pocket",
-      skin: { id: "default" },
+      variantId: "default",
 content: {
         cardNote: {
           type: "text",
@@ -1139,7 +1139,7 @@ function createAccordionPage(): Page {
     mechanism: {
       id: "mechanism-accordion",
       templateId: "accordion",
-      skin: { id: "default" },
+      variantId: "default",
 content: {
         accordionItems: {
           type: "assetGroup",
@@ -1180,10 +1180,7 @@ function createEmotionStaticPage(withText: boolean): Page {
     mechanism: {
       id: "mechanism-emotion-static",
       templateId: "emotion-static",
-      skin: { id: "default" },
-      settings: {
-        emotionStaticVariant: "quote",
-      },
+      variantId: "quote",
       content: {
         body: {
           type: "text",
@@ -1221,9 +1218,7 @@ function createMaterialNotePage(featureAssetId: string): Page {
     ...page,
     mechanism: {
       ...page.mechanism,
-      settings: {
-        emotionStaticVariant: "material-note",
-      },
+      variantId: "material-note",
       content: {
         ...page.mechanism.content,
         featureAsset: {

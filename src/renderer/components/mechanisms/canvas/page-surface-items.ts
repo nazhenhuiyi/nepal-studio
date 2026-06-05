@@ -223,9 +223,9 @@ function resolveSurfaceMaterialPreset(
     return materialPreset;
   }
 
-  return page.mechanism.skin.id === "soft-fiber" ||
-    page.mechanism.skin.id === "printed-ticket"
-    ? page.mechanism.skin.id
+  return page.mechanism.variantId === "soft-fiber" ||
+    page.mechanism.variantId === "printed-ticket"
+    ? page.mechanism.variantId
     : "warm-paper";
 }
 

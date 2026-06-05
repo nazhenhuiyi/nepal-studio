@@ -79,12 +79,6 @@ describe("project asset deletion", () => {
               field: field("照片说明", [deleteId]),
             },
           },
-          skinOverrides: {
-            backgroundAsset: assetSlot(deleteId) as Extract<
-              SlotValue,
-              { type: "asset" }
-            >,
-          },
           titleSourceIds: [deleteId],
         }),
       ],
@@ -151,7 +145,6 @@ describe("project asset deletion", () => {
     expect(assetGroup.assets.map((assetUse) => assetUse.ref)).toEqual([
       { assetId: keepId, source: "project" },
     ]);
-    expect(storedPage.mechanism.skin.overrides).toBeUndefined();
     expect(storedPage.layout?.decorations?.map((decoration) => decoration.id)).toEqual([
       "decoration-keep",
     ]);
@@ -165,7 +158,7 @@ describe("project asset deletion", () => {
     );
     expect(result.stats).toMatchObject({
       removedAssets: 1,
-      removedPageReferences: 4,
+      removedPageReferences: 3,
       removedSourceIds: 3,
       unlinkedLibraryAsset: false,
     });
@@ -353,11 +346,9 @@ function asset(
 
 function page({
   content,
-  skinOverrides,
   titleSourceIds,
 }: {
   content: Record<string, SlotValue>;
-  skinOverrides?: NonNullable<Page["mechanism"]["skin"]["overrides"]>;
   titleSourceIds?: string[];
 }): Page {
   return {
@@ -370,10 +361,7 @@ function page({
       id: "mechanism-1",
       templateId: "polaroid",
       content,
-      skin: {
-        id: "default",
-        ...(skinOverrides ? { overrides: skinOverrides } : {}),
-      },
+      variantId: "default",
     },
     createdAt: now,
     updatedAt: now,

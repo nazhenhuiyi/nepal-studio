@@ -22,10 +22,6 @@ export type MechanismContentSlotItem = MechanismContentSlot & {
   value?: SlotValue;
 };
 
-export type MechanismVisualSlotItem = MechanismVisualSlot & {
-  value?: AssetSlotValue;
-};
-
 export function createProjectAssetUse(assetId: string): AssetUse {
   return {
     ref: {
@@ -59,19 +55,6 @@ export function collectMechanismContentSlots(
   return (template?.contentSlots ?? []).map((slot) => ({
     ...slot,
     value: page.mechanism.content[slot.id],
-  }));
-}
-
-export function collectMechanismVisualSlots(page: Page): MechanismVisualSlotItem[] {
-  const template = getMechanismTemplate(page.mechanism.templateId);
-  const visualSlots = [
-    ...(template?.skinSlots ?? []),
-    ...(template?.decorationSlots ?? []),
-  ];
-
-  return visualSlots.map((slot) => ({
-    ...slot,
-    value: page.mechanism.skin.overrides?.[slot.id],
   }));
 }
 
@@ -262,65 +245,16 @@ export function moveMechanismAssetGroupItem({
   });
 }
 
-export function setMechanismSkin(
+export function setMechanismVariant(
   page: Page,
-  skinId: string,
+  variantId: string,
   updatedAt?: string
 ): Page {
   return {
     ...page,
     mechanism: {
       ...page.mechanism,
-      skin: {
-        id: skinId,
-      },
-    },
-    updatedAt: updatedAt ?? page.updatedAt,
-  };
-}
-
-export function updateMechanismSkinOverride({
-  page,
-  slot,
-  updatedAt,
-  value,
-}: {
-  page: Page;
-  slot: MechanismVisualSlot;
-  updatedAt?: string;
-  value?: AssetSlotValue;
-}): Page {
-  const nextOverrides = { ...(page.mechanism.skin.overrides ?? {}) };
-
-  if (value) {
-    nextOverrides[slot.id] = value;
-  } else {
-    delete nextOverrides[slot.id];
-  }
-
-  return {
-    ...page,
-    mechanism: {
-      ...page.mechanism,
-      skin: {
-        id: page.mechanism.skin.id,
-        ...(Object.keys(nextOverrides).length > 0
-          ? { overrides: nextOverrides }
-          : {}),
-      },
-    },
-    updatedAt: updatedAt ?? page.updatedAt,
-  };
-}
-
-export function resetMechanismSkinOverrides(page: Page, updatedAt?: string): Page {
-  return {
-    ...page,
-    mechanism: {
-      ...page.mechanism,
-      skin: {
-        id: page.mechanism.skin.id,
-      },
+      variantId,
     },
     updatedAt: updatedAt ?? page.updatedAt,
   };
@@ -365,7 +299,6 @@ export function replacePageInProjectDocument(
 export function collectPageAssetRefs(page: Page): AssetRef[] {
   const refs = [
     ...collectSlotAssetRefs(Object.values(page.mechanism.content)),
-    ...collectSlotAssetRefs(Object.values(page.mechanism.skin.overrides ?? {})),
     ...(page.layout?.decorations ?? [])
       .map((decoration) => decoration.assetRef)
       .filter((ref): ref is AssetRef => Boolean(ref)),
@@ -418,11 +351,12 @@ export function resolveMechanismSlots(
   mechanism: MechanismInstance
 ): Record<string, SlotValue> {
   const template = getMechanismTemplate(mechanism.templateId);
-  const selectedSkin = template?.skins.find((skin) => skin.id === mechanism.skin.id);
+  const selectedVariant = template?.variants.find(
+    (variant) => variant.id === mechanism.variantId
+  );
 
   return {
-    ...(selectedSkin?.defaultSlots ?? {}),
-    ...(mechanism.skin.overrides ?? {}),
+    ...(selectedVariant?.defaultSlots ?? {}),
     ...mechanism.content,
   };
 }
@@ -436,7 +370,7 @@ export function isMechanismAssetSlot(
 export function isMechanismVisualSlot(
   slot: MechanismSlot
 ): slot is MechanismVisualSlot {
-  return slot.role === "skin" || slot.role === "decoration";
+  return slot.role === "visual";
 }
 
 export function getAllTemplateSlots(templateId: Page["mechanism"]["templateId"]) {
