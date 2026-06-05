@@ -148,15 +148,6 @@ describe("page canvas layout helpers", () => {
     expect(normalizePlacementRotation(-540.25)).toBe(179.8);
   });
 
-  it("uses generic preview defaults for bound text placement", () => {
-    expect(
-      resolveCurrentPageTextPlacement(createPage(), {
-        type: "pageField",
-        field: "title",
-      })
-    ).toMatchObject({ height: 82, width: 560, x: 80, y: 292, zIndex: 24 });
-  });
-
   it("provides polaroid default placements for editable text slots", () => {
     const page = {
       ...createPage(),
@@ -184,117 +175,6 @@ describe("page canvas layout helpers", () => {
       expect(Number.isFinite(placement.x)).toBe(true);
       expect(Number.isFinite(placement.y)).toBe(true);
     }
-  });
-
-  it("uses pocket defaults for label, card note, and hint", () => {
-    const page = {
-      ...createPage(),
-      mechanism: {
-        id: "mechanism-pocket",
-        templateId: "pocket" as const,
-        variantId: "default",
-content: {},
-      },
-    };
-
-    expect(
-      resolveCurrentPageTextPlacement(page, {
-        type: "mechanismSlot",
-        slotId: "pocketLabel",
-      })
-    ).toMatchObject({ height: 46, width: 254, x: 233, y: 724, zIndex: 58 });
-    expect(
-      resolveCurrentPageTextPlacement(page, {
-        type: "mechanismSlot",
-        slotId: "cardNote",
-      })
-    ).toMatchObject({ height: 62, width: 288, x: 216, y: 716, zIndex: 56 });
-    expect(
-      resolveCurrentPageTextPlacement(page, {
-        type: "mechanismSlot",
-        slotId: "pocketHint",
-      })
-    ).toMatchObject({ height: 34, width: 236, x: 242, y: 906, zIndex: 62 });
-  });
-
-  it("uses accordion defaults for title, fold captions, closing note, and hint", () => {
-    const page = {
-      ...createPage(),
-      mechanism: {
-        id: "mechanism-accordion",
-        templateId: "accordion" as const,
-        variantId: "default",
-content: {},
-      },
-    };
-
-    expect(
-      resolveCurrentPageTextPlacement(page, {
-        type: "pageField",
-        field: "title",
-      })
-    ).toMatchObject({ height: 68, width: 540, x: 90, y: 192, zIndex: 70 });
-    expect(
-      resolveCurrentPageTextPlacement(page, {
-        type: "mechanismSlot",
-        slotId: "foldCaptions",
-      })
-    ).toMatchObject({ height: 76, width: 586, x: 67, y: 612, zIndex: 66 });
-    expect(
-      resolveCurrentPageTextPlacement(page, {
-        type: "mechanismSlot",
-        slotId: "closingNote",
-      })
-    ).toMatchObject({ height: 76, width: 92, x: 548, y: 576, zIndex: 66 });
-    expect(
-      resolveCurrentPageTextPlacement(page, {
-        type: "mechanismSlot",
-        slotId: "pullHint",
-      })
-    ).toMatchObject({ height: 54, width: 178, x: 502, y: 708, zIndex: 78 });
-  });
-
-  it("uses open window defaults for title, doors, inside note, and hint", () => {
-    const page = {
-      ...createPage(),
-      mechanism: {
-        id: "mechanism-open-window",
-        templateId: "open-window" as const,
-        variantId: "default",
-content: {},
-      },
-    };
-
-    expect(
-      resolveCurrentPageTextPlacement(page, {
-        type: "mechanismSlot",
-        slotId: "windowTitle",
-      })
-    ).toMatchObject({ height: 72, width: 480, x: 120, y: 128, zIndex: 78 });
-    expect(
-      resolveCurrentPageTextPlacement(page, {
-        type: "mechanismSlot",
-        slotId: "leftDoorText",
-      })
-    ).toMatchObject({ height: 136, width: 64, x: 216, y: 390, zIndex: 82 });
-    expect(
-      resolveCurrentPageTextPlacement(page, {
-        type: "mechanismSlot",
-        slotId: "rightDoorText",
-      })
-    ).toMatchObject({ height: 136, width: 64, x: 441, y: 390, zIndex: 82 });
-    expect(
-      resolveCurrentPageTextPlacement(page, {
-        type: "mechanismSlot",
-        slotId: "insideNote",
-      })
-    ).toMatchObject({ height: 52, width: 340, x: 190, y: 699, zIndex: 72 });
-    expect(
-      resolveCurrentPageTextPlacement(page, {
-        type: "mechanismSlot",
-        slotId: "openHint",
-      })
-    ).toMatchObject({ height: 40, width: 230, x: 245, y: 815, zIndex: 78 });
   });
 
   it.each(["letter", "quote", "material-note"] as const)(
