@@ -8,6 +8,7 @@ import {
 import { motion } from "motion/react";
 import { clamp, interpolate } from "@/lib/math";
 import { cn } from "@/lib/utils";
+import { SurfaceAnchorSlot } from "@/components/mechanisms/canvas/PageSurfacePortal";
 import type { PageTextBinding } from "@shared/types";
 import { MechanismCanvasFrame } from "../canvas/MechanismCanvasFrame";
 import type { MechanismRendererProps } from "../registry/mechanism-renderer-types";
@@ -365,16 +366,24 @@ export function WishBottleMechanism({
           <div className="absolute inset-x-12 top-[96px] h-px bg-[#c8a06c]/24" />
           <div className="absolute inset-x-12 top-[166px] h-px bg-[#c8a06c]/19" />
           <div className="absolute inset-x-12 top-[236px] h-px bg-[#c8a06c]/16" />
-          {wishPhotoSource ? (
-            <div className="absolute left-[42px] top-[46px] h-[174px] w-[158px] rotate-[-2deg] overflow-hidden rounded-[7px] border-[7px] border-[#fff9e9] bg-[#f5d8a4] shadow-[0_10px_16px_rgba(62,43,25,0.14)]">
-              <img
-                alt=""
-                className="size-full object-cover"
-                draggable={false}
-                src={wishPhotoSource}
-              />
-            </div>
-          ) : null}
+          <div
+            className="absolute left-[42px] top-[46px] h-[174px] w-[158px] rotate-[-2deg]"
+            data-wish-bottle-layer="photo-slot"
+          >
+            {wishPhotoSource ? (
+              <div className="absolute inset-0 overflow-hidden rounded-[7px] border-[7px] border-[#fff9e9] bg-[#f5d8a4] shadow-[0_10px_16px_rgba(62,43,25,0.14)]">
+                <img
+                  alt=""
+                  className="size-full object-cover"
+                  draggable={false}
+                  src={wishPhotoSource}
+                />
+              </div>
+            ) : null}
+            <SurfaceAnchorSlot
+              anchor={{ type: "mechanismPart", partId: "wish-bottle-photo" }}
+            />
+          </div>
         </motion.div>
         <motion.div
           animate={{
@@ -385,7 +394,7 @@ export function WishBottleMechanism({
           initial={false}
         >
           <PageSurfaceTextLayer
-          page={page}
+            page={page}
             layerName="wish-bottle-scroll"
             nodes={textNodeContext.scrollTextNodes}
           />

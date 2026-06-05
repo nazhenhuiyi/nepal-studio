@@ -39,6 +39,32 @@ describe("starry tunnel mechanism renderer", () => {
     expect(html).toContain('data-starry-tunnel-review="activated"');
   });
 
+  it("renders surface edit targets for its content asset slots", () => {
+    const html = renderToString(
+      <MechanismPreview
+        assets={[]}
+        canvasMode="edit"
+        page={createStarryTunnelPage()}
+        onPageChange={() => undefined}
+      />
+    );
+
+    expect(html).toContain(
+      'data-surface-edit-item="surface-item-starry-sky-image"'
+    );
+    expect(html).toContain(
+      'data-surface-edit-item="surface-item-starry-left-character"'
+    );
+    expect(html).toContain(
+      'data-surface-edit-item="surface-item-starry-right-character"'
+    );
+    expect(html.match(/data-surface-edit-render="edit-target"/g) ?? [])
+      .toHaveLength(3);
+    expect(html).toContain('aria-label="编辑插槽：星空背景"');
+    expect(html).toContain('aria-label="编辑插槽：左侧剪纸人物"');
+    expect(html).toContain('aria-label="编辑插槽：右侧剪纸人物"');
+  });
+
   it("does not warn that activated review is unsupported", () => {
     const warnings = collectReviewWarnings(createStarryTunnelPage(), {
       interactionState: "activated",

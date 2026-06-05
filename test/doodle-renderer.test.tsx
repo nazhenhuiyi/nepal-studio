@@ -17,6 +17,10 @@ function surfaceEditItem(layerName: string, slotId: string) {
   return `data-surface-edit-item="surface-text-${layerName}-mechanismSlot-${slotId}"`;
 }
 
+function surfaceAssetEditItem(itemId: string) {
+  return `data-surface-edit-item="${itemId}"`;
+}
+
 describe("mechanism renderer smoke", () => {
   it("renders emotion static without a page doodle layer", () => {
     const html = renderToString(
@@ -679,6 +683,7 @@ describe("mechanism renderer smoke", () => {
       <MechanismPreview
         assets={createPocketAssets()}
         canvasMode="edit"
+        onPageChange={() => undefined}
         page={createPocketPage()}
       />
     );
@@ -695,10 +700,89 @@ describe("mechanism renderer smoke", () => {
     expect(cardNoteStart).toBeGreaterThan(cardTextLayerStart);
     expect(html).toContain('data-pocket-card="asset-pocket-photo"');
     expect(html).toContain('data-pocket-card="asset-pocket-ticket"');
+    expect(html).toContain(
+      'data-surface-anchor-slot="mechanismPart:pocket-card::"'
+    );
+    expect(html).toContain('data-surface-edit-item="surface-item-pocket-items"');
+    expect(html).toContain('data-surface-edit-render="edit-target"');
+    expect(html).toContain('aria-label="编辑插槽：口袋里的小卡片"');
     expect(html).not.toContain("empty-pocket-card");
     expect(html.match(/data-pocket-card="/g) ?? []).toHaveLength(2);
     expect(html).toContain("这一袋夏天");
     expect(html).toContain("每一张都是当时没有说完的事。");
+  });
+
+  it("renders explicit surface edit targets for mechanism content asset slots", () => {
+    const cases = [
+      {
+        itemId: "surface-item-cover-image",
+        label: "封面图",
+        page: createCoverPage(),
+      },
+      {
+        itemId: "surface-item-accordion-items",
+        label: "风琴素材组",
+        page: createAccordionPage(),
+      },
+      {
+        itemId: "surface-item-polaroid-photo",
+        label: "拍立得照片",
+        page: createPolaroidPage(),
+      },
+      {
+        itemId: "surface-item-wish-bottle-photo",
+        label: "愿望照片",
+        page: createWishBottlePage(),
+      },
+      {
+        itemId: "surface-item-open-window-image",
+        label: "窗后画面",
+        page: createOpenWindowPage(),
+      },
+      {
+        itemId: "surface-item-light-background",
+        label: "背景素材",
+        page: createLightRevealPage(),
+      },
+      {
+        itemId: "surface-item-film-projection-photo",
+        label: "幕布照片",
+        page: createFilmProjectorPage(),
+      },
+      {
+        itemId: "surface-item-fireworks-summary-items",
+        label: "烟花总结素材",
+        page: createFireworksPage(),
+      },
+      {
+        itemId: "surface-item-emotion-feature-asset",
+        label: "小照片/卡片",
+        page: createMaterialNotePage("asset-emotion-feature"),
+      },
+    ];
+
+    for (const item of cases) {
+      const html = renderToString(
+        <MechanismPreview
+          assets={[]}
+          canvasMode="edit"
+          onPageChange={() => undefined}
+          page={item.page}
+        />
+      );
+      const itemStart = html.indexOf(surfaceAssetEditItem(item.itemId));
+      const handleStart = html.lastIndexOf("<div", itemStart);
+
+      expect(itemStart).toBeGreaterThan(-1);
+      expect(handleStart).toBeGreaterThan(-1);
+      expect(html.slice(handleStart, itemStart + 240)).toContain(
+        "pointer-events-none"
+      );
+      expect(html.slice(itemStart, itemStart + 360)).toContain(
+        'data-surface-edit-render="edit-target"'
+      );
+      expect(html).toContain(`aria-label="编辑插槽：${item.label}"`);
+    }
   });
 
   it("renders only one pocket card when one asset is bound", () => {

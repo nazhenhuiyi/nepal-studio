@@ -359,7 +359,7 @@ export function PocketMechanism({
           </PocketMemoryCard>
           {cardDetailsVisible ? (
             <PageSurfaceTextLayer
-          page={page}
+              page={page}
               className="z-[45]"
               layerName="pocket-card"
               nodes={cardTextNodes}

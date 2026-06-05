@@ -3,7 +3,6 @@ import type {
   AssetCapability,
   AssetSlotValue,
   MechanismAssetSlot,
-  MechanismSlotEditBounds,
   MechanismSkinDefinition,
   MechanismTemplate,
   MechanismTemplateId,
@@ -27,7 +26,6 @@ type AssetSlotInput = {
   label: string;
   purpose: string;
   acceptedCapabilities?: AssetCapability[];
-  editBounds?: MechanismSlotEditBounds;
   required?: boolean;
   minItems?: number;
   maxItems?: number;
@@ -49,6 +47,25 @@ export const mechanismTemplates: MechanismTemplate[] = [
       text("subtitle", "副标题", "封面辅助短句。"),
       text("openingHint", "进入提示", "提示用户打开或进入记忆书。"),
     ],
+    surface: {
+      items: [
+        {
+          anchor: { type: "page" },
+          id: "surface-item-cover-image",
+          label: "封面图",
+          placement: {
+            height: 960,
+            rotation: 0,
+            width: 720,
+            x: 0,
+            y: 0,
+            zIndex: 900,
+          },
+          renderAs: "edit-target",
+          slotId: "coverImage",
+        },
+      ],
+    },
     skinSlots: [],
     decorationSlots: [],
     skins: [defaultSkin(), namedSkin("birthday-handmade", "生日手作封面")],
@@ -69,12 +86,6 @@ export const mechanismTemplates: MechanismTemplate[] = [
           "transparent-cutout",
           "original-photo",
         ],
-        editBounds: slotEditBounds({
-          height: 448,
-          width: 352,
-          x: 184,
-          y: 374,
-        }),
         maxItems: 5,
         minItems: 1,
       }),
@@ -82,6 +93,25 @@ export const mechanismTemplates: MechanismTemplate[] = [
       text("cardNote", "抽出卡片文字", "抽出卡片后显示的一句话。"),
       text("pocketHint", "抽卡提示", "提示用户点击或抽出口袋卡片。"),
     ],
+    surface: {
+      items: [
+        {
+          anchor: { type: "mechanismPart", partId: "pocket-card" },
+          id: "surface-item-pocket-items",
+          label: "口袋里的小卡片",
+          placement: {
+            height: 266,
+            rotation: 0,
+            width: 228,
+            x: 62,
+            y: 66,
+            zIndex: 900,
+          },
+          renderAs: "edit-target",
+          slotId: "pocketItems",
+        },
+      ],
+    },
     skinSlots: [
       skin("backgroundAsset", "纸页背景", "口袋页的背景纸。"),
       skin("pocketBack", "口袋后片", "口袋结构后片。"),
@@ -114,6 +144,25 @@ export const mechanismTemplates: MechanismTemplate[] = [
       text("closingNote", "最后一折隐藏话", "风琴末尾的收束短句。"),
       text("pullHint", "展开提示", "提示用户拖动展开风琴。"),
     ],
+    surface: {
+      items: [
+        {
+          anchor: { type: "page" },
+          id: "surface-item-accordion-items",
+          label: "风琴素材组",
+          placement: {
+            height: 166,
+            rotation: 0,
+            width: 568,
+            x: 72,
+            y: 340,
+            zIndex: 900,
+          },
+          renderAs: "edit-target",
+          slotId: "accordionItems",
+        },
+      ],
+    },
     skinSlots: [
       skin("backgroundAsset", "纸页背景", "风琴页的背景纸。"),
     ],
@@ -146,12 +195,6 @@ export const mechanismTemplates: MechanismTemplate[] = [
           "transparent-cutout",
           "photo-card",
         ],
-        editBounds: slotEditBounds({
-          height: 360,
-          width: 216,
-          x: 252,
-          y: 188,
-        }),
       }),
       text("pullCardText", "票根竖排文字", "抽拉票根上显示的竖排短句。"),
     ],
@@ -173,7 +216,7 @@ export const mechanismTemplates: MechanismTemplate[] = [
             zIndex: 32,
           },
           placeholderLayerName: "card-placeholder",
-          renderAs: "asset-window",
+          renderAs: "asset-content",
           slotId: "pullCard",
         },
         {
@@ -190,7 +233,7 @@ export const mechanismTemplates: MechanismTemplate[] = [
             y: 130,
             zIndex: 42,
           },
-          renderAs: "text",
+          renderAs: "text-content",
           variant: "pull-card-vertical",
         },
         {
@@ -198,7 +241,7 @@ export const mechanismTemplates: MechanismTemplate[] = [
           binding: { type: "mechanismSlot", slotId: "pullHint" },
           id: "surface-item-pull-hint",
           label: "抽拉提示",
-          renderAs: "text",
+          renderAs: "text-content",
           variant: "gift-hint",
         },
       ],
@@ -257,6 +300,29 @@ export const mechanismTemplates: MechanismTemplate[] = [
       text("backNote", "背面隐藏话", "翻到背面后看到的短留言。"),
       text("shutterHint", "快门提示", "提示用户点击快门。"),
     ],
+    surface: {
+      items: [
+        {
+          anchor: {
+            type: "mechanismPart",
+            partId: "polaroid-paper",
+            side: "front",
+          },
+          id: "surface-item-polaroid-photo",
+          label: "拍立得照片",
+          placement: {
+            height: 292,
+            rotation: 0,
+            width: 304,
+            x: 18,
+            y: 18,
+            zIndex: 900,
+          },
+          renderAs: "edit-target",
+          slotId: "photoAsset",
+        },
+      ],
+    },
     skinSlots: [
       skin("backgroundAsset", "纸页背景", "拍立得页背景纸。"),
     ],
@@ -395,6 +461,25 @@ export const mechanismTemplates: MechanismTemplate[] = [
       text("openHint", "开瓶提示", "提示用户点击瓶身或拖动瓶塞。"),
       text("signature", "纸卷落款", "愿望纸卷末尾的落款。"),
     ],
+    surface: {
+      items: [
+        {
+          anchor: { type: "mechanismPart", partId: "wish-bottle-photo" },
+          id: "surface-item-wish-bottle-photo",
+          label: "愿望照片",
+          placement: {
+            height: 174,
+            rotation: 0,
+            width: 158,
+            x: 0,
+            y: 0,
+            zIndex: 900,
+          },
+          renderAs: "edit-target",
+          slotId: "wishPhoto",
+        },
+      ],
+    },
     skinSlots: [
       skin("backgroundAsset", "纸页背景", "许愿瓶页背景纸。"),
       skin("bottleBack", "玻璃瓶后层", "位于纸卷后方的玻璃瓶背面。"),
@@ -458,12 +543,6 @@ export const mechanismTemplates: MechanismTemplate[] = [
           "photo-card",
           "original-photo",
         ],
-        editBounds: slotEditBounds({
-          height: 354,
-          width: 354,
-          x: 184,
-          y: 318,
-        }),
         required: true,
       }),
       text("windowTitle", "窗上标题", "窗框上方的短标题。"),
@@ -472,6 +551,25 @@ export const mechanismTemplates: MechanismTemplate[] = [
       text("insideNote", "窗内短句", "打开窗后配合图片出现的短句。"),
       text("openHint", "开窗提示", "提示用户点击打开窗。"),
     ],
+    surface: {
+      items: [
+        {
+          anchor: { type: "mechanismPart", partId: "open-window-inside" },
+          id: "surface-item-open-window-image",
+          label: "窗后画面",
+          placement: {
+            height: 354,
+            rotation: 0,
+            width: 354,
+            x: 0,
+            y: 0,
+            zIndex: 900,
+          },
+          renderAs: "edit-target",
+          slotId: "windowImage",
+        },
+      ],
+    },
     skinSlots: [
       skin("backgroundAsset", "纸页背景", "开窗页背景纸。"),
       skin("windowFrame", "窗框", "窗户外框。"),
@@ -505,6 +603,25 @@ export const mechanismTemplates: MechanismTemplate[] = [
       text("revealText", "光照显露文字", "拖动光照后露出的隐藏文字。", { required: true }),
       text("revealHint", "交互提示", "提示用户拖动光。"),
     ],
+    surface: {
+      items: [
+        {
+          anchor: { type: "page" },
+          id: "surface-item-light-background",
+          label: "背景素材",
+          placement: {
+            height: 960,
+            rotation: 0,
+            width: 720,
+            x: 0,
+            y: 0,
+            zIndex: 900,
+          },
+          renderAs: "edit-target",
+          slotId: "backgroundAsset",
+        },
+      ],
+    },
     skinSlots: [],
     decorationSlots: [],
     skins: [defaultSkin()],
@@ -526,6 +643,25 @@ export const mechanismTemplates: MechanismTemplate[] = [
       }),
       text("playHint", "播放提示", "提示用户点击播放键。"),
     ],
+    surface: {
+      items: [
+        {
+          anchor: { type: "page" },
+          id: "surface-item-film-projection-photo",
+          label: "幕布照片",
+          placement: {
+            height: 494,
+            rotation: 0,
+            width: 370,
+            x: 278,
+            y: 138,
+            zIndex: 900,
+          },
+          renderAs: "edit-target",
+          slotId: "projectedPhoto",
+        },
+      ],
+    },
     skinSlots: [],
     decorationSlots: [],
     skins: [defaultSkin()],
@@ -563,12 +699,6 @@ export const mechanismTemplates: MechanismTemplate[] = [
           "comic-panel",
           "original-photo",
         ],
-        editBounds: slotEditBounds({
-          height: 552,
-          width: 456,
-          x: 132,
-          y: 158,
-        }),
       }),
       contentAsset("leftCharacter", "左侧剪纸人物", "前景左侧可替换的人物纸偶或剪纸角色。", {
         acceptedCapabilities: [
@@ -577,13 +707,6 @@ export const mechanismTemplates: MechanismTemplate[] = [
           "portrait-character",
           "transparent-cutout",
         ],
-        editBounds: slotEditBounds({
-          height: 232,
-          rotation: -2,
-          width: 190,
-          x: 150,
-          y: 542,
-        }),
       }),
       contentAsset("rightCharacter", "右侧剪纸人物", "前景右侧可替换的人物纸偶或剪纸角色。", {
         acceptedCapabilities: [
@@ -592,18 +715,60 @@ export const mechanismTemplates: MechanismTemplate[] = [
           "portrait-character",
           "transparent-cutout",
         ],
-        editBounds: slotEditBounds({
-          height: 242,
-          rotation: 2,
-          width: 192,
-          x: 386,
-          y: 534,
-        }),
       }),
       text("sceneTitle", "星空标题", "夜空前方或页面上方的短标题。"),
       text("captionText", "星空短句", "页面的主要情绪短句。"),
       text("meteorHint", "流星提示", "提示用户点击夜空触发流星雨。"),
     ],
+    surface: {
+      items: [
+        {
+          anchor: { type: "page" },
+          id: "surface-item-starry-sky-image",
+          label: "星空背景",
+          placement: {
+            height: 552,
+            rotation: 0,
+            width: 456,
+            x: 132,
+            y: 158,
+            zIndex: 900,
+          },
+          renderAs: "edit-target",
+          slotId: "skyImage",
+        },
+        {
+          anchor: { type: "page" },
+          id: "surface-item-starry-left-character",
+          label: "左侧剪纸人物",
+          placement: {
+            height: 232,
+            rotation: -2,
+            width: 190,
+            x: 150,
+            y: 542,
+            zIndex: 901,
+          },
+          renderAs: "edit-target",
+          slotId: "leftCharacter",
+        },
+        {
+          anchor: { type: "page" },
+          id: "surface-item-starry-right-character",
+          label: "右侧剪纸人物",
+          placement: {
+            height: 242,
+            rotation: 2,
+            width: 192,
+            x: 386,
+            y: 534,
+            zIndex: 902,
+          },
+          renderAs: "edit-target",
+          slotId: "rightCharacter",
+        },
+      ],
+    },
     skinSlots: [
       skin("windowFrame", "纸质蒙层", "星空与人物之间的抽象纸张、薄雾或舞台遮罩质感。"),
     ],
@@ -633,9 +798,23 @@ export const mechanismTemplates: MechanismTemplate[] = [
           "stamp",
           "transparent-cutout",
         ],
-        editBounds: slotEditBounds(materialNoteFeatureAssetPlacement),
       }),
     ],
+    surface: {
+      items: [
+        {
+          anchor: { type: "page" },
+          id: "surface-item-emotion-feature-asset",
+          label: "小照片/卡片",
+          placement: {
+            ...materialNoteFeatureAssetPlacement,
+            zIndex: 900,
+          },
+          renderAs: "edit-target",
+          slotId: "featureAsset",
+        },
+      ],
+    },
     skinSlots: [],
     decorationSlots: [],
     skins: [defaultSkin()],
@@ -659,6 +838,25 @@ export const mechanismTemplates: MechanismTemplate[] = [
       text("launchHint", "点燃提示", "提示用户拖动或点燃。"),
       text("finalSealText", "完成章文字", "最后完成章上的文字。"),
     ],
+    surface: {
+      items: [
+        {
+          anchor: { type: "page" },
+          id: "surface-item-fireworks-summary-items",
+          label: "烟花总结素材",
+          placement: {
+            height: 560,
+            rotation: 0,
+            width: 600,
+            x: 70,
+            y: 112,
+            zIndex: 900,
+          },
+          renderAs: "edit-target",
+          slotId: "summaryItems",
+        },
+      ],
+    },
     skinSlots: [
       skin("backgroundAsset", "纸页背景", "烟花页背景纸。"),
       skin("fuseStrip", "引线", "烟花启动处的引线。"),
@@ -720,7 +918,6 @@ function contentAsset(
     acceptedAssetTypes:
       options.acceptedAssetTypes ?? ["photo", "ticket", "chat", "text", "place", "other"],
     acceptedCapabilities: options.acceptedCapabilities,
-    editBounds: options.editBounds,
     id,
     label,
     provenanceRequirement: options.provenanceRequirement ?? "any",
@@ -740,7 +937,6 @@ function contentAssetGroup(
   return {
     acceptedAssetTypes: ["photo", "ticket", "chat", "text", "place", "other"],
     acceptedCapabilities: options.acceptedCapabilities,
-    editBounds: options.editBounds,
     id,
     label,
     maxItems: options.maxItems,
@@ -814,14 +1010,5 @@ function builtin(id: BuiltinMechanismAssetId): AssetSlotValue {
       },
     },
     type: "asset",
-  };
-}
-
-function slotEditBounds(
-  bounds: Omit<MechanismSlotEditBounds, "rotation"> & { rotation?: number }
-): MechanismSlotEditBounds {
-  return {
-    ...bounds,
-    rotation: bounds.rotation ?? 0,
   };
 }

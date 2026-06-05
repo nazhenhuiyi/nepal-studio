@@ -4,7 +4,7 @@ import {
   materialNoteFeatureAssetPlacement,
   resolveEmotionStaticVariantId,
 } from "@shared/mechanisms/emotion-static";
-import type { Asset, MechanismSlotEditBounds, PageTextBinding } from "@shared/types";
+import type { Asset, MechanismSurfaceBounds, PageTextBinding } from "@shared/types";
 import { MechanismCanvasFrame } from "../canvas/MechanismCanvasFrame";
 import type { MechanismRendererProps } from "../registry/mechanism-renderer-types";
 import { PageSurfaceTextLayer } from "../canvas/PageSurfaceTextLayer";
@@ -241,7 +241,7 @@ const containFirstCapabilities = new Set<NonNullable<Asset["capabilities"]>[numb
   "transparent-cutout",
 ]);
 
-function resolveMaterialFeatureCardLayout(asset?: Asset): MechanismSlotEditBounds {
+function resolveMaterialFeatureCardLayout(asset?: Asset): MechanismSurfaceBounds {
   const aspectRatio = assetAspectRatio(asset);
 
   if (aspectRatio && aspectRatio > 1.28) {

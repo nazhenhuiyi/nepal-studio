@@ -89,7 +89,7 @@ describe("pull-tab mechanism v2 renderer", () => {
     );
     expect(html).toContain('data-surface-layer-pass="content"');
     expect(html).toContain('data-surface-item="surface-item-pull-card"');
-    expect(html).toContain('data-surface-item-render="asset-window"');
+    expect(html).toContain('data-surface-item-render="asset-content"');
     expect(html).toContain('data-surface-item-placeholder="card-placeholder"');
     expect(html).toContain(
       'data-text-layer="surface:mechanismPart:pull-tab-card::"'

@@ -66,7 +66,9 @@ export function collectPageTextEditorItems(page: Page): PageTextEditorItem[] {
   }
 
   const surfaceTextItems =
-    template?.surface?.items.filter((item) => item.renderAs === "text") ?? [];
+    template?.surface?.items.filter(
+      (item) => item.renderAs === "text-content"
+    ) ?? [];
   const surfaceMechanismSlotIds = new Set(
     surfaceTextItems.flatMap((item) =>
       item.binding.type === "mechanismSlot" ? [item.binding.slotId] : []

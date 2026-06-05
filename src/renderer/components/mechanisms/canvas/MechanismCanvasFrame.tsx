@@ -15,10 +15,7 @@ import {
   PageSurfacePortalRenderer,
   SurfaceAnchorSlot,
 } from "@/components/mechanisms/canvas/PageSurfacePortal";
-import {
-  buildMechanismSlotSurfaceItems,
-  buildPageSurfaceItems,
-} from "./page-surface-items";
+import { buildPageSurfaceItems } from "./page-surface-items";
 import type { Asset, Page } from "@shared/types";
 import type { CanvasPaperPreset } from "./canvas-paper";
 import paperSurfaceStyles from "@/components/paper/PaperSurface.module.css";
@@ -102,17 +99,10 @@ export const MechanismCanvasFrame = forwardRef<
     transformOrigin: "top left",
     width: MECHANISM_CANVAS_WIDTH,
   };
-  const resolvedSurfaceItems = useMemo(() => {
-    const templateSurfaceItems = buildPageSurfaceItems(page, assets);
-
-    return [
-      ...templateSurfaceItems,
-      ...buildMechanismSlotSurfaceItems({
-        page,
-        surfaceItems: templateSurfaceItems,
-      }),
-    ];
-  }, [assets, page]);
+  const resolvedSurfaceItems = useMemo(
+    () => buildPageSurfaceItems(page, assets),
+    [assets, page]
+  );
 
   return (
     <section

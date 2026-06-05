@@ -111,7 +111,7 @@ export type MechanismDesignHint = {
 };
 
 export type MechanismSlotRole = "content" | "skin" | "decoration";
-export type MechanismSlotEditBounds = {
+export type MechanismSurfaceBounds = {
   height: number;
   rotation: number;
   width: number;
@@ -121,7 +121,6 @@ export type MechanismSlotEditBounds = {
 
 type MechanismSlotBase = {
   acceptedCapabilities?: AssetCapability[];
-  editBounds?: MechanismSlotEditBounds;
   id: string;
   label: string;
   provenanceRequirement: "user" | "ai" | "any";
@@ -161,7 +160,7 @@ export type MechanismSkinDefinition = {
 
 export type MechanismSurfaceTextFormat = "pull-card-vertical-columns";
 
-export type MechanismSurfaceAssetWindowItem = {
+export type MechanismSurfaceAssetContentItem = {
   anchor: PageDecorationAnchor;
   imageFit?: "contain" | "cover";
   id: string;
@@ -169,24 +168,34 @@ export type MechanismSurfaceAssetWindowItem = {
   materialPreset?: "current" | MechanismMaterialPresetId;
   placement: PageLayoutPlacement;
   placeholderLayerName?: string;
-  renderAs: "asset-window";
+  renderAs: "asset-content";
   slotId: string;
 };
 
-export type MechanismSurfaceTextItem = {
+export type MechanismSurfaceTextContentItem = {
   anchor: PageDecorationAnchor;
   binding: PageTextBinding;
   format?: MechanismSurfaceTextFormat;
   id: string;
   label: string;
   placement?: PageLayoutPlacement;
-  renderAs: "text";
+  renderAs: "text-content";
   variant: PageTextRenderVariant;
 };
 
+export type MechanismSurfaceEditTargetItem = {
+  anchor: PageDecorationAnchor;
+  id: string;
+  label: string;
+  placement: PageLayoutPlacement;
+  renderAs: "edit-target";
+  slotId: string;
+};
+
 export type MechanismSurfaceItem =
-  | MechanismSurfaceAssetWindowItem
-  | MechanismSurfaceTextItem;
+  | MechanismSurfaceAssetContentItem
+  | MechanismSurfaceTextContentItem
+  | MechanismSurfaceEditTargetItem;
 
 export type MechanismSurfaceDefinition = {
   includeLayoutDecorations?: boolean;

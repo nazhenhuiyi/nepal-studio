@@ -34,7 +34,7 @@ describe("page surface item builder", () => {
       zIndex: 42,
     });
 
-    if (textItem?.renderAs.kind !== "text") {
+    if (textItem?.renderAs.kind !== "text-content") {
       throw new Error("Expected pull-card text surface item.");
     }
 
@@ -56,14 +56,14 @@ describe("page surface item builder", () => {
 
     expect(textItem?.placement).toEqual(savedPlacement);
 
-    if (textItem?.renderAs.kind !== "text") {
+    if (textItem?.renderAs.kind !== "text-content") {
       throw new Error("Expected pull-card text surface item.");
     }
 
     expect(textItem.renderAs.node.placement).toEqual(savedPlacement);
   });
 
-  it("keeps a surface asset-window item when pullCard has no bound asset", () => {
+  it("keeps a surface asset-content item when pullCard has no bound asset", () => {
     const item = buildPullTabPageSurfaceItems(
       createPullTabPage({ includePullCard: false, skinId: "soft-fiber" })
     ).find((candidate) => candidate.id === "surface-item-pull-card");
@@ -75,8 +75,8 @@ describe("page surface item builder", () => {
       role: "primary-content",
     });
 
-    if (item?.renderAs.kind !== "asset-window") {
-      throw new Error("Expected pull-card asset-window item.");
+    if (item?.renderAs.kind !== "asset-content") {
+      throw new Error("Expected pull-card asset-content item.");
     }
 
     expect(item.renderAs.source).toBe("");

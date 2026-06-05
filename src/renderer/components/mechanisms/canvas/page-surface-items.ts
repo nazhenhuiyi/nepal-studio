@@ -1,17 +1,19 @@
-import {
-  isMechanismAssetSlot,
-  projectAssetIdsForSlotValue,
-} from "@shared/mechanisms/asset-slots";
+import { projectAssetIdsForSlotValue } from "@shared/mechanisms/asset-slots";
 import { formatMechanismSurfaceText } from "@shared/mechanisms/surface-text-formatters";
 import { getMechanismTemplate } from "@shared/mechanisms/templates";
 import { pageDecorationAnchor } from "@shared/page-decoration-anchor";
 import type {
   Asset,
+  MechanismSurfaceAssetContentItem as MechanismSurfaceAssetContentTemplateItem,
+  MechanismSurfaceEditTargetItem as MechanismSurfaceEditTargetTemplateItem,
+  MechanismSurfaceItem as MechanismSurfaceTemplateItem,
+  MechanismSurfaceTextContentItem as MechanismSurfaceTextContentTemplateItem,
   MechanismMaterialPresetId,
   Page,
   PageDecorationAnchor,
   PageLayoutPlacement,
   PageTextBinding,
+  SlotValue,
 } from "@shared/types";
 import type { PageSurfaceItem } from "./PageSurfaceLayer";
 import type { PageTextLayerNode } from "./PageTextLayer";
@@ -41,59 +43,9 @@ export function buildPageSurfaceItems(
   }
 
   const slots = resolvedMechanismSlots(page.mechanism);
-  const items = surface.items.map((item): PageSurfaceItem => {
-    if (item.renderAs === "asset-window") {
-      return {
-        anchor: item.anchor,
-        binding: { type: "mechanismSlot", slotId: item.slotId },
-        id: item.id,
-        label: item.label,
-        placement: item.placement,
-        renderAs: {
-          hasContent: Boolean(assetImageSource(slotAsset(assets, slots, item.slotId))),
-          imageFit: item.imageFit,
-          kind: "asset-window",
-          materialPresetId: resolveSurfaceMaterialPreset(
-            item.materialPreset,
-            page
-          ),
-          placeholderLayerName: item.placeholderLayerName,
-          source: assetImageSource(slotAsset(assets, slots, item.slotId)),
-        },
-        role: "primary-content",
-      };
-    }
-
-    const fallbackPlacement =
-      item.placement ?? defaultPageTextPlacement(page, item.binding);
-    const surfacePlacement = resolvePageTextPlacement(
-      page,
-      item.binding,
-      fallbackPlacement,
-      item.anchor
-    );
-    const text = textForBinding(page, item.binding);
-
-    return {
-      anchor: item.anchor,
-      binding: item.binding,
-      id: item.id,
-      label: item.label,
-      placement: surfacePlacement,
-      renderAs: {
-        kind: "text",
-        node: createTextNode(page, {
-          binding: item.binding,
-          label: item.label,
-          placement: surfacePlacement,
-          text: formatMechanismSurfaceText(text, item.format),
-          variant: item.variant,
-          anchor: item.anchor,
-        }),
-      },
-      role: "text",
-    };
-  });
+  const items = surface.items.map((item): PageSurfaceItem =>
+    buildTemplateSurfaceItem({ assets, item, page, slots })
+  );
 
   if (!surface.includeLayoutDecorations) {
     return items;
@@ -142,7 +94,7 @@ export function buildPageTextSurfaceItems({
       placement,
       renderAs: {
         editWhenEmpty,
-        kind: "text" as const,
+        kind: "text-content" as const,
         node: {
           ...node,
           expression: resolvePageTextExpression(
@@ -160,59 +112,110 @@ export function buildPageTextSurfaceItems({
   });
 }
 
-export function buildMechanismSlotSurfaceItems({
+function buildTemplateSurfaceItem({
+  assets,
+  item,
   page,
-  surfaceItems = [],
+  slots,
 }: {
+  assets: Asset[];
+  item: MechanismSurfaceTemplateItem;
   page: Page;
-  surfaceItems?: PageSurfaceItem[];
-}): PageSurfaceItem[] {
-  const template = getMechanismTemplate(page.mechanism.templateId);
-  const surfaceBoundAssetSlotIds = new Set(
-    surfaceItems.flatMap((item) =>
-      item.binding.type === "mechanismSlot" &&
-      item.renderAs.kind === "asset-window"
-        ? [item.binding.slotId]
-        : []
-    )
+  slots: Record<string, SlotValue>;
+}): PageSurfaceItem {
+  if ("slotId" in item) {
+    return buildMechanismSlotSurfaceItem({ assets, item, page, slots });
+  }
+
+  return buildTextContentSurfaceItem({ item, page });
+}
+
+function buildMechanismSlotSurfaceItem({
+  assets,
+  item,
+  page,
+  slots,
+}: {
+  assets: Asset[];
+  item:
+    | MechanismSurfaceAssetContentTemplateItem
+    | MechanismSurfaceEditTargetTemplateItem;
+  page: Page;
+  slots: Record<string, SlotValue>;
+}): PageSurfaceItem {
+  const base = {
+    anchor: item.anchor,
+    binding: { type: "mechanismSlot" as const, slotId: item.slotId },
+    id: item.id,
+    label: item.label,
+    placement: item.placement,
+    role: "primary-content" as const,
+  };
+
+  if (item.renderAs === "asset-content") {
+    const source = assetImageSource(slotAsset(assets, slots, item.slotId));
+
+    return {
+      ...base,
+      renderAs: {
+        hasContent: Boolean(source),
+        imageFit: item.imageFit,
+        kind: "asset-content" as const,
+        materialPresetId: resolveSurfaceMaterialPreset(
+          item.materialPreset,
+          page
+        ),
+        placeholderLayerName: item.placeholderLayerName,
+        source,
+      },
+    };
+  }
+
+  return {
+    ...base,
+    renderAs: {
+      hasContent: projectAssetIdsForSlotValue(slots[item.slotId]).length > 0,
+      kind: "edit-target" as const,
+    },
+  };
+}
+
+function buildTextContentSurfaceItem({
+  item,
+  page,
+}: {
+  item: MechanismSurfaceTextContentTemplateItem;
+  page: Page;
+}): PageSurfaceItem {
+  const fallbackPlacement =
+    item.placement ?? defaultPageTextPlacement(page, item.binding);
+  const surfacePlacement = resolvePageTextPlacement(
+    page,
+    item.binding,
+    fallbackPlacement,
+    item.anchor
   );
+  const text = textForBinding(page, item.binding);
 
-  return (template?.contentSlots ?? [])
-    .filter(isMechanismAssetSlot)
-    .filter(
-      (slot) => Boolean(slot.editBounds) && !surfaceBoundAssetSlotIds.has(slot.id)
-    )
-    .map((slot): PageSurfaceItem => {
-      const bounds = slot.editBounds;
-
-      if (!bounds) {
-        throw new Error("Expected mechanism asset slot edit bounds.");
-      }
-
-      const slotValue = page.mechanism.content[slot.id];
-
-      return {
-        anchor: { type: "page" },
-        binding: { type: "mechanismSlot", slotId: slot.id },
-        id: `surface-slot-${page.mechanism.templateId}-${slot.id}`,
-        label: slot.label,
-        placement: {
-          height: bounds.height,
-          rotation: bounds.rotation,
-          width: bounds.width,
-          x: bounds.x,
-          y: bounds.y,
-          zIndex: 900,
-        },
-        renderAs: {
-          contentVisible: false,
-          hasContent: projectAssetIdsForSlotValue(slotValue).length > 0,
-          kind: "asset-window",
-          source: "",
-        },
-        role: "primary-content",
-      };
-    });
+  return {
+    anchor: item.anchor,
+    binding: item.binding,
+    id: item.id,
+    label: item.label,
+    placement: surfacePlacement,
+    renderAs: {
+      kind: "text-content" as const,
+      node: createTextNode(page, {
+        binding: item.binding,
+        label: item.label,
+        placement: surfacePlacement,
+        text: formatMechanismSurfaceText(text, item.format),
+        variant: item.variant,
+        anchor: item.anchor,
+      }),
+    },
+    role: "text" as const,
+  };
 }
 
 function textForBinding(page: Page, binding: PageTextBinding) {

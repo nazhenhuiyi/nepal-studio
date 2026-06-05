@@ -106,12 +106,8 @@ export function PageDetailPanel({
       page.mechanism.templateId === "emotion-static" ||
       (template?.skins.length ?? 0) > 1
     : false;
-  const hasPilotSlots = Boolean(
-    template?.contentSlots.some(
-      (slot) =>
-        isMechanismAssetSlot(slot) &&
-        slot.acceptedCapabilities?.some((capability) => capability !== "original-photo")
-    )
+  const hasContentAssetSlots = Boolean(
+    template?.contentSlots.some((slot) => isMechanismAssetSlot(slot))
   );
   const pageStatus = pageValidation?.computedStatus ?? "draft";
 
@@ -224,7 +220,7 @@ export function PageDetailPanel({
                 paperPreset={paperPreset}
                 selectedCanvasNode={selectedCanvasNode}
                 showMechanismSettings={hasMechanismSettings}
-                showSlotEditor={hasPilotSlots}
+                showSlotEditor={hasContentAssetSlots}
                 onOpenDecoration={openDecorationEditor}
                 onOpenMechanism={openMechanismEditor}
                 onOpenPaper={openPaperEditor}

@@ -5,6 +5,7 @@ import {
   collectMechanismVisualSlots,
   collectPageAssetRefs,
   createProjectAssetSlotValue,
+  isMechanismAssetSlot,
   mergeProjectAsset,
   moveMechanismAssetGroupItem,
   removeAssetFromMechanismAssetGroup,
@@ -13,12 +14,16 @@ import {
   updateMechanismSkinOverride,
 } from "../src/shared/mechanisms/asset-slots";
 import { materialNoteFeatureAssetPlacement } from "../src/shared/mechanisms/emotion-static";
-import { getMechanismTemplate } from "../src/shared/mechanisms/templates";
+import {
+  getMechanismTemplate,
+  mechanismTemplates,
+} from "../src/shared/mechanisms/templates";
 import type {
   Asset,
   AssetUse,
   Field,
   MechanismAssetSlot,
+  MechanismSurfaceItem,
   MechanismVisualSlot,
   NepalProjectDocument,
   Page,
@@ -281,7 +286,7 @@ describe("page mechanism asset helpers", () => {
     });
   });
 
-  it("defines plug-in asset generation rules for the three pilot mechanism slots", () => {
+  it("defines asset generation rules and explicit surface edit targets", () => {
     expect(contentAssetSlot("pull-tab", "pullCard")).toMatchObject({
       acceptedCapabilities: [
         "paper-doll",
@@ -290,13 +295,53 @@ describe("page mechanism asset helpers", () => {
         "transparent-cutout",
         "photo-card",
       ],
-      editBounds: {
-        height: 360,
-        width: 216,
-        x: 252,
-        y: 188,
-      },
       label: "抽出的票根内容",
+    });
+    expect(surfaceItem("pull-tab", "surface-item-pull-card")).toMatchObject({
+      anchor: { type: "mechanismPart", partId: "pull-tab-card" },
+      renderAs: "asset-content",
+      slotId: "pullCard",
+    });
+    expect(surfaceItem("cover", "surface-item-cover-image")).toMatchObject({
+      anchor: { type: "page" },
+      renderAs: "edit-target",
+      slotId: "coverImage",
+    });
+    expect(surfaceItem("accordion", "surface-item-accordion-items")).toMatchObject({
+      anchor: { type: "page" },
+      renderAs: "edit-target",
+      slotId: "accordionItems",
+    });
+    expect(surfaceItem("polaroid", "surface-item-polaroid-photo")).toMatchObject({
+      anchor: {
+        type: "mechanismPart",
+        partId: "polaroid-paper",
+        side: "front",
+      },
+      renderAs: "edit-target",
+      slotId: "photoAsset",
+    });
+    expect(surfaceItem("wish-bottle", "surface-item-wish-bottle-photo")).toMatchObject({
+      anchor: { type: "mechanismPart", partId: "wish-bottle-photo" },
+      renderAs: "edit-target",
+      slotId: "wishPhoto",
+    });
+    expect(surfaceItem("light-reveal", "surface-item-light-background")).toMatchObject({
+      anchor: { type: "page" },
+      renderAs: "edit-target",
+      slotId: "backgroundAsset",
+    });
+    expect(surfaceItem("film-projector", "surface-item-film-projection-photo")).toMatchObject({
+      anchor: { type: "page" },
+      renderAs: "edit-target",
+      slotId: "projectedPhoto",
+    });
+    expect(
+      surfaceItem("stop-motion-fireworks", "surface-item-fireworks-summary-items")
+    ).toMatchObject({
+      anchor: { type: "page" },
+      renderAs: "edit-target",
+      slotId: "summaryItems",
     });
     expect(contentAssetSlot("open-window", "windowImage")).toMatchObject({
       acceptedCapabilities: [
@@ -305,13 +350,18 @@ describe("page mechanism asset helpers", () => {
         "photo-card",
         "original-photo",
       ],
-      editBounds: {
+      label: "窗后画面",
+    });
+    expect(surfaceItem("open-window", "surface-item-open-window-image")).toMatchObject({
+      anchor: { type: "mechanismPart", partId: "open-window-inside" },
+      placement: {
         height: 354,
         width: 354,
-        x: 184,
-        y: 318,
+        x: 0,
+        y: 0,
       },
-      label: "窗后画面",
+      renderAs: "edit-target",
+      slotId: "windowImage",
     });
     expect(contentAssetSlot("pocket", "pocketItems")).toMatchObject({
       acceptedCapabilities: [
@@ -320,13 +370,18 @@ describe("page mechanism asset helpers", () => {
         "transparent-cutout",
         "original-photo",
       ],
-      editBounds: {
-        height: 448,
-        width: 352,
-        x: 184,
-        y: 374,
-      },
       label: "口袋里的小卡片",
+    });
+    expect(surfaceItem("pocket", "surface-item-pocket-items")).toMatchObject({
+      anchor: { type: "mechanismPart", partId: "pocket-card" },
+      placement: {
+        height: 266,
+        width: 228,
+        x: 62,
+        y: 66,
+      },
+      renderAs: "edit-target",
+      slotId: "pocketItems",
     });
     expect(contentAssetSlot("starry-tunnel", "skyImage")).toMatchObject({
       acceptedCapabilities: [
@@ -334,13 +389,18 @@ describe("page mechanism asset helpers", () => {
         "comic-panel",
         "original-photo",
       ],
-      editBounds: {
+      label: "星空背景",
+    });
+    expect(surfaceItem("starry-tunnel", "surface-item-starry-sky-image")).toMatchObject({
+      anchor: { type: "page" },
+      placement: {
         height: 552,
         width: 456,
         x: 132,
         y: 158,
       },
-      label: "星空背景",
+      renderAs: "edit-target",
+      slotId: "skyImage",
     });
     expect(contentAssetSlot("starry-tunnel", "leftCharacter")).toMatchObject({
       acceptedCapabilities: [
@@ -349,14 +409,21 @@ describe("page mechanism asset helpers", () => {
         "portrait-character",
         "transparent-cutout",
       ],
-      editBounds: {
+      label: "左侧剪纸人物",
+    });
+    expect(
+      surfaceItem("starry-tunnel", "surface-item-starry-left-character")
+    ).toMatchObject({
+      anchor: { type: "page" },
+      placement: {
         height: 232,
         rotation: -2,
         width: 190,
         x: 150,
         y: 542,
       },
-      label: "左侧剪纸人物",
+      renderAs: "edit-target",
+      slotId: "leftCharacter",
     });
     expect(contentAssetSlot("starry-tunnel", "rightCharacter")).toMatchObject({
       acceptedCapabilities: [
@@ -365,14 +432,21 @@ describe("page mechanism asset helpers", () => {
         "portrait-character",
         "transparent-cutout",
       ],
-      editBounds: {
+      label: "右侧剪纸人物",
+    });
+    expect(
+      surfaceItem("starry-tunnel", "surface-item-starry-right-character")
+    ).toMatchObject({
+      anchor: { type: "page" },
+      placement: {
         height: 242,
         rotation: 2,
         width: 192,
         x: 386,
         y: 534,
       },
-      label: "右侧剪纸人物",
+      renderAs: "edit-target",
+      slotId: "rightCharacter",
     });
     expect(contentAssetSlot("emotion-static", "featureAsset")).toMatchObject({
       acceptedCapabilities: [
@@ -383,12 +457,78 @@ describe("page mechanism asset helpers", () => {
         "stamp",
         "transparent-cutout",
       ],
-      editBounds: materialNoteFeatureAssetPlacement,
       label: "小照片/卡片",
+    });
+    expect(surfaceItem("emotion-static", "surface-item-emotion-feature-asset")).toMatchObject({
+      anchor: { type: "page" },
+      placement: {
+        ...materialNoteFeatureAssetPlacement,
+        zIndex: 900,
+      },
+      renderAs: "edit-target",
+      slotId: "featureAsset",
     });
     expect(
       contentAssetSlot("emotion-static", "featureAsset").acceptedCapabilities
     ).not.toContain("background-scene");
+  });
+
+  it("declares an explicit surface item for every content asset slot", () => {
+    for (const template of mechanismTemplates) {
+      const assetSlotIds = template.contentSlots
+        .filter((slot) => isMechanismAssetSlot(slot))
+        .map((slot) => slot.id);
+      const surfaceSlotIds = new Set(
+        template.surface?.items
+          .map((item) => ("slotId" in item ? item.slotId : ""))
+          .filter(Boolean)
+      );
+
+      for (const slotId of assetSlotIds) {
+        expect(
+          surfaceSlotIds.has(slotId),
+          `${template.id}.${slotId} must declare a surface item`
+        ).toBe(true);
+      }
+    }
+  });
+
+  it("keeps surface bindings aligned with content slot types", () => {
+    for (const template of mechanismTemplates) {
+      const contentSlots = new Map(
+        template.contentSlots.map((slot) => [slot.id, slot])
+      );
+
+      for (const item of template.surface?.items ?? []) {
+        if (item.renderAs === "text-content") {
+          if (item.binding.type === "mechanismSlot") {
+            const slot = contentSlots.get(item.binding.slotId);
+
+            expect(
+              Boolean(slot),
+              `${template.id}.${item.id} references missing text slot ${item.binding.slotId}`
+            ).toBe(true);
+            expect(
+              slot?.type,
+              `${template.id}.${item.id} must bind text-content to a text slot`
+            ).toBe("text");
+          }
+
+          continue;
+        }
+
+        const slot = contentSlots.get(item.slotId);
+
+        expect(
+          Boolean(slot),
+          `${template.id}.${item.id} references missing asset slot ${item.slotId}`
+        ).toBe(true);
+        expect(
+          Boolean(slot && isMechanismAssetSlot(slot)),
+          `${template.id}.${item.id} must bind ${item.renderAs} to an asset content slot`
+        ).toBe(true);
+      }
+    }
   });
 
   it("replaces a single content asset without touching skin selection", () => {
@@ -630,6 +770,21 @@ function contentAssetSlot(
   }
 
   return slot;
+}
+
+function surfaceItem(
+  templateId: Page["mechanism"]["templateId"],
+  itemId: string
+): MechanismSurfaceItem {
+  const item = getMechanismTemplate(templateId)?.surface?.items.find(
+    (candidate) => candidate.id === itemId
+  );
+
+  if (!item) {
+    throw new Error(`Missing surface item ${templateId}.${itemId}`);
+  }
+
+  return item;
 }
 
 function visualSlot(

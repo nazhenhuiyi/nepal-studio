@@ -45,13 +45,13 @@ type PageSurfaceItemBase = {
   placement: PageLayoutPlacement;
 };
 
-export type PageSurfaceAssetWindowItem = PageSurfaceItemBase & {
+export type PageSurfaceAssetContentItem = PageSurfaceItemBase & {
   binding: Extract<PageSurfaceItemBinding, { type: "mechanismSlot" }>;
   renderAs: {
     contentVisible?: boolean;
     hasContent?: boolean;
     imageFit?: "contain" | "cover";
-    kind: "asset-window";
+    kind: "asset-content";
     materialPresetId?: MechanismMaterialPresetId;
     placeholderLayerName?: string;
     source: string;
@@ -59,14 +59,23 @@ export type PageSurfaceAssetWindowItem = PageSurfaceItemBase & {
   role: "primary-content";
 };
 
-export type PageSurfaceTextItem = PageSurfaceItemBase & {
+export type PageSurfaceEditTargetItem = PageSurfaceItemBase & {
+  binding: Extract<PageSurfaceItemBinding, { type: "mechanismSlot" }>;
+  renderAs: {
+    hasContent?: boolean;
+    kind: "edit-target";
+  };
+  role: "primary-content";
+};
+
+export type PageSurfaceTextContentItem = PageSurfaceItemBase & {
   binding: Extract<
     PageSurfaceItemBinding,
     { type: "mechanismSlot" } | { type: "pageField" }
   >;
   renderAs: {
     editWhenEmpty?: boolean;
-    kind: "text";
+    kind: "text-content";
     node: PageTextLayerNode;
   };
   role: "text";
@@ -79,8 +88,9 @@ export type PageSurfaceDecorationItem = PageSurfaceItemBase & {
 };
 
 export type PageSurfaceItem =
-  | PageSurfaceAssetWindowItem
-  | PageSurfaceTextItem
+  | PageSurfaceAssetContentItem
+  | PageSurfaceEditTargetItem
+  | PageSurfaceTextContentItem
   | PageSurfaceDecorationItem;
 
 type PageSurfaceLayerProps = {
@@ -103,7 +113,7 @@ type SurfaceTransformKind = "move" | "rotate" | "scale";
 type SurfaceTransformState = {
   centerPoint: LocalPoint;
   hasMoved: boolean;
-  item: PageSurfaceTextItem;
+  item: PageSurfaceTextContentItem;
   kind: SurfaceTransformKind;
   latestLocalPlacement: PageLayoutPlacement;
   latestPage: Page;
@@ -145,6 +155,7 @@ export function PageSurfaceLayer({
       (item) =>
         item.role === "text" ||
         (item.role === "primary-content" &&
+          item.renderAs.kind === "asset-content" &&
           item.renderAs.contentVisible !== false)
     );
   const hasEditItems =
@@ -192,17 +203,19 @@ function SurfaceContentLayer({
   items: PageSurfaceItem[];
 }) {
   const assetItems = items.filter(
-    (item): item is PageSurfaceAssetWindowItem =>
-      item.role === "primary-content" && item.renderAs.contentVisible !== false
+    (item): item is PageSurfaceAssetContentItem =>
+      item.role === "primary-content" &&
+      item.renderAs.kind === "asset-content" &&
+      item.renderAs.contentVisible !== false
   );
   const textItems = items.filter(
-    (item): item is PageSurfaceTextItem => item.role === "text"
+    (item): item is PageSurfaceTextContentItem => item.role === "text"
   );
 
   return (
     <>
       {assetItems.map((item) => (
-        <SurfaceAssetWindow item={item} key={item.id} />
+        <SurfaceAssetContent item={item} key={item.id} />
       ))}
       {textItems.length > 0 ? (
         <PageTextLayer
@@ -214,7 +227,7 @@ function SurfaceContentLayer({
   );
 }
 
-function SurfaceAssetWindow({ item }: { item: PageSurfaceAssetWindowItem }) {
+function SurfaceAssetContent({ item }: { item: PageSurfaceAssetContentItem }) {
   const { placement, renderAs } = item;
   const style = placementStyle(placement);
 
@@ -278,14 +291,15 @@ function SurfaceEditOverlay({
   const assetItems = useMemo(
     () =>
       items.filter(
-        (item): item is PageSurfaceAssetWindowItem => item.role === "primary-content"
+        (item): item is PageSurfaceAssetContentItem | PageSurfaceEditTargetItem =>
+          item.role === "primary-content"
       ),
     [items]
   );
   const textItems = useMemo(
     () =>
       items.filter(
-        (item): item is PageSurfaceTextItem =>
+        (item): item is PageSurfaceTextContentItem =>
           item.role === "text" &&
           !item.renderAs.node.hidden &&
           (item.renderAs.editWhenEmpty || Boolean(item.renderAs.node.text.trim()))
@@ -306,7 +320,7 @@ function SurfaceEditOverlay({
     return null;
   }
 
-  function selectTextItem(item: PageSurfaceTextItem) {
+  function selectTextItem(item: PageSurfaceTextContentItem) {
     const anchor = textTargetAnchor(item.anchor);
     const node: CanvasNodeRef = {
       ...(anchor ? { anchor } : {}),
@@ -319,7 +333,7 @@ function SurfaceEditOverlay({
 
   function beginTransform(
     event: PointerEvent<HTMLElement>,
-    item: PageSurfaceTextItem,
+    item: PageSurfaceTextContentItem,
     kind: SurfaceTransformKind
   ) {
     if (!canEdit) {
@@ -486,26 +500,29 @@ function SurfaceSlotHandle({
   item,
   onEditSlot,
 }: {
-  item: PageSurfaceAssetWindowItem;
+  item: PageSurfaceAssetContentItem | PageSurfaceEditTargetItem;
   onEditSlot?: (slotId: string) => void;
 }) {
-  const hasAsset = item.renderAs.hasContent ?? Boolean(item.renderAs.source);
+  const hasAsset =
+    item.renderAs.hasContent ??
+    (item.renderAs.kind === "asset-content" ? Boolean(item.renderAs.source) : false);
 
   return (
     <div
       className={cn(
-        "absolute rounded-md border border-dashed",
+        "pointer-events-none absolute rounded-md border border-dashed",
         hasAsset ? "border-primary/55 bg-primary/5" : "border-amber-500/75 bg-amber-100/25"
       )}
       data-surface-edit-item={item.id}
       data-surface-edit-handle="true"
+      data-surface-edit-render={item.renderAs.kind}
       data-surface-edit-role={item.role}
       style={placementStyle(item.placement)}
     >
       <button
         aria-label={`编辑插槽：${item.label}`}
         className={cn(
-          "pointer-events-auto absolute left-2 top-2 max-w-[calc(100%-16px)] truncate rounded-sm px-2 py-1 text-left text-[0.625rem] font-medium shadow-sm outline-none transition focus-visible:ring-2 focus-visible:ring-ring/40",
+          "pointer-events-auto absolute left-2 top-2 flex max-w-[calc(100%-16px)] items-center gap-1 rounded-sm px-2 py-1 text-left text-[0.625rem] font-medium shadow-sm outline-none transition focus-visible:ring-2 focus-visible:ring-ring/40",
           hasAsset ? "bg-primary text-primary-foreground" : "bg-amber-500 text-white"
         )}
         type="button"
@@ -514,7 +531,10 @@ function SurfaceSlotHandle({
           onEditSlot?.(item.binding.slotId);
         }}
       >
-        {hasAsset ? item.label : `空位 · ${item.label}`}
+        <PenLine className="size-3 shrink-0" aria-hidden="true" />
+        <span className="truncate">
+          {hasAsset ? item.label : `空位 · ${item.label}`}
+        </span>
       </button>
     </div>
   );
@@ -530,7 +550,7 @@ function SurfaceTextHandle({
   onSelect,
   selected,
 }: {
-  item: PageSurfaceTextItem;
+  item: PageSurfaceTextContentItem;
   onDoubleClick: () => void;
   onEdit: () => void;
   onMovePointerDown: (event: PointerEvent<HTMLDivElement>) => void;
@@ -607,7 +627,7 @@ function SurfaceTextHandle({
 
 function applySurfaceTextPlacement(
   page: Page,
-  item: PageSurfaceTextItem,
+  item: PageSurfaceTextContentItem,
   localPlacement: PageLayoutPlacement,
   updatedAt?: string
 ) {
@@ -759,7 +779,7 @@ function hasPlacementChanged(
   );
 }
 
-function surfaceTextItemKey(item: PageSurfaceTextItem) {
+function surfaceTextItemKey(item: PageSurfaceTextContentItem) {
   return `text:${textTargetKey({
     anchor: textTargetAnchor(item.anchor),
     binding: item.renderAs.node.binding,

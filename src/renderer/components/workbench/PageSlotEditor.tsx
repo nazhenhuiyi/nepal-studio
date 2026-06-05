@@ -68,14 +68,18 @@ export function PageSlotEditor({
   projectDocument,
   projectRootPath,
 }: PageSlotEditorProps) {
-  const slots = useMemo(() => collectPilotSlots(page), [page]);
+  const slots = useMemo(() => collectContentAssetSlots(page), [page]);
   const slotKey = useMemo(() => slots.map((slot) => slot.id).join("\u0000"), [
     slots,
   ]);
   const slotIds = useMemo(() => (slotKey ? slotKey.split("\u0000") : []), [
     slotKey,
   ]);
-  const [selectedSlotId, setSelectedSlotId] = useState(() => slots[0]?.id ?? "");
+  const [selectedSlotId, setSelectedSlotId] = useState(() =>
+    preferredSlotId && slots.some((slot) => slot.id === preferredSlotId)
+      ? preferredSlotId
+      : slots[0]?.id ?? ""
+  );
   const selectedSlot = useMemo(
     () => slots.find((slot) => slot.id === selectedSlotId) ?? slots[0] ?? null,
     [selectedSlotId, slots]
@@ -138,7 +142,7 @@ export function PageSlotEditor({
   if (!selectedSlot) {
     return (
       <section className="grid h-full place-items-center bg-card p-8 text-center text-xs text-muted-foreground">
-        这一页还没有可试点的素材插槽。
+        这一页还没有素材插槽。
       </section>
     );
   }
@@ -236,69 +240,77 @@ export function PageSlotEditor({
             </section>
 
             <section className="grid gap-3 border-t border-border pt-4">
-              <div className="grid gap-1">
-                <h5 className="m-0 text-sm font-semibold tracking-normal">
-                  让 Codex 生成并放入
-                </h5>
-                <p className="m-0 text-xs leading-5 text-muted-foreground">
-                  选择一张原始素材，Codex 会用图片生成工具把它做成可用于页面的视觉变体。
-                </p>
-              </div>
-
-              <label className="grid gap-1 text-xs text-muted-foreground">
-                原始素材
-                <select
-                  className="h-9 rounded-md border border-input bg-background px-2 text-xs text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
-                  disabled={sourceAssets.length === 0 || Boolean(generatingCapability)}
-                  value={selectedSourceAssetId}
-                  onChange={(event) => setSelectedSourceAssetId(event.target.value)}
-                >
-                  {sourceAssets.length > 0 ? (
-                    sourceAssets.map((asset) => (
-                      <option key={asset.id} value={asset.id}>
-                        {assetLabel(asset)}
-                      </option>
-                    ))
-                  ) : (
-                    <option value="">没有可生成的图片素材</option>
-                  )}
-                </select>
-              </label>
-
-              <div className="grid gap-2">
-                {generationCapabilities.map((capability) => (
-                  <div
-                    className="grid gap-2 rounded-md border border-border bg-background/75 p-3"
-                    key={capability}
-                  >
-                    <div className="grid gap-1">
-                      <span className="text-sm font-medium text-foreground">
-                        {capabilityLabels[capability]}
-                      </span>
-                      <span className="text-xs leading-5 text-muted-foreground">
-                        生成一个适合此位置的{capabilityLabels[capability]}素材。
-                      </span>
-                    </div>
-                    <Button
-                      className="w-fit"
-                      disabled={
-                        !selectedSourceAssetId || Boolean(generatingCapability)
-                      }
-                      size="sm"
-                      type="button"
-                      variant="secondary"
-                      onClick={() => void generateAndPlace(capability)}
-                    >
-                      {generatingCapability === capability ? (
-                        <Loader2 className="animate-spin" aria-hidden="true" />
-                      ) : (
-                        <Sparkles aria-hidden="true" />
-                      )}
+              {generationCapabilities.length > 0 ? (
+                <>
+                  <div className="grid gap-1">
+                    <h5 className="m-0 text-sm font-semibold tracking-normal">
                       让 Codex 生成并放入
-                    </Button>
+                    </h5>
+                    <p className="m-0 text-xs leading-5 text-muted-foreground">
+                      选择一张原始素材，Codex 会用图片生成工具把它做成可用于页面的视觉变体。
+                    </p>
                   </div>
-                ))}
-              </div>
+
+                  <label className="grid gap-1 text-xs text-muted-foreground">
+                    原始素材
+                    <select
+                      className="h-9 rounded-md border border-input bg-background px-2 text-xs text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
+                      disabled={sourceAssets.length === 0 || Boolean(generatingCapability)}
+                      value={selectedSourceAssetId}
+                      onChange={(event) => setSelectedSourceAssetId(event.target.value)}
+                    >
+                      {sourceAssets.length > 0 ? (
+                        sourceAssets.map((asset) => (
+                          <option key={asset.id} value={asset.id}>
+                            {assetLabel(asset)}
+                          </option>
+                        ))
+                      ) : (
+                        <option value="">没有可生成的图片素材</option>
+                      )}
+                    </select>
+                  </label>
+
+                  <div className="grid gap-2">
+                    {generationCapabilities.map((capability) => (
+                      <div
+                        className="grid gap-2 rounded-md border border-border bg-background/75 p-3"
+                        key={capability}
+                      >
+                        <div className="grid gap-1">
+                          <span className="text-sm font-medium text-foreground">
+                            {capabilityLabels[capability]}
+                          </span>
+                          <span className="text-xs leading-5 text-muted-foreground">
+                            生成一个适合此位置的{capabilityLabels[capability]}素材。
+                          </span>
+                        </div>
+                        <Button
+                          className="w-fit"
+                          disabled={
+                            !selectedSourceAssetId || Boolean(generatingCapability)
+                          }
+                          size="sm"
+                          type="button"
+                          variant="secondary"
+                          onClick={() => void generateAndPlace(capability)}
+                        >
+                          {generatingCapability === capability ? (
+                            <Loader2 className="animate-spin" aria-hidden="true" />
+                          ) : (
+                            <Sparkles aria-hidden="true" />
+                          )}
+                          让 Codex 生成并放入
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <p className="m-0 rounded-md border border-dashed border-border px-3 py-3 text-xs leading-5 text-muted-foreground">
+                  这个位置没有指定生成变体类型，可以直接从右侧放入现成素材。
+                </p>
+              )}
 
               {errorMessage ? (
                 <p className="m-0 rounded-md border border-destructive/25 bg-destructive/10 px-3 py-2 text-xs leading-5 text-destructive">
@@ -431,12 +443,11 @@ function SlotAssetRow({
   );
 }
 
-function collectPilotSlots(page: Page) {
+function collectContentAssetSlots(page: Page) {
   const template = getMechanismTemplate(page.mechanism.templateId);
 
   return (template?.contentSlots ?? []).filter(
-    (slot): slot is MechanismAssetSlot =>
-      isMechanismAssetSlot(slot) && slotGenerationCapabilities(slot).length > 0
+    (slot): slot is MechanismAssetSlot => isMechanismAssetSlot(slot)
   );
 }
 
@@ -471,11 +482,14 @@ function isAssetCompatibleWithSlot(
   }
 
   const capabilities = resolveAssetCapabilities(asset);
+  const matchesCapability =
+    Boolean(slot.acceptedCapabilities?.length) &&
+    capabilities.some((capability) => slot.acceptedCapabilities?.includes(capability));
+  const matchesAssetType =
+    !slot.acceptedAssetTypes?.length ||
+    slot.acceptedAssetTypes.includes(asset.type);
 
-  return (
-    !slot.acceptedCapabilities?.length ||
-    capabilities.some((capability) => slot.acceptedCapabilities?.includes(capability))
-  );
+  return matchesCapability || (!slot.acceptedCapabilities?.length && matchesAssetType);
 }
 
 function resolveAssetCapabilities(asset: Asset): AssetCapability[] {

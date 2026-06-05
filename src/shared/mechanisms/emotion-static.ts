@@ -1,6 +1,6 @@
 import type {
   EmotionStaticVariantId,
-  MechanismSlotEditBounds,
+  MechanismSurfaceBounds,
   MechanismSettings,
   PageLayoutPlacement,
   PageTextStyle,
@@ -83,7 +83,7 @@ export const materialNoteFeatureAssetPlacement = {
   width: 220,
   x: 394,
   y: 604,
-} satisfies MechanismSlotEditBounds;
+} satisfies MechanismSurfaceBounds;
 
 const defaultEmotionStaticTextStyles = {
   body: {
