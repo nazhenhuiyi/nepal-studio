@@ -11,8 +11,8 @@ import { cn } from "@/lib/utils";
 import type { PageTextBinding } from "@shared/types";
 import { MechanismCanvasFrame } from "../canvas/MechanismCanvasFrame";
 import type { MechanismRendererProps } from "../registry/mechanism-renderer-types";
-import { MechanismCanvasEditLayer } from "../canvas/MechanismCanvasEditLayer";
-import { PageTextLayer, type PageTextLayerNode } from "../canvas/PageTextLayer";
+import { PageSurfaceTextLayer } from "../canvas/PageSurfaceTextLayer";
+import type { PageTextLayerNode } from "../canvas/PageTextLayer";
 import {
   assetImageSource,
   fieldText,
@@ -236,6 +236,7 @@ export function WishBottleMechanism({
 
   return (
     <MechanismCanvasFrame
+      assets={assets}
       page={page}
       aria-label={`${fieldText(page.title) || "许愿瓶"}，点击瓶身或向上拖动瓶塞展开愿望纸卷`}
       className={cn(
@@ -383,7 +384,8 @@ export function WishBottleMechanism({
           className="absolute inset-0"
           initial={false}
         >
-          <PageTextLayer
+          <PageSurfaceTextLayer
+          page={page}
             layerName="wish-bottle-scroll"
             nodes={textNodeContext.scrollTextNodes}
           />
@@ -437,14 +439,10 @@ export function WishBottleMechanism({
         );
       })}
 
-      <PageTextLayer
+      <PageSurfaceTextLayer
+        page={page}
         layerName="wish-bottle"
         nodes={textNodeContext.stageTextNodes}
-      />
-
-      <MechanismCanvasEditLayer
-        page={page}
-        textNodes={textNodeContext.allTextNodes}
       />
     </MechanismCanvasFrame>
   );
@@ -497,7 +495,6 @@ function createWishBottleTextNodes(
   const scrollTextNodes = [wishTextNode, signatureTextNode];
 
   return {
-    allTextNodes: [...stageTextNodes, ...scrollTextNodes],
     scrollTextNodes,
     stageTextNodes,
   };

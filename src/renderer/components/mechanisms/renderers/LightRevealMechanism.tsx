@@ -12,11 +12,8 @@ import { clamp } from "@/lib/math";
 import { cn } from "@/lib/utils";
 import { MechanismCanvasFrame } from "../canvas/MechanismCanvasFrame";
 import type { MechanismRendererProps } from "../registry/mechanism-renderer-types";
-import { MechanismCanvasEditLayer } from "../canvas/MechanismCanvasEditLayer";
-import {
-  PageTextLayer,
-  type PageTextLayerNode,
-} from "../canvas/PageTextLayer";
+import { PageSurfaceTextLayer } from "../canvas/PageSurfaceTextLayer";
+import type { PageTextLayerNode } from "../canvas/PageTextLayer";
 import {
   assetImageSource,
   fieldText,
@@ -85,7 +82,6 @@ export function LightRevealMechanism({
     surfaceText: visibleText,
     surfaceTextHidden: false,
   });
-  const textNodes = [...stageTextNodes, ...revealTextNodes];
   const isCanvasEditing = canvasMode === "edit";
   const backgroundTitle = fieldText(backgroundAsset?.title);
   const spotlightStyle: SpotlightStyle = {
@@ -223,6 +219,7 @@ export function LightRevealMechanism({
 
   return (
     <MechanismCanvasFrame
+      assets={assets}
       page={page}
       ref={stageRef}
       aria-label={`${fieldText(page.title) || "光照揭示页"}，移动黄色光片查看隐藏文字`}
@@ -271,11 +268,12 @@ export function LightRevealMechanism({
         className="pointer-events-none absolute inset-0 z-[55]"
         data-stage-overlay-layer="light-stage"
       >
-        <PageTextLayer layerName="light-stage" nodes={stageTextNodes} />
+        <PageSurfaceTextLayer page={page} layerName="light-stage" nodes={stageTextNodes} />
       </div>
       <FlashlightPaper isDragging={isDragging} />
       <SpotlightGlow isDragging={isDragging} />
       <RevealTextLayer
+        page={page}
         revealStyle={revealStyle}
         textNodes={revealTextNodes}
       />
@@ -286,10 +284,6 @@ export function LightRevealMechanism({
           方向键也可以移动
         </p>
       </div>
-      <MechanismCanvasEditLayer
-        page={page}
-        textNodes={textNodes}
-      />
     </MechanismCanvasFrame>
   );
 }
@@ -317,9 +311,11 @@ function SingleRevealPage() {
 }
 
 function RevealTextLayer({
+  page,
   revealStyle,
   textNodes,
 }: {
+  page: Page;
   revealStyle: RevealMaskStyle;
   textNodes: PageTextLayerNode[];
 }) {
@@ -332,7 +328,7 @@ function RevealTextLayer({
       <div className="absolute left-[14%] right-[14%] top-[18.5%] h-[34.2%] rotate-[0.7deg] overflow-hidden rounded-[3px]">
         <PaperStar className="bottom-[10%] right-[10%] h-6 w-6 rotate-[14deg] text-[#fff19d]" />
       </div>
-      <PageTextLayer layerName="light-reveal" nodes={textNodes} />
+      <PageSurfaceTextLayer page={page} layerName="light-reveal" nodes={textNodes} />
     </div>
   );
 }

@@ -11,8 +11,8 @@ import { cn } from "@/lib/utils";
 import type { PageTextBinding } from "@shared/types";
 import { MechanismCanvasFrame } from "../canvas/MechanismCanvasFrame";
 import type { MechanismRendererProps } from "../registry/mechanism-renderer-types";
-import { MechanismCanvasEditLayer } from "../canvas/MechanismCanvasEditLayer";
-import { PageTextLayer, type PageTextLayerNode } from "../canvas/PageTextLayer";
+import { PageSurfaceTextLayer } from "../canvas/PageSurfaceTextLayer";
+import type { PageTextLayerNode } from "../canvas/PageTextLayer";
 import {
   fieldText,
   resolvedMechanismSlots,
@@ -108,7 +108,7 @@ export function ScratchCardMechanism({
   const hiddenTextHidden = false;
   const dateHidden = false;
   const prizeHidden = false;
-  const { allTextNodes, revealTextNodes, stageTextNodes } =
+  const { revealTextNodes, stageTextNodes } =
     createScratchCardTextNodes(page, {
       dateHidden,
       dateLabelBinding,
@@ -262,6 +262,7 @@ export function ScratchCardMechanism({
 
   return (
     <MechanismCanvasFrame
+      assets={assets}
       page={page}
       aria-label={`${fieldText(page.title) || "刮刮卡"}，拖动刮开银色涂层`}
       className={cn(
@@ -381,10 +382,11 @@ export function ScratchCardMechanism({
         </g>
       </svg>
 
-      <PageTextLayer layerName="scratch-card" nodes={stageTextNodes} />
+      <PageSurfaceTextLayer page={page} layerName="scratch-card" nodes={stageTextNodes} />
 
       <div className="pointer-events-none absolute inset-0 z-30">
-        <PageTextLayer
+        <PageSurfaceTextLayer
+          page={page}
           className="z-[35]"
           layerName="scratch-card-reveal"
           nodes={revealTextNodes}
@@ -439,11 +441,6 @@ export function ScratchCardMechanism({
           />
         </g>
       </svg>
-
-      <MechanismCanvasEditLayer
-        page={page}
-        textNodes={allTextNodes}
-      />
     </MechanismCanvasFrame>
   );
 }
@@ -484,7 +481,6 @@ function createScratchCardTextNodes(
     titleHidden: boolean;
   }
 ): {
-  allTextNodes: PageTextLayerNode[];
   revealTextNodes: PageTextLayerNode[];
   stageTextNodes: PageTextLayerNode[];
 } {
@@ -529,7 +525,6 @@ function createScratchCardTextNodes(
   ];
 
   return {
-    allTextNodes: [...stageTextNodes, ...revealTextNodes],
     revealTextNodes,
     stageTextNodes,
   };

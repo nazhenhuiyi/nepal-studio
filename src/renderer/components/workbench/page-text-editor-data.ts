@@ -3,21 +3,26 @@ import type {
   Field,
   MechanismSlot,
   Page,
+  PageDecorationAnchor,
+  PageLayoutPlacement,
   PageTextBinding,
   PageTextExpression,
   PageTextStyle,
+  PageTextTarget,
   SlotValue,
 } from "@shared/types";
 import {
   defaultEmotionStaticTextStyle,
   defaultPageTextPlacement,
-  isSameTextBinding,
+  isSameTextTarget,
+  resolvePageTextExpression,
   resolvePageTextStyle,
-  textBindingKey,
   textNodeId,
+  textTargetKey,
 } from "@/components/mechanisms/canvas/page-layout";
 import { normalizePageTextStyle } from "@/components/mechanisms/canvas/page-text-style";
 import { normalizePageTextExpression } from "@shared/page-text-expression";
+import { persistedPageDecorationAnchor } from "@shared/page-decoration-anchor";
 
 export type PageTextEditorItem = {
   binding: PageTextBinding;
@@ -25,14 +30,17 @@ export type PageTextEditorItem = {
   expression: PageTextExpression;
   key: string;
   label: string;
+  placement: PageLayoutPlacement;
   required?: boolean;
   style: PageTextStyle;
+  target: PageTextTarget;
   value: string;
 };
 
 export type PageTextEditorDraftCommit = {
   canEditExpression?: boolean;
   expression: PageTextExpression;
+  fallbackPlacement: PageLayoutPlacement;
   style: PageTextStyle;
   value: string;
 };
@@ -57,29 +65,84 @@ export function collectPageTextEditorItems(page: Page): PageTextEditorItem[] {
     }
   }
 
-  const slotItems = [...slotMap.values()].map((slot) => {
-    const binding: PageTextBinding = {
-      type: "mechanismSlot",
-      slotId: slot.id,
-    };
+  const surfaceTextItems =
+    template?.surface?.items.filter((item) => item.renderAs === "text") ?? [];
+  const surfaceMechanismSlotIds = new Set(
+    surfaceTextItems.flatMap((item) =>
+      item.binding.type === "mechanismSlot" ? [item.binding.slotId] : []
+    )
+  );
+  const slotItems = [...slotMap.values()]
+    .filter((slot) => !surfaceMechanismSlotIds.has(slot.id))
+    .map((slot) => {
+      const binding: PageTextBinding = {
+        type: "mechanismSlot",
+        slotId: slot.id,
+      };
 
-    return {
-      binding,
-      group: "机关文字" as const,
-      expression: readPageTextExpression(page, binding),
-      key: textBindingKey(binding),
-      label: slot.label,
-      required: slot.required,
-      style: readPageTextStyle(page, binding),
-      value: readPageTextValue(page, binding),
-    };
+      return createTextEditorItem(page, {
+        binding,
+        label: slot.label,
+        required: slot.required,
+      });
+    });
+  const surfaceItems = surfaceTextItems.map((item) => {
+    const slot =
+      item.binding.type === "mechanismSlot"
+        ? slotMap.get(item.binding.slotId)
+        : undefined;
+
+    return createTextEditorItem(page, {
+      anchor: item.anchor,
+      binding: item.binding,
+      label: item.label,
+      placement: item.placement,
+      required: slot?.required,
+    });
   });
 
-  return slotItems;
+  return [...slotItems, ...surfaceItems];
 }
 
-export function preferredPageTextBinding(page: Page): PageTextBinding | undefined {
-  return collectPageTextEditorItems(page).find((item) => item.value.trim())?.binding;
+function createTextEditorItem(
+  page: Page,
+  {
+    anchor,
+    binding,
+    label,
+    placement,
+    required,
+  }: {
+    anchor?: PageDecorationAnchor;
+    binding: PageTextBinding;
+    label: string;
+    placement?: PageLayoutPlacement;
+    required?: boolean;
+  }
+): PageTextEditorItem {
+  const persistedAnchor = persistedPageDecorationAnchor(anchor);
+  const target = {
+    ...(persistedAnchor ? { anchor: persistedAnchor } : {}),
+    binding,
+  };
+  const fallbackPlacement = placement ?? defaultPageTextPlacement(page, binding);
+
+  return {
+    binding,
+    group: "机关文字",
+    expression: readPageTextExpression(page, target),
+    key: textTargetKey(target),
+    label,
+    placement: fallbackPlacement,
+    required,
+    style: readPageTextStyle(page, target),
+    target,
+    value: readPageTextValue(page, binding),
+  };
+}
+
+export function preferredPageTextTarget(page: Page): PageTextTarget | undefined {
+  return collectPageTextEditorItems(page).find((item) => item.value.trim())?.target;
 }
 
 export function readPageTextValue(page: Page, binding: PageTextBinding) {
@@ -98,19 +161,25 @@ export function readPageTextValue(page: Page, binding: PageTextBinding) {
 
 export function readPageTextStyle(
   page: Page,
-  binding: PageTextBinding
+  targetInput: PageTextBinding | PageTextTarget
 ): PageTextStyle {
-  return resolvePageTextStyle(page, binding, defaultEditorTextStyle(page, binding));
+  const target = normalizeTextTarget(targetInput);
+
+  return resolvePageTextStyle(
+    page,
+    target.binding,
+    defaultEditorTextStyle(page, target.binding),
+    target.anchor
+  );
 }
 
 export function readPageTextExpression(
   page: Page,
-  binding: PageTextBinding
+  targetInput: PageTextBinding | PageTextTarget
 ): PageTextExpression {
-  return (
-    page.layout?.textNodes?.find((node) => isSameTextBinding(node.binding, binding))
-      ?.expression ?? {}
-  );
+  const target = normalizeTextTarget(targetInput);
+
+  return resolvePageTextExpression(page, target.binding, {}, target.anchor);
 }
 
 export function updatePageTextValue(
@@ -156,18 +225,20 @@ export function updatePageTextValue(
 
 export function commitPageTextEditorDraft(
   page: Page,
-  binding: PageTextBinding,
+  targetInput: PageTextBinding | PageTextTarget,
   draft: PageTextEditorDraftCommit,
   updatedAt?: string
 ): Page {
+  const target = normalizeTextTarget(targetInput);
+  const { binding } = target;
   let nextPage = page;
   const normalizedDraftStyle = normalizePageTextStyle(draft.style);
   const normalizedCurrentStyle = normalizePageTextStyle(
-    readPageTextStyle(page, binding)
+    readPageTextStyle(page, target)
   );
   const normalizedDraftExpression = normalizePageTextExpression(draft.expression);
   const normalizedCurrentExpression = normalizePageTextExpression(
-    readPageTextExpression(page, binding)
+    readPageTextExpression(page, target)
   );
 
   if (draft.value !== readPageTextValue(page, binding)) {
@@ -177,9 +248,10 @@ export function commitPageTextEditorDraft(
   if (!sameJson(normalizedDraftStyle, normalizedCurrentStyle)) {
     nextPage = updatePageTextStyle(
       nextPage,
-      binding,
+      target,
       normalizedDraftStyle,
-      updatedAt
+      updatedAt,
+      draft.fallbackPlacement
     );
   }
 
@@ -189,9 +261,10 @@ export function commitPageTextEditorDraft(
   ) {
     nextPage = updatePageTextExpression(
       nextPage,
-      binding,
+      target,
       normalizedDraftExpression,
-      updatedAt
+      updatedAt,
+      draft.fallbackPlacement
     );
   }
 
@@ -200,15 +273,17 @@ export function commitPageTextEditorDraft(
 
 export function updatePageTextStyle(
   page: Page,
-  binding: PageTextBinding,
+  targetInput: PageTextBinding | PageTextTarget,
   style: PageTextStyle,
-  updatedAt?: string
+  updatedAt?: string,
+  fallbackPlacement?: PageLayoutPlacement
 ): Page {
+  const target = normalizeTextTarget(targetInput);
   const textNodes = page.layout?.textNodes ?? [];
   const normalizedStyle = normalizePageTextStyle(style);
   let didReplace = false;
   const nextTextNodes = textNodes.map((node) => {
-    if (!isSameTextBinding(node.binding, binding)) {
+    if (!isSameTextTarget(node, target)) {
       return node;
     }
 
@@ -222,9 +297,10 @@ export function updatePageTextStyle(
 
   if (!didReplace && Object.keys(normalizedStyle).length > 0) {
     nextTextNodes.push({
-      binding,
-      id: textNodeId(binding),
-      placement: defaultPageTextPlacement(page, binding),
+      ...(target.anchor ? { anchor: target.anchor } : {}),
+      binding: target.binding,
+      id: textNodeId(target.binding, target.anchor),
+      placement: fallbackPlacement ?? defaultPageTextPlacement(page, target.binding),
       style: normalizedStyle,
     });
   }
@@ -245,15 +321,17 @@ export function updatePageTextStyle(
 
 export function updatePageTextExpression(
   page: Page,
-  binding: PageTextBinding,
+  targetInput: PageTextBinding | PageTextTarget,
   expression: PageTextExpression,
-  updatedAt?: string
+  updatedAt?: string,
+  fallbackPlacement?: PageLayoutPlacement
 ): Page {
+  const target = normalizeTextTarget(targetInput);
   const textNodes = page.layout?.textNodes ?? [];
   const normalizedExpression = normalizePageTextExpression(expression);
   let didReplace = false;
   const nextTextNodes = textNodes.map((node) => {
-    if (!isSameTextBinding(node.binding, binding)) {
+    if (!isSameTextTarget(node, target)) {
       return node;
     }
 
@@ -270,10 +348,11 @@ export function updatePageTextExpression(
 
   if (!didReplace && Object.keys(normalizedExpression).length > 0) {
     nextTextNodes.push({
-      binding,
+      ...(target.anchor ? { anchor: target.anchor } : {}),
+      binding: target.binding,
       expression: normalizedExpression,
-      id: textNodeId(binding),
-      placement: defaultPageTextPlacement(page, binding),
+      id: textNodeId(target.binding, target.anchor),
+      placement: fallbackPlacement ?? defaultPageTextPlacement(page, target.binding),
     });
   }
 
@@ -289,6 +368,12 @@ export function updatePageTextExpression(
     },
     updatedAt: updatedAt ?? page.updatedAt,
   };
+}
+
+function normalizeTextTarget(
+  targetInput: PageTextBinding | PageTextTarget
+): PageTextTarget {
+  return "binding" in targetInput ? targetInput : { binding: targetInput };
 }
 
 function defaultEditorTextStyle(page: Page, binding: PageTextBinding): PageTextStyle {

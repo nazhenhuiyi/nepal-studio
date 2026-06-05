@@ -9,6 +9,14 @@ import type {
   PageDecorationKind,
 } from "../src/shared/types";
 
+function surfaceTextLayer(layerName: string) {
+  return `data-surface-layer-name="${layerName}"`;
+}
+
+function surfaceEditItem(layerName: string, slotId: string) {
+  return `data-surface-edit-item="surface-text-${layerName}-mechanismSlot-${slotId}"`;
+}
+
 describe("mechanism renderer smoke", () => {
   it("renders emotion static without a page doodle layer", () => {
     const html = renderToString(
@@ -328,7 +336,7 @@ describe("mechanism renderer smoke", () => {
     const html = renderToString(
       <MechanismPreview assets={[]} page={createLightRevealPageWithTextLayout()} />
     );
-    const revealLayerStart = html.indexOf('data-text-layer="light-reveal"');
+    const revealLayerStart = html.indexOf(surfaceTextLayer("light-reveal"));
     const revealTextStart = html.indexOf('data-text-binding="mechanismSlot:revealText"');
 
     expect(revealLayerStart).toBeGreaterThan(-1);
@@ -386,17 +394,28 @@ describe("mechanism renderer smoke", () => {
     );
     expect(html).toContain("上上签");
     expect(html).toContain("一切都顺顺顺");
-    expect(html).toContain('data-text-layer="fortune-draw"');
+    expect(html).toContain(surfaceTextLayer("fortune-draw"));
+  });
+
+  it("exposes the custom fortune stick text through surface edit handles", () => {
+    const html = renderToString(
+      <MechanismPreview
+        assets={[]}
+        canvasMode="edit"
+        page={createFortuneDrawPage()}
+        onPageChange={() => undefined}
+      />
+    );
+
+    expect(html).toContain(surfaceEditItem("fortune-draw-stick", "fortuneText"));
   });
 
   it("renders retro gachapon capsule text in the revealed note layer", () => {
     const html = renderToString(
       <MechanismPreview assets={[]} page={createRetroGachaponPage()} />
     );
-    const stageLayerStart = html.indexOf('data-text-layer="retro-gachapon"');
-    const noteLayerStart = html.indexOf(
-      'data-text-layer="retro-gachapon-note"'
-    );
+    const stageLayerStart = html.indexOf(surfaceTextLayer("retro-gachapon"));
+    const noteLayerStart = html.indexOf(surfaceTextLayer("retro-gachapon-note"));
     const capsuleTextStart = html.indexOf(
       'data-text-binding="mechanismSlot:capsuleText"'
     );
@@ -416,8 +435,8 @@ describe("mechanism renderer smoke", () => {
     const html = renderToString(
       <MechanismPreview assets={[]} page={createScratchCardPage()} />
     );
-    const stageLayerStart = html.indexOf('data-text-layer="scratch-card"');
-    const revealLayerStart = html.indexOf('data-text-layer="scratch-card-reveal"');
+    const stageLayerStart = html.indexOf(surfaceTextLayer("scratch-card"));
+    const revealLayerStart = html.indexOf(surfaceTextLayer("scratch-card-reveal"));
     const hiddenTextStart = html.indexOf(
       'data-text-binding="mechanismSlot:hiddenText"'
     );
@@ -434,10 +453,10 @@ describe("mechanism renderer smoke", () => {
     const html = renderToString(
       <MechanismPreview assets={[]} page={createLuckyWheelPage()} />
     );
-    const stageLayerStart = html.indexOf('data-text-layer="lucky-wheel"');
+    const stageLayerStart = html.indexOf(surfaceTextLayer("lucky-wheel"));
     const wheelStart = html.indexOf('data-lucky-wheel="wheel"');
     const pointerStart = html.indexOf('data-lucky-wheel="pointer"');
-    const resultLayerStart = html.indexOf('data-text-layer="lucky-wheel-result"');
+    const resultLayerStart = html.indexOf(surfaceTextLayer("lucky-wheel-result"));
     const resultTextStart = html.indexOf(
       'data-text-binding="mechanismSlot:resultText"'
     );
@@ -451,17 +470,28 @@ describe("mechanism renderer smoke", () => {
     expect(html).toContain("中奖：今晚一起散步。");
   });
 
+  it("exposes lucky wheel options through a surface edit handle", () => {
+    const html = renderToString(
+      <MechanismPreview
+        assets={[]}
+        canvasMode="edit"
+        page={createLuckyWheelPage()}
+        onPageChange={() => undefined}
+      />
+    );
+
+    expect(html).toContain(surfaceEditItem("lucky-wheel-options", "wheelOptions"));
+  });
+
   it("renders like button character, arm, and response layer", () => {
     const html = renderToString(
       <MechanismPreview assets={[]} page={createLikeButtonPage()} />
     );
-    const stageLayerStart = html.indexOf('data-text-layer="like-button"');
+    const stageLayerStart = html.indexOf(surfaceTextLayer("like-button"));
     const armStart = html.indexOf('data-like-button="arm"');
     const characterStart = html.indexOf('data-like-button="character"');
     const responsePaperStart = html.indexOf('data-like-button="response-paper"');
-    const responseLayerStart = html.indexOf(
-      'data-text-layer="like-button-response"'
-    );
+    const responseLayerStart = html.indexOf(surfaceTextLayer("like-button-response"));
     const responseTextStart = html.indexOf(
       'data-text-binding="mechanismSlot:likeResponse"'
     );
@@ -483,13 +513,11 @@ describe("mechanism renderer smoke", () => {
       <MechanismPreview assets={[]} page={createWishBottlePage()} />
     );
     const scrollLayerStart = html.indexOf('data-wish-bottle-layer="scroll"');
-    const scrollTextLayerStart = html.indexOf(
-      'data-text-layer="wish-bottle-scroll"'
-    );
+    const scrollTextLayerStart = html.indexOf(surfaceTextLayer("wish-bottle-scroll"));
     const wishTextStart = html.indexOf(
       'data-text-binding="mechanismSlot:wishText"'
     );
-    const stageLayerStart = html.indexOf('data-text-layer="wish-bottle"');
+    const stageLayerStart = html.indexOf(surfaceTextLayer("wish-bottle"));
 
     expect(scrollLayerStart).toBeGreaterThan(-1);
     expect(scrollTextLayerStart).toBeGreaterThan(scrollLayerStart);
@@ -503,8 +531,8 @@ describe("mechanism renderer smoke", () => {
     const html = renderToString(
       <MechanismPreview assets={[]} page={createPolaroidPage()} />
     );
-    const frontLayerStart = html.indexOf('data-text-layer="polaroid-front"');
-    const backLayerStart = html.indexOf('data-text-layer="polaroid-back"');
+    const frontLayerStart = html.indexOf(surfaceTextLayer("polaroid-front"));
+    const backLayerStart = html.indexOf(surfaceTextLayer("polaroid-back"));
     const captionTextStart = html.indexOf(
       'data-text-binding="mechanismSlot:photoCaption"'
     );
@@ -518,7 +546,7 @@ describe("mechanism renderer smoke", () => {
     expect(backTextStart).toBeGreaterThan(backLayerStart);
     expect(html).toContain("这一刻先别褪色");
     expect(html).toContain("以后翻到这张，记得我们真的一起亮过。");
-    expect(html).toContain('data-text-layer="polaroid"');
+    expect(html).toContain(surfaceTextLayer("polaroid"));
   });
 
   it("resolves project-relative asset paths before rendering mechanisms", () => {
@@ -610,12 +638,12 @@ describe("mechanism renderer smoke", () => {
     const imageStart = html.indexOf('data-open-window-layer="inside-image"');
     const leftDoorStart = html.indexOf('data-open-window-layer="left-door"');
     const rightDoorStart = html.indexOf('data-open-window-layer="right-door"');
-    const stageTextLayerStart = html.indexOf('data-text-layer="open-window"');
+    const stageTextLayerStart = html.indexOf(surfaceTextLayer("open-window"));
     const leftDoorTextLayerStart = html.indexOf(
-      'data-text-layer="open-window-left-door"'
+      surfaceTextLayer("open-window-left-door")
     );
     const rightDoorTextLayerStart = html.indexOf(
-      'data-text-layer="open-window-right-door"'
+      surfaceTextLayer("open-window-right-door")
     );
 
     expect(html).toContain('data-open-window-layer="paper-panel"');
@@ -629,7 +657,7 @@ describe("mechanism renderer smoke", () => {
     expect(html).toContain("想你");
     expect(html).toContain("会亮");
     expect(html).toContain("你会看到，我们还是亮着的。");
-    expect(html.slice(leftDoorTextLayerStart, leftDoorTextLayerStart + 520)).toContain(
+    expect(html.slice(leftDoorTextLayerStart, leftDoorTextLayerStart + 760)).toContain(
       "writing-mode:vertical-rl"
     );
   });
@@ -656,7 +684,7 @@ describe("mechanism renderer smoke", () => {
     );
     const activeCardStart = html.indexOf('data-pocket-layer="active-card"');
     const pocketFrontStart = html.indexOf('data-pocket-layer="pocket-front"');
-    const cardTextLayerStart = html.indexOf('data-text-layer="pocket-card"');
+    const cardTextLayerStart = html.indexOf(surfaceTextLayer("pocket-card"));
     const cardNoteStart = html.indexOf('data-text-binding="mechanismSlot:cardNote"');
 
     expect(html).toContain('data-pocket-layer="fan-cards"');
@@ -706,6 +734,7 @@ describe("mechanism renderer smoke", () => {
         assets={createAccordionAssets()}
         canvasMode="edit"
         page={createAccordionPage()}
+        onPageChange={() => undefined}
       />
     );
     const foldsStart = html.indexOf('data-accordion-layer="folds"');
@@ -716,7 +745,7 @@ describe("mechanism renderer smoke", () => {
     expect(html).toContain('data-accordion-layer="pull-tab-paper"');
     expect(html).toContain('data-accordion-layer="pull-tab-label"');
     expect(html).not.toContain('data-accordion-layer="tape-pieces"');
-    expect(html).not.toContain('data-text-layer="accordion-note"');
+    expect(html).not.toContain(surfaceTextLayer("accordion-note"));
     expect(foldsStart).toBeGreaterThan(-1);
     expect(html.match(/data-accordion-fold=/g)?.length).toBe(5);
     expect(html).toContain('data-accordion-fold="asset-accordion-photo"');
@@ -727,6 +756,9 @@ describe("mechanism renderer smoke", () => {
     expect(html).toContain("拉开这一段");
     expect(html).not.toContain("路上的照片");
     expect(html).not.toContain("车票");
+    expect(html).toContain(surfaceEditItem("accordion-manual-text", "foldCaptions"));
+    expect(html).toContain(surfaceEditItem("accordion-manual-text", "closingNote"));
+    expect(html).toContain(surfaceEditItem("accordion-manual-text", "pullHint"));
   });
 
   it("renders accordion activated review state expanded", () => {
@@ -758,7 +790,7 @@ describe("mechanism renderer smoke", () => {
     expect(html).not.toContain('data-fireworks-layer="summary-card"');
     expect(html).not.toContain('data-fireworks-layer="burst-streaks"');
     expect(html).toContain('data-fireworks-layer="timeline"');
-    expect(html).toContain('data-text-layer="stop-motion-fireworks"');
+    expect(html).toContain(surfaceTextLayer("stop-motion-fireworks"));
     expect(html).toContain("点燃引线");
     expect(html).toContain("阶段完成");
   });
@@ -808,7 +840,7 @@ describe("mechanism renderer smoke", () => {
     expect(html).toContain('data-film-layer="light-beam"');
     expect(html).toContain('data-film-layer="empty-screen"');
     expect(html).toContain('data-film-layer="play-button"');
-    expect(html).toContain('data-text-layer="film-projector"');
+    expect(html).toContain(surfaceTextLayer("film-projector"));
     expect(html).toContain('data-text-binding="mechanismSlot:filmLines"');
     expect(html).toContain('data-text-binding="mechanismSlot:playHint"');
     expect(html).toContain("那天风很轻。");
@@ -851,7 +883,7 @@ describe("mechanism renderer smoke", () => {
     expect(html).toContain('data-piano-layer="play-button"');
     expect(html).toContain('data-piano-layer="handdrawn-play-mark"');
     expect(html).toContain('data-piano-layer="floating-notes"');
-    expect(html).toContain('data-text-layer="piano"');
+    expect(html).toContain(surfaceTextLayer("piano"));
     expect(html.match(/data-piano-key=/g)?.length).toBe(13);
     expect(html).toContain('data-text-binding="mechanismSlot:songTitle"');
     expect(html).toContain('data-text-binding="mechanismSlot:playHint"');
@@ -903,11 +935,32 @@ describe("mechanism renderer smoke", () => {
       />
     );
 
-    expect(html).toContain('data-canvas-mode="edit"');
-    expect(html).toContain("文字：醒目短句");
-    expect(html).toContain("文字：情绪正文");
-    expect(html).toContain("文字：角落小字");
+    expect(html).toContain('data-surface-edit-layer="true"');
+    expect(html).toContain(surfaceEditItem("emotion-static", "headline"));
+    expect(html).toContain(surfaceEditItem("emotion-static", "body"));
+    expect(html).toContain(surfaceEditItem("emotion-static", "tinyNote"));
+    expect(html).toContain("醒目短句");
+    expect(html).toContain("情绪正文");
+    expect(html).toContain("角落小字");
     expect(html).not.toContain('data-text-binding="mechanismSlot:headline"');
+  });
+
+  it("keeps page decorations editable on templates without surface decoration items", () => {
+    const page = withDecorations(createEmotionStaticPage(true), [
+      createDecoration("page-sticker", "sticker", "sticker-01"),
+    ]);
+    const html = renderToString(
+      <MechanismPreview
+        assets={[]}
+        canvasMode="edit"
+        page={page}
+        onPageChange={() => undefined}
+      />
+    );
+    const handles =
+      html.match(/data-decoration-local-edit-handle="true"/g) ?? [];
+
+    expect(handles).toHaveLength(1);
   });
 
   it("renders emotion static text when the editable slots are filled", () => {
@@ -915,7 +968,7 @@ describe("mechanism renderer smoke", () => {
       <MechanismPreview assets={[]} page={createEmotionStaticPage(true)} />
     );
 
-    expect(html).toContain('data-text-layer="emotion-static"');
+    expect(html).toContain(surfaceTextLayer("emotion-static"));
     expect(html).toContain('data-text-binding="mechanismSlot:headline"');
     expect(html).toContain('data-text-binding="mechanismSlot:body"');
     expect(html).toContain('data-text-binding="mechanismSlot:tinyNote"');

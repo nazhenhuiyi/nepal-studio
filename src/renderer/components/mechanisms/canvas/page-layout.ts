@@ -3,11 +3,13 @@ import type {
   MechanismTemplateId,
   Page,
   PageDecoration,
+  PageDecorationAnchor,
   PageLayoutPlacement,
   PageTextBinding,
   PageTextExpression,
   PageTextLayoutNode,
   PageTextStyle,
+  PageTextTarget,
 } from "@shared/types";
 import {
   getEmotionStaticTextPlacement,
@@ -23,9 +25,14 @@ import {
   MECHANISM_CANVAS_HEIGHT,
   MECHANISM_CANVAS_WIDTH,
 } from "./MechanismCanvasFrame";
+import {
+  isSamePageDecorationAnchor as isSameDecorationAnchor,
+  persistedPageDecorationAnchor,
+  pageDecorationAnchorKey as decorationAnchorKey,
+} from "@shared/page-decoration-anchor";
 
 export type CanvasNodeRef =
-  | { type: "text"; binding: PageTextBinding }
+  | ({ type: "text" } & PageTextTarget)
   | { type: "decoration"; decorationId: string };
 
 const genericTextPlacements = {
@@ -591,7 +598,13 @@ export function applyCanvasNodePlacement(
   updatedAt?: string
 ): Page {
   if (node.type === "text") {
-    return upsertPageTextPlacement(page, node.binding, placement, updatedAt);
+    return upsertPageTextPlacement(
+      page,
+      node.binding,
+      placement,
+      updatedAt,
+      node.anchor
+    );
   }
 
   if (node.type === "decoration") {
@@ -609,11 +622,11 @@ export function applyCanvasNodePlacement(
 export function resolvePageTextPlacement(
   page: Page,
   binding: PageTextBinding,
-  fallbackPlacement: PageLayoutPlacement
+  fallbackPlacement: PageLayoutPlacement,
+  anchor?: PageDecorationAnchor
 ) {
   return (
-    page.layout?.textNodes?.find((node) => isSameTextBinding(node.binding, binding))
-      ?.placement ?? fallbackPlacement
+    findPageTextLayoutNode(page, binding, anchor)?.placement ?? fallbackPlacement
   );
 }
 
@@ -631,11 +644,10 @@ export function resolveCurrentPageTextPlacement(
 export function resolvePageTextStyle(
   page: Page,
   binding: PageTextBinding,
-  fallbackStyle: PageTextStyle = {}
+  fallbackStyle: PageTextStyle = {},
+  anchor?: PageDecorationAnchor
 ): PageTextStyle {
-  const savedStyle = page.layout?.textNodes?.find((node) =>
-    isSameTextBinding(node.binding, binding)
-  )?.style;
+  const savedStyle = findPageTextLayoutNode(page, binding, anchor)?.style;
 
   return savedStyle ? { ...fallbackStyle, ...savedStyle } : fallbackStyle;
 }
@@ -643,10 +655,13 @@ export function resolvePageTextStyle(
 export function resolvePageTextExpression(
   page: Page,
   binding: PageTextBinding,
-  fallbackExpression: PageTextExpression = {}
+  fallbackExpression: PageTextExpression = {},
+  anchor?: PageDecorationAnchor
 ): PageTextExpression {
-  const savedExpression = page.layout?.textNodes?.find((node) =>
-    isSameTextBinding(node.binding, binding)
+  const savedExpression = findPageTextLayoutNode(
+    page,
+    binding,
+    anchor
   )?.expression;
   const normalizedFallback = normalizePageTextExpression(fallbackExpression);
   const normalizedSaved = normalizePageTextExpression(savedExpression);
@@ -700,17 +715,20 @@ export function upsertPageTextPlacement(
   page: Page,
   binding: PageTextBinding,
   placement: PageLayoutPlacement,
-  updatedAt?: string
+  updatedAt?: string,
+  anchor?: PageDecorationAnchor
 ): Page {
+  const persistedAnchor = persistedPageDecorationAnchor(anchor);
   const textNodes = page.layout?.textNodes ?? [];
   let didReplace = false;
   const nextNode: PageTextLayoutNode = {
-    id: textNodeId(binding),
+    ...(persistedAnchor ? { anchor: persistedAnchor } : {}),
+    id: textNodeId(binding, persistedAnchor),
     binding,
     placement,
   };
   const nextTextNodes = textNodes.map((node) => {
-    if (!isSameTextBinding(node.binding, binding)) {
+    if (!isSameTextLayoutTarget(node, binding, persistedAnchor)) {
       return node;
     }
 
@@ -935,8 +953,58 @@ export function textBindingKey(binding: PageTextBinding) {
   return `mechanismSlot:${binding.slotId}`;
 }
 
-export function textNodeId(binding: PageTextBinding) {
-  return `text-${textBindingKey(binding).replace(":", "-")}`;
+export function textTargetKey(target: PageTextTarget) {
+  const persistedAnchor = persistedPageDecorationAnchor(target.anchor);
+
+  if (!persistedAnchor) {
+    return textBindingKey(target.binding);
+  }
+
+  return `${textBindingKey(target.binding)}@${decorationAnchorKey(persistedAnchor)}`;
+}
+
+export function isSameTextTarget(first: PageTextTarget, second: PageTextTarget) {
+  return (
+    isSameTextBinding(first.binding, second.binding) &&
+    isSameDecorationAnchor(first.anchor, second.anchor)
+  );
+}
+
+export function textNodeId(
+  binding: PageTextBinding,
+  anchor?: PageDecorationAnchor
+) {
+  const persistedAnchor = persistedPageDecorationAnchor(anchor);
+  const bindingId = textBindingKey(binding).replace(":", "-");
+
+  if (!persistedAnchor) {
+    return `text-${bindingId}`;
+  }
+
+  return `text-${bindingId}-${decorationAnchorKey(persistedAnchor).replace(/:/g, "-")}`;
+}
+
+function findPageTextLayoutNode(
+  page: Page,
+  binding: PageTextBinding,
+  anchor?: PageDecorationAnchor
+) {
+  const matchingNodes =
+    page.layout?.textNodes?.filter((node) => isSameTextBinding(node.binding, binding)) ??
+    [];
+
+  return matchingNodes.find((node) => isSameDecorationAnchor(node.anchor, anchor));
+}
+
+function isSameTextLayoutTarget(
+  node: PageTextLayoutNode,
+  binding: PageTextBinding,
+  anchor?: PageDecorationAnchor
+) {
+  return (
+    isSameTextBinding(node.binding, binding) &&
+    isSameDecorationAnchor(node.anchor, anchor)
+  );
 }
 
 function compactPageLayout(layout: Page["layout"]): Page["layout"] {

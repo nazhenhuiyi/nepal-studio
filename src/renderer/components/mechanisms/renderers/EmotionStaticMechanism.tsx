@@ -7,8 +7,8 @@ import {
 import type { Asset, MechanismSlotEditBounds, PageTextBinding } from "@shared/types";
 import { MechanismCanvasFrame } from "../canvas/MechanismCanvasFrame";
 import type { MechanismRendererProps } from "../registry/mechanism-renderer-types";
-import { MechanismCanvasEditLayer } from "../canvas/MechanismCanvasEditLayer";
-import { PageTextLayer, type PageTextLayerNode } from "../canvas/PageTextLayer";
+import { PageSurfaceTextLayer } from "../canvas/PageSurfaceTextLayer";
+import type { PageTextLayerNode } from "../canvas/PageTextLayer";
 import {
   assetImageSource,
   fieldText,
@@ -38,6 +38,7 @@ export function EmotionStaticMechanism({
 
   return (
     <MechanismCanvasFrame
+      assets={assets}
       page={page}
       className="bg-[#fbf7ee]"
       outerClassName={canvasOuterClassName}
@@ -48,11 +49,11 @@ export function EmotionStaticMechanism({
       {variantId === "material-note" ? (
         <MaterialFeatureCard asset={featureAsset} />
       ) : null}
-      <PageTextLayer layerName="emotion-static" nodes={textNodes} />
-      <MechanismCanvasEditLayer
+      <PageSurfaceTextLayer
         page={page}
+        layerName="emotion-static"
+        nodes={textNodes}
         showEmptyTextHandles
-        textNodes={textNodes}
       />
     </MechanismCanvasFrame>
   );

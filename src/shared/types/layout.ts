@@ -5,6 +5,74 @@ export type PageTextBinding =
   | { type: "pageField"; field: "title" | "story" }
   | { type: "mechanismSlot"; slotId: string };
 
+export type PageTextRenderVariant =
+  | "accordion-closing-note"
+  | "accordion-hint"
+  | "accordion-title"
+  | "title"
+  | "body"
+  | "birthday-cake-hint"
+  | "birthday-cake-title"
+  | "birthday-cake-wish"
+  | "cover-hint"
+  | "cover-subtitle"
+  | "cover-title"
+  | "emotion-static-body"
+  | "emotion-static-headline"
+  | "emotion-static-note"
+  | "fortune-caption"
+  | "fortune-hint"
+  | "fortune-stick-vertical"
+  | "fireworks-hint"
+  | "fireworks-intro"
+  | "fireworks-note"
+  | "fireworks-seal"
+  | "film-projector-hint"
+  | "film-projector-line"
+  | "gachapon-capsule-note"
+  | "gachapon-hint"
+  | "gachapon-label"
+  | "gift-hint"
+  | "scratch-date"
+  | "scratch-hidden-text"
+  | "scratch-hint"
+  | "scratch-prize"
+  | "scratch-title"
+  | "wheel-hint"
+  | "wheel-options"
+  | "wheel-result"
+  | "wheel-title"
+  | "like-hint"
+  | "like-prompt"
+  | "like-response"
+  | "like-title"
+  | "wish-bottle-hint"
+  | "wish-bottle-label"
+  | "wish-bottle-signature"
+  | "wish-bottle-text"
+  | "pull-card-vertical"
+  | "light-surface"
+  | "light-reveal"
+  | "hint"
+  | "open-window-door"
+  | "open-window-hint"
+  | "open-window-inside-note"
+  | "open-window-title"
+  | "piano-caption"
+  | "piano-hint"
+  | "piano-song-title"
+  | "piano-title"
+  | "starry-tunnel-caption"
+  | "starry-tunnel-hint"
+  | "starry-tunnel-title"
+  | "pocket-card-note"
+  | "pocket-hint"
+  | "pocket-label"
+  | "polaroid-back-note"
+  | "polaroid-caption"
+  | "polaroid-date"
+  | "polaroid-hint";
+
 export type PageLayoutPlacement = {
   x: number;
   y: number;
@@ -22,6 +90,16 @@ export type PageDecorationAnchor =
       itemId?: string;
       side?: "front" | "back";
     };
+export type PageMechanismPartAnchor = Extract<
+  PageDecorationAnchor,
+  { type: "mechanismPart" }
+>;
+export type PageTextAnchor = PageMechanismPartAnchor;
+
+export type PageTextTarget = {
+  anchor?: PageTextAnchor;
+  binding: PageTextBinding;
+};
 
 export const PAGE_DECORATION_KINDS = [
   "postmark",
@@ -110,6 +188,7 @@ export type PageTextExpression = {
 };
 
 export type PageTextLayoutNode = {
+  anchor?: PageTextAnchor;
   id: string;
   binding: PageTextBinding;
   placement: PageLayoutPlacement;

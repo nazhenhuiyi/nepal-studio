@@ -1,14 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { buildPageSurfaceItems } from "../src/renderer/components/mechanisms/canvas/page-surface-items";
-import {
-  canvasPlacementToPullTabCardLocal,
-  createPullTabSurfaceContract,
-  pullTabCardLocalPlacementToCanvas,
-} from "../src/renderer/components/mechanisms/renderers/pull-tab-surface-contract";
 import type {
   AssetSlotValue,
   Field,
   Page,
+  PageDecorationAnchor,
   PageLayoutPlacement,
   SlotValue,
 } from "../src/shared/types";
@@ -18,9 +14,13 @@ const pullCardTextBinding = {
   type: "mechanismSlot" as const,
   slotId: "pullCardText",
 };
+const pullCardAnchor = {
+  type: "mechanismPart",
+  partId: "pull-tab-card",
+} satisfies PageDecorationAnchor;
 
 describe("page surface item builder", () => {
-  it("converts default pull-card text placement into card-local coordinates from contract", () => {
+  it("uses template-declared card-local placement for pull-card text", () => {
     const textItem = buildPullTabPageSurfaceItems(createPullTabPage()).find(
       (item) => item.id === "surface-item-pull-card-text"
     );
@@ -38,52 +38,34 @@ describe("page surface item builder", () => {
       throw new Error("Expected pull-card text surface item.");
     }
 
-    expect(textItem.renderAs.toPagePlacement?.(textItem.placement)).toMatchObject({
-      height: 154,
-      rotation: -1,
-      width: 118,
-      x: 310,
-      y: 318,
-      zIndex: 42,
-    });
+    expect(textItem.anchor).toEqual(pullCardAnchor);
   });
 
-  it("round-trips saved pull-card text placement between canvas and local space", () => {
+  it("uses saved anchor-local pull-card text placement directly", () => {
     const savedPlacement: PageLayoutPlacement = {
       height: 130,
       rotation: 4,
       width: 96,
-      x: 300,
-      y: 290,
+      x: 48,
+      y: 102,
       zIndex: 51,
     };
     const textItem = buildPullTabPageSurfaceItems(
       createPullTabPage({ pullCardTextPlacement: savedPlacement })
     ).find((item) => item.id === "surface-item-pull-card-text");
 
-    expect(canvasPlacementToPullTabCardLocal(savedPlacement)).toEqual({
-      ...savedPlacement,
-      x: 48,
-      y: 102,
-    });
-    expect(textItem?.placement).toMatchObject({ x: 48, y: 102 });
+    expect(textItem?.placement).toEqual(savedPlacement);
 
     if (textItem?.renderAs.kind !== "text") {
       throw new Error("Expected pull-card text surface item.");
     }
 
-    expect(textItem.renderAs.toPagePlacement?.(textItem.placement)).toEqual(
-      savedPlacement
-    );
-    expect(pullTabCardLocalPlacementToCanvas(textItem.placement)).toEqual(
-      savedPlacement
-    );
+    expect(textItem.renderAs.node.placement).toEqual(savedPlacement);
   });
 
   it("keeps a surface asset-window item when pullCard has no bound asset", () => {
     const item = buildPullTabPageSurfaceItems(
-      createPullTabPage({ includePullCard: false }),
-      "soft-fiber"
+      createPullTabPage({ includePullCard: false, skinId: "soft-fiber" })
     ).find((candidate) => candidate.id === "surface-item-pull-card");
 
     expect(item).toMatchObject({
@@ -98,27 +80,23 @@ describe("page surface item builder", () => {
     }
 
     expect(item.renderAs.source).toBe("");
+    expect(item.renderAs.materialPresetId).toBe("soft-fiber");
     expect(item.renderAs.placeholderLayerName).toBe("card-placeholder");
   });
 });
 
-function buildPullTabPageSurfaceItems(
-  page: Page,
-  materialPresetId: "soft-fiber" | "warm-paper" = "warm-paper"
-) {
-  return buildPageSurfaceItems(
-    page,
-    [],
-    createPullTabSurfaceContract({ materialPresetId })
-  );
+function buildPullTabPageSurfaceItems(page: Page) {
+  return buildPageSurfaceItems(page, []);
 }
 
 function createPullTabPage({
   includePullCard = true,
   pullCardTextPlacement,
+  skinId = "default",
 }: {
   includePullCard?: boolean;
   pullCardTextPlacement?: PageLayoutPlacement;
+  skinId?: string;
 } = {}): Page {
   return {
     chapter: field("票根"),
@@ -128,8 +106,9 @@ function createPullTabPage({
       ? {
           textNodes: [
             {
+              anchor: pullCardAnchor,
               binding: pullCardTextBinding,
-              id: "text-mechanismSlot-pullCardText",
+              id: "text-mechanismSlot-pullCardText-mechanismPart-pull-tab-card--",
               placement: pullCardTextPlacement,
             },
           ],
@@ -142,7 +121,7 @@ function createPullTabPage({
         pullHint: textSlot("把票根抽出来"),
       },
       id: "mechanism-pull-tab",
-      skin: { id: "default" },
+      skin: { id: skinId },
       templateId: "pull-tab",
     },
     order: 0,

@@ -2,6 +2,7 @@ import {
   forwardRef,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -10,21 +11,24 @@ import {
 } from "react";
 import { cn } from "@/lib/utils";
 import {
-  DecorationPortalProvider,
+  PageSurfacePortalProvider,
   PageSurfacePortalRenderer,
   SurfaceAnchorSlot,
-} from "@/components/decorations/DecorationPortal";
-import type { PageSurfaceItem } from "./PageSurfaceLayer";
-import type { Page } from "@shared/types";
+} from "@/components/mechanisms/canvas/PageSurfacePortal";
+import {
+  buildMechanismSlotSurfaceItems,
+  buildPageSurfaceItems,
+} from "./page-surface-items";
+import type { Asset, Page } from "@shared/types";
 import type { CanvasPaperPreset } from "./canvas-paper";
 import paperSurfaceStyles from "@/components/paper/PaperSurface.module.css";
 
 type MechanismCanvasFrameProps = HTMLAttributes<HTMLDivElement> & {
+  assets: Asset[];
   children: ReactNode;
   outerClassName?: string;
   page: Page;
   paperPreset?: CanvasPaperPreset;
-  surfaceItems?: PageSurfaceItem[];
 };
 
 export const MECHANISM_CANVAS_WIDTH = 720;
@@ -37,13 +41,13 @@ export const MechanismCanvasFrame = forwardRef<
   MechanismCanvasFrameProps
 >(function MechanismCanvasFrame(
   {
+    assets,
     children,
     className,
     outerClassName,
     page,
     paperPreset,
     style,
-    surfaceItems = [],
     ...frameProps
   },
   ref
@@ -98,6 +102,17 @@ export const MechanismCanvasFrame = forwardRef<
     transformOrigin: "top left",
     width: MECHANISM_CANVAS_WIDTH,
   };
+  const resolvedSurfaceItems = useMemo(() => {
+    const templateSurfaceItems = buildPageSurfaceItems(page, assets);
+
+    return [
+      ...templateSurfaceItems,
+      ...buildMechanismSlotSurfaceItems({
+        page,
+        surfaceItems: templateSurfaceItems,
+      }),
+    ];
+  }, [assets, page]);
 
   return (
     <section
@@ -115,9 +130,9 @@ export const MechanismCanvasFrame = forwardRef<
           )}
           style={stageStyle}
         >
-          <DecorationPortalProvider
+          <PageSurfacePortalProvider
             page={page}
-            surfaceItems={surfaceItems}
+            surfaceItems={resolvedSurfaceItems}
           >
             <SurfaceAnchorSlot className="z-0" surface="decorations" />
             <div
@@ -132,7 +147,7 @@ export const MechanismCanvasFrame = forwardRef<
               surface="editOverlays"
             />
             <PageSurfacePortalRenderer />
-          </DecorationPortalProvider>
+          </PageSurfacePortalProvider>
         </div>
       </div>
     </section>

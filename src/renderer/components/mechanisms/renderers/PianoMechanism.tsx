@@ -12,8 +12,8 @@ import { cn } from "@/lib/utils";
 import type { PageTextBinding } from "@shared/types";
 import { MechanismCanvasFrame } from "../canvas/MechanismCanvasFrame";
 import type { MechanismRendererProps } from "../registry/mechanism-renderer-types";
-import { MechanismCanvasEditLayer } from "../canvas/MechanismCanvasEditLayer";
-import { PageTextLayer, type PageTextLayerNode } from "../canvas/PageTextLayer";
+import { PageSurfaceTextLayer } from "../canvas/PageSurfaceTextLayer";
+import type { PageTextLayerNode } from "../canvas/PageTextLayer";
 import { fieldText, resolvedMechanismSlots, slotText } from "../data/mechanism-data";
 import {
   defaultPageTextPlacement,
@@ -134,6 +134,7 @@ const defaultPianoParticleColors = [
 const pianoPlaybackFinaleDelay = 260;
 
 export function PianoMechanism({
+  assets,
   canvasOuterClassName,
   canvasMode,
   page,
@@ -376,6 +377,7 @@ export function PianoMechanism({
 
   return (
     <MechanismCanvasFrame
+      assets={assets}
       page={page}
       aria-label={createPianoCanvasLabel({
         interactionText: scorePlayHintText,
@@ -498,11 +500,7 @@ export function PianoMechanism({
         ))}
       </div>
 
-      <PageTextLayer layerName="piano" nodes={textNodes} />
-      <MechanismCanvasEditLayer
-        page={page}
-        textNodes={textNodes}
-      />
+      <PageSurfaceTextLayer page={page} layerName="piano" nodes={textNodes} />
     </MechanismCanvasFrame>
   );
 }

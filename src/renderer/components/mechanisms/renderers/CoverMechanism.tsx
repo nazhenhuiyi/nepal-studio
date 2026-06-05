@@ -1,5 +1,4 @@
 import type { PageTextBinding } from "@shared/types";
-import { MechanismCanvasEditLayer } from "../canvas/MechanismCanvasEditLayer";
 import { MechanismCanvasFrame } from "../canvas/MechanismCanvasFrame";
 import {
   assetImageSource,
@@ -9,7 +8,8 @@ import {
   slotText,
 } from "../data/mechanism-data";
 import type { MechanismRendererProps } from "../registry/mechanism-renderer-types";
-import { PageTextLayer, type PageTextLayerNode } from "../canvas/PageTextLayer";
+import { PageSurfaceTextLayer } from "../canvas/PageSurfaceTextLayer";
+import type { PageTextLayerNode } from "../canvas/PageTextLayer";
 import {
   defaultPageTextPlacement,
   resolvePageTextPlacement,
@@ -41,6 +41,7 @@ export function CoverMechanism({
 
   return (
     <MechanismCanvasFrame
+      assets={assets}
       page={page}
       aria-label={bookTitle || "记忆书封面"}
       className="select-none overflow-hidden bg-[#1a1713]"
@@ -81,12 +82,7 @@ export function CoverMechanism({
         }
         data-cover-layer="cover-border"
       />
-      <PageTextLayer nodes={textNodes} />
-      <MechanismCanvasEditLayer
-        page={page}
-        showEmptyTextHandles
-        textNodes={textNodes}
-      />
+      <PageSurfaceTextLayer page={page} nodes={textNodes} />
     </MechanismCanvasFrame>
   );
 }

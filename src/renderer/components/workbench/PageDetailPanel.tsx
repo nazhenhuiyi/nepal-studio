@@ -55,9 +55,12 @@ import type {
   NepalProjectDocument,
   Page,
   PageDecorationAnchor,
+  PageTextAnchor,
   PageTextBinding,
+  PageTextTarget,
   PageValidation,
 } from "@shared/types";
+import { persistedPageDecorationAnchor } from "@shared/page-decoration-anchor";
 
 type PageDetailViewMode = "edit" | "preview";
 
@@ -86,8 +89,8 @@ export function PageDetailPanel({
   const [viewMode, setViewMode] = useState<PageDetailViewMode>("preview");
   const [activeEditor, setActiveEditor] = useState<PageEditorSection | null>(null);
   const [requestedDecorationId, setRequestedDecorationId] = useState("");
-  const [requestedTextBinding, setRequestedTextBinding] =
-    useState<PageTextBinding | null>(null);
+  const [requestedTextTarget, setRequestedTextTarget] =
+    useState<PageTextTarget | null>(null);
   const [requestedSlotId, setRequestedSlotId] = useState("");
   const [highlightDecorationAnchor, setHighlightDecorationAnchor] =
     useState<PageDecorationAnchor | null>(null);
@@ -116,7 +119,7 @@ export function PageDetailPanel({
     setActiveEditor(null);
     setRequestedDecorationId("");
     setHighlightDecorationAnchor(null);
-    setRequestedTextBinding(null);
+    setRequestedTextTarget(null);
     setRequestedSlotId("");
     setSelectedCanvasNode(null);
     setActiveTapeTool(null);
@@ -141,11 +144,20 @@ export function PageDetailPanel({
     setRequestedDecorationId(decorationId ?? "");
   }
 
-  function openTextEditor(binding?: PageTextBinding) {
+  function openTextEditor(binding?: PageTextBinding, anchor?: PageTextAnchor) {
+    const persistedAnchor = persistedPageDecorationAnchor(anchor);
+
     setViewMode("edit");
     setActiveEditor("text");
     setHighlightDecorationAnchor(null);
-    setRequestedTextBinding(binding ?? null);
+    setRequestedTextTarget(
+      binding
+        ? {
+            ...(persistedAnchor ? { anchor: persistedAnchor } : {}),
+            binding,
+          }
+        : null
+    );
   }
 
   function openPaperEditor() {
@@ -317,6 +329,7 @@ export function PageDetailPanel({
           page={page}
           paperPreset={paperPreset}
           projectRootPath={projectRootPath}
+          selectedCanvasNode={selectedCanvasNode}
           onDeleteDecoration={deleteDecoration}
           onEditDecoration={openDecorationEditor}
           onEditSlot={openSlotEditor}
@@ -353,7 +366,7 @@ export function PageDetailPanel({
             </SheetHeader>
             {activeEditor === "text" ? (
               <PageTextEditor
-                preferredBinding={requestedTextBinding}
+                preferredTarget={requestedTextTarget}
                 onPageChange={writePage}
                 page={page}
               />

@@ -22,15 +22,15 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import type {
   Page,
-  PageTextBinding,
   PageTextEmphasisTreatment,
   PageTextExpression,
   PageTextFontFamily,
   PageTextStyle,
+  PageTextTarget,
 } from "@shared/types";
 import { isEmotionStaticTextSlotId } from "@shared/mechanisms/emotion-static";
 import { normalizePageTextExpression } from "@shared/page-text-expression";
-import { textBindingKey } from "@/components/mechanisms/canvas/page-layout";
+import { textTargetKey } from "@/components/mechanisms/canvas/page-layout";
 import {
   normalizePageTextStyle,
   pageTextFontOptions,
@@ -39,14 +39,14 @@ import {
 import {
   collectPageTextEditorItems,
   commitPageTextEditorDraft,
-  preferredPageTextBinding,
+  preferredPageTextTarget,
   type PageTextEditorItem,
 } from "./page-text-editor-data";
 
 type PageTextEditorProps = {
   onPageChange?: (page: Page) => void;
   page: Page;
-  preferredBinding?: PageTextBinding | null;
+  preferredTarget?: PageTextTarget | null;
 };
 
 type PageTextDraft = {
@@ -118,12 +118,12 @@ const defaultTextColor = "#2f261f";
 export function PageTextEditor({
   onPageChange,
   page,
-  preferredBinding,
+  preferredTarget,
 }: PageTextEditorProps) {
   const items = useMemo(() => collectPageTextEditorItems(page), [page]);
-  const fallbackBinding = useMemo(() => preferredPageTextBinding(page), [page]);
-  const explicitPreferredKey = preferredBinding ? textBindingKey(preferredBinding) : "";
-  const fallbackKey = fallbackBinding ? textBindingKey(fallbackBinding) : "";
+  const fallbackTarget = useMemo(() => preferredPageTextTarget(page), [page]);
+  const explicitPreferredKey = preferredTarget ? textTargetKey(preferredTarget) : "";
+  const fallbackKey = fallbackTarget ? textTargetKey(fallbackTarget) : "";
   const initialKey = explicitPreferredKey || fallbackKey || items[0]?.key || "";
   const [activeKey, setActiveKey] = useState(() => initialKey);
   const lastExplicitPreferredKeyRef = useRef("");
@@ -234,10 +234,11 @@ export function PageTextEditor({
     const now = new Date().toISOString();
     const nextPage = commitPageTextEditorDraft(
       page,
-      activeItem.binding,
+      activeItem.target,
       {
         canEditExpression,
         expression: normalizedDraftExpression,
+        fallbackPlacement: activeItem.placement,
         style: normalizedDraftStyle,
         value: draftValue,
       },

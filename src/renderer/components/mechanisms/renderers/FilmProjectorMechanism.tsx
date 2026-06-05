@@ -6,8 +6,8 @@ import { cn } from "@/lib/utils";
 import type { Page, PageTextBinding } from "@shared/types";
 import { MechanismCanvasFrame } from "../canvas/MechanismCanvasFrame";
 import type { MechanismRendererProps } from "../registry/mechanism-renderer-types";
-import { MechanismCanvasEditLayer } from "../canvas/MechanismCanvasEditLayer";
-import { PageTextLayer, type PageTextLayerNode } from "../canvas/PageTextLayer";
+import { PageSurfaceTextLayer } from "../canvas/PageSurfaceTextLayer";
+import type { PageTextLayerNode } from "../canvas/PageTextLayer";
 import {
   assetImageSource,
   fieldText,
@@ -105,6 +105,7 @@ export function FilmProjectorMechanism({
 
   return (
     <MechanismCanvasFrame
+      assets={assets}
       page={page}
       aria-label={stageLabel}
       className="select-none overflow-hidden bg-[#130f0d] outline-none"
@@ -140,11 +141,10 @@ export function FilmProjectorMechanism({
         playDisabled={isCanvasEditing}
       />
       <DustLayer active={projectionStarted} />
-      <PageTextLayer layerName="film-projector" nodes={textNodes} />
-      <MechanismCanvasEditLayer
+      <PageSurfaceTextLayer
         page={page}
-        showEmptyTextHandles
-        textNodes={textNodes}
+        layerName="film-projector"
+        nodes={textNodes}
       />
     </MechanismCanvasFrame>
   );

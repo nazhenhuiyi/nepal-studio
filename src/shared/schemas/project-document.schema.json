@@ -496,11 +496,33 @@
         }
       ]
     },
+    "pageMechanismPartAnchor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "partId"],
+      "properties": {
+        "type": {
+          "const": "mechanismPart"
+        },
+        "partId": {
+          "type": "string"
+        },
+        "itemId": {
+          "type": "string"
+        },
+        "side": {
+          "enum": ["front", "back"]
+        }
+      }
+    },
     "pageTextLayoutNode": {
       "type": "object",
       "additionalProperties": false,
       "required": ["id", "binding", "placement"],
       "properties": {
+        "anchor": {
+          "$ref": "#/$defs/pageMechanismPartAnchor"
+        },
         "id": {
           "type": "string"
         },

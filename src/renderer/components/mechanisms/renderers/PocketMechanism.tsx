@@ -5,17 +5,13 @@ import {
   type ReactNode,
 } from "react";
 import { motion } from "motion/react";
-import { DecorationAnchorSlot } from "@/components/decorations/DecorationPortal";
+import { SurfaceAnchorSlot } from "@/components/mechanisms/canvas/PageSurfacePortal";
 import { cn } from "@/lib/utils";
 import type { Asset, PageTextBinding, SlotValue } from "@shared/types";
 import { MechanismCanvasFrame } from "../canvas/MechanismCanvasFrame";
-import { MechanismSlotOverlay } from "../canvas/MechanismSlotOverlay";
 import type { MechanismRendererProps } from "../registry/mechanism-renderer-types";
-import { MechanismCanvasEditLayer } from "../canvas/MechanismCanvasEditLayer";
-import {
-  PageTextLayer,
-  type PageTextLayerNode,
-} from "../canvas/PageTextLayer";
+import { PageSurfaceTextLayer } from "../canvas/PageSurfaceTextLayer";
+import type { PageTextLayerNode } from "../canvas/PageTextLayer";
 import {
   assetDescription,
   assetImageSource,
@@ -160,7 +156,7 @@ export function PocketMechanism({
     slotId: "pocketHint",
   };
   const hintHidden = false;
-  const { allTextNodes, cardTextNodes, stageTextNodes } =
+  const { cardTextNodes, stageTextNodes } =
     createPocketTextNodes(page, {
       cardNoteBinding,
       cardNoteHidden,
@@ -271,6 +267,7 @@ export function PocketMechanism({
 
   return (
     <MechanismCanvasFrame
+      assets={assets}
       page={page}
       aria-label={`${fieldText(page.title) || "口袋页"}，点击从纸口袋里抽出记忆卡片`}
       className={cn(
@@ -356,12 +353,13 @@ export function PocketMechanism({
             index={normalizedActiveIndex}
             showDetails={cardDetailsVisible}
           >
-            <DecorationAnchorSlot
+            <SurfaceAnchorSlot
               anchor={{ type: "mechanismPart", partId: "pocket-card" }}
             />
           </PocketMemoryCard>
           {cardDetailsVisible ? (
-            <PageTextLayer
+            <PageSurfaceTextLayer
+          page={page}
               className="z-[45]"
               layerName="pocket-card"
               nodes={cardTextNodes}
@@ -401,18 +399,12 @@ export function PocketMechanism({
           draggable={false}
           src={pocketFrontSource}
         />
-        <DecorationAnchorSlot
+        <SurfaceAnchorSlot
           anchor={{ type: "mechanismPart", partId: "pocket-front" }}
         />
       </motion.div>
 
-      <PageTextLayer layerName="pocket" nodes={stageTextNodes} />
-      <MechanismSlotOverlay page={page} />
-
-      <MechanismCanvasEditLayer
-        page={page}
-        textNodes={allTextNodes}
-      />
+      <PageSurfaceTextLayer page={page} layerName="pocket" nodes={stageTextNodes} />
     </MechanismCanvasFrame>
   );
 }
@@ -441,7 +433,6 @@ function createPocketTextNodes(
     labelText: string;
   }
 ): {
-  allTextNodes: PageTextLayerNode[];
   cardTextNodes: PageTextLayerNode[];
   stageTextNodes: PageTextLayerNode[];
 } {
@@ -472,7 +463,6 @@ function createPocketTextNodes(
   ];
 
   return {
-    allTextNodes: [...stageTextNodes, ...cardTextNodes],
     cardTextNodes,
     stageTextNodes,
   };

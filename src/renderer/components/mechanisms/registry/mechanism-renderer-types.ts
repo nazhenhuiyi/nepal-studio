@@ -3,6 +3,7 @@ import type {
   Asset,
   Page,
   PageTextBinding,
+  PageTextAnchor,
 } from "@shared/types";
 import type { CanvasPaperPreset } from "../canvas/canvas-paper";
 import type { CanvasNodeRef } from "../canvas/page-layout";
@@ -27,9 +28,10 @@ export type MechanismEditController = {
   onDraftPageChange?: (page: Page) => void;
   onEditDecoration?: (decorationId: string) => void;
   onEditSlot?: (slotId: string) => void;
-  onEditText?: (binding: PageTextBinding) => void;
+  onEditText?: (binding: PageTextBinding, anchor?: PageTextAnchor) => void;
   onSelectCanvasNode?: (node: CanvasNodeRef | null) => void;
   onTapeToolCommit?: (decorationId: string) => void;
+  selectedCanvasNode?: CanvasNodeRef | null;
 };
 
 export type MechanismRendererProps = MechanismRenderProps;

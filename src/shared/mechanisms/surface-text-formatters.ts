@@ -1,22 +1,4 @@
-import type {
-  MechanismMaterialPresetId,
-  PageLayoutPlacement,
-} from "@shared/types";
-import type { PageSurfaceContract } from "../canvas/page-surface-items";
-
-export const pullTabCardSurfaceOrigin = {
-  x: 252,
-  y: 188,
-};
-
-export const pullTabCardAssetWindowPlacement = {
-  height: 178,
-  rotation: 0,
-  width: 180,
-  x: 18,
-  y: 76,
-  zIndex: 32,
-} satisfies PageLayoutPlacement;
+import type { MechanismSurfaceTextFormat } from "../types";
 
 const pullCardTextColumnLimit = 10;
 const pullCardTextMaxColumnLength = 12;
@@ -39,76 +21,18 @@ const pullCardTextBreakPunctuation = new Set([
   "?",
 ]);
 
-type PullTabSurfaceContractOptions = {
-  materialPresetId: MechanismMaterialPresetId;
-};
+export function formatMechanismSurfaceText(
+  text: string,
+  format?: MechanismSurfaceTextFormat
+) {
+  if (format === "pull-card-vertical-columns") {
+    return formatPullCardText(text);
+  }
 
-export function createPullTabSurfaceContract({
-  materialPresetId,
-}: PullTabSurfaceContractOptions): PageSurfaceContract {
-  const pullCardAnchor = {
-    type: "mechanismPart" as const,
-    partId: "pull-tab-card",
-  };
-
-  return {
-    includeLayoutDecorations: true,
-    items: [
-      {
-        anchor: pullCardAnchor,
-        id: "surface-item-pull-card",
-        imageFit: "contain",
-        label: "抽出的票根内容",
-        materialPresetId,
-        placement: pullTabCardAssetWindowPlacement,
-        placeholderLayerName: "card-placeholder",
-        renderAs: "asset-window",
-        slotId: "pullCard",
-      },
-      {
-        anchor: pullCardAnchor,
-        binding: { type: "mechanismSlot", slotId: "pullCardText" },
-        formatText: formatPullCardText,
-        id: "surface-item-pull-card-text",
-        label: "票根竖排文字",
-        renderAs: "text",
-        toPagePlacement: pullTabCardLocalPlacementToCanvas,
-        toSurfacePlacement: canvasPlacementToPullTabCardLocal,
-        variant: "pull-card-vertical",
-      },
-      {
-        anchor: { type: "page" },
-        binding: { type: "mechanismSlot", slotId: "pullHint" },
-        id: "surface-item-pull-hint",
-        label: "抽拉提示",
-        renderAs: "text",
-        variant: "gift-hint",
-      },
-    ],
-  };
+  return text;
 }
 
-export function canvasPlacementToPullTabCardLocal(
-  placement: PageLayoutPlacement
-): PageLayoutPlacement {
-  return {
-    ...placement,
-    x: placement.x - pullTabCardSurfaceOrigin.x,
-    y: placement.y - pullTabCardSurfaceOrigin.y,
-  };
-}
-
-export function pullTabCardLocalPlacementToCanvas(
-  placement: PageLayoutPlacement
-): PageLayoutPlacement {
-  return {
-    ...placement,
-    x: placement.x + pullTabCardSurfaceOrigin.x,
-    y: placement.y + pullTabCardSurfaceOrigin.y,
-  };
-}
-
-export function formatPullCardText(text: string) {
+function formatPullCardText(text: string) {
   const lines = text
     .replace(/\r\n/g, "\n")
     .split("\n")

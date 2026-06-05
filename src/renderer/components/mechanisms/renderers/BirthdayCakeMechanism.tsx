@@ -1,11 +1,11 @@
 import { useEffect, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { motion } from "motion/react";
-import { DecorationAnchorSlot } from "@/components/decorations/DecorationPortal";
+import { SurfaceAnchorSlot } from "@/components/mechanisms/canvas/PageSurfacePortal";
 import { cn } from "@/lib/utils";
 import type { PageTextBinding } from "@shared/types";
-import { MechanismCanvasEditLayer } from "../canvas/MechanismCanvasEditLayer";
 import { MechanismCanvasFrame } from "../canvas/MechanismCanvasFrame";
-import { PageTextLayer, type PageTextLayerNode } from "../canvas/PageTextLayer";
+import { PageSurfaceTextLayer } from "../canvas/PageSurfaceTextLayer";
+import type { PageTextLayerNode } from "../canvas/PageTextLayer";
 import {
   defaultPageTextPlacement,
   resolvePageTextPlacement,
@@ -81,6 +81,7 @@ export function BirthdayCakeMechanism({
 
   return (
     <MechanismCanvasFrame
+      assets={assets}
       page={page}
       aria-label={`${fieldText(page.title) || "生日蛋糕页"}，点击点亮蜡烛`}
       className={cn(
@@ -103,7 +104,7 @@ export function BirthdayCakeMechanism({
         />
       ) : null}
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_38%,rgba(255,255,255,0.54),transparent_42%),linear-gradient(180deg,rgba(255,255,255,0.12),rgba(241,155,99,0.08))]" />
-      <PageTextLayer nodes={textNodes.filter((node) => node.text.trim())} />
+      <PageSurfaceTextLayer page={page} nodes={textNodes.filter((node) => node.text.trim())} />
 
       <motion.button
         aria-label="点亮生日蜡烛"
@@ -147,16 +148,10 @@ export function BirthdayCakeMechanism({
             className="absolute left-[168px] top-[-4px] h-24 w-48 rounded-full bg-[#ffd66b]/35 blur-2xl"
           />
         ) : null}
-        <DecorationAnchorSlot
+        <SurfaceAnchorSlot
           anchor={{ type: "mechanismPart", partId: "birthday-cake-base" }}
         />
       </motion.button>
-
-      <MechanismCanvasEditLayer
-        page={page}
-        showEmptyTextHandles
-        textNodes={textNodes}
-      />
     </MechanismCanvasFrame>
   );
 }

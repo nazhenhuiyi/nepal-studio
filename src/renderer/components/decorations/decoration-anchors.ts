@@ -1,4 +1,9 @@
 import type { Page, PageDecoration, PageDecorationAnchor } from "@shared/types";
+import {
+  isSamePageDecorationAnchor,
+  pageDecorationAnchor,
+  pageDecorationAnchorKey,
+} from "@shared/page-decoration-anchor";
 
 export type DecorationAnchorOption = {
   anchor: PageDecorationAnchor;
@@ -7,37 +12,14 @@ export type DecorationAnchorOption = {
   width: number;
 };
 
-export const pageDecorationAnchor = { type: "page" } satisfies PageDecorationAnchor;
+export { pageDecorationAnchor };
 
-export function decorationAnchorKey(anchor: PageDecorationAnchor | undefined) {
-  const resolved = anchor ?? pageDecorationAnchor;
+export const decorationAnchorKey = pageDecorationAnchorKey;
 
-  if (resolved.type === "page") {
-    return "page";
-  }
+export const isSameDecorationAnchor = isSamePageDecorationAnchor;
 
-  return [
-    "mechanismPart",
-    resolved.partId,
-    resolved.itemId ?? "",
-    resolved.side ?? "",
-  ].join(":");
-}
-
-export function isSameDecorationAnchor(
-  first: PageDecorationAnchor | undefined,
-  second: PageDecorationAnchor | undefined
-) {
-  return decorationAnchorKey(first) === decorationAnchorKey(second);
-}
-
-export function resolveDecorationAnchor(page: Page, decoration: PageDecoration) {
-  const anchor = decoration.anchor ?? pageDecorationAnchor;
-  const options = decorationAnchorsForPage(page);
-
-  return options.some((option) => isSameDecorationAnchor(option.anchor, anchor))
-    ? anchor
-    : pageDecorationAnchor;
+export function resolveDecorationAnchor(_page: Page, decoration: PageDecoration) {
+  return decoration.anchor ?? pageDecorationAnchor;
 }
 
 export function decorationAnchorLabel(page: Page, anchor: PageDecorationAnchor | undefined) {

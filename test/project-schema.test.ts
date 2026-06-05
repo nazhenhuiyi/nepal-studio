@@ -405,6 +405,10 @@ content: {
               },
               {
                 id: "text-mechanismSlot-revealText",
+                anchor: {
+                  type: "mechanismPart",
+                  partId: "pull-tab-card",
+                },
                 binding: { type: "mechanismSlot", slotId: "revealText" },
                 placement: {
                   x: 118,
@@ -518,6 +522,55 @@ content: {},
             templateId: "emotion-static",
             skin: { id: "default" },
 content: {},
+          },
+          createdAt: now,
+          updatedAt: now,
+        },
+      ],
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    expect(validate(project)).toBe(false);
+  });
+
+  it("rejects explicit page anchors on text layout nodes", () => {
+    const ajv = new Ajv2020({ allErrors: true });
+    addFormats(ajv);
+    const validate = ajv.compile(schema);
+    const now = "2026-05-17T00:00:00.000Z";
+    const project = {
+      schemaVersion: 1,
+      assets: [],
+      pages: [
+        {
+          id: "page-invalid-text-anchor",
+          order: 0,
+          title: field("布局页"),
+          chapter: field("章节"),
+          story: field("故事"),
+          layout: {
+            textNodes: [
+              {
+                anchor: { type: "page" },
+                id: "text-pageField-title",
+                binding: { type: "pageField", field: "title" },
+                placement: {
+                  x: 120,
+                  y: 240,
+                  width: 420,
+                  height: 88,
+                  rotation: -2,
+                  zIndex: 18,
+                },
+              },
+            ],
+          },
+          mechanism: {
+            id: "mechanism-1",
+            templateId: "cover",
+            skin: { id: "default" },
+            content: {},
           },
           createdAt: now,
           updatedAt: now,

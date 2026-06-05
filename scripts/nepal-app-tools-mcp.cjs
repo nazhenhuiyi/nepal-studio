@@ -119,6 +119,30 @@ const pageDecorationAssetReplacementSchema = {
   additionalProperties: false,
 };
 
+const pageDecorationAnchorSchema = {
+  oneOf: [
+    {
+      type: "object",
+      properties: {
+        type: { const: "page" },
+      },
+      required: ["type"],
+      additionalProperties: false,
+    },
+    {
+      type: "object",
+      properties: {
+        itemId: { type: "string" },
+        partId: { type: "string" },
+        side: { enum: ["front", "back"], type: "string" },
+        type: { const: "mechanismPart" },
+      },
+      required: ["type", "partId"],
+      additionalProperties: false,
+    },
+  ],
+};
+
 const pageLayoutPlacementSchema = {
   type: "object",
   properties: {
@@ -135,6 +159,7 @@ const pageLayoutPlacementSchema = {
 const pageTextLayoutNodeSchema = {
   type: "object",
   properties: {
+    anchor: pageDecorationAnchorSchema,
     id: { type: "string" },
     binding: {
       oneOf: [
@@ -374,7 +399,7 @@ const tools = [
   {
     name: "applyPageLayoutPatch",
     description:
-      "Patch saved page layout for visual-only repairs or decoration asset replacement. Existing text nodes can be patched by id with partial placement/style/expression; new text nodes must include binding and complete placement. Can replace existing page.layout.decorations asset refs while preserving placement.",
+      "Patch saved page layout for visual-only repairs or decoration asset replacement. Text nodes can include anchor for surface-local placement; existing text nodes can be patched by id with partial placement/style/expression; new text nodes must include binding and complete placement. Can replace existing page.layout.decorations asset refs while preserving placement.",
     inputSchema: {
       type: "object",
       properties: {

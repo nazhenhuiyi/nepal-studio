@@ -7,14 +7,14 @@ import {
   type ReactNode,
 } from "react";
 import { motion } from "motion/react";
-import { DecorationAnchorSlot } from "@/components/decorations/DecorationPortal";
+import { SurfaceAnchorSlot } from "@/components/mechanisms/canvas/PageSurfacePortal";
 import { clamp, interpolate } from "@/lib/math";
 import { cn } from "@/lib/utils";
 import type { PageTextBinding } from "@shared/types";
 import { MechanismCanvasFrame } from "../canvas/MechanismCanvasFrame";
 import type { MechanismRendererProps } from "../registry/mechanism-renderer-types";
-import { MechanismCanvasEditLayer } from "../canvas/MechanismCanvasEditLayer";
-import { PageTextLayer, type PageTextLayerNode } from "../canvas/PageTextLayer";
+import { PageSurfaceTextLayer } from "../canvas/PageSurfaceTextLayer";
+import type { PageTextLayerNode } from "../canvas/PageTextLayer";
 import {
   fieldText,
   resolvedMechanismSlots,
@@ -122,7 +122,7 @@ export function FortuneDrawMechanism({
     slotId: "fortuneText",
   };
   const fortuneTextHidden = false;
-  const { allTextNodes, stageTextNodes, stickTextNodes } =
+  const { stageTextNodes, stickTextNodes } =
     createFortuneDrawTextNodes(page, {
       drawHintBinding,
       drawHintHidden,
@@ -134,7 +134,7 @@ export function FortuneDrawMechanism({
 
   const backgroundSource = slotAssetSource(assets, slots, "backgroundAsset");
 
-  const boundedProgress = clamp(progress, 0, 1);
+  const boundedProgress = isCanvasEditing ? openProgress : clamp(progress, 0, 1);
   const stickOffsetY = interpolate(
     stickClosedTop - stickOpenTop,
     0,
@@ -231,6 +231,7 @@ export function FortuneDrawMechanism({
 
   return (
     <MechanismCanvasFrame
+      assets={assets}
       page={page}
       aria-label={`${fieldText(page.title) || "抽签页"}，向上拖动抽出幸运签`}
       className={cn(
@@ -273,7 +274,7 @@ export function FortuneDrawMechanism({
           transition={{ type: "spring", stiffness: 330, damping: 33 }}
         >
           <FortuneMovingStick>
-            <DecorationAnchorSlot
+            <SurfaceAnchorSlot
               anchor={{ type: "mechanismPart", partId: "fortune-stick" }}
             />
           </FortuneMovingStick>
@@ -281,21 +282,26 @@ export function FortuneDrawMechanism({
             layout={fortuneTextLayout}
             nodes={stickTextNodes}
           />
+          <PageSurfaceTextLayer
+            page={page}
+            layerName="fortune-draw-stick"
+            nodes={stickTextNodes}
+            renderContent={false}
+          />
         </motion.div>
       </div>
 
       <FortuneBoxFront boxLift={boxLift} progress={boundedProgress}>
-        <DecorationAnchorSlot
+        <SurfaceAnchorSlot
           anchor={{ type: "mechanismPart", partId: "fortune-box-front" }}
         />
       </FortuneBoxFront>
       <FortuneBoxLid boxLift={boxLift} progress={boundedProgress} />
 
-      <PageTextLayer layerName="fortune-draw" nodes={stageTextNodes} />
-
-      <MechanismCanvasEditLayer
+      <PageSurfaceTextLayer
         page={page}
-        textNodes={allTextNodes}
+        layerName="fortune-draw"
+        nodes={stageTextNodes}
       />
     </MechanismCanvasFrame>
   );
@@ -639,7 +645,6 @@ function createFortuneDrawTextNodes(
     fortuneTextHidden: boolean;
   }
 ): {
-  allTextNodes: PageTextLayerNode[];
   stageTextNodes: PageTextLayerNode[];
   stickTextNodes: PageTextLayerNode[];
 } {
@@ -663,7 +668,6 @@ function createFortuneDrawTextNodes(
   ];
 
   return {
-    allTextNodes: [...stageTextNodes, ...stickTextNodes],
     stageTextNodes,
     stickTextNodes,
   };

@@ -1,6 +1,12 @@
 import type { AssetCapability, AssetType } from "./asset";
 import type { Field } from "./field";
-import type { PageDecorationAnchor, PageDecorationKind } from "./layout";
+import type {
+  PageDecorationAnchor,
+  PageDecorationKind,
+  PageLayoutPlacement,
+  PageTextBinding,
+  PageTextRenderVariant,
+} from "./layout";
 import type { BuiltinMechanismAssetId } from "../mechanisms/builtin-assets";
 
 export const EMOTION_STATIC_VARIANT_IDS = [
@@ -153,12 +159,47 @@ export type MechanismSkinDefinition = {
   preview?: AssetRef;
 };
 
+export type MechanismSurfaceTextFormat = "pull-card-vertical-columns";
+
+export type MechanismSurfaceAssetWindowItem = {
+  anchor: PageDecorationAnchor;
+  imageFit?: "contain" | "cover";
+  id: string;
+  label: string;
+  materialPreset?: "current" | MechanismMaterialPresetId;
+  placement: PageLayoutPlacement;
+  placeholderLayerName?: string;
+  renderAs: "asset-window";
+  slotId: string;
+};
+
+export type MechanismSurfaceTextItem = {
+  anchor: PageDecorationAnchor;
+  binding: PageTextBinding;
+  format?: MechanismSurfaceTextFormat;
+  id: string;
+  label: string;
+  placement?: PageLayoutPlacement;
+  renderAs: "text";
+  variant: PageTextRenderVariant;
+};
+
+export type MechanismSurfaceItem =
+  | MechanismSurfaceAssetWindowItem
+  | MechanismSurfaceTextItem;
+
+export type MechanismSurfaceDefinition = {
+  includeLayoutDecorations?: boolean;
+  items: MechanismSurfaceItem[];
+};
+
 export type MechanismTemplate = {
   bestFor: string[];
   description: string;
   contentSlots: MechanismContentSlot[];
   decorationSlots: MechanismVisualSlot[];
   id: MechanismTemplateId;
+  surface?: MechanismSurfaceDefinition;
   animationPattern:
     | "cover-open"
     | "light-reveal"

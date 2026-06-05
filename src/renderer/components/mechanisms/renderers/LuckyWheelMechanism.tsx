@@ -12,8 +12,8 @@ import { cn } from "@/lib/utils";
 import type { PageTextBinding } from "@shared/types";
 import { MechanismCanvasFrame } from "../canvas/MechanismCanvasFrame";
 import type { MechanismRendererProps } from "../registry/mechanism-renderer-types";
-import { MechanismCanvasEditLayer } from "../canvas/MechanismCanvasEditLayer";
-import { PageTextLayer, type PageTextLayerNode } from "../canvas/PageTextLayer";
+import { PageSurfaceTextLayer } from "../canvas/PageSurfaceTextLayer";
+import type { PageTextLayerNode } from "../canvas/PageTextLayer";
 import {
   fieldText,
   resolvedMechanismSlots,
@@ -123,7 +123,7 @@ export function LuckyWheelMechanism({
   const resultHidden = false;
   const options = parseWheelOptions(wheelOptionsText, resultText);
   const selectedOptionIndex = selectedIndexForResult(options, resultText);
-  const { allTextNodes, resultTextNodes, stageTextNodes } =
+  const { resultTextNodes, stageTextNodes, wheelOptionsNodes } =
     createLuckyWheelTextNodes(page, {
       hintHidden,
       optionsHidden,
@@ -275,6 +275,7 @@ export function LuckyWheelMechanism({
 
   return (
     <MechanismCanvasFrame
+      assets={assets}
       page={page}
       aria-label={`${fieldText(page.title) || "幸运转盘"}，点击或拖动转动转盘`}
       className={cn(
@@ -301,7 +302,13 @@ export function LuckyWheelMechanism({
       />
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_28%,rgba(255,255,255,0.34),transparent_42%),linear-gradient(180deg,rgba(151,72,54,0.045),rgba(42,101,112,0.055))]" />
 
-      <PageTextLayer layerName="lucky-wheel" nodes={stageTextNodes} />
+      <PageSurfaceTextLayer page={page} layerName="lucky-wheel" nodes={stageTextNodes} />
+      <PageSurfaceTextLayer
+        page={page}
+        layerName="lucky-wheel-options"
+        nodes={wheelOptionsNodes}
+        renderContent={false}
+      />
 
       <div
         className="absolute z-30"
@@ -594,17 +601,13 @@ export function LuckyWheelMechanism({
             strokeWidth="2"
           />
         </svg>
-        <PageTextLayer
+        <PageSurfaceTextLayer
+          page={page}
           className="z-[70]"
           layerName="lucky-wheel-result"
           nodes={resultTextNodes}
         />
       </motion.div>
-
-      <MechanismCanvasEditLayer
-        page={page}
-        textNodes={allTextNodes}
-      />
     </MechanismCanvasFrame>
   );
 }
@@ -670,9 +673,9 @@ function createLuckyWheelTextNodes(
     wheelTitleText: string;
   }
 ): {
-  allTextNodes: PageTextLayerNode[];
   resultTextNodes: PageTextLayerNode[];
   stageTextNodes: PageTextLayerNode[];
+  wheelOptionsNodes: PageTextLayerNode[];
 } {
   const wheelOptionsNode = createTextNode(page, {
     binding: wheelOptionsBinding,
@@ -708,9 +711,9 @@ function createLuckyWheelTextNodes(
   ];
 
   return {
-    allTextNodes: [...stageTextNodes, wheelOptionsNode, ...resultTextNodes],
     resultTextNodes,
     stageTextNodes,
+    wheelOptionsNodes: [wheelOptionsNode],
   };
 }
 

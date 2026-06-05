@@ -505,6 +505,54 @@ describe("Nepal app tools", () => {
     );
   });
 
+  it("does not persist explicit page anchors on text layout nodes", async () => {
+    const fixture = await createAppToolsFixture();
+
+    await writeProjectDocument(fixture.dataDirectory, fixture.projectId, {
+      ...baseDocument(),
+      assets: [asset("asset-photo")],
+      pages: [emotionStaticPage({ id: "page-emotion" })],
+    });
+
+    await applyPageLayoutPatch(fixture.context, {
+      patches: [
+        {
+          pageId: "page-emotion",
+          textNodes: [
+            {
+              anchor: { type: "page" },
+              binding: { type: "mechanismSlot", slotId: "headline" },
+              id: "text-mechanismSlot-headline",
+              placement: {
+                height: 56,
+                rotation: -1,
+                width: 300,
+                x: 72,
+                y: 306,
+                zIndex: 55,
+              },
+            },
+          ],
+        },
+      ],
+    });
+
+    const document = await readProjectDocument(
+      fixture.dataDirectory,
+      fixture.projectId
+    );
+    const textNode = document.pages.find(
+      (candidate) => candidate.id === "page-emotion"
+    )?.layout?.textNodes?.[0];
+
+    expect(textNode).toMatchObject({
+      binding: { type: "mechanismSlot", slotId: "headline" },
+      id: "text-mechanismSlot-headline",
+      placement: expect.objectContaining({ x: 72, y: 306 }),
+    });
+    expect(textNode).not.toHaveProperty("anchor");
+  });
+
   it("merges partial text layout patches with existing style and expression", async () => {
     const fixture = await createAppToolsFixture();
     const existingHeadlinePlacement = {

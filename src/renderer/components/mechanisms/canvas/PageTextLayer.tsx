@@ -6,79 +6,12 @@ import type {
   PageTextBinding,
   PageTextEmphasisTreatment,
   PageTextExpression,
+  PageTextRenderVariant,
   PageTextStyle,
 } from "@shared/types";
 import { normalizePageTextExpression } from "@shared/page-text-expression";
 import { textBindingKey } from "./page-layout";
 import { styleForPageText } from "./page-text-style";
-
-export type PageTextLayerVariant =
-  | "accordion-closing-note"
-  | "accordion-hint"
-  | "accordion-title"
-  | "title"
-  | "body"
-  | "birthday-cake-hint"
-  | "birthday-cake-title"
-  | "birthday-cake-wish"
-  | "cover-hint"
-  | "cover-subtitle"
-  | "cover-title"
-  | "emotion-static-body"
-  | "emotion-static-headline"
-  | "emotion-static-note"
-  | "fortune-caption"
-  | "fortune-hint"
-  | "fortune-stick-vertical"
-  | "fireworks-hint"
-  | "fireworks-intro"
-  | "fireworks-note"
-  | "fireworks-seal"
-  | "film-projector-hint"
-  | "film-projector-line"
-  | "gachapon-capsule-note"
-  | "gachapon-hint"
-  | "gachapon-label"
-  | "gift-hint"
-  | "scratch-date"
-  | "scratch-hidden-text"
-  | "scratch-hint"
-  | "scratch-prize"
-  | "scratch-title"
-  | "wheel-hint"
-  | "wheel-options"
-  | "wheel-result"
-  | "wheel-title"
-  | "like-hint"
-  | "like-prompt"
-  | "like-response"
-  | "like-title"
-  | "wish-bottle-hint"
-  | "wish-bottle-label"
-  | "wish-bottle-signature"
-  | "wish-bottle-text"
-  | "pull-card-vertical"
-  | "light-surface"
-  | "light-reveal"
-  | "hint"
-  | "open-window-door"
-  | "open-window-hint"
-  | "open-window-inside-note"
-  | "open-window-title"
-  | "piano-caption"
-  | "piano-hint"
-  | "piano-song-title"
-  | "piano-title"
-  | "starry-tunnel-caption"
-  | "starry-tunnel-hint"
-  | "starry-tunnel-title"
-  | "pocket-card-note"
-  | "pocket-hint"
-  | "pocket-label"
-  | "polaroid-back-note"
-  | "polaroid-caption"
-  | "polaroid-date"
-  | "polaroid-hint";
 
 export type PageTextLayerNode = {
   binding: PageTextBinding;
@@ -88,7 +21,7 @@ export type PageTextLayerNode = {
   expression?: PageTextExpression;
   style?: PageTextStyle;
   text: string;
-  variant: PageTextLayerVariant;
+  variant: PageTextRenderVariant;
 };
 
 type PageTextLayerProps = {
@@ -97,7 +30,7 @@ type PageTextLayerProps = {
   nodes: PageTextLayerNode[];
 };
 
-const variantClassNames: Record<PageTextLayerVariant, string> = {
+const variantClassNames: Record<PageTextRenderVariant, string> = {
   "accordion-closing-note":
     "rounded-[5px] border border-[#d8c49f]/55 bg-[#fffdf4]/82 px-2 py-2 text-center text-[0.78rem] font-semibold leading-[1.42] text-[#30271d] shadow-sm",
   "accordion-hint":
@@ -229,7 +162,7 @@ const variantClassNames: Record<PageTextLayerVariant, string> = {
   title: "text-center text-2xl font-semibold leading-tight text-foreground",
 };
 
-const variantStyles: Partial<Record<PageTextLayerVariant, CSSProperties>> = {
+const variantStyles: Partial<Record<PageTextRenderVariant, CSSProperties>> = {
   "fortune-stick-vertical": {
     textOrientation: "mixed",
     writingMode: "vertical-rl",

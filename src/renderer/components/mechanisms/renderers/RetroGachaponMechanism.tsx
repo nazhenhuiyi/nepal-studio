@@ -12,8 +12,8 @@ import { cn } from "@/lib/utils";
 import type { PageTextBinding } from "@shared/types";
 import { MechanismCanvasFrame } from "../canvas/MechanismCanvasFrame";
 import type { MechanismRendererProps } from "../registry/mechanism-renderer-types";
-import { MechanismCanvasEditLayer } from "../canvas/MechanismCanvasEditLayer";
-import { PageTextLayer, type PageTextLayerNode } from "../canvas/PageTextLayer";
+import { PageSurfaceTextLayer } from "../canvas/PageSurfaceTextLayer";
+import type { PageTextLayerNode } from "../canvas/PageTextLayer";
 import {
   fieldText,
   resolvedMechanismSlots,
@@ -78,7 +78,7 @@ export function RetroGachaponMechanism({
   const machineLabelHidden = false;
   const pullHintHidden = false;
   const capsuleTextHidden = false;
-  const { allTextNodes, noteTextNodes, stageTextNodes } =
+  const { noteTextNodes, stageTextNodes } =
     createRetroGachaponTextNodes(page, {
       capsuleText,
       capsuleTextBinding,
@@ -423,6 +423,7 @@ export function RetroGachaponMechanism({
 
   return (
     <MechanismCanvasFrame
+      assets={assets}
       page={page}
       aria-label={`${fieldText(page.title) || "复古扭蛋机"}，向下拖动拉杆取出胶囊纸条`}
       className={cn(
@@ -533,7 +534,8 @@ export function RetroGachaponMechanism({
         initial={false}
         transition={{ type: "spring", stiffness: 190, damping: 19 }}
       >
-        <PageTextLayer
+        <PageSurfaceTextLayer
+          page={page}
           layerName="retro-gachapon-note"
           nodes={noteTextNodes}
         />
@@ -573,11 +575,10 @@ export function RetroGachaponMechanism({
         </motion.span>
       </button>
 
-      <PageTextLayer layerName="retro-gachapon" nodes={stageTextNodes} />
-
-      <MechanismCanvasEditLayer
+      <PageSurfaceTextLayer
         page={page}
-        textNodes={allTextNodes}
+        layerName="retro-gachapon"
+        nodes={stageTextNodes}
       />
     </MechanismCanvasFrame>
   );
@@ -607,7 +608,6 @@ function createRetroGachaponTextNodes(
     pullHintText: string;
   }
 ): {
-  allTextNodes: PageTextLayerNode[];
   noteTextNodes: PageTextLayerNode[];
   stageTextNodes: PageTextLayerNode[];
 } {
@@ -638,7 +638,6 @@ function createRetroGachaponTextNodes(
   ];
 
   return {
-    allTextNodes: [...stageTextNodes, ...noteTextNodes],
     noteTextNodes,
     stageTextNodes,
   };

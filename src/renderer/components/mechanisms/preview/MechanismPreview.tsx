@@ -14,12 +14,10 @@ import type {
   Page,
   PageDecorationAnchor,
   PageTextBinding,
+  PageTextAnchor,
 } from "@shared/types";
-import { MechanismCanvasEditLayer } from "../canvas/MechanismCanvasEditLayer";
-import {
-  PageTextLayer,
-  type PageTextLayerNode,
-} from "../canvas/PageTextLayer";
+import { PageSurfaceTextLayer } from "../canvas/PageSurfaceTextLayer";
+import type { PageTextLayerNode } from "../canvas/PageTextLayer";
 import { MechanismCanvasFrame } from "../canvas/MechanismCanvasFrame";
 import type { CanvasPaperPreset } from "../canvas/canvas-paper";
 import { fieldText, findAsset } from "../data/mechanism-data";
@@ -57,7 +55,7 @@ type MechanismPreviewProps = {
   interactionState?: MechanismInteractionState;
   onEditDecoration?: (decorationId: string) => void;
   onEditSlot?: (slotId: string) => void;
-  onEditText?: (binding: PageTextBinding) => void;
+  onEditText?: (binding: PageTextBinding, anchor?: PageTextAnchor) => void;
   onPageChange?: (page: Page) => void;
   onDeleteDecoration?: (decorationId: string) => void;
   onSelectCanvasNode?: (node: CanvasNodeRef | null) => void;
@@ -65,6 +63,7 @@ type MechanismPreviewProps = {
   page: Page;
   paperPreset?: CanvasPaperPreset;
   projectRootPath?: string;
+  selectedCanvasNode?: CanvasNodeRef | null;
 };
 
 export function MechanismPreview({
@@ -84,6 +83,7 @@ export function MechanismPreview({
   page,
   paperPreset,
   projectRootPath,
+  selectedCanvasNode = null,
 }: MechanismPreviewProps) {
   const [draftPage, setDraftPage] = useState<Page | null>(null);
   const effectivePage = draftPage ?? page;
@@ -104,6 +104,7 @@ export function MechanismPreview({
       onEditText,
       onSelectCanvasNode,
       onTapeToolCommit,
+      selectedCanvasNode,
     }),
     [
       activeTapeTool,
@@ -115,6 +116,7 @@ export function MechanismPreview({
       onPageChange,
       onSelectCanvasNode,
       onTapeToolCommit,
+      selectedCanvasNode,
     ]
   );
 
@@ -199,6 +201,7 @@ function GenericMechanismPreview({
   });
   return (
     <MechanismCanvasFrame
+      assets={assets}
       page={page}
       outerClassName={canvasOuterClassName}
       paperPreset={paperPreset}
@@ -235,11 +238,7 @@ function GenericMechanismPreview({
           ) : null}
         </div>
       </div>
-      <PageTextLayer nodes={textNodes} />
-      <MechanismCanvasEditLayer
-        page={page}
-        textNodes={textNodes}
-      />
+      <PageSurfaceTextLayer page={page} nodes={textNodes} />
     </MechanismCanvasFrame>
   );
 }

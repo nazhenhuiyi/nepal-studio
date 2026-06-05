@@ -1,6 +1,6 @@
 import { useState, type KeyboardEvent, type ReactNode } from "react";
 import { motion } from "motion/react";
-import { DecorationAnchorSlot } from "@/components/decorations/DecorationPortal";
+import { SurfaceAnchorSlot } from "@/components/mechanisms/canvas/PageSurfacePortal";
 import { cn } from "@/lib/utils";
 import type { PageTextBinding } from "@shared/types";
 import {
@@ -8,13 +8,9 @@ import {
   MECHANISM_CANVAS_WIDTH,
   MechanismCanvasFrame,
 } from "../canvas/MechanismCanvasFrame";
-import { MechanismSlotOverlay } from "../canvas/MechanismSlotOverlay";
 import type { MechanismRendererProps } from "../registry/mechanism-renderer-types";
-import { MechanismCanvasEditLayer } from "../canvas/MechanismCanvasEditLayer";
-import {
-  PageTextLayer,
-  type PageTextLayerNode,
-} from "../canvas/PageTextLayer";
+import { PageSurfaceTextLayer } from "../canvas/PageSurfaceTextLayer";
+import type { PageTextLayerNode } from "../canvas/PageTextLayer";
 import {
   assetImageSource,
   fieldText,
@@ -124,7 +120,6 @@ export function OpenWindowMechanism({
   const hintHidden = false;
 
   const {
-    allTextNodes,
     leftDoorTextNodes,
     revealTextNodes,
     rightDoorTextNodes,
@@ -172,6 +167,7 @@ export function OpenWindowMechanism({
 
   return (
     <MechanismCanvasFrame
+      assets={assets}
       page={page}
       aria-label={`${fieldText(page.title) || "开窗页"}，点击打开窗户查看里面的画面`}
       className={cn(
@@ -232,7 +228,7 @@ export function OpenWindowMechanism({
             />
           ) : null}
           <div className="absolute inset-0 rounded-[3px] bg-[radial-gradient(circle_at_42%_26%,rgba(255,255,255,0.25),transparent_36%),linear-gradient(180deg,rgba(45,118,150,0.02),rgba(49,110,76,0.1))]" />
-          <DecorationAnchorSlot
+          <SurfaceAnchorSlot
             anchor={{ type: "mechanismPart", partId: "open-window-inside" }}
           />
         </motion.div>
@@ -249,11 +245,12 @@ export function OpenWindowMechanism({
           door={leftDoor}
           imageSource={windowLeftDoorSource}
           layerName="left-door"
+          page={page}
           progress={progress}
           side="left"
           textNodes={leftDoorTextNodes}
         >
-          <DecorationAnchorSlot
+          <SurfaceAnchorSlot
             anchor={{ type: "mechanismPart", partId: "open-window-left-door" }}
           />
         </WindowDoor>
@@ -261,17 +258,18 @@ export function OpenWindowMechanism({
           door={rightDoor}
           imageSource={windowRightDoorSource}
           layerName="right-door"
+          page={page}
           progress={progress}
           side="right"
           textNodes={rightDoorTextNodes}
         >
-          <DecorationAnchorSlot
+          <SurfaceAnchorSlot
             anchor={{ type: "mechanismPart", partId: "open-window-right-door" }}
           />
         </WindowDoor>
       </div>
 
-      <PageTextLayer layerName="open-window" nodes={stageTextNodes} />
+      <PageSurfaceTextLayer page={page} layerName="open-window" nodes={stageTextNodes} />
       <motion.div
         animate={{
           opacity: progress,
@@ -300,18 +298,13 @@ export function OpenWindowMechanism({
             draggable={false}
             src={noteStripSource}
           />
-          <DecorationAnchorSlot
+          <SurfaceAnchorSlot
             anchor={{ type: "mechanismPart", partId: "open-window-note-strip" }}
           />
         </div>
-        <PageTextLayer layerName="open-window-reveal" nodes={revealTextNodes} />
+        <PageSurfaceTextLayer page={page} layerName="open-window-reveal" nodes={revealTextNodes} />
       </motion.div>
 
-      <MechanismSlotOverlay page={page} />
-      <MechanismCanvasEditLayer
-        page={page}
-        textNodes={allTextNodes}
-      />
     </MechanismCanvasFrame>
   );
 }
@@ -321,6 +314,7 @@ function WindowDoor({
   door,
   imageSource,
   layerName,
+  page,
   progress,
   side,
   textNodes,
@@ -329,6 +323,7 @@ function WindowDoor({
   door: DoorGeometry;
   imageSource: string;
   layerName: "left-door" | "right-door";
+  page: MechanismRendererProps["page"];
   progress: number;
   side: "left" | "right";
   textNodes: PageTextLayerNode[];
@@ -363,7 +358,12 @@ function WindowDoor({
         src={imageSource}
       />
       {children}
-      <DoorTextLayer door={door} layerName={`open-window-${layerName}`} nodes={textNodes} />
+      <DoorTextLayer
+        door={door}
+        layerName={`open-window-${layerName}`}
+        nodes={textNodes}
+        page={page}
+      />
     </motion.div>
   );
 }
@@ -372,10 +372,12 @@ function DoorTextLayer({
   door,
   layerName,
   nodes,
+  page,
 }: {
   door: DoorGeometry;
   layerName: string;
   nodes: PageTextLayerNode[];
+  page: MechanismRendererProps["page"];
 }) {
   return (
     <div
@@ -387,7 +389,7 @@ function DoorTextLayer({
         width: MECHANISM_CANVAS_WIDTH,
       }}
     >
-      <PageTextLayer layerName={layerName} nodes={nodes} />
+      <PageSurfaceTextLayer page={page} layerName={layerName} nodes={nodes} />
     </div>
   );
 }
@@ -428,7 +430,6 @@ function createOpenWindowTextNodes(
     titleText: string;
   }
 ): {
-  allTextNodes: PageTextLayerNode[];
   leftDoorTextNodes: PageTextLayerNode[];
   revealTextNodes: PageTextLayerNode[];
   rightDoorTextNodes: PageTextLayerNode[];
@@ -479,12 +480,6 @@ function createOpenWindowTextNodes(
   ];
 
   return {
-    allTextNodes: [
-      ...stageTextNodes,
-      ...revealTextNodes,
-      ...leftDoorTextNodes,
-      ...rightDoorTextNodes,
-    ],
     leftDoorTextNodes,
     revealTextNodes,
     rightDoorTextNodes,

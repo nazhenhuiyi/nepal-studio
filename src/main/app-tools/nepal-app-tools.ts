@@ -20,6 +20,10 @@ import { collectPageAssetRefs } from "@shared/mechanisms/asset-slots";
 import { getMechanismDesignHint } from "@shared/mechanisms/design-hints";
 import { mechanismTemplates } from "@shared/mechanisms/templates";
 import {
+  pageDecorationAnchorKey,
+  persistedPageDecorationAnchor,
+} from "@shared/page-decoration-anchor";
+import {
   ASSET_USES,
   PAGE_DECORATION_KINDS,
   PAGE_TEXT_EMPHASIS_TREATMENTS,
@@ -38,6 +42,7 @@ import type {
   MechanismTemplateId,
   Page,
   PageDecoration,
+  PageDecorationAnchor,
   PageDecorationKind,
   PageLayoutPlacement,
   PageTextBinding,
@@ -1040,6 +1045,7 @@ type PageLayoutPatch = {
 };
 
 type PageTextLayoutNodePatch = {
+  anchor?: PageDecorationAnchor;
   id: string;
   binding?: PageTextBinding;
   placement?: Partial<PageLayoutPlacement>;
@@ -1061,6 +1067,7 @@ const pageLayoutPatchKeys = new Set([
   "textNodes",
 ]);
 const pageTextLayoutNodeKeys = new Set([
+  "anchor",
   "id",
   "binding",
   "placement",
@@ -1383,7 +1390,7 @@ function normalizePageLayoutPatch(value: unknown, index: number): PageLayoutPatc
       continue;
     }
 
-    const key = textBindingKey(node.binding);
+    const key = textLayoutTargetKey(node.binding, node.anchor);
 
     if (seenBindings.has(key)) {
       duplicateBindings.add(key);
@@ -1458,11 +1465,63 @@ function normalizePageTextLayoutNode(
     value.binding === undefined
       ? undefined
       : normalizePageTextBinding(value.binding, `${path}.binding`);
-
-  return {
+  const anchor =
+    value.anchor === undefined
+      ? undefined
+      : normalizePageDecorationAnchor(value.anchor, `${path}.anchor`);
+  const persistedAnchor = persistedPageDecorationAnchor(anchor);
+  const normalized: PageTextLayoutNodePatch = {
     ...(value as PageTextLayoutNodePatch),
     ...(binding ? { binding } : {}),
   };
+
+  if (persistedAnchor) {
+    normalized.anchor = persistedAnchor;
+  } else {
+    delete normalized.anchor;
+  }
+
+  return normalized;
+}
+
+function normalizePageDecorationAnchor(
+  value: unknown,
+  path: string
+): PageDecorationAnchor {
+  if (!isRecord(value)) {
+    throw new TypeError(`${path} must be an object.`);
+  }
+
+  if (value.type === "page") {
+    return { type: "page" };
+  }
+
+  if (value.type === "mechanismPart") {
+    if (typeof value.partId !== "string" || !value.partId.trim()) {
+      throw new TypeError(`${path}.partId is required.`);
+    }
+
+    if (value.side !== undefined && value.side !== "front" && value.side !== "back") {
+      throw new TypeError(`${path}.side is invalid.`);
+    }
+
+    if (value.itemId !== undefined && typeof value.itemId !== "string") {
+      throw new TypeError(`${path}.itemId must be a string.`);
+    }
+
+    return {
+      type: "mechanismPart",
+      partId: value.partId.trim(),
+      ...(typeof value.itemId === "string" && value.itemId.trim()
+        ? { itemId: value.itemId.trim() }
+        : {}),
+      ...(value.side === "front" || value.side === "back"
+        ? { side: value.side }
+        : {}),
+    };
+  }
+
+  throw new TypeError(`${path}.type is invalid.`);
 }
 
 function normalizePageTextBinding(value: unknown, path: string): PageTextBinding {
@@ -1500,12 +1559,15 @@ function mergePageTextLayoutNodes(
   patchNodes: PageTextLayoutNodePatch[]
 ) {
   const currentByBinding = new Map(
-    currentNodes.map((node) => [textBindingKey(node.binding), node])
+    currentNodes.map((node) => [
+      textLayoutTargetKey(node.binding, node.anchor),
+      node,
+    ])
   );
   const currentById = new Map(currentNodes.map((node) => [node.id, node]));
   const patchEntries = patchNodes.map((patch) => {
     const currentNode = patch.binding
-      ? currentByBinding.get(textBindingKey(patch.binding))
+      ? currentByBinding.get(textLayoutTargetKey(patch.binding, patch.anchor))
       : currentById.get(patch.id);
     const binding = currentNode?.binding ?? patch.binding;
 
@@ -1516,7 +1578,7 @@ function mergePageTextLayoutNodes(
     }
 
     return {
-      key: textBindingKey(binding),
+      key: textLayoutTargetKey(binding, patch.anchor ?? currentNode?.anchor),
       node: patch,
     };
   });
@@ -1537,7 +1599,7 @@ function mergePageTextLayoutNodes(
   const nextNodes: PageTextLayoutNode[] = [];
 
   for (const node of currentNodes) {
-    const key = textBindingKey(node.binding);
+    const key = textLayoutTargetKey(node.binding, node.anchor);
     const patch = patchByBinding.get(key);
 
     if (!patch) {
@@ -1562,6 +1624,8 @@ function mergePageTextLayoutNodes(
 function materializeNewTextLayoutNode(
   node: PageTextLayoutNodePatch
 ): PageTextLayoutNode {
+  const anchor = persistedPageDecorationAnchor(node.anchor);
+
   if (!node.binding) {
     throw new TypeError(
       `Text layout patch "${node.id}" must include binding when adding a new text node.`
@@ -1578,6 +1642,7 @@ function materializeNewTextLayoutNode(
     id: node.id,
     binding: node.binding,
     placement: node.placement,
+    ...(anchor ? { anchor } : {}),
     ...(node.style ? { style: node.style } : {}),
     ...(node.expression ? { expression: node.expression } : {}),
   };
@@ -1587,10 +1652,14 @@ function mergePageTextLayoutNode(
   currentNode: PageTextLayoutNode,
   patchNode: PageTextLayoutNodePatch
 ): PageTextLayoutNode {
+  const nextAnchor = persistedPageDecorationAnchor(
+    patchNode.anchor ?? currentNode.anchor
+  );
   const nextNode: PageTextLayoutNode = {
     ...currentNode,
     ...patchNode,
     id: currentNode.id,
+    anchor: nextAnchor,
     binding: patchNode.binding ?? currentNode.binding,
     expression:
       patchNode.expression === undefined
@@ -1604,6 +1673,10 @@ function mergePageTextLayoutNode(
             ...patchNode.placement,
           },
   };
+
+  if (!nextAnchor) {
+    delete nextNode.anchor;
+  }
 
   if (patchNode.style === undefined) {
     if (currentNode.style === undefined) {
@@ -1633,6 +1706,13 @@ function textBindingKey(binding: PageTextBinding) {
   return binding.type === "pageField"
     ? `pageField:${binding.field}`
     : `mechanismSlot:${binding.slotId}`;
+}
+
+function textLayoutTargetKey(
+  binding: PageTextBinding,
+  anchor?: PageDecorationAnchor
+) {
+  return `${textBindingKey(binding)}@${pageDecorationAnchorKey(anchor)}`;
 }
 
 function isCompletePageLayoutPlacement(

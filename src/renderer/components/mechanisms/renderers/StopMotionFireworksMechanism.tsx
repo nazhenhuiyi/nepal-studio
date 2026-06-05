@@ -24,8 +24,8 @@ import { cn } from "@/lib/utils";
 import type { Asset, PageTextBinding, SlotValue } from "@shared/types";
 import { MechanismCanvasFrame } from "../canvas/MechanismCanvasFrame";
 import type { MechanismRendererProps } from "../registry/mechanism-renderer-types";
-import { MechanismCanvasEditLayer } from "../canvas/MechanismCanvasEditLayer";
-import { PageTextLayer, type PageTextLayerNode } from "../canvas/PageTextLayer";
+import { PageSurfaceTextLayer } from "../canvas/PageSurfaceTextLayer";
+import type { PageTextLayerNode } from "../canvas/PageTextLayer";
 import {
   assetImageSource,
   fieldText,
@@ -263,6 +263,7 @@ export function StopMotionFireworksMechanism({
 
   return (
     <MechanismCanvasFrame
+      assets={assets}
       page={page}
       aria-label={`${fieldText(page.title) || "定格烟花总结页"}，点燃后用时间轴定格每一帧`}
       className={cn(
@@ -359,7 +360,7 @@ export function StopMotionFireworksMechanism({
         />
       </motion.div>
 
-      <PageTextLayer layerName="stop-motion-fireworks" nodes={textNodes} />
+      <PageSurfaceTextLayer page={page} layerName="stop-motion-fireworks" nodes={textNodes} />
 
       <div
         className="absolute inset-x-0 bottom-0 z-[80] px-11 pb-7"
@@ -403,11 +404,6 @@ export function StopMotionFireworksMechanism({
           />
         </div>
       </div>
-
-      <MechanismCanvasEditLayer
-        page={page}
-        textNodes={textNodes}
-      />
     </MechanismCanvasFrame>
   );
 }

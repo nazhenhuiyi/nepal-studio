@@ -7,13 +7,13 @@ import {
   type ReactNode,
 } from "react";
 import { motion } from "motion/react";
-import { DecorationAnchorSlot } from "@/components/decorations/DecorationPortal";
+import { SurfaceAnchorSlot } from "@/components/mechanisms/canvas/PageSurfacePortal";
 import { cn } from "@/lib/utils";
 import type { Asset, PageTextBinding } from "@shared/types";
 import { MechanismCanvasFrame } from "../canvas/MechanismCanvasFrame";
 import type { MechanismRendererProps } from "../registry/mechanism-renderer-types";
-import { MechanismCanvasEditLayer } from "../canvas/MechanismCanvasEditLayer";
-import { PageTextLayer, type PageTextLayerNode } from "../canvas/PageTextLayer";
+import { PageSurfaceTextLayer } from "../canvas/PageSurfaceTextLayer";
+import type { PageTextLayerNode } from "../canvas/PageTextLayer";
 import {
   assetImageSource,
   fieldText,
@@ -102,7 +102,7 @@ export function PolaroidMechanism({
     slotId: "shutterHint",
   };
   const hintHidden = false;
-  const { allTextNodes, backTextNodes, frontTextNodes, hintTextNodes } =
+  const { backTextNodes, frontTextNodes, hintTextNodes } =
     createPolaroidTextNodes(page, {
       backNoteBinding,
       backNoteHidden,
@@ -179,6 +179,7 @@ export function PolaroidMechanism({
 
   return (
     <MechanismCanvasFrame
+      assets={assets}
       page={page}
       aria-label={`${fieldText(page.title) || "拍立得页"}，按下快门洗出照片，点击相纸查看背面留言`}
       className={cn(
@@ -384,9 +385,9 @@ export function PolaroidMechanism({
               />
             </div>
             <CanvasOffsetLayer>
-              <PageTextLayer layerName="polaroid-front" nodes={frontTextNodes} />
+              <PageSurfaceTextLayer page={page} layerName="polaroid-front" nodes={frontTextNodes} />
             </CanvasOffsetLayer>
-            <DecorationAnchorSlot
+            <SurfaceAnchorSlot
               anchor={{
                 type: "mechanismPart",
                 partId: "polaroid-paper",
@@ -410,9 +411,9 @@ export function PolaroidMechanism({
               MEMORY SNAPSHOT
             </span>
             <CanvasOffsetLayer>
-              <PageTextLayer layerName="polaroid-back" nodes={backTextNodes} />
+              <PageSurfaceTextLayer page={page} layerName="polaroid-back" nodes={backTextNodes} />
             </CanvasOffsetLayer>
-            <DecorationAnchorSlot
+            <SurfaceAnchorSlot
               anchor={{
                 type: "mechanismPart",
                 partId: "polaroid-paper",
@@ -440,13 +441,8 @@ export function PolaroidMechanism({
       <PolaroidFlashLayer flashPulse={flashPulse} />
 
       {!isCardVisible || isCanvasEditing ? (
-        <PageTextLayer layerName="polaroid" nodes={hintTextNodes} />
+        <PageSurfaceTextLayer page={page} layerName="polaroid" nodes={hintTextNodes} />
       ) : null}
-
-      <MechanismCanvasEditLayer
-        page={page}
-        textNodes={allTextNodes}
-      />
     </MechanismCanvasFrame>
   );
 }
@@ -965,7 +961,6 @@ function createPolaroidTextNodes(
     hintText: string;
   }
 ): {
-  allTextNodes: PageTextLayerNode[];
   backTextNodes: PageTextLayerNode[];
   frontTextNodes: PageTextLayerNode[];
   hintTextNodes: PageTextLayerNode[];
@@ -1006,7 +1001,6 @@ function createPolaroidTextNodes(
   ];
 
   return {
-    allTextNodes: [...frontTextNodes, ...backTextNodes, ...hintTextNodes],
     backTextNodes,
     frontTextNodes,
     hintTextNodes,

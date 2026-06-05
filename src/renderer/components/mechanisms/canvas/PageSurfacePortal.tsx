@@ -17,23 +17,18 @@ import {
 } from "@/components/mechanisms/canvas/PageSurfaceLayer";
 import { cn } from "@/lib/utils";
 import type { Page, PageDecorationAnchor } from "@shared/types";
-import { decorationAnchorKey } from "./decoration-anchors";
+import { pageDecorationAnchorKey as decorationAnchorKey } from "@shared/page-decoration-anchor";
 
-type DecorationPortalSurface = Extract<
-  PageSurfacePass,
-  "decorations" | "editOverlays"
->;
-type DecorationAnchorSlotSurface = DecorationPortalSurface | "all";
 type SurfaceAnchorSlotSurface = PageSurfacePass | "all";
 
-type RegisteredDecorationSlot = {
+type RegisteredSurfaceSlot = {
   anchor: PageDecorationAnchor;
   element: HTMLElement;
   ownerId: string;
   surface: PageSurfacePass;
 };
 
-type DecorationPortalContextValue = {
+type PageSurfacePortalContextValue = {
   hasSlot: (
     anchor: PageDecorationAnchor,
     surface: PageSurfacePass
@@ -45,14 +40,14 @@ type DecorationPortalContextValue = {
     element: HTMLElement,
     ownerId: string
   ) => () => void;
-  slots: RegisteredDecorationSlot[];
+  slots: RegisteredSurfaceSlot[];
   surfaceItems: PageSurfaceItem[];
 };
 
-const DecorationPortalContext =
-  createContext<DecorationPortalContextValue | null>(null);
+const PageSurfacePortalContext =
+  createContext<PageSurfacePortalContextValue | null>(null);
 
-export function DecorationPortalProvider({
+export function PageSurfacePortalProvider({
   children,
   page,
   surfaceItems = [],
@@ -61,7 +56,7 @@ export function DecorationPortalProvider({
   page: Page;
   surfaceItems?: PageSurfaceItem[];
 }) {
-  const [slotMap, setSlotMap] = useState<Map<string, RegisteredDecorationSlot>>(
+  const [slotMap, setSlotMap] = useState<Map<string, RegisteredSurfaceSlot>>(
     () => new Map()
   );
 
@@ -72,7 +67,7 @@ export function DecorationPortalProvider({
       element: HTMLElement,
       ownerId: string
     ) => {
-      const key = decorationSlotKey(anchor, surface);
+      const key = surfaceSlotKey(anchor, surface);
 
       setSlotMap((current) => {
         const next = new Map(current);
@@ -99,10 +94,10 @@ export function DecorationPortalProvider({
 
   const hasSlot = useCallback(
     (anchor: PageDecorationAnchor, surface: PageSurfacePass) =>
-      slotMap.has(decorationSlotKey(anchor, surface)),
+      slotMap.has(surfaceSlotKey(anchor, surface)),
     [slotMap]
   );
-  const value = useMemo<DecorationPortalContextValue>(
+  const value = useMemo<PageSurfacePortalContextValue>(
     () => ({
       hasSlot,
       page,
@@ -114,38 +109,9 @@ export function DecorationPortalProvider({
   );
 
   return (
-    <DecorationPortalContext.Provider value={value}>
+    <PageSurfacePortalContext.Provider value={value}>
       {children}
-    </DecorationPortalContext.Provider>
-  );
-}
-
-export function DecorationAnchorSlot({
-  anchor,
-  className,
-  surface = "all",
-}: {
-  anchor?: PageDecorationAnchor;
-  className?: string;
-  surface?: DecorationAnchorSlotSurface;
-}) {
-  const resolvedAnchor = anchor ?? { type: "page" as const };
-  const surfaces =
-    surface === "all"
-      ? (["decorations", "editOverlays"] satisfies DecorationPortalSurface[])
-      : [surface];
-
-  return (
-    <>
-      {surfaces.map((slotSurface) => (
-        <SurfaceSlot
-          anchor={resolvedAnchor}
-          className={className}
-          key={slotSurface}
-          surface={slotSurface}
-        />
-      ))}
-    </>
+    </PageSurfacePortalContext.Provider>
   );
 }
 
@@ -179,7 +145,7 @@ export function SurfaceAnchorSlot({
 }
 
 export function PageSurfacePortalRenderer() {
-  const context = useContext(DecorationPortalContext);
+  const context = useContext(PageSurfacePortalContext);
 
   if (!context) {
     return null;
@@ -196,15 +162,11 @@ export function PageSurfacePortalRenderer() {
             pass={slot.surface}
           />,
           slot.element,
-          decorationSlotKey(slot.anchor, slot.surface)
+          surfaceSlotKey(slot.anchor, slot.surface)
         )
       )}
     </>
   );
-}
-
-export function PageDecorationPortalRenderer() {
-  return <PageSurfacePortalRenderer />;
 }
 
 function SurfaceSlot({
@@ -216,7 +178,7 @@ function SurfaceSlot({
   className?: string;
   surface: PageSurfacePass;
 }) {
-  const context = useContext(DecorationPortalContext);
+  const context = useContext(PageSurfacePortalContext);
   const anchorRef = useRef(anchor);
   const anchorKey = decorationAnchorKey(anchor);
   const ownerId = useId();
@@ -255,7 +217,7 @@ function SurfaceSlot({
   );
 }
 
-function decorationSlotKey(
+function surfaceSlotKey(
   anchor: PageDecorationAnchor,
   surface: PageSurfacePass
 ) {

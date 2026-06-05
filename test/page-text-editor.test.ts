@@ -59,12 +59,62 @@ describe("page text editor data helpers", () => {
     const items = collectPageTextEditorItems(createPullTabPage());
 
     expect(
-      items.find((item) => item.key === "mechanismSlot:pullCardText")
+      items.find(
+        (item) =>
+          item.key ===
+          "mechanismSlot:pullCardText@mechanismPart:pull-tab-card::"
+      )
     ).toMatchObject({
       group: "机关文字",
       label: "票根竖排文字",
+      placement: {
+        height: 154,
+        rotation: -1,
+        width: 118,
+        x: 58,
+        y: 130,
+        zIndex: 42,
+      },
       required: false,
+      target: {
+        anchor: { type: "mechanismPart", partId: "pull-tab-card" },
+        binding: { type: "mechanismSlot", slotId: "pullCardText" },
+      },
       value: "",
+    });
+  });
+
+  it("saves pull-tab surface text style on the card-local text node", () => {
+    const page = createPullTabPage();
+    const item = collectPageTextEditorItems(page).find(
+      (candidate) =>
+        candidate.key ===
+        "mechanismSlot:pullCardText@mechanismPart:pull-tab-card::"
+    );
+
+    expect(item).toBeDefined();
+
+    const nextPage = updatePageTextStyle(
+      page,
+      item?.target ?? { type: "mechanismSlot", slotId: "pullCardText" },
+      { fontSize: 22 },
+      "2026-05-17T00:00:01.000Z",
+      item?.placement
+    );
+    const textNode = nextPage.layout?.textNodes?.[0];
+
+    expect(textNode).toMatchObject({
+      anchor: { type: "mechanismPart", partId: "pull-tab-card" },
+      binding: { type: "mechanismSlot", slotId: "pullCardText" },
+      placement: {
+        height: 154,
+        rotation: -1,
+        width: 118,
+        x: 58,
+        y: 130,
+        zIndex: 42,
+      },
+      style: { fontSize: 22 },
     });
   });
 
@@ -521,6 +571,14 @@ describe("page text editor data helpers", () => {
         canEditExpression: true,
         expression: {
           emphasis: [{ text: "生日快乐", treatment: "warm-marker" }],
+        },
+        fallbackPlacement: headline?.placement ?? {
+          height: 86,
+          rotation: 0,
+          width: 460,
+          x: 130,
+          y: 248,
+          zIndex: 55,
         },
         style: headline?.style ?? {},
         value: headline?.value ?? "",

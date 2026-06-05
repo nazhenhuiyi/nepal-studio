@@ -10,13 +10,9 @@ import defaultSkyImage from "@/assets/mechanisms/starry-tunnel/starry-sky-backdr
 import defaultMaskLayerImage from "@/assets/mechanisms/starry-tunnel/vellum-mask-layer.png";
 import { cn } from "@/lib/utils";
 import type { PageTextBinding } from "@shared/types";
-import { MechanismCanvasEditLayer } from "../canvas/MechanismCanvasEditLayer";
 import { MechanismCanvasFrame } from "../canvas/MechanismCanvasFrame";
-import { MechanismSlotOverlay } from "../canvas/MechanismSlotOverlay";
-import {
-  PageTextLayer,
-  type PageTextLayerNode,
-} from "../canvas/PageTextLayer";
+import { PageSurfaceTextLayer } from "../canvas/PageSurfaceTextLayer";
+import type { PageTextLayerNode } from "../canvas/PageTextLayer";
 import {
   assetImageSource,
   fieldText,
@@ -141,6 +137,7 @@ export function StarryTunnelMechanism({
 
   return (
     <MechanismCanvasFrame
+      assets={assets}
       page={page}
       aria-label={`${fieldText(page.title) || "星空隧道书"}，点击夜空触发流星雨`}
       className={cn(
@@ -194,13 +191,7 @@ export function StarryTunnelMechanism({
         />
       </div>
 
-      <PageTextLayer layerName="starry-tunnel" nodes={textNodes} />
-      <MechanismSlotOverlay page={page} />
-      <MechanismCanvasEditLayer
-        page={page}
-        showEmptyTextHandles
-        textNodes={textNodes}
-      />
+      <PageSurfaceTextLayer page={page} layerName="starry-tunnel" nodes={textNodes} />
     </MechanismCanvasFrame>
   );
 }

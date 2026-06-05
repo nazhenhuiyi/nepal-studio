@@ -8,8 +8,8 @@ import { cn } from "@/lib/utils";
 import type { PageTextBinding } from "@shared/types";
 import { MechanismCanvasFrame } from "../canvas/MechanismCanvasFrame";
 import type { MechanismRendererProps } from "../registry/mechanism-renderer-types";
-import { MechanismCanvasEditLayer } from "../canvas/MechanismCanvasEditLayer";
-import { PageTextLayer, type PageTextLayerNode } from "../canvas/PageTextLayer";
+import { PageSurfaceTextLayer } from "../canvas/PageSurfaceTextLayer";
+import type { PageTextLayerNode } from "../canvas/PageTextLayer";
 import { fieldText, resolvedMechanismSlots, slotText } from "../data/mechanism-data";
 import {
   defaultPageTextPlacement,
@@ -25,6 +25,7 @@ const textLimits = {
 };
 
 export function LikeButtonMechanism({
+  assets,
   canvasOuterClassName,
   canvasMode,
   page,
@@ -69,7 +70,7 @@ export function LikeButtonMechanism({
     slotId: "likeHint",
   };
 
-  const { allTextNodes, responseTextNodes, stageTextNodes } =
+  const { responseTextNodes, stageTextNodes } =
     createLikeButtonTextNodes(page, {
       hintHidden: false,
       likeHintBinding,
@@ -102,6 +103,7 @@ export function LikeButtonMechanism({
 
   return (
     <MechanismCanvasFrame
+      assets={assets}
       page={page}
       aria-label={`${fieldText(page.title) || "点赞机关页"}，点击送出点赞`}
       className={cn(
@@ -157,7 +159,7 @@ export function LikeButtonMechanism({
         src={likeButtonStickerClusterImage}
       />
 
-      <PageTextLayer layerName="like-button" nodes={stageTextNodes} />
+      <PageSurfaceTextLayer page={page} layerName="like-button" nodes={stageTextNodes} />
 
       <motion.div
         aria-hidden="true"
@@ -342,7 +344,8 @@ export function LikeButtonMechanism({
             strokeWidth="2"
           />
         </svg>
-        <PageTextLayer
+        <PageSurfaceTextLayer
+          page={page}
           className="z-[70]"
           layerName="like-button-response"
           nodes={responseTextNodes}
@@ -447,11 +450,6 @@ export function LikeButtonMechanism({
           赞
         </text>
       </motion.svg>
-
-      <MechanismCanvasEditLayer
-        page={page}
-        textNodes={allTextNodes}
-      />
     </MechanismCanvasFrame>
   );
 }
@@ -506,7 +504,6 @@ function createLikeButtonTextNodes(
     titleHidden: boolean;
   }
 ): {
-  allTextNodes: PageTextLayerNode[];
   responseTextNodes: PageTextLayerNode[];
   stageTextNodes: PageTextLayerNode[];
 } {
@@ -544,7 +541,6 @@ function createLikeButtonTextNodes(
   ];
 
   return {
-    allTextNodes: [...stageTextNodes, ...responseTextNodes],
     responseTextNodes,
     stageTextNodes,
   };

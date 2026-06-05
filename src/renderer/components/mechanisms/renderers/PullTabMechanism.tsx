@@ -1,10 +1,9 @@
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
-import { SurfaceAnchorSlot } from "@/components/decorations/DecorationPortal";
+import { SurfaceAnchorSlot } from "@/components/mechanisms/canvas/PageSurfacePortal";
 import { interpolate } from "@/lib/math";
 import { cn } from "@/lib/utils";
 import { MechanismCanvasFrame } from "../canvas/MechanismCanvasFrame";
-import { buildPageSurfaceItems } from "../canvas/page-surface-items";
 import type { MechanismRendererProps } from "../registry/mechanism-renderer-types";
 import { fieldText } from "../data/mechanism-data";
 import {
@@ -25,7 +24,6 @@ import {
   useDragToOpen,
 } from "../motion/mechanism-motion";
 import type { MechanismMaterialPresetId } from "@shared/types";
-import { createPullTabSurfaceContract } from "./pull-tab-surface-contract";
 
 const closedProgress = 0;
 const openProgress = 1;
@@ -63,11 +61,6 @@ export function PullTabMechanism({
     page.mechanism.skin.id
   );
   const materialPreset = getMechanismMaterialPreset(materialPresetId);
-  const surfaceItems = buildPageSurfaceItems(
-    page,
-    assets,
-    createPullTabSurfaceContract({ materialPresetId: materialPreset.id })
-  );
   const paperEdge = paperEdgeForMaterial(materialPreset.id);
   const hasTicketDetails = materialPreset.id === "printed-ticket";
 
@@ -96,6 +89,7 @@ export function PullTabMechanism({
 
   return (
     <MechanismCanvasFrame
+      assets={assets}
       page={page}
       aria-label={`${fieldText(page.title) || "抽拉票根页"}，拉动盒盖查看口袋里的票根`}
       className={cn(
@@ -109,7 +103,6 @@ export function PullTabMechanism({
       outerClassName={canvasOuterClassName}
       paperPreset={paperPreset}
       role={isCanvasEditing ? "img" : "application"}
-      surfaceItems={surfaceItems}
       tabIndex={isCanvasEditing ? -1 : 0}
       onClick={isCanvasEditing ? undefined : pullMotion.stageHandlers.onClick}
       onKeyDown={

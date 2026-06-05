@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { motion } from "motion/react";
-import { DecorationAnchorSlot } from "@/components/decorations/DecorationPortal";
+import { SurfaceAnchorSlot } from "@/components/mechanisms/canvas/PageSurfacePortal";
 import { clamp, interpolate } from "@/lib/math";
 import { cn } from "@/lib/utils";
 import type { Asset, PageTextBinding, SlotValue } from "@shared/types";
@@ -18,8 +18,8 @@ import {
 } from "../presets/accordion-skins";
 import { MechanismCanvasFrame } from "../canvas/MechanismCanvasFrame";
 import type { MechanismRendererProps } from "../registry/mechanism-renderer-types";
-import { MechanismCanvasEditLayer } from "../canvas/MechanismCanvasEditLayer";
-import { PageTextLayer, type PageTextLayerNode } from "../canvas/PageTextLayer";
+import { PageSurfaceTextLayer } from "../canvas/PageSurfaceTextLayer";
+import type { PageTextLayerNode } from "../canvas/PageTextLayer";
 import {
   assetDescription,
   assetImageSource,
@@ -123,7 +123,12 @@ export function AccordionMechanism({
   const titleText = fieldText(page.title);
   const titleBinding: PageTextBinding = { type: "pageField", field: "title" };
   const titleHidden = false;
-  const { allTextNodes, titleNodes } = createAccordionTextNodes(page, {
+  const {
+    closingNoteNodes,
+    foldCaptionNodes,
+    hintNodes,
+    titleNodes,
+  } = createAccordionTextNodes(page, {
     closingNoteBinding,
     closingNoteHidden,
     closingNoteText,
@@ -278,6 +283,7 @@ export function AccordionMechanism({
 
   return (
     <MechanismCanvasFrame
+      assets={assets}
       page={page}
       aria-label={`${fieldText(page.title) || "风琴展开页"}，横向拉开纸带查看五段连续记忆`}
       className={cn(
@@ -346,7 +352,7 @@ export function AccordionMechanism({
               progress={boundedProgress}
               skinConfig={skinConfig}
             >
-              <DecorationAnchorSlot
+              <SurfaceAnchorSlot
                 anchor={{
                   type: "mechanismPart",
                   partId: `accordion-fold-${index}`,
@@ -460,7 +466,7 @@ export function AccordionMechanism({
             </span>
           )}
         </span>
-        <DecorationAnchorSlot
+        <SurfaceAnchorSlot
           anchor={{ type: "mechanismPart", partId: "accordion-pull-tab" }}
         />
       </motion.button>
@@ -471,12 +477,13 @@ export function AccordionMechanism({
         initial={false}
         animate={{ opacity: titleOpacity }}
       >
-        <PageTextLayer layerName="accordion-title" nodes={titleNodes} />
+        <PageSurfaceTextLayer page={page} layerName="accordion-title" nodes={titleNodes} />
       </motion.div>
-
-      <MechanismCanvasEditLayer
+      <PageSurfaceTextLayer
         page={page}
-        textNodes={allTextNodes}
+        layerName="accordion-manual-text"
+        nodes={[...foldCaptionNodes, ...closingNoteNodes, ...hintNodes]}
+        renderContent={false}
       />
     </MechanismCanvasFrame>
   );
@@ -614,8 +621,8 @@ function createAccordionTextNodes(
     titleText: string;
   }
 ): {
-  allTextNodes: PageTextLayerNode[];
   closingNoteNodes: PageTextLayerNode[];
+  foldCaptionNodes: PageTextLayerNode[];
   hintNodes: PageTextLayerNode[];
   titleNodes: PageTextLayerNode[];
 } {
@@ -657,13 +664,8 @@ function createAccordionTextNodes(
   ];
 
   return {
-    allTextNodes: [
-      ...titleNodes,
-      ...foldCaptionNodes,
-      ...closingNoteNodes,
-      ...hintNodes,
-    ],
     closingNoteNodes,
+    foldCaptionNodes,
     hintNodes,
     titleNodes,
   };

@@ -2,16 +2,16 @@ import {
   useEffect,
   useMemo,
   useRef,
-  useState,
   type CSSProperties,
   type PointerEvent,
 } from "react";
 import { PenLine, RotateCw } from "lucide-react";
 import { PageDecorationLayer } from "@/components/decorations/PageDecorationLayer";
 import {
-  decorationAnchorKey,
-  isSameDecorationAnchor,
-} from "@/components/decorations/decoration-anchors";
+  isSamePageDecorationAnchor as isSameDecorationAnchor,
+  persistedPageDecorationAnchor,
+  pageDecorationAnchorKey as decorationAnchorKey,
+} from "@shared/page-decoration-anchor";
 import { clamp } from "@/lib/math";
 import { cn } from "@/lib/utils";
 import type {
@@ -26,7 +26,7 @@ import {
   applyCanvasNodePlacement,
   normalizePlacementRotation,
   scalePlacementFromCorner,
-  textBindingKey,
+  textTargetKey,
   type CanvasNodeRef,
 } from "./page-layout";
 import { useCanvasEditController } from "./canvas-edit-context";
@@ -48,6 +48,8 @@ type PageSurfaceItemBase = {
 export type PageSurfaceAssetWindowItem = PageSurfaceItemBase & {
   binding: Extract<PageSurfaceItemBinding, { type: "mechanismSlot" }>;
   renderAs: {
+    contentVisible?: boolean;
+    hasContent?: boolean;
     imageFit?: "contain" | "cover";
     kind: "asset-window";
     materialPresetId?: MechanismMaterialPresetId;
@@ -63,9 +65,9 @@ export type PageSurfaceTextItem = PageSurfaceItemBase & {
     { type: "mechanismSlot" } | { type: "pageField" }
   >;
   renderAs: {
+    editWhenEmpty?: boolean;
     kind: "text";
     node: PageTextLayerNode;
-    toPagePlacement?: (localPlacement: PageLayoutPlacement) => PageLayoutPlacement;
   };
   role: "text";
 };
@@ -84,7 +86,9 @@ export type PageSurfaceItem =
 type PageSurfaceLayerProps = {
   anchor?: PageDecorationAnchor;
   className?: string;
+  includeDecorationLayer?: boolean;
   items: PageSurfaceItem[];
+  layerName?: string;
   page: Page;
   pass: PageSurfacePass;
 };
@@ -114,7 +118,9 @@ type SurfaceTransformState = {
 export function PageSurfaceLayer({
   anchor,
   className,
+  includeDecorationLayer = true,
   items,
+  layerName,
   page,
   pass,
 }: PageSurfaceLayerProps) {
@@ -123,16 +129,24 @@ export function PageSurfaceLayer({
   const surfaceItems = items
     .filter((item) => isSameDecorationAnchor(item.anchor, resolvedAnchor))
     .sort((left, right) => left.placement.zIndex - right.placement.zIndex);
-  const hasSurfaceItemContract = items.length > 0;
-  const decorationIds = hasSurfaceItemContract
-    ? surfaceItems
-        .filter((item): item is PageSurfaceDecorationItem => item.role === "decoration")
-        .map((item) => item.binding.decorationId)
-    : undefined;
-  const hasDecorationPass = pass === "decorations" || pass === "editOverlays";
+  const decorationItems = surfaceItems.filter(
+    (item): item is PageSurfaceDecorationItem => item.role === "decoration"
+  );
+  const decorationIds =
+    decorationItems.length > 0
+      ? decorationItems.map((item) => item.binding.decorationId)
+      : undefined;
+  const hasDecorationPass =
+    includeDecorationLayer &&
+    (pass === "decorations" || pass === "editOverlays");
   const hasContentItems =
     pass === "content" &&
-    surfaceItems.some((item) => item.role === "primary-content" || item.role === "text");
+    surfaceItems.some(
+      (item) =>
+        item.role === "text" ||
+        (item.role === "primary-content" &&
+          item.renderAs.contentVisible !== false)
+    );
   const hasEditItems =
     pass === "editOverlays" &&
     surfaceItems.some((item) => item.role === "primary-content" || item.role === "text");
@@ -145,6 +159,7 @@ export function PageSurfaceLayer({
     <div
       className={cn("pointer-events-none absolute inset-0", className)}
       data-surface-layer={anchorKey}
+      data-surface-layer-name={layerName}
       data-surface-layer-pass={pass}
     >
       {pass === "content" ? (
@@ -154,7 +169,7 @@ export function PageSurfaceLayer({
         <PageDecorationLayer
           anchor={resolvedAnchor}
           decorationIds={decorationIds}
-          enablePageAnchorEditing={hasSurfaceItemContract}
+          enablePageAnchorEditing
           page={page}
           renderMode={pass === "decorations" ? "decorations" : "editOverlays"}
         />
@@ -177,7 +192,8 @@ function SurfaceContentLayer({
   items: PageSurfaceItem[];
 }) {
   const assetItems = items.filter(
-    (item): item is PageSurfaceAssetWindowItem => item.role === "primary-content"
+    (item): item is PageSurfaceAssetWindowItem =>
+      item.role === "primary-content" && item.renderAs.contentVisible !== false
   );
   const textItems = items.filter(
     (item): item is PageSurfaceTextItem => item.role === "text"
@@ -251,11 +267,13 @@ function SurfaceEditOverlay({
   const layerRef = useRef<HTMLDivElement>(null);
   const selectCanvasNodeRef = useRef(editController.onSelectCanvasNode);
   const transformRef = useRef<SurfaceTransformState | null>(null);
-  const [selectedKey, setSelectedKey] = useState("");
   const canEdit = Boolean(
     editController.canEditCanvas &&
     editController.onCommitPageChange &&
     editController.onDraftPageChange
+  );
+  const selectedTextKey = selectedCanvasTextItemKey(
+    editController.selectedCanvasNode
   );
   const assetItems = useMemo(
     () =>
@@ -265,7 +283,13 @@ function SurfaceEditOverlay({
     [items]
   );
   const textItems = useMemo(
-    () => items.filter((item): item is PageSurfaceTextItem => item.role === "text"),
+    () =>
+      items.filter(
+        (item): item is PageSurfaceTextItem =>
+          item.role === "text" &&
+          !item.renderAs.node.hidden &&
+          (item.renderAs.editWhenEmpty || Boolean(item.renderAs.node.text.trim()))
+      ),
     [items]
   );
 
@@ -274,7 +298,6 @@ function SurfaceEditOverlay({
   }, [editController.onSelectCanvasNode]);
 
   useEffect(() => {
-    setSelectedKey("");
     transformRef.current = null;
     selectCanvasNodeRef.current?.(null);
   }, [page.id]);
@@ -284,12 +307,13 @@ function SurfaceEditOverlay({
   }
 
   function selectTextItem(item: PageSurfaceTextItem) {
+    const anchor = textTargetAnchor(item.anchor);
     const node: CanvasNodeRef = {
+      ...(anchor ? { anchor } : {}),
       binding: item.renderAs.node.binding,
       type: "text",
     };
 
-    setSelectedKey(surfaceTextItemKey(item));
     editController.onSelectCanvasNode?.(node);
   }
 
@@ -428,7 +452,7 @@ function SurfaceEditOverlay({
         />
       ))}
       {textItems.map((item) => {
-        const selected = selectedKey === surfaceTextItemKey(item);
+        const selected = selectedTextKey === surfaceTextItemKey(item);
 
         return (
           <SurfaceTextHandle
@@ -436,10 +460,16 @@ function SurfaceEditOverlay({
             key={item.id}
             selected={selected}
             onDoubleClick={() =>
-              editController.onEditText?.(item.renderAs.node.binding)
+              editController.onEditText?.(
+                item.renderAs.node.binding,
+                textTargetAnchor(item.anchor)
+              )
             }
             onEdit={() =>
-              editController.onEditText?.(item.renderAs.node.binding)
+              editController.onEditText?.(
+                item.renderAs.node.binding,
+                textTargetAnchor(item.anchor)
+              )
             }
             onMovePointerDown={(event) => beginTransform(event, item, "move")}
             onRotatePointerDown={(event) => beginTransform(event, item, "rotate")}
@@ -459,7 +489,7 @@ function SurfaceSlotHandle({
   item: PageSurfaceAssetWindowItem;
   onEditSlot?: (slotId: string) => void;
 }) {
-  const hasAsset = Boolean(item.renderAs.source);
+  const hasAsset = item.renderAs.hasContent ?? Boolean(item.renderAs.source);
 
   return (
     <div
@@ -581,13 +611,16 @@ function applySurfaceTextPlacement(
   localPlacement: PageLayoutPlacement,
   updatedAt?: string
 ) {
-  const pagePlacement =
-    item.renderAs.toPagePlacement?.(localPlacement) ?? localPlacement;
+  const anchor = textTargetAnchor(item.anchor);
 
   return applyCanvasNodePlacement(
     page,
-    { binding: item.renderAs.node.binding, type: "text" },
-    pagePlacement,
+    {
+      ...(anchor ? { anchor } : {}),
+      binding: item.renderAs.node.binding,
+      type: "text",
+    },
+    localPlacement,
     updatedAt
   );
 }
@@ -727,5 +760,16 @@ function hasPlacementChanged(
 }
 
 function surfaceTextItemKey(item: PageSurfaceTextItem) {
-  return `text:${textBindingKey(item.renderAs.node.binding)}`;
+  return `text:${textTargetKey({
+    anchor: textTargetAnchor(item.anchor),
+    binding: item.renderAs.node.binding,
+  })}`;
+}
+
+function selectedCanvasTextItemKey(node: CanvasNodeRef | null | undefined) {
+  return node?.type === "text" ? `text:${textTargetKey(node)}` : "";
+}
+
+function textTargetAnchor(anchor: PageDecorationAnchor) {
+  return persistedPageDecorationAnchor(anchor);
 }
