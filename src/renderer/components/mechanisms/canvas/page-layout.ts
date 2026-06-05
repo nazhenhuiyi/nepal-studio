@@ -116,25 +116,6 @@ const lightRevealTextPlacements = {
   },
 } satisfies Record<string, PageLayoutPlacement>;
 
-const pullTabTextPlacements = {
-  pullCardText: {
-    height: 154,
-    rotation: -1,
-    width: 118,
-    x: 310,
-    y: 318,
-    zIndex: 42,
-  },
-  pullHint: {
-    height: 64,
-    rotation: -1,
-    width: 300,
-    x: 210,
-    y: 806,
-    zIndex: 48,
-  },
-} satisfies Record<string, PageLayoutPlacement>;
-
 const fortuneDrawTextPlacements = {
   drawHint: {
     height: 40,
@@ -573,7 +554,6 @@ const fixedMechanismTextPlacements: Partial<
   },
   pocket: pocketTextPlacements,
   polaroid: polaroidTextPlacements,
-  "pull-tab": pullTabTextPlacements,
   "retro-gachapon": retroGachaponTextPlacements,
   "scratch-card": scratchCardTextPlacements,
   "stop-motion-fireworks": stopMotionFireworksTextPlacements,

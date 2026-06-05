@@ -1,5 +1,5 @@
 import type { Page, PageDecorationAnchor } from "@shared/types";
-import { PageSurfaceLayer } from "./PageSurfaceLayer";
+import { PageSurfaceItemLayer } from "./PageSurfaceLayer";
 import type { PageTextLayerNode } from "./PageTextLayer";
 import { buildPageTextSurfaceItems } from "./page-surface-items";
 
@@ -38,10 +38,9 @@ export function PageSurfaceTextLayer({
   return (
     <>
       {renderContent ? (
-        <PageSurfaceLayer
+        <PageSurfaceItemLayer
           anchor={resolvedAnchor}
           className={className}
-          includeDecorationLayer={false}
           items={items}
           layerName={layerName}
           page={page}
@@ -49,10 +48,9 @@ export function PageSurfaceTextLayer({
         />
       ) : null}
       {renderEditOverlays ? (
-        <PageSurfaceLayer
+        <PageSurfaceItemLayer
           anchor={resolvedAnchor}
           className={editClassName}
-          includeDecorationLayer={false}
           items={items}
           layerName={layerName}
           page={page}

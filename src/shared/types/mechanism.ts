@@ -198,7 +198,6 @@ export type MechanismSurfaceItem =
   | MechanismSurfaceEditTargetItem;
 
 export type MechanismSurfaceDefinition = {
-  includeLayoutDecorations?: boolean;
   items: MechanismSurfaceItem[];
 };
 

@@ -30,10 +30,9 @@ type PageDecorationLayerProps = {
   anchor?: PageDecorationAnchor;
   assets?: Asset[];
   className?: string;
-  decorationIds?: string[];
   enablePageAnchorEditing?: boolean;
   page: Page;
-  renderMode?: "all" | "decorations" | "editOverlays";
+  renderMode: "decorations" | "editOverlays";
 };
 
 type TapeStyle = CSSProperties & {
@@ -49,10 +48,9 @@ export function PageDecorationLayer({
   anchor,
   assets,
   className,
-  decorationIds,
   enablePageAnchorEditing = false,
   page,
-  renderMode = "all",
+  renderMode,
 }: PageDecorationLayerProps) {
   const layerRef = useRef<HTMLDivElement>(null);
   const contextAssets = useDecorationAssets();
@@ -66,9 +64,6 @@ export function PageDecorationLayer({
   const decorations = (page.layout?.decorations ?? [])
     .filter((decoration) =>
       isSameDecorationAnchor(resolveDecorationAnchor(page, decoration), resolvedAnchor)
-    )
-    .filter((decoration) =>
-      decorationIds ? decorationIds.includes(decoration.id) : true
     )
     .sort(
       (left, right) => left.placement.zIndex - right.placement.zIndex
@@ -87,8 +82,8 @@ export function PageDecorationLayer({
       editContext.onCommitPageChange &&
       editContext.onDraftPageChange
     );
-  const renderDecorations = renderMode !== "editOverlays";
-  const renderEditOverlays = renderMode !== "decorations";
+  const renderDecorations = renderMode === "decorations";
+  const renderEditOverlays = renderMode === "editOverlays";
   const showHighlight = renderEditOverlays && isHighlighted;
   const showLocalDecorationControls =
     renderEditOverlays && canEditLocalDecorations;

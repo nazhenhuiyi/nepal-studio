@@ -199,7 +199,6 @@ export const mechanismTemplates: MechanismTemplate[] = [
       text("pullCardText", "票根竖排文字", "抽拉票根上显示的竖排短句。"),
     ],
     surface: {
-      includeLayoutDecorations: true,
       items: [
         {
           anchor: { type: "mechanismPart", partId: "pull-tab-card" },
@@ -241,6 +240,14 @@ export const mechanismTemplates: MechanismTemplate[] = [
           binding: { type: "mechanismSlot", slotId: "pullHint" },
           id: "surface-item-pull-hint",
           label: "抽拉提示",
+          placement: {
+            height: 64,
+            rotation: -1,
+            width: 300,
+            x: 210,
+            y: 806,
+            zIndex: 48,
+          },
           renderAs: "text-content",
           variant: "gift-hint",
         },

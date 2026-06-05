@@ -185,27 +185,6 @@ content: {
     ).toMatchObject({ height: 170, width: 300, x: 256, y: 236, zIndex: 62 });
   });
 
-  it("uses pull-tab card text defaults for vertical card copy", () => {
-    const page = {
-      ...createPage(),
-      mechanism: {
-        id: "mechanism-pull-tab",
-        templateId: "pull-tab" as const,
-        skin: { id: "default" },
-content: {},
-      },
-    };
-
-    const placement = resolveCurrentPageTextPlacement(page, {
-      type: "mechanismSlot",
-      slotId: "pullCardText",
-    });
-
-    expect(placement.zIndex).toBe(42);
-    expect(placement.height).toBeGreaterThan(placement.width);
-    expect(placement.width).toBeGreaterThan(0);
-  });
-
   it("uses fortune draw defaults for the fortune text and hint", () => {
     const page = {
       ...createPage(),

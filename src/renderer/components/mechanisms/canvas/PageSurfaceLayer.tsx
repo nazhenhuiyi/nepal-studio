@@ -35,8 +35,7 @@ export type PageSurfacePass = "content" | "decorations" | "editOverlays";
 
 export type PageSurfaceItemBinding =
   | { type: "mechanismSlot"; slotId: string }
-  | { type: "pageField"; field: "title" | "story" }
-  | { type: "pageDecoration"; decorationId: string };
+  | { type: "pageField"; field: "title" | "story" };
 
 type PageSurfaceItemBase = {
   anchor: PageDecorationAnchor;
@@ -48,7 +47,6 @@ type PageSurfaceItemBase = {
 export type PageSurfaceAssetContentItem = PageSurfaceItemBase & {
   binding: Extract<PageSurfaceItemBinding, { type: "mechanismSlot" }>;
   renderAs: {
-    contentVisible?: boolean;
     hasContent?: boolean;
     imageFit?: "contain" | "cover";
     kind: "asset-content";
@@ -81,26 +79,26 @@ export type PageSurfaceTextContentItem = PageSurfaceItemBase & {
   role: "text";
 };
 
-export type PageSurfaceDecorationItem = PageSurfaceItemBase & {
-  binding: Extract<PageSurfaceItemBinding, { type: "pageDecoration" }>;
-  renderAs: { kind: "page-decoration" };
-  role: "decoration";
-};
-
 export type PageSurfaceItem =
   | PageSurfaceAssetContentItem
   | PageSurfaceEditTargetItem
-  | PageSurfaceTextContentItem
-  | PageSurfaceDecorationItem;
+  | PageSurfaceTextContentItem;
 
 type PageSurfaceLayerProps = {
   anchor?: PageDecorationAnchor;
   className?: string;
-  includeDecorationLayer?: boolean;
   items: PageSurfaceItem[];
   layerName?: string;
   page: Page;
   pass: PageSurfacePass;
+};
+
+type PageSurfaceItemLayerProps = Omit<PageSurfaceLayerProps, "pass"> & {
+  pass: Exclude<PageSurfacePass, "decorations">;
+};
+
+type SurfaceLayerFrameProps = PageSurfaceLayerProps & {
+  decorationMode?: "decorations" | "editOverlays";
 };
 
 type LocalPoint = {
@@ -128,39 +126,61 @@ type SurfaceTransformState = {
 export function PageSurfaceLayer({
   anchor,
   className,
-  includeDecorationLayer = true,
   items,
   layerName,
   page,
   pass,
 }: PageSurfaceLayerProps) {
+  return (
+    <SurfaceLayerFrame
+      anchor={anchor}
+      className={className}
+      decorationMode={
+        pass === "decorations" || pass === "editOverlays" ? pass : undefined
+      }
+      items={items}
+      layerName={layerName}
+      page={page}
+      pass={pass}
+    />
+  );
+}
+
+export function PageSurfaceItemLayer({
+  anchor,
+  className,
+  items,
+  layerName,
+  page,
+  pass,
+}: PageSurfaceItemLayerProps) {
+  return (
+    <SurfaceLayerFrame
+      anchor={anchor}
+      className={className}
+      items={items}
+      layerName={layerName}
+      page={page}
+      pass={pass}
+    />
+  );
+}
+
+function SurfaceLayerFrame({
+  anchor,
+  className,
+  decorationMode,
+  items,
+  layerName,
+  page,
+  pass,
+}: SurfaceLayerFrameProps) {
   const resolvedAnchor = anchor ?? { type: "page" as const };
   const anchorKey = decorationAnchorKey(resolvedAnchor);
-  const surfaceItems = items
-    .filter((item) => isSameDecorationAnchor(item.anchor, resolvedAnchor))
-    .sort((left, right) => left.placement.zIndex - right.placement.zIndex);
-  const decorationItems = surfaceItems.filter(
-    (item): item is PageSurfaceDecorationItem => item.role === "decoration"
-  );
-  const decorationIds =
-    decorationItems.length > 0
-      ? decorationItems.map((item) => item.binding.decorationId)
-      : undefined;
-  const hasDecorationPass =
-    includeDecorationLayer &&
-    (pass === "decorations" || pass === "editOverlays");
-  const hasContentItems =
-    pass === "content" &&
-    surfaceItems.some(
-      (item) =>
-        item.role === "text" ||
-        (item.role === "primary-content" &&
-          item.renderAs.kind === "asset-content" &&
-          item.renderAs.contentVisible !== false)
-    );
-  const hasEditItems =
-    pass === "editOverlays" &&
-    surfaceItems.some((item) => item.role === "primary-content" || item.role === "text");
+  const surfaceItems = itemsForAnchor(items, resolvedAnchor);
+  const hasDecorationPass = Boolean(decorationMode);
+  const hasContentItems = hasSurfaceContentItems(pass, surfaceItems);
+  const hasEditItems = hasSurfaceEditItems(pass, surfaceItems);
 
   if (!hasContentItems && !hasEditItems && !hasDecorationPass) {
     return null;
@@ -179,19 +199,49 @@ export function PageSurfaceLayer({
       {hasDecorationPass ? (
         <PageDecorationLayer
           anchor={resolvedAnchor}
-          decorationIds={decorationIds}
           enablePageAnchorEditing
           page={page}
-          renderMode={pass === "decorations" ? "decorations" : "editOverlays"}
+          renderMode={decorationMode ?? "decorations"}
         />
       ) : null}
-      {pass === "editOverlays" ? (
+      {hasEditItems ? (
         <SurfaceEditOverlay
           items={surfaceItems}
           page={page}
         />
       ) : null}
     </div>
+  );
+}
+
+function itemsForAnchor(
+  items: PageSurfaceItem[],
+  anchor: PageDecorationAnchor
+) {
+  return items
+    .filter((item) => isSameDecorationAnchor(item.anchor, anchor))
+    .sort((left, right) => left.placement.zIndex - right.placement.zIndex);
+}
+
+function hasSurfaceContentItems(
+  pass: PageSurfacePass,
+  items: PageSurfaceItem[]
+) {
+  return (
+    pass === "content" &&
+    items.some(
+      (item) =>
+        item.role === "text" ||
+        (item.role === "primary-content" &&
+          item.renderAs.kind === "asset-content")
+    )
+  );
+}
+
+function hasSurfaceEditItems(pass: PageSurfacePass, items: PageSurfaceItem[]) {
+  return (
+    pass === "editOverlays" &&
+    items.some((item) => item.role === "primary-content" || item.role === "text")
   );
 }
 
@@ -205,8 +255,7 @@ function SurfaceContentLayer({
   const assetItems = items.filter(
     (item): item is PageSurfaceAssetContentItem =>
       item.role === "primary-content" &&
-      item.renderAs.kind === "asset-content" &&
-      item.renderAs.contentVisible !== false
+      item.renderAs.kind === "asset-content"
   );
   const textItems = items.filter(
     (item): item is PageSurfaceTextContentItem => item.role === "text"

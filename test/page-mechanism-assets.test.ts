@@ -501,6 +501,11 @@ describe("page mechanism asset helpers", () => {
 
       for (const item of template.surface?.items ?? []) {
         if (item.renderAs === "text-content") {
+          expect(
+            Boolean(item.placement),
+            `${template.id}.${item.id} text-content must declare its surface placement`
+          ).toBe(true);
+
           if (item.binding.type === "mechanismSlot") {
             const slot = contentSlots.get(item.binding.slotId);
 

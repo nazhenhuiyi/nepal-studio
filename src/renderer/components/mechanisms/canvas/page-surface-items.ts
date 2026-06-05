@@ -1,7 +1,6 @@
 import { projectAssetIdsForSlotValue } from "@shared/mechanisms/asset-slots";
 import { formatMechanismSurfaceText } from "@shared/mechanisms/surface-text-formatters";
 import { getMechanismTemplate } from "@shared/mechanisms/templates";
-import { pageDecorationAnchor } from "@shared/page-decoration-anchor";
 import type {
   Asset,
   MechanismSurfaceAssetContentItem as MechanismSurfaceAssetContentTemplateItem,
@@ -43,26 +42,9 @@ export function buildPageSurfaceItems(
   }
 
   const slots = resolvedMechanismSlots(page.mechanism);
-  const items = surface.items.map((item): PageSurfaceItem =>
+  return surface.items.map((item): PageSurfaceItem =>
     buildTemplateSurfaceItem({ assets, item, page, slots })
   );
-
-  if (!surface.includeLayoutDecorations) {
-    return items;
-  }
-
-  return [
-    ...items,
-    ...(page.layout?.decorations ?? []).map((decoration) => ({
-      anchor: decoration.anchor ?? pageDecorationAnchor,
-      binding: { type: "pageDecoration" as const, decorationId: decoration.id },
-      id: `surface-item-${decoration.id}`,
-      label: decoration.title || decoration.kind,
-      placement: decoration.placement,
-      renderAs: { kind: "page-decoration" as const },
-      role: "decoration" as const,
-    })),
-  ];
 }
 
 export function buildPageTextSurfaceItems({
