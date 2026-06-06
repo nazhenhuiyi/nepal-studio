@@ -4,7 +4,10 @@ import {
   pocketParts,
   pocketTemplateId,
 } from "@shared/mechanisms/pocket/anchors";
-import { pocketContentSlots } from "@shared/mechanisms/pocket/content";
+import {
+  pocketContentSlots,
+  pocketSlots,
+} from "@shared/mechanisms/pocket/content";
 import {
   getPocketTextPlacement,
   pocketSurfaceItems,
@@ -53,6 +56,37 @@ export const pocketTemplate = {
     ],
   },
   contentSlots: pocketContentSlots,
+  contentGroups: [
+    {
+      fields: [
+        { kind: "slot", slotId: pocketSlots.pocketItems.id },
+        {
+          anchors: [pocketParts.cardStack.anchor, pocketParts.card.anchor],
+          kind: "decorations",
+          label: "小卡片装饰",
+        },
+      ],
+      id: "pocketCards",
+      label: "口袋里的小卡片组",
+      primarySlotId: pocketSlots.pocketItems.id,
+      purpose: "管理口袋里每一张卡片的素材、文字和卡片装饰。",
+    },
+    {
+      fields: [
+        { kind: "slot", slotId: pocketSlots.pocketLabel.id },
+        { kind: "slot", slotId: pocketSlots.pocketHint.id },
+        {
+          anchors: [pocketParts.front.anchor],
+          kind: "decorations",
+          label: "口袋正面装饰",
+        },
+      ],
+      id: "pocketFront",
+      label: "口袋正面",
+      primarySlotId: pocketSlots.pocketLabel.id,
+      purpose: "管理口袋正面的标签、提示和贴纸胶带。",
+    },
+  ],
   surface: {
     items: pocketSurfaceItems,
   },

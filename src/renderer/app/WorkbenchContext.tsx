@@ -252,12 +252,14 @@ export function useWorkbenchChat() {
 
 export function useWorkbenchDocumentWriter() {
   const {
+    requestProjectAssetGeneration,
     requestProjectAssetVariant,
     writePage,
     writeProjectDocument,
   } = useWorkbench();
 
   return {
+    requestProjectAssetGeneration,
     requestProjectAssetVariant,
     writePage,
     writeProjectDocument,

@@ -262,7 +262,7 @@ function extractPublishedPayload(html: string): PublishedBookPayload {
 
 function createDocument(assets: Asset[]): NepalProjectDocument {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     assets,
     createdAt: "2026-05-28T00:00:00.000Z",
     pages: [],

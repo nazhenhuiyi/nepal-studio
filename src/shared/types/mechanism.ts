@@ -50,15 +50,20 @@ export type AssetUse = {
 
 export type TextSlotValue = { type: "text"; field: Field<string> };
 export type AssetSlotValue = { type: "asset"; asset: AssetUse };
-export type AssetGroupSlotValue = {
-  type: "assetGroup";
-  assets: AssetUse[];
+export type AssetCollectionItemValue = {
+  id: string;
+  asset?: AssetUse;
+  fields?: Record<string, Field<string>>;
+};
+export type AssetCollectionSlotValue = {
+  type: "assetCollection";
+  items: AssetCollectionItemValue[];
 };
 
 export type SlotValue =
   | TextSlotValue
   | AssetSlotValue
-  | AssetGroupSlotValue;
+  | AssetCollectionSlotValue;
 
 export type MechanismInstance = {
   content: Record<string, SlotValue>;
@@ -127,13 +132,26 @@ export type MechanismTextSlot = MechanismSlotBase & {
   type: "text";
 };
 
+export type MechanismAssetCollectionField = {
+  id: string;
+  label: string;
+  purpose: string;
+  required: boolean;
+  type: "text";
+};
+
 export type MechanismAssetSlot = MechanismSlotBase & {
   acceptedAssetTypes?: AssetType[];
   role: "content";
-  type: "asset" | "assetGroup";
+  type: "asset" | "assetCollection";
 } & (
     | { type: "asset" }
-    | { type: "assetGroup"; maxItems?: number; minItems?: number }
+    | {
+        type: "assetCollection";
+        itemFields?: MechanismAssetCollectionField[];
+        maxItems?: number;
+        minItems?: number;
+      }
   );
 
 export type MechanismContentSlot = MechanismTextSlot | MechanismAssetSlot;
@@ -190,6 +208,25 @@ export type MechanismSurfaceDefinition = {
   items: MechanismSurfaceItem[];
 };
 
+export type MechanismContentGroupField =
+  | {
+      kind: "slot";
+      slotId: string;
+    }
+  | {
+      kind: "decorations";
+      anchors: PageDecorationAnchor[];
+      label?: string;
+    };
+
+export type MechanismContentGroupDefinition = {
+  id: string;
+  label: string;
+  primarySlotId?: string;
+  purpose?: string;
+  fields: MechanismContentGroupField[];
+};
+
 export type MechanismReviewBehavior = {
   primaryAssetHiddenByDefault?: boolean;
   supportsActivatedState?: boolean;
@@ -198,6 +235,7 @@ export type MechanismReviewBehavior = {
 export type MechanismTemplate = {
   appearanceGuidance?: MechanismAppearanceGuidance;
   bestFor: string[];
+  contentGroups?: MechanismContentGroupDefinition[];
   description: string;
   decorationAnchors?: MechanismDecorationAnchorOption[];
   defaultTextPlacement?: MechanismDefaultTextPlacementResolver;

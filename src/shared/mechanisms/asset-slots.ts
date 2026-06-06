@@ -1,6 +1,8 @@
 import { getMechanismTemplate } from "./templates";
 import type {
   Asset,
+  AssetCollectionItemValue,
+  AssetCollectionSlotValue,
   AssetRef,
   AssetSlotValue,
   AssetUse,
@@ -33,12 +35,24 @@ export function createProjectAssetSlotValue(assetId: string): AssetSlotValue {
   };
 }
 
-export function createProjectAssetGroupSlotValue(
+export function createProjectAssetCollectionSlotValue(
   assetIds: string[]
-): SlotValue {
+): AssetCollectionSlotValue {
   return {
-    assets: normalizeAssetIds(assetIds).map(createProjectAssetUse),
-    type: "assetGroup",
+    items: normalizeAssetIds(assetIds).map((assetId, index) =>
+      createProjectAssetCollectionItem(assetId, index)
+    ),
+    type: "assetCollection",
+  };
+}
+
+export function createProjectAssetCollectionItem(
+  assetId: string,
+  index = 0
+): AssetCollectionItemValue {
+  return {
+    asset: createProjectAssetUse(assetId),
+    id: assetCollectionItemIdForProjectAsset(assetId, index),
   };
 }
 
@@ -98,6 +112,9 @@ export function updateMechanismAssetSlotIds({
   const existingAssetUses = projectAssetUsesForSlotValue(
     page.mechanism.content[slot.id]
   );
+  const existingCollectionItems = assetCollectionItemsForSlotValue(
+    page.mechanism.content[slot.id]
+  );
   const value =
     slot.type === "asset"
       ? normalizedAssetIds[0]
@@ -111,10 +128,15 @@ export function updateMechanismAssetSlotIds({
         : undefined
       : normalizedAssetIds.length > 0
         ? {
-            assets: normalizedAssetIds.map((assetId) =>
-              assetUseForProjectAssetId(assetId, existingAssetUses)
+            items: normalizedAssetIds.map((assetId, index) =>
+              assetCollectionItemForProjectAssetId({
+                assetId,
+                existingAssetUses,
+                existingCollectionItems,
+                index,
+              })
             ),
-            type: "assetGroup" as const,
+            type: "assetCollection" as const,
           }
         : undefined;
 
@@ -126,7 +148,7 @@ export function updateMechanismAssetSlotIds({
   });
 }
 
-export function addAssetToMechanismAssetGroup({
+export function addAssetToMechanismAssetCollection({
   assetId,
   page,
   slot,
@@ -137,31 +159,48 @@ export function addAssetToMechanismAssetGroup({
   slot: MechanismAssetSlot;
   updatedAt?: string;
 }) {
-  assertAssetGroupSlot(slot);
-  const existingAssetUses = projectAssetUsesForSlotValue(
+  assertAssetCollectionSlot(slot);
+  const existingItems = assetCollectionItemsForSlotValue(
     page.mechanism.content[slot.id]
   );
 
   if (
-    existingAssetUses.some(
-      (assetUse) => assetUse.ref.source === "project" && assetUse.ref.assetId === assetId
+    existingItems.some(
+      (item) =>
+        item.asset?.ref.source === "project" && item.asset.ref.assetId === assetId
     )
   ) {
     return updatedAt ? { ...page, updatedAt } : page;
   }
+
+  const emptyItemIndex = existingItems.findIndex((item) => !item.asset);
+  const nextItems =
+    emptyItemIndex === -1
+      ? [
+          ...existingItems,
+          createProjectAssetCollectionItem(assetId, existingItems.length),
+        ]
+      : existingItems.map((item, index) =>
+          index === emptyItemIndex
+            ? {
+                ...item,
+                asset: createProjectAssetUse(assetId),
+              }
+            : item
+        );
 
   return updateMechanismContentSlot({
     page,
     slot,
     updatedAt,
     value: {
-      assets: [...existingAssetUses, createProjectAssetUse(assetId)],
-      type: "assetGroup",
+      items: nextItems,
+      type: "assetCollection",
     },
   });
 }
 
-export function removeAssetFromMechanismAssetGroup({
+export function removeAssetFromMechanismAssetCollection({
   assetId,
   page,
   slot,
@@ -172,61 +211,61 @@ export function removeAssetFromMechanismAssetGroup({
   slot: MechanismAssetSlot;
   updatedAt?: string;
 }) {
-  assertAssetGroupSlot(slot);
-  const nextAssetUses = projectAssetUsesForSlotValue(
+  assertAssetCollectionSlot(slot);
+  const nextItems = assetCollectionItemsForSlotValue(
     page.mechanism.content[slot.id]
-  ).filter(
-    (assetUse) =>
-      assetUse.ref.source !== "project" || assetUse.ref.assetId !== assetId
-  );
+  ).map((item) => {
+    if (
+      item.asset?.ref.source !== "project" ||
+      item.asset.ref.assetId !== assetId
+    ) {
+      return item;
+    }
+
+    const { asset: _asset, ...itemWithoutAsset } = item;
+    return itemWithoutAsset;
+  });
 
   return updateMechanismContentSlot({
     page,
     slot,
     updatedAt,
     value:
-      nextAssetUses.length > 0
+      nextItems.length > 0
         ? {
-            assets: nextAssetUses,
-            type: "assetGroup",
+            items: nextItems,
+            type: "assetCollection",
           }
         : undefined,
   });
 }
 
-export function moveMechanismAssetGroupItem({
-  assetId,
+export function moveMechanismAssetCollectionItem({
   direction,
+  itemId,
   page,
   slot,
   updatedAt,
 }: {
-  assetId: string;
   direction: -1 | 1;
+  itemId: string;
   page: Page;
   slot: MechanismAssetSlot;
   updatedAt?: string;
 }) {
-  assertAssetGroupSlot(slot);
-  const assetUses = projectAssetUsesForSlotValue(page.mechanism.content[slot.id]);
-  const currentIndex = assetUses.findIndex(
-    (assetUse) =>
-      assetUse.ref.source === "project" && assetUse.ref.assetId === assetId
-  );
+  assertAssetCollectionSlot(slot);
+  const items = assetCollectionItemsForSlotValue(page.mechanism.content[slot.id]);
+  const currentIndex = items.findIndex((item) => item.id === itemId);
   const nextIndex = currentIndex + direction;
 
-  if (
-    currentIndex === -1 ||
-    nextIndex < 0 ||
-    nextIndex >= assetUses.length
-  ) {
+  if (currentIndex === -1 || nextIndex < 0 || nextIndex >= items.length) {
     return updatedAt ? { ...page, updatedAt } : page;
   }
 
-  const nextAssetUses = [...assetUses];
-  [nextAssetUses[currentIndex], nextAssetUses[nextIndex]] = [
-    nextAssetUses[nextIndex],
-    nextAssetUses[currentIndex],
+  const nextItems = [...items];
+  [nextItems[currentIndex], nextItems[nextIndex]] = [
+    nextItems[nextIndex],
+    nextItems[currentIndex],
   ];
 
   return updateMechanismContentSlot({
@@ -234,9 +273,76 @@ export function moveMechanismAssetGroupItem({
     slot,
     updatedAt,
     value: {
-      assets: nextAssetUses,
-      type: "assetGroup",
+      items: nextItems,
+      type: "assetCollection",
     },
+  });
+}
+
+export function updateMechanismAssetCollectionItemField({
+  fieldId,
+  itemId,
+  page,
+  slot,
+  updatedAt,
+  value,
+}: {
+  fieldId: string;
+  itemId: string;
+  page: Page;
+  slot: MechanismAssetSlot;
+  updatedAt?: string;
+  value: Field<string>;
+}) {
+  assertAssetCollectionSlot(slot);
+  const items = assetCollectionItemsForSlotValue(page.mechanism.content[slot.id]);
+  const nextItems = items.map((item) =>
+    item.id === itemId
+      ? {
+          ...item,
+          fields: {
+            ...item.fields,
+            [fieldId]: value,
+          },
+        }
+      : item
+  );
+
+  return updateMechanismContentSlot({
+    page,
+    slot,
+    updatedAt,
+    value: {
+      items: nextItems,
+      type: "assetCollection",
+    },
+  });
+}
+
+export function updateMechanismAssetCollectionItems({
+  items,
+  page,
+  slot,
+  updatedAt,
+}: {
+  items: AssetCollectionItemValue[];
+  page: Page;
+  slot: MechanismAssetSlot;
+  updatedAt?: string;
+}) {
+  assertAssetCollectionSlot(slot);
+
+  return updateMechanismContentSlot({
+    page,
+    slot,
+    updatedAt,
+    value:
+      items.length > 0
+        ? {
+            items,
+            type: "assetCollection",
+          }
+        : undefined,
   });
 }
 
@@ -308,6 +414,11 @@ export function collectPageAssetRefs(page: Page): AssetRef[] {
           slot.type === "text"
         )
         .map((slot) => slot.field),
+      ...Object.values(page.mechanism.content).flatMap((slot) =>
+        slot.type === "assetCollection"
+          ? slot.items.flatMap((item) => Object.values(item.fields ?? {}))
+          : []
+      ),
     ]),
   ];
   const seen = new Set<string>();
@@ -335,11 +446,19 @@ export function assetUsesForSlotValue(slot: SlotValue | undefined): AssetUse[] {
     return [slot.asset];
   }
 
-  if (slot?.type === "assetGroup") {
-    return slot.assets;
+  if (slot?.type === "assetCollection") {
+    return slot.items
+      .map((item) => item.asset)
+      .filter((assetUse): assetUse is AssetUse => Boolean(assetUse));
   }
 
   return [];
+}
+
+export function assetCollectionItemsForSlotValue(
+  slot: SlotValue | undefined
+): AssetCollectionItemValue[] {
+  return slot?.type === "assetCollection" ? slot.items : [];
 }
 
 export function resolveMechanismSlots(
@@ -359,7 +478,10 @@ export function resolveMechanismSlots(
 export function isMechanismAssetSlot(
   slot: MechanismContentSlot
 ): slot is MechanismAssetSlot {
-  return slot.role === "content" && (slot.type === "asset" || slot.type === "assetGroup");
+  return (
+    slot.role === "content" &&
+    (slot.type === "asset" || slot.type === "assetCollection")
+  );
 }
 
 function assertContentSlotValue(
@@ -375,9 +497,9 @@ function assertContentSlotValue(
   }
 }
 
-function assertAssetGroupSlot(slot: MechanismAssetSlot) {
-  if (slot.type !== "assetGroup") {
-    throw new Error(`Slot ${slot.id} is not an asset group.`);
+function assertAssetCollectionSlot(slot: MechanismAssetSlot) {
+  if (slot.type !== "assetCollection") {
+    throw new Error(`Slot ${slot.id} is not an asset collection.`);
   }
 }
 
@@ -411,6 +533,42 @@ function assetUseForProjectAssetId(
         assetUse.ref.source === "project" && assetUse.ref.assetId === assetId
     ) ?? createProjectAssetUse(assetId)
   );
+}
+
+function assetCollectionItemForProjectAssetId({
+  assetId,
+  existingAssetUses,
+  existingCollectionItems,
+  index,
+}: {
+  assetId: string;
+  existingAssetUses: AssetUse[];
+  existingCollectionItems: AssetCollectionItemValue[];
+  index: number;
+}) {
+  const existingItem = existingCollectionItems.find(
+    (item) =>
+      item.asset?.ref.source === "project" && item.asset.ref.assetId === assetId
+  );
+
+  if (existingItem) {
+    return {
+      ...existingItem,
+      asset: assetUseForProjectAssetId(assetId, existingAssetUses),
+    };
+  }
+
+  return createProjectAssetCollectionItem(assetId, index);
+}
+
+function assetCollectionItemIdForProjectAsset(assetId: string, index: number) {
+  const normalizedId = assetId
+    .trim()
+    .replace(/[^a-zA-Z0-9_-]+/gu, "-")
+    .replace(/^-+|-+$/gu, "")
+    .slice(0, 48);
+
+  return `item-${normalizedId || index + 1}`;
 }
 
 function assetRefKey(ref: AssetRef) {

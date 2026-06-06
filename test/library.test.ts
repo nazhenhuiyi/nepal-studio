@@ -34,7 +34,7 @@ describe("global asset library", () => {
       path.join(libraryDirectory, "library.json"),
       `${JSON.stringify(
         {
-          schemaVersion: 1,
+          schemaVersion: 2,
           assets: [
             goodAsset,
             createStoredLibraryAsset({
@@ -84,7 +84,7 @@ describe("global asset library", () => {
       path.join(libraryDirectory, "library.json"),
       `${JSON.stringify(
         {
-          schemaVersion: 1,
+          schemaVersion: 2,
           assets: [libraryAsset],
           updatedAt: new Date().toISOString(),
         },

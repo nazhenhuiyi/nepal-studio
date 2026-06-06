@@ -44,7 +44,7 @@ function createProject(paperPresetId: CanvasPaperPresetId): NepalProjectDocument
   const now = "2026-05-17T00:00:00.000Z";
 
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     theme: { paperPresetId },
     assets: [],
     pages: [],

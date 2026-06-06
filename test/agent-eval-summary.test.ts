@@ -300,7 +300,7 @@ async function createEvalFixture(
     path.join(projectDirectory, "metadata.json"),
     `${JSON.stringify(
       {
-        schemaVersion: 1,
+        schemaVersion: 2,
         name: "Eval Project",
         createdAt: now,
         updatedAt: now,
@@ -314,7 +314,7 @@ async function createEvalFixture(
     path.join(projectDirectory, "project.json"),
     `${JSON.stringify(
       {
-        schemaVersion: 1,
+        schemaVersion: 2,
         assets: [
           {
             id: "asset-described",

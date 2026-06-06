@@ -9,7 +9,14 @@ import {
   pullTabTemplateId,
   pullTabTextBindings,
 } from "@shared/mechanisms/pull-tab";
+import {
+  pocketParts,
+  pocketSlots,
+  pocketSurfacePlacements,
+  pocketTemplateId,
+} from "@shared/mechanisms/pocket";
 import type {
+  AssetCollectionSlotValue,
   AssetSlotValue,
   Field,
   Page,
@@ -78,6 +85,36 @@ describe("page surface item builder", () => {
 
     expect(item.renderAs.hasContent).toBe(false);
   });
+
+  it("uses a stack anchor for the pocket card array edit target", () => {
+    const item = buildPageSurfaceItems(createPocketPage(), []).find(
+      (candidate) =>
+        candidate.binding.type === "mechanismSlot" &&
+        candidate.binding.slotId === pocketSlots.pocketItems.id
+    );
+    const slot = getMechanismTemplate(pocketTemplateId)?.contentSlots.find(
+      (candidate) => candidate.id === pocketSlots.pocketItems.id
+    );
+
+    expect(slot?.type).toBe("assetCollection");
+    expect(item).toMatchObject({
+      anchor: pocketParts.cardStack.anchor,
+      binding: { type: "mechanismSlot", slotId: pocketSlots.pocketItems.id },
+      placement: pocketSurfacePlacements.cardStack,
+      role: "primary-content",
+    });
+
+    if (item?.renderAs.kind !== "edit-target") {
+      throw new Error("Expected pocket card array edit target item.");
+    }
+
+    expect(item.renderAs.hasContent).toBe(true);
+    expect(item.renderAs.slotType).toBe("assetCollection");
+    expect(item.renderAs.assetIds).toEqual([
+      "asset-warm-card",
+      "asset-ticket-card",
+    ]);
+  });
 });
 
 function buildPullTabPageSurfaceItems(page: Page) {
@@ -143,6 +180,30 @@ function createPullTabPage({
   };
 }
 
+function createPocketPage(): Page {
+  return {
+    chapter: field("口袋"),
+    createdAt: now,
+    id: "page-pocket",
+    mechanism: {
+      content: {
+        [pocketSlots.pocketItems.id]: assetCollectionSlot([
+          "asset-warm-card",
+          "asset-ticket-card",
+        ]),
+        [pocketSlots.pocketLabel.id]: textSlot("小口袋"),
+      },
+      id: "mechanism-pocket",
+      templateId: pocketTemplateId,
+      variantId: "default",
+    },
+    order: 0,
+    story: field("把几张卡片收进口袋里。"),
+    title: field("口袋页"),
+    updatedAt: now,
+  };
+}
+
 function assetSlot(assetId: string): AssetSlotValue {
   return {
     asset: {
@@ -152,6 +213,21 @@ function assetSlot(assetId: string): AssetSlotValue {
       },
     },
     type: "asset",
+  };
+}
+
+function assetCollectionSlot(assetIds: string[]): AssetCollectionSlotValue {
+  return {
+    items: assetIds.map((assetId) => ({
+      asset: {
+        ref: {
+          assetId,
+          source: "project",
+        },
+      },
+      id: `item-${assetId}`,
+    })),
+    type: "assetCollection",
   };
 }
 

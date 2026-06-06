@@ -1,4 +1,7 @@
-import { accordionSlots } from "@shared/mechanisms/accordion/content";
+import {
+  accordionCollectionFieldIds,
+  accordionSlots,
+} from "@shared/mechanisms/accordion/content";
 import { surfaceItemIdForSlot } from "@shared/mechanisms/definition";
 import type {
   MechanismSurfaceItem,
@@ -61,11 +64,15 @@ export function getAccordionDefaultTextPlacement(
   }
 
   if (binding.type !== "mechanismSlot") {
-    return null;
-  }
+    if (
+      binding.type === "mechanismCollectionField" &&
+      binding.slotId === accordionSlots.accordionItems.id &&
+      binding.fieldId === accordionCollectionFieldIds.foldCaption
+    ) {
+      return getAccordionTextPlacement("foldCaptions");
+    }
 
-  if (binding.slotId === accordionSlots.foldCaptions.id) {
-    return getAccordionTextPlacement("foldCaptions");
+    return null;
   }
 
   if (binding.slotId === accordionSlots.closingNote.id) {

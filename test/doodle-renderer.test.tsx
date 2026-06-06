@@ -406,7 +406,9 @@ describe("mechanism renderer smoke", () => {
     const activeCardStart = html.indexOf('data-pocket-layer="active-card"');
     const pocketFrontStart = html.indexOf('data-pocket-layer="pocket-front"');
     const cardTextLayerStart = html.indexOf(surfaceTextLayer("pocket-card"));
-    const cardNoteStart = html.indexOf('data-text-binding="mechanismSlot:cardNotes"');
+    const cardNoteStart = html.indexOf(
+      'data-text-binding="mechanismCollectionField:pocketItems:cardNote"'
+    );
 
     expect(html).toContain('data-pocket-material="warm-paper"');
     expect(html).toContain('data-pocket-structure="dom-svg"');
@@ -442,7 +444,7 @@ describe("mechanism renderer smoke", () => {
     );
     expect(html).toContain('data-surface-edit-item="surface-item-pocket-items"');
     expect(html).toContain('data-surface-edit-render="edit-target"');
-    expect(html).toContain('aria-label="编辑插槽：口袋里的小卡片"');
+    expect(html).toContain('aria-label="编辑插槽：口袋小卡片组"');
     expect(html).not.toContain("empty-pocket-card");
     expect(html.match(/data-pocket-card="/g) ?? []).toHaveLength(2);
     expect(html).toContain("这一袋夏天");
@@ -659,9 +661,13 @@ describe("mechanism renderer smoke", () => {
     expect(html).toContain(surfaceEditItem("emotion-static-quote", "headline"));
     expect(html).toContain(surfaceEditItem("emotion-static-quote", "body"));
     expect(html).toContain(surfaceEditItem("emotion-static-quote", "tinyNote"));
-    expect(html).toContain("醒目短句");
-    expect(html).toContain("情绪正文");
-    expect(html).toContain("角落小字");
+    expect(html.match(/data-canvas-edit-label="true"/g) ?? []).toHaveLength(3);
+    expect(html).toContain('aria-label="编辑文字：醒目短句"');
+    expect(html).toContain('aria-label="编辑文字：情绪正文"');
+    expect(html).toContain('aria-label="编辑文字：角落小字"');
+    expect(html).not.toContain(">醒目短句<");
+    expect(html).not.toContain(">情绪正文<");
+    expect(html).not.toContain(">角落小字<");
     expect(html).not.toContain('data-text-binding="mechanismSlot:headline"');
   });
 
@@ -1086,15 +1092,7 @@ function createPocketPage(
       id: "mechanism-pocket",
       templateId: "pocket",
       variantId,
-content: {
-        cardNotes: {
-          type: "text",
-          field: {
-            value: "第一张是操场边缘。\n第二张藏着那张票根。",
-            origin: "ai",
-            confirmedByUser: false,
-          },
-        },
+      content: {
         pocketHint: {
           type: "text",
           field: {
@@ -1104,8 +1102,21 @@ content: {
           },
         },
         pocketItems: {
-          type: "assetGroup",
-          assets: pocketAssetIds.map((assetId) => ({ ref: { source: "project" as const, assetId } })),
+          type: "assetCollection",
+          items: pocketAssetIds.map((assetId, index) => ({
+            asset: { ref: { source: "project" as const, assetId } },
+            fields: {
+              cardNote: {
+                value:
+                  index === 0
+                    ? "第一张是操场边缘。"
+                    : "第二张藏着那张票根。",
+                origin: "ai" as const,
+                confirmedByUser: false,
+              },
+            },
+            id: `item-${assetId}`,
+          })),
         },
         pocketLabel: {
           type: "text",
@@ -1127,23 +1138,42 @@ function createAccordionPage(variantId = "default"): Page {
       id: "mechanism-accordion",
       templateId: "accordion",
       variantId,
-content: {
+      content: {
         accordionItems: {
-          type: "assetGroup",
-          assets: ["asset-accordion-photo", "asset-accordion-ticket"].map((assetId) => ({ ref: { source: "project" as const, assetId } })),
+          type: "assetCollection",
+          items: [
+            {
+              asset: {
+                ref: { source: "project" as const, assetId: "asset-accordion-photo" },
+              },
+              fields: {
+                foldCaption: {
+                  value: "出发",
+                  origin: "ai" as const,
+                  confirmedByUser: false,
+                },
+              },
+              id: "item-asset-accordion-photo",
+            },
+            {
+              asset: {
+                ref: { source: "project" as const, assetId: "asset-accordion-ticket" },
+              },
+              fields: {
+                foldCaption: {
+                  value: "回头",
+                  origin: "ai" as const,
+                  confirmedByUser: false,
+                },
+              },
+              id: "item-asset-accordion-ticket",
+            },
+          ],
         },
         closingNote: {
           type: "text",
           field: {
             value: "原来这一段一直都在。",
-            origin: "ai",
-            confirmedByUser: false,
-          },
-        },
-        foldCaptions: {
-          type: "text",
-          field: {
-            value: "出发｜路上｜傍晚｜回头｜后来",
             origin: "ai",
             confirmedByUser: false,
           },

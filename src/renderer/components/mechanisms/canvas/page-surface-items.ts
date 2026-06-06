@@ -9,6 +9,7 @@ import type {
   MechanismSurfaceItem as MechanismSurfaceTemplateItem,
   MechanismSurfaceTextContentItem as MechanismSurfaceTextContentTemplateItem,
   MechanismMaterialPresetId,
+  MechanismContentSlot,
   Page,
   PageDecorationAnchor,
   PageTextBinding,
@@ -37,8 +38,11 @@ export function buildPageSurfaceItems(
   }
 
   const slots = resolvedMechanismSlots(page.mechanism);
+  const contentSlotById = new Map(
+    template.contentSlots.map((slot) => [slot.id, slot])
+  );
   return surface.items.map((item): PageSurfaceItem =>
-    buildTemplateSurfaceItem({ assets, item, page, slots })
+    buildTemplateSurfaceItem({ assets, contentSlotById, item, page, slots })
   );
 }
 
@@ -80,17 +84,25 @@ export function buildPageTextSurfaceItems({
 
 function buildTemplateSurfaceItem({
   assets,
+  contentSlotById,
   item,
   page,
   slots,
 }: {
   assets: Asset[];
+  contentSlotById: Map<string, MechanismContentSlot>;
   item: MechanismSurfaceTemplateItem;
   page: Page;
   slots: Record<string, SlotValue>;
 }): PageSurfaceItem {
   if ("slotId" in item) {
-    return buildMechanismSlotSurfaceItem({ assets, item, page, slots });
+    return buildMechanismSlotSurfaceItem({
+      assets,
+      item,
+      page,
+      slotDefinition: contentSlotById.get(item.slotId),
+      slots,
+    });
   }
 
   return buildTextContentSurfaceItem({ item, page });
@@ -100,6 +112,7 @@ function buildMechanismSlotSurfaceItem({
   assets,
   item,
   page,
+  slotDefinition,
   slots,
 }: {
   assets: Asset[];
@@ -107,8 +120,14 @@ function buildMechanismSlotSurfaceItem({
     | MechanismSurfaceAssetContentTemplateItem
     | MechanismSurfaceEditTargetTemplateItem;
   page: Page;
+  slotDefinition?: MechanismContentSlot;
   slots: Record<string, SlotValue>;
 }): PageSurfaceItem {
+  const assetIds = projectAssetIdsForSlotValue(slots[item.slotId]);
+  const slotType =
+    slotDefinition?.type === "assetCollection"
+      ? "assetCollection"
+      : "asset";
   const base = {
     anchor: item.anchor,
     binding: { type: "mechanismSlot" as const, slotId: item.slotId },
@@ -124,6 +143,7 @@ function buildMechanismSlotSurfaceItem({
     return {
       ...base,
       renderAs: {
+        assetIds,
         hasContent: Boolean(source),
         imageFit: item.imageFit,
         kind: "asset-content" as const,
@@ -132,6 +152,7 @@ function buildMechanismSlotSurfaceItem({
           page
         ),
         placeholderLayerName: item.placeholderLayerName,
+        slotType,
         source,
       },
     };
@@ -140,8 +161,10 @@ function buildMechanismSlotSurfaceItem({
   return {
     ...base,
     renderAs: {
-      hasContent: projectAssetIdsForSlotValue(slots[item.slotId]).length > 0,
+      assetIds,
+      hasContent: assetIds.length > 0,
       kind: "edit-target" as const,
+      slotType,
     },
   };
 }

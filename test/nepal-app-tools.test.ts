@@ -1551,7 +1551,7 @@ async function createAppToolsFixture() {
 
 function baseDocument(): NepalProjectDocument {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     assets: [],
     pages: [],
     createdAt: now,

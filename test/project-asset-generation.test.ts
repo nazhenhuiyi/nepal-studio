@@ -365,7 +365,7 @@ function baseDocument(
   overrides: Partial<NepalProjectDocument> = {}
 ): NepalProjectDocument {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     assets: [],
     pages: [],
     createdAt: now,

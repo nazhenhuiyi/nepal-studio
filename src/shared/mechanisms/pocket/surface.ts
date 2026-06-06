@@ -1,5 +1,8 @@
 import { pocketParts } from "@shared/mechanisms/pocket/anchors";
-import { pocketSlots } from "@shared/mechanisms/pocket/content";
+import {
+  pocketCollectionFieldIds,
+  pocketSlots,
+} from "@shared/mechanisms/pocket/content";
 import { surfaceItemIdForSlot } from "@shared/mechanisms/definition";
 import type {
   MechanismSurfaceItem,
@@ -8,7 +11,7 @@ import type {
 } from "@shared/types";
 
 export const pocketTextPlacements = {
-  cardNotes: {
+  cardNote: {
     height: 62,
     rotation: -2.1,
     width: 288,
@@ -38,11 +41,15 @@ export function getPocketTextPlacement(
   binding: PageTextBinding
 ): PageLayoutPlacement | null {
   if (binding.type !== "mechanismSlot") {
-    return null;
-  }
+    if (
+      binding.type === "mechanismCollectionField" &&
+      binding.slotId === pocketSlots.pocketItems.id &&
+      binding.fieldId === pocketCollectionFieldIds.cardNote
+    ) {
+      return pocketTextPlacements.cardNote;
+    }
 
-  if (binding.slotId === pocketSlots.cardNotes.id) {
-    return pocketTextPlacements.cardNotes;
+    return null;
   }
 
   if (binding.slotId === pocketSlots.pocketHint.id) {
@@ -56,19 +63,23 @@ export function getPocketTextPlacement(
   return null;
 }
 
+export const pocketSurfacePlacements = {
+  cardStack: {
+    height: 248,
+    rotation: -1.2,
+    width: 608,
+    x: 0,
+    y: 0,
+    zIndex: 900,
+  },
+} satisfies Record<string, PageLayoutPlacement>;
+
 export const pocketSurfaceItems = [
   {
-    anchor: pocketParts.card.anchor,
+    anchor: pocketParts.cardStack.anchor,
     id: surfaceItemIdForSlot(pocketSlots.pocketItems),
-    label: "口袋里的小卡片",
-    placement: {
-      height: 266,
-      rotation: 0,
-      width: 228,
-      x: 62,
-      y: 66,
-      zIndex: 900,
-    },
+    label: "口袋小卡片组",
+    placement: pocketSurfacePlacements.cardStack,
     renderAs: "edit-target",
     slotId: pocketSlots.pocketItems.id,
   },

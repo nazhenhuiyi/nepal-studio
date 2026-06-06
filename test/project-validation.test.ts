@@ -141,7 +141,7 @@ describe("project document validation", () => {
     expect(result.pageResults[0].missingSlots).toEqual(["slot.coverImage.source"]);
   });
 
-  it("enforces asset group item bounds from template definitions", () => {
+  it("enforces asset collection item bounds from template definitions", () => {
     const result = validateProjectDocument("project-1", {
       ...baseDocument(),
       assets: [
@@ -155,13 +155,13 @@ describe("project document validation", () => {
       pages: [
         page({
           content: {
-            accordionItems: assetGroupSlot(["asset-1"]),
+            accordionItems: assetCollectionSlot(["asset-1"]),
           },
           templateId: "accordion",
         }),
         page({
           content: {
-            pocketItems: assetGroupSlot([
+            pocketItems: assetCollectionSlot([
               "asset-1",
               "asset-2",
               "asset-3",
@@ -189,14 +189,14 @@ describe("project document validation", () => {
       pages: [
         page({
           content: {
-            accordionItems: assetGroupSlot(["asset-1", "asset-2"]),
+            accordionItems: assetCollectionSlot(["asset-1", "asset-2"]),
           },
           variantId: "soft-fiber",
           templateId: "accordion",
         }),
         page({
           content: {
-            accordionItems: assetGroupSlot(["asset-1", "asset-2"]),
+            accordionItems: assetCollectionSlot(["asset-1", "asset-2"]),
           },
           variantId: "missing-variant",
           templateId: "accordion",
@@ -235,11 +235,11 @@ describe("project document validation", () => {
         {
           ...page({
             content: {
-              accordionItems: assetGroupSlot(["asset-generic", "asset-good"]),
-              foldCaptions: {
-                type: "text",
-                field: field("第一折"),
-              },
+              accordionItems: assetCollectionSlotWithFields(
+                ["asset-generic", "asset-good"],
+                "foldCaption",
+                ["第一折"]
+              ),
             },
             templateId: "accordion",
           }),
@@ -248,11 +248,11 @@ describe("project document validation", () => {
         {
           ...page({
             content: {
-              pocketItems: assetGroupSlot(["asset-generic", "asset-good"]),
-              cardNotes: {
-                type: "text",
-                field: field("第一张卡片说明\n第二张卡片说明"),
-              },
+              pocketItems: assetCollectionSlotWithFields(
+                ["asset-generic", "asset-good"],
+                "cardNote",
+                ["第一张卡片说明", "第二张卡片说明"]
+              ),
             },
             templateId: "pocket",
           }),
@@ -350,7 +350,7 @@ describe("project document validation", () => {
 
 function baseDocument(): NepalProjectDocument {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     assets: [],
     pages: [],
     createdAt: now,
@@ -396,15 +396,42 @@ function assetSlot(assetId: string): Extract<SlotValue, { type: "asset" }> {
   };
 }
 
-function assetGroupSlot(assetIds: string[]): SlotValue {
+function assetCollectionSlot(assetIds: string[]): SlotValue {
   return {
-    assets: assetIds.map((assetId) => ({
-      ref: {
-        assetId,
-        source: "project",
+    items: assetIds.map((assetId) => ({
+      asset: {
+        ref: {
+          assetId,
+          source: "project",
+        },
       },
+      id: `item-${assetId}`,
     })),
-    type: "assetGroup",
+    type: "assetCollection",
+  };
+}
+
+function assetCollectionSlotWithFields(
+  assetIds: string[],
+  fieldId: string,
+  values: string[]
+): SlotValue {
+  return {
+    items: assetIds.map((assetId, index) => ({
+      asset: {
+        ref: {
+          assetId,
+          source: "project",
+        },
+      },
+      fields: values[index]
+        ? {
+            [fieldId]: field(values[index]),
+          }
+        : undefined,
+      id: `item-${assetId}`,
+    })),
+    type: "assetCollection",
   };
 }
 

@@ -846,11 +846,14 @@ function summarizeMechanismContentSlot(slot: MechanismContentSlot) {
     ...("acceptedAssetTypes" in slot && slot.acceptedAssetTypes?.length
       ? { recommendedAssetTypes: slot.acceptedAssetTypes }
       : {}),
-    ...(slot.type === "assetGroup" && slot.minItems !== undefined
+    ...(slot.type === "assetCollection" && slot.minItems !== undefined
       ? { minItems: slot.minItems }
       : {}),
-    ...(slot.type === "assetGroup" && slot.maxItems !== undefined
+    ...(slot.type === "assetCollection" && slot.maxItems !== undefined
       ? { maxItems: slot.maxItems }
+      : {}),
+    ...(slot.type === "assetCollection" && slot.itemFields?.length
+      ? { itemFields: slot.itemFields }
       : {}),
   };
 }

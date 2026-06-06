@@ -1,7 +1,14 @@
 import { resolveMechanismSlots } from "@shared/mechanisms/asset-slots";
 import { projectAssetImageSource } from "@/lib/project-asset-source";
 import { builtinMechanismAssetSource } from "./builtin-mechanism-assets";
-import type { Asset, AssetUse, Field, MechanismInstance, SlotValue } from "@shared/types";
+import type {
+  Asset,
+  AssetCollectionItemValue,
+  AssetUse,
+  Field,
+  MechanismInstance,
+  SlotValue,
+} from "@shared/types";
 
 export function slotText(slots: Record<string, SlotValue>, slotId: string) {
   const slot = slots[slotId];
@@ -41,20 +48,26 @@ export function slotAssetSource(
   return assetUseImageSource(assets, slot.asset);
 }
 
-export function slotAssetGroup(
+export function slotAssetCollection(
   assets: Asset[],
   slots: Record<string, SlotValue>,
   slotId: string
 ) {
   const slot = slots[slotId];
 
-  if (slot?.type !== "assetGroup") {
-    return [];
+  if (slot?.type !== "assetCollection") {
+    return [] satisfies Array<{
+      asset?: Asset;
+      item: AssetCollectionItemValue;
+    }>;
   }
 
-  return slot.assets
-    .map((assetUse) => findAssetForUse(assets, assetUse))
-    .filter((asset): asset is Asset => Boolean(asset));
+  return slot.items.map((item) => ({
+    ...(item.asset
+      ? { asset: findAssetForUse(assets, item.asset) }
+      : {}),
+    item,
+  }));
 }
 
 export function resolvedMechanismSlots(mechanism: MechanismInstance) {

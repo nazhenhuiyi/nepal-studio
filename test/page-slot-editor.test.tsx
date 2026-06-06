@@ -9,7 +9,7 @@ describe("page slot editor", () => {
   it("shows ordinary content asset slots that do not declare generation capabilities", () => {
     const html = renderToString(
       <PageSlotEditor
-        onGenerateVariant={async () => undefined}
+        onGenerateAsset={async () => undefined}
         page={coverPage()}
         projectDocument={projectDocument([
           asset("asset-cover-photo", "封面照片", "photo", ["original-photo"]),
@@ -25,7 +25,7 @@ describe("page slot editor", () => {
   it("filters direct placement by slot capabilities when they are declared", () => {
     const html = renderToString(
       <PageSlotEditor
-        onGenerateVariant={async () => undefined}
+        onGenerateAsset={async () => undefined}
         page={pullTabPage()}
         projectDocument={projectDocument([
           asset("asset-original-photo", "原始照片", "photo", ["original-photo"]),
@@ -43,7 +43,7 @@ describe("page slot editor", () => {
   it("uses the preferred slot as the initial selection", () => {
     const html = renderToString(
       <PageSlotEditor
-        onGenerateVariant={async () => undefined}
+        onGenerateAsset={async () => undefined}
         page={openWindowPage()}
         preferredSlotId="windowImage"
         projectDocument={projectDocument([])}
@@ -62,7 +62,7 @@ function projectDocument(assets: Asset[]): NepalProjectDocument {
     assets,
     createdAt: now,
     pages: [],
-    schemaVersion: 1,
+    schemaVersion: 2,
     updatedAt: now,
   };
 }

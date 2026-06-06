@@ -186,11 +186,15 @@ function pocketPage(): Page {
       id: "mechanism-pocket",
       templateId: "pocket",
       content: {
-        pocketItems: assetGroupSlot(["asset-pose-1", "asset-pose-2"]),
-        pocketLabel: textSlot(field("园区 Pose 连击", "ai", false)),
-        cardNotes: textSlot(
-          field("同一组园区 pose，被收进一个口袋。\n第二张是问号方块前的 pose。")
+        pocketItems: assetCollectionSlot(
+          ["asset-pose-1", "asset-pose-2"],
+          "cardNote",
+          [
+            "同一组园区 pose，被收进一个口袋。",
+            "第二张是问号方块前的 pose。",
+          ]
         ),
+        pocketLabel: textSlot(field("园区 Pose 连击", "ai", false)),
         pocketHint: textSlot(field("点击抽出照片卡", "ai", false)),
       },
       variantId: "default",
@@ -285,14 +289,24 @@ function assetSlot(assetId: string): Extract<SlotValue, { type: "asset" }> {
   };
 }
 
-function assetGroupSlot(
-  assetIds: string[]
-): Extract<SlotValue, { type: "assetGroup" }> {
+function assetCollectionSlot(
+  assetIds: string[],
+  fieldId: string,
+  values: string[]
+): Extract<SlotValue, { type: "assetCollection" }> {
   return {
-    assets: assetIds.map((assetId) => ({
-      ref: { assetId, source: "project" },
+    items: assetIds.map((assetId, index) => ({
+      asset: {
+        ref: { assetId, source: "project" },
+      },
+      fields: values[index]
+        ? {
+            [fieldId]: field(values[index]),
+          }
+        : undefined,
+      id: `item-${assetId}`,
     })),
-    type: "assetGroup",
+    type: "assetCollection",
   };
 }
 

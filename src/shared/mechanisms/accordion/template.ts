@@ -1,10 +1,14 @@
 import {
   accordionFoldAnchor,
+  accordionFoldAnchorOptions,
   accordionDecorationAnchorOptions,
   accordionTemplateId,
   accordionPullTabAnchorOption,
 } from "@shared/mechanisms/accordion/anchors";
-import { accordionContentSlots } from "@shared/mechanisms/accordion/content";
+import {
+  accordionContentSlots,
+  accordionSlots,
+} from "@shared/mechanisms/accordion/content";
 import {
   accordionSurfaceItems,
   getAccordionDefaultTextPlacement,
@@ -47,6 +51,37 @@ export const accordionTemplate = {
     ],
   },
   contentSlots: accordionContentSlots,
+  contentGroups: [
+    {
+      fields: [
+        { kind: "slot", slotId: accordionSlots.accordionItems.id },
+        {
+          anchors: accordionFoldAnchorOptions.map((option) => option.anchor),
+          kind: "decorations",
+          label: "折面装饰",
+        },
+      ],
+      id: "accordionFolds",
+      label: "风琴折面组",
+      primarySlotId: accordionSlots.accordionItems.id,
+      purpose: "管理每一折的素材、短句和折面装饰。",
+    },
+    {
+      fields: [
+        { kind: "slot", slotId: accordionSlots.closingNote.id },
+        { kind: "slot", slotId: accordionSlots.pullHint.id },
+        {
+          anchors: [accordionPullTabAnchorOption.anchor],
+          kind: "decorations",
+          label: "拉片装饰",
+        },
+      ],
+      id: "accordionControls",
+      label: "风琴提示和收束",
+      primarySlotId: accordionSlots.closingNote.id,
+      purpose: "管理展开提示、最后一折隐藏话和拉片装饰。",
+    },
+  ],
   surface: {
     items: accordionSurfaceItems,
   },

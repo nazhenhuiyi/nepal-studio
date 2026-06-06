@@ -174,8 +174,9 @@ type InternalSemanticWarning = SemanticWarning & {
   sourcePath?: string;
 };
 
-type OrderedAsset = {
-  asset: SemanticContentAsset;
+type OrderedCollectionItem = {
+  asset?: SemanticContentAsset;
+  fields: Record<string, string | undefined>;
   order: number;
 };
 
@@ -255,14 +256,13 @@ export function buildPageSemanticContentSnapshot(page: Page, assets: Asset[]) {
 function buildTemplateContent(context: SnapshotContext): SemanticTemplateContent {
   switch (context.page.mechanism.templateId) {
     case "accordion": {
-      const foldCaptions = lineValues(textSlot(context, "foldCaptions"));
-      const items = assetGroup(context, "accordionItems");
+      const items = assetCollection(context, "accordionItems");
 
       return compactRecord({
         accordionItems: items.map((item) =>
           compactRecord({
             asset: item.asset,
-            foldCaption: foldCaptions[item.order],
+            foldCaption: item.fields.foldCaption,
             order: item.order,
           })
         ),
@@ -272,15 +272,13 @@ function buildTemplateContent(context: SnapshotContext): SemanticTemplateContent
       });
     }
     case "pocket": {
-      const cardNotes = lineValues(textSlot(context, "cardNotes"));
-
       return compactRecord({
         kind: "pocket",
         pocketHint: textSlot(context, "pocketHint"),
-        pocketItems: assetGroup(context, "pocketItems").map((item) =>
+        pocketItems: assetCollection(context, "pocketItems").map((item) =>
           compactRecord({
             asset: item.asset,
-            cardNote: cardNotes[item.order],
+            cardNote: item.fields.cardNote,
             order: item.order,
           })
         ),
@@ -311,10 +309,16 @@ function slotContent(context: SnapshotContext) {
       continue;
     }
 
-    fields[slot.id] = assetGroup(context, slot.id).map((item) => ({
-      asset: item.asset,
-      order: item.order,
-    }));
+    if (slot.type === "assetCollection") {
+      fields[slot.id] = assetCollection(context, slot.id).map((item) =>
+        compactRecord({
+          asset: item.asset,
+          fields: compactRecord(item.fields),
+          order: item.order,
+        })
+      );
+      continue;
+    }
   }
 
   return compactRecord(fields);
@@ -343,7 +347,32 @@ function collectTextSnapshots(context: SnapshotContext): TextSnapshotWithRole[] 
   const slotFields =
     template?.contentSlots.flatMap((slot): TextSnapshotWithRole[] => {
       if (slot.type !== "text") {
-        return [];
+        if (slot.type !== "assetCollection") {
+          return [];
+        }
+
+        const value = page.mechanism.content[slot.id];
+
+        if (value?.type !== "assetCollection") {
+          return [];
+        }
+
+        return value.items.flatMap((item, itemIndex): TextSnapshotWithRole[] =>
+          Object.entries(item.fields ?? {}).map(([fieldId, field]) => {
+            const fieldDefinition = slot.itemFields?.find(
+              (candidate) => candidate.id === fieldId
+            );
+
+            return {
+              ...fieldSnapshot(
+                field,
+                `mechanism.content.${slot.id}.items.${itemIndex}.fields.${fieldId}`
+              ),
+              role: `${slot.id}.${fieldId}`,
+              target: fieldDefinition?.label ?? `${slot.label} ${fieldId}`,
+            };
+          })
+        );
       }
 
       const value = page.mechanism.content[slot.id];
@@ -363,18 +392,30 @@ function collectTextSnapshots(context: SnapshotContext): TextSnapshotWithRole[] 
         return [];
       }
 
-      return value.type === "text"
-        ? [
-            {
-              ...fieldSnapshot(
-                value.field,
-                `mechanism.content.${slotId}.field`
-              ),
-              role: slotId,
-              target: `内容槽位 ${slotId}`,
-            },
-          ]
-        : [];
+      if (value.type === "text") {
+        return [
+          {
+            ...fieldSnapshot(value.field, `mechanism.content.${slotId}.field`),
+            role: slotId,
+            target: `内容槽位 ${slotId}`,
+          },
+        ];
+      }
+
+      if (value.type === "assetCollection") {
+        return value.items.flatMap((item, itemIndex): TextSnapshotWithRole[] =>
+          Object.entries(item.fields ?? {}).map(([fieldId, field]) => ({
+            ...fieldSnapshot(
+              field,
+              `mechanism.content.${slotId}.items.${itemIndex}.fields.${fieldId}`
+            ),
+            role: `${slotId}.${fieldId}`,
+            target: `内容槽位 ${slotId} ${fieldId}`,
+          }))
+        );
+      }
+
+      return [];
     }
   );
 
@@ -583,15 +624,24 @@ function assetSlot(context: SnapshotContext, slotId: string) {
   return assetSnapshot(context, value.asset);
 }
 
-function assetGroup(context: SnapshotContext, slotId: string) {
+function assetCollection(
+  context: SnapshotContext,
+  slotId: string
+): OrderedCollectionItem[] {
   const value = context.page.mechanism.content[slotId];
 
-  if (value?.type !== "assetGroup") {
-    return [] satisfies OrderedAsset[];
+  if (value?.type !== "assetCollection") {
+    return [] satisfies OrderedCollectionItem[];
   }
 
-  return value.assets.map((assetUse, index) => ({
-    asset: assetSnapshot(context, assetUse),
+  return value.items.map((item, index) => ({
+    ...(item.asset ? { asset: assetSnapshot(context, item.asset) } : {}),
+    fields: Object.fromEntries(
+      Object.entries(item.fields ?? {}).map(([fieldId, field]) => [
+        fieldId,
+        fieldText(field) || undefined,
+      ])
+    ),
     order: index,
   }));
 }
@@ -628,17 +678,6 @@ function assetSnapshot(
     title: fieldText(asset.title) || null,
     type: asset.type,
   });
-}
-
-function lineValues(value: string | undefined) {
-  if (!value) {
-    return [];
-  }
-
-  return value
-    .split(/\r?\n/u)
-    .map((line) => line.trim())
-    .filter(Boolean);
 }
 
 function fieldSnapshot<T>(field: Field<T>, sourcePath: string): FieldSnapshot<T> {

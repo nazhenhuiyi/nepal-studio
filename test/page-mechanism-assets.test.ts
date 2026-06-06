@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
-  addAssetToMechanismAssetGroup,
+  addAssetToMechanismAssetCollection,
   collectMechanismContentSlots,
   collectPageAssetRefs,
   createProjectAssetSlotValue,
   isMechanismAssetSlot,
   mergeProjectAsset,
-  moveMechanismAssetGroupItem,
-  removeAssetFromMechanismAssetGroup,
+  moveMechanismAssetCollectionItem,
+  removeAssetFromMechanismAssetCollection,
   updateMechanismAssetSlotIds,
 } from "@shared/mechanisms/asset-slots";
 import {
@@ -61,9 +61,9 @@ describe("page mechanism asset helpers", () => {
         (slot) => slot.id === "pocketItems"
       )
     ).toMatchObject({
-      label: "口袋里的小卡片",
+      label: "口袋里的小卡片组",
       role: "content",
-      type: "assetGroup",
+      type: "assetCollection",
     });
   });
 
@@ -122,10 +122,10 @@ describe("page mechanism asset helpers", () => {
         "transparent-cutout",
         "original-photo",
       ],
-      label: "口袋里的小卡片",
+      label: "口袋里的小卡片组",
     });
     expect(surfaceItem("pocket", "surface-item-pocket-items")).toMatchObject({
-      anchor: { type: "mechanismPart", partId: "pocket-card" },
+      anchor: { type: "mechanismPart", partId: "pocket-card-stack" },
       placement: expect.any(Object),
       renderAs: "edit-target",
       slotId: "pocketItems",
@@ -238,7 +238,7 @@ describe("page mechanism asset helpers", () => {
     expect(nextPage.updatedAt).toBe(now);
   });
 
-  it("adds, moves, and removes assets in a content asset group", () => {
+  it("adds, moves, and removes assets in a content asset collection", () => {
     const groupSlot = contentAssetSlot("pocket", "pocketItems");
     const assetA = projectAssetUse("asset-a", { focus: { x: 0.25, y: 0.4 } });
     const assetB = projectAssetUse("asset-b", {
@@ -247,38 +247,77 @@ describe("page mechanism asset helpers", () => {
     const sourcePage = page({
       content: {
         pocketItems: {
-          assets: [assetA, assetB],
-          type: "assetGroup",
+          items: [
+            {
+              asset: assetA,
+              fields: { cardNote: field("A") },
+              id: "item-a",
+            },
+            {
+              asset: assetB,
+              fields: { cardNote: field("B") },
+              id: "item-b",
+            },
+          ],
+          type: "assetCollection",
         },
       },
       templateId: "pocket",
     });
 
-    const addedPage = addAssetToMechanismAssetGroup({
+    const addedPage = addAssetToMechanismAssetCollection({
       assetId: "asset-c",
       page: sourcePage,
       slot: groupSlot,
     });
-    const movedPage = moveMechanismAssetGroupItem({
-      assetId: "asset-c",
+    const movedPage = moveMechanismAssetCollectionItem({
+      itemId: "item-asset-c",
       direction: -1,
       page: addedPage,
       slot: groupSlot,
     });
-    const removedPage = removeAssetFromMechanismAssetGroup({
+    const removedPage = removeAssetFromMechanismAssetCollection({
       assetId: "asset-a",
       page: movedPage,
       slot: groupSlot,
     });
+    const refilledPage = addAssetToMechanismAssetCollection({
+      assetId: "asset-d",
+      page: removedPage,
+      slot: groupSlot,
+    });
 
     expect(addedPage.mechanism.content.pocketItems).toEqual(
-      assetGroupSlotValue([assetA, assetB, projectAssetUse("asset-c")])
+      assetCollectionSlotValue([
+        { asset: assetA, fields: { cardNote: field("A") }, id: "item-a" },
+        { asset: assetB, fields: { cardNote: field("B") }, id: "item-b" },
+        { asset: projectAssetUse("asset-c"), id: "item-asset-c" },
+      ])
     );
     expect(movedPage.mechanism.content.pocketItems).toEqual(
-      assetGroupSlotValue([assetA, projectAssetUse("asset-c"), assetB])
+      assetCollectionSlotValue([
+        { asset: assetA, fields: { cardNote: field("A") }, id: "item-a" },
+        { asset: projectAssetUse("asset-c"), id: "item-asset-c" },
+        { asset: assetB, fields: { cardNote: field("B") }, id: "item-b" },
+      ])
     );
     expect(removedPage.mechanism.content.pocketItems).toEqual(
-      assetGroupSlotValue([projectAssetUse("asset-c"), assetB])
+      assetCollectionSlotValue([
+        { fields: { cardNote: field("A") }, id: "item-a" },
+        { asset: projectAssetUse("asset-c"), id: "item-asset-c" },
+        { asset: assetB, fields: { cardNote: field("B") }, id: "item-b" },
+      ])
+    );
+    expect(refilledPage.mechanism.content.pocketItems).toEqual(
+      assetCollectionSlotValue([
+        {
+          asset: projectAssetUse("asset-d"),
+          fields: { cardNote: field("A") },
+          id: "item-a",
+        },
+        { asset: projectAssetUse("asset-c"), id: "item-asset-c" },
+        { asset: assetB, fields: { cardNote: field("B") }, id: "item-b" },
+      ])
     );
   });
 
@@ -286,7 +325,10 @@ describe("page mechanism asset helpers", () => {
     const sourcePage = {
       ...page({
         content: {
-          pocketItems: assetGroupSlotValue(["asset-memory", "asset-ticket"]),
+          pocketItems: assetCollectionSlotValue([
+            { asset: projectAssetUse("asset-memory"), id: "item-memory" },
+            { asset: projectAssetUse("asset-ticket"), id: "item-ticket" },
+          ]),
           pocketLabel: {
             type: "text",
             field: { ...field("口袋"), sourceIds: ["asset-label-source"] },
@@ -361,7 +403,7 @@ function projectDocument({
   pages?: Page[];
 }): NepalProjectDocument {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     assets,
     pages,
     createdAt: now,
@@ -417,7 +459,10 @@ function contentAssetSlot(
     (candidate) => candidate.id === slotId
   );
 
-  if (!slot || (slot.type !== "asset" && slot.type !== "assetGroup")) {
+  if (
+    !slot ||
+    (slot.type !== "asset" && slot.type !== "assetCollection")
+  ) {
     throw new Error(`Missing content asset slot ${templateId}.${slotId}`);
   }
 
@@ -458,12 +503,16 @@ function assetSlotValue(assetId: string) {
   return createProjectAssetSlotValue(assetId);
 }
 
-function assetGroupSlotValue(assetUses: Array<string | AssetUse>): SlotValue {
+function assetCollectionSlotValue(
+  items: Array<{
+    asset?: AssetUse;
+    fields?: Record<string, Field<string>>;
+    id: string;
+  }>
+): SlotValue {
   return {
-    assets: assetUses.map((assetUse) =>
-      typeof assetUse === "string" ? projectAssetUse(assetUse) : assetUse
-    ),
-    type: "assetGroup",
+    items,
+    type: "assetCollection",
   };
 }
 

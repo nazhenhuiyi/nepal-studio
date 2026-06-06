@@ -52,6 +52,10 @@ import type {
 
 type PageDecorationEditorProps = {
   activeTapeTool?: ActiveTapeTool | null;
+  anchorFilter?: PageDecorationAnchor[];
+  headingLabel?: string;
+  headingTitle?: string;
+  hideHeader?: boolean;
   onHighlightAnchor?: (anchor: PageDecorationAnchor | null) => void;
   onPageChange?: (page: Page) => void;
   onGenerateVariant?: (input: {
@@ -125,6 +129,10 @@ const birthdayDecorationOptions = [
 
 export function PageDecorationEditor({
   activeTapeTool = null,
+  anchorFilter,
+  headingLabel = "页面装饰",
+  headingTitle = "邮戳、邮票、贴纸和胶带",
+  hideHeader = false,
   onHighlightAnchor,
   onGenerateVariant,
   onPageChange,
@@ -135,7 +143,15 @@ export function PageDecorationEditor({
   projectDocument = null,
   projectRootPath,
 }: PageDecorationEditorProps) {
-  const decorations = page.layout?.decorations ?? emptyDecorations;
+  const anchorFilterValues = anchorFilter?.length ? anchorFilter : null;
+  const allDecorations = page.layout?.decorations ?? emptyDecorations;
+  const decorations = anchorFilterValues
+    ? allDecorations.filter((decoration) =>
+        anchorFilterValues.some((anchor) =>
+          isSameDecorationAnchor(anchor, resolveDecorationAnchor(page, decoration))
+        )
+      )
+    : allDecorations;
   const [selectedDecorationId, setSelectedDecorationId] = useState(
     preferredDecorationId ?? ""
   );
@@ -144,7 +160,13 @@ export function PageDecorationEditor({
     decorations[0] ??
     null;
   const activeKind = activeTapeTool ? "tape" : activeDecoration?.kind ?? "sticker";
-  const anchors = decorationAnchorsForPage(page);
+  const anchors = anchorFilterValues
+    ? decorationAnchorsForPage(page).filter((option) =>
+        anchorFilterValues.some((anchor) =>
+          isSameDecorationAnchor(anchor, option.anchor)
+        )
+      )
+    : decorationAnchorsForPage(page);
 
   useEffect(() => {
     setSelectedDecorationId(preferredDecorationId ?? "");
@@ -167,7 +189,7 @@ export function PageDecorationEditor({
 
   function addDecoration(asset: DecorationAsset | TapePatternAsset) {
     const now = new Date().toISOString();
-    const anchor = pageDecorationAnchor;
+    const anchor = anchors[0]?.anchor ?? pageDecorationAnchor;
     const placement = centeredPlacement(page, anchor, {
       height: asset.defaultHeight,
       width: asset.defaultWidth,
@@ -312,14 +334,16 @@ export function PageDecorationEditor({
 
   return (
     <section className="flex h-full min-h-0 flex-col bg-card">
-      <header className="grid gap-1 border-b border-border px-5 py-4 pr-14">
-        <p className="m-0 text-xs font-medium text-muted-foreground">
-          页面装饰
-        </p>
-        <h4 className="m-0 text-base font-semibold tracking-normal">
-          邮戳、邮票、贴纸和胶带
-        </h4>
-      </header>
+      {hideHeader ? null : (
+        <header className="grid gap-1 border-b border-border px-5 py-4 pr-14">
+          <p className="m-0 text-xs font-medium text-muted-foreground">
+            {headingLabel}
+          </p>
+          <h4 className="m-0 text-base font-semibold tracking-normal">
+            {headingTitle}
+          </h4>
+        </header>
+      )}
 
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1.1fr)_minmax(220px,0.9fr)] overflow-hidden">
         <div className="min-h-0 overflow-y-auto border-r border-border p-5">

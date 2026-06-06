@@ -2,6 +2,7 @@ import type {
   AssetCapability,
   AssetSlotValue,
   AssetType,
+  MechanismAssetCollectionField,
   MechanismAssetSlot,
   MechanismContentSlot,
   MechanismDecorationAnchorOption,
@@ -27,7 +28,12 @@ type TextSlotInput = Omit<
 };
 type AssetSlotInput = Omit<
   WithoutId<MechanismAssetSlot>,
-  "acceptedAssetTypes" | "provenanceRequirement" | "required" | "role" | "type"
+  | "acceptedAssetTypes"
+  | "itemFields"
+  | "provenanceRequirement"
+  | "required"
+  | "role"
+  | "type"
 > & {
   acceptedAssetTypes?: AssetType[];
   acceptedCapabilities?: AssetCapability[];
@@ -35,6 +41,15 @@ type AssetSlotInput = Omit<
   minItems?: number;
   provenanceRequirement?: MechanismAssetSlot["provenanceRequirement"];
   required?: boolean;
+};
+type AssetCollectionFieldInput = Omit<
+  MechanismAssetCollectionField,
+  "required" | "type"
+> & {
+  required?: boolean;
+};
+type AssetCollectionSlotInput = AssetSlotInput & {
+  itemFields?: AssetCollectionFieldInput[];
 };
 
 type MechanismPartInput = {
@@ -89,19 +104,27 @@ export function assetSlot({
   };
 }
 
-export function assetGroupSlot({
+export function assetCollectionSlot({
   acceptedAssetTypes = ["photo", "ticket", "chat", "text", "place", "other"],
   acceptedCapabilities,
+  itemFields = [],
   label,
   maxItems,
   minItems,
   provenanceRequirement = "any",
   purpose,
   required = false,
-}: AssetSlotInput): WithoutId<MechanismAssetSlot> {
+}: AssetCollectionSlotInput): WithoutId<
+  Extract<MechanismAssetSlot, { type: "assetCollection" }>
+> {
   return {
     acceptedAssetTypes,
     acceptedCapabilities,
+    itemFields: itemFields.map((field) => ({
+      ...field,
+      required: field.required ?? false,
+      type: "text",
+    })),
     label,
     maxItems,
     minItems,
@@ -109,7 +132,7 @@ export function assetGroupSlot({
     purpose,
     required,
     role: "content",
-    type: "assetGroup",
+    type: "assetCollection",
   };
 }
 
@@ -169,6 +192,17 @@ export function mechanismSlotBinding(
   return {
     type: "mechanismSlot",
     slotId: slot.id,
+  };
+}
+
+export function mechanismCollectionFieldBinding(
+  slot: Pick<MechanismContentSlot, "id">,
+  field: Pick<MechanismAssetCollectionField, "id">
+): PageTextBinding {
+  return {
+    fieldId: field.id,
+    slotId: slot.id,
+    type: "mechanismCollectionField",
   };
 }
 

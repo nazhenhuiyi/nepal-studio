@@ -189,12 +189,21 @@ export function isSameTextBinding(
     first.type === "mechanismSlot" &&
     second.type === "mechanismSlot" &&
     first.slotId === second.slotId
+  ) || (
+    first.type === "mechanismCollectionField" &&
+    second.type === "mechanismCollectionField" &&
+    first.slotId === second.slotId &&
+    first.fieldId === second.fieldId
   );
 }
 
 export function textBindingKey(binding: PageTextBinding) {
   if (binding.type === "pageField") {
     return `pageField:${binding.field}`;
+  }
+
+  if (binding.type === "mechanismCollectionField") {
+    return `mechanismCollectionField:${binding.slotId}:${binding.fieldId}`;
   }
 
   return `mechanismSlot:${binding.slotId}`;

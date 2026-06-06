@@ -72,7 +72,7 @@ describe("project asset deletion", () => {
       pages: [
         page({
           content: {
-            accordionItems: assetGroupSlot([deleteId, keepId]),
+            accordionItems: assetCollectionSlot([deleteId, keepId]),
             photoAsset: assetSlot(deleteId),
             photoCaption: {
               type: "text",
@@ -113,9 +113,9 @@ describe("project asset deletion", () => {
       fixture.projectId
     );
     const storedPage = storedDocument.pages[0]!;
-    const assetGroup = storedPage.mechanism.content.accordionItems as Extract<
+    const assetCollection = storedPage.mechanism.content.accordionItems as Extract<
       SlotValue,
-      { type: "assetGroup" }
+      { type: "assetCollection" }
     >;
     const assetIndex = await readFile(
       path.join(fixture.projectDirectory, "notes", "asset-index.md"),
@@ -142,7 +142,9 @@ describe("project asset deletion", () => {
       >).field.sourceIds
     ).toBeUndefined();
     expect(storedPage.mechanism.content.photoAsset).toBeUndefined();
-    expect(assetGroup.assets.map((assetUse) => assetUse.ref)).toEqual([
+    expect(
+      assetCollection.items.map((item) => item.asset?.ref)
+    ).toEqual([
       { assetId: keepId, source: "project" },
     ]);
     expect(storedPage.layout?.decorations?.map((decoration) => decoration.id)).toEqual([
@@ -245,7 +247,7 @@ describe("project asset deletion", () => {
       path.join(libraryDirectory, "library.json"),
       `${JSON.stringify(
         {
-          schemaVersion: 1,
+          schemaVersion: 2,
           assets: [
             libraryAsset({
               id: libraryAssetId,
@@ -305,7 +307,7 @@ async function createProjectFixture() {
 
 function baseDocument(): NepalProjectDocument {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     assets: [],
     pages: [],
     createdAt: now,
@@ -380,14 +382,17 @@ function assetSlot(assetId: string): SlotValue {
   };
 }
 
-function assetGroupSlot(assetIds: string[]): SlotValue {
+function assetCollectionSlot(assetIds: string[]): SlotValue {
   return {
-    type: "assetGroup",
-    assets: assetIds.map((assetId) => ({
-      ref: {
-        assetId,
-        source: "project",
+    type: "assetCollection",
+    items: assetIds.map((assetId) => ({
+      asset: {
+        ref: {
+          assetId,
+          source: "project",
+        },
       },
+      id: `item-${assetId}`,
     })),
   };
 }

@@ -12,13 +12,20 @@ import {
   assetImageSource,
   fieldText,
   resolvedMechanismSlots,
-  slotAssetGroup,
+  slotAssetCollection,
   slotText,
 } from "@/components/mechanisms/data/mechanism-data";
 import { createPageTextNode } from "@/components/mechanisms/canvas/page-text-node";
-import { mechanismSlotBinding } from "@shared/mechanisms/definition";
+import {
+  mechanismCollectionFieldBinding,
+  mechanismSlotBinding,
+} from "@shared/mechanisms/definition";
 import { pocketParts } from "@shared/mechanisms/pocket/anchors";
-import { pocketSlots } from "@shared/mechanisms/pocket/content";
+import {
+  pocketCollectionFieldIds,
+  pocketSlots,
+} from "@shared/mechanisms/pocket/content";
+import { pocketSurfacePlacements } from "@shared/mechanisms/pocket/surface";
 import {
   MechanismPrintGrain,
   MechanismStageMaterial,
@@ -62,6 +69,14 @@ const cardAccents = [
   "#c87342",
   "#459184",
 ];
+
+const pocketCardStackAnchorStyle = {
+  height: pocketSurfacePlacements.cardStack.height,
+  left: 56,
+  top: 452,
+  width: pocketSurfacePlacements.cardStack.width,
+};
+
 export function PocketMechanism({
   assets,
   canvasMode,
@@ -111,13 +126,12 @@ export function PocketMechanism({
   const labelBinding = mechanismSlotBinding(pocketSlots.pocketLabel);
   const labelHidden = false;
 
-  const cardNotes = splitPocketCardNotes(
-    slotText(slots, pocketSlots.cardNotes.id),
-    cards.length
-  );
   const cardNoteText =
-    cardNotes[latestDrawnIndex] || activeCard?.detail || activeCard?.title || "";
-  const cardNoteBinding = mechanismSlotBinding(pocketSlots.cardNotes);
+    activeCard?.detail || activeCard?.title || "";
+  const cardNoteBinding = mechanismCollectionFieldBinding(
+    pocketSlots.pocketItems,
+    { id: pocketCollectionFieldIds.cardNote }
+  );
   const cardNoteHidden = false;
 
   const hintText = slotText(slots, pocketSlots.pocketHint.id);
@@ -297,6 +311,16 @@ export function PocketMechanism({
         </motion.div>
       </div>
 
+      {isCanvasEditing ? (
+        <div
+          className="pointer-events-none absolute z-[70]"
+          data-pocket-layer="card-stack-edit-anchor"
+          style={pocketCardStackAnchorStyle}
+        >
+          <SurfaceAnchorSlot anchor={pocketParts.cardStack.anchor} />
+        </div>
+      ) : null}
+
       {effectiveDrawnCount > 0 ? (
         <div
           className="pointer-events-none absolute inset-0 z-30"
@@ -449,25 +473,39 @@ function createPocketTextNodes(
 }
 
 function createPocketCards(slots: Record<string, SlotValue>, assets: Asset[]): PocketCard[] {
-  const groupedAssets = slotAssetGroup(assets, slots, pocketSlots.pocketItems.id);
-  return groupedAssets
-    .slice(0, maxPocketCards)
-    .map((asset, index) => cardFromAsset(asset, index));
+  const collectionItems = slotAssetCollection(
+    assets,
+    slots,
+    pocketSlots.pocketItems.id
+  );
+  const cards: PocketCard[] = [];
+
+  for (const { asset, item } of collectionItems) {
+    if (!asset || cards.length >= maxPocketCards) {
+      continue;
+    }
+
+    cards.push(
+      cardFromAsset(
+        asset,
+        cards.length,
+        fieldText(item.fields?.[pocketCollectionFieldIds.cardNote])
+      )
+    );
+  }
+
+  return cards;
 }
 
-function splitPocketCardNotes(value: string, limit: number) {
-  return value
-    .replace(/\r\n/g, "\n")
-    .split(/\n|｜|\|/)
-    .map((note) => note.trim())
-    .filter(Boolean)
-    .slice(0, limit);
-}
-
-function cardFromAsset(asset: Asset, index: number): PocketCard {
+function cardFromAsset(
+  asset: Asset,
+  index: number,
+  cardNote: string
+): PocketCard {
   return {
     accent: cardAccents[index % cardAccents.length],
     detail:
+      cardNote ||
       assetDescription(asset) ||
       fieldText(asset.dateHint) ||
       cardTypeLabels[asset.type] ||

@@ -45,9 +45,12 @@ import {
 } from "./page-text-editor-data";
 
 type PageTextEditorProps = {
+  hideHeader?: boolean;
+  hideItemSelector?: boolean;
   onPageChange?: (page: Page) => void;
   page: Page;
   preferredTarget?: PageTextTarget | null;
+  slotIds?: string[];
 };
 
 type PageTextDraft = {
@@ -117,11 +120,27 @@ const emphasisTreatmentOptions: Array<{
 const defaultTextColor = "#2f261f";
 
 export function PageTextEditor({
+  hideHeader = false,
+  hideItemSelector = false,
   onPageChange,
   page,
   preferredTarget,
+  slotIds,
 }: PageTextEditorProps) {
-  const items = useMemo(() => collectPageTextEditorItems(page), [page]);
+  const slotIdsKey = slotIds?.join("\u0000") ?? "";
+  const allItems = useMemo(() => collectPageTextEditorItems(page), [page]);
+  const items = useMemo(
+    () =>
+      slotIds?.length
+        ? allItems.filter((item) =>
+            item.binding.type === "mechanismSlot" ||
+            item.binding.type === "mechanismCollectionField"
+              ? slotIds.includes(item.binding.slotId)
+              : false
+          )
+        : allItems,
+    [allItems, slotIds, slotIdsKey]
+  );
   const fallbackTarget = useMemo(() => preferredPageTextTarget(page), [page]);
   const explicitPreferredKey = preferredTarget ? textTargetKey(preferredTarget) : "";
   const fallbackKey = fallbackTarget ? textTargetKey(fallbackTarget) : "";
@@ -349,28 +368,32 @@ export function PageTextEditor({
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-card">
-      <header className="grid gap-1 border-b border-border px-5 py-4 pr-14">
-        <p className="m-0 text-xs font-medium text-muted-foreground">
-          页面文字编辑
-        </p>
-        <div className="flex min-w-0 items-center gap-2">
-          <h4 className="m-0 min-w-0 truncate text-base font-semibold tracking-normal">
-            {activeItem?.label ?? "没有可编辑文字"}
-          </h4>
-          <span className="shrink-0 rounded-md bg-muted px-2 py-1 text-xs text-muted-foreground">
-            {filledCount}/{items.length} 已填写
-          </span>
-        </div>
-      </header>
+      {hideHeader ? null : (
+        <header className="grid gap-1 border-b border-border px-5 py-4 pr-14">
+          <p className="m-0 text-xs font-medium text-muted-foreground">
+            页面文字编辑
+          </p>
+          <div className="flex min-w-0 items-center gap-2">
+            <h4 className="m-0 min-w-0 truncate text-base font-semibold tracking-normal">
+              {activeItem?.label ?? "没有可编辑文字"}
+            </h4>
+            <span className="shrink-0 rounded-md bg-muted px-2 py-1 text-xs text-muted-foreground">
+              {filledCount}/{items.length} 已填写
+            </span>
+          </div>
+        </header>
+      )}
 
-      <div className="grid gap-3 border-b border-border px-5 py-4">
-        <TextItemGroup
-          activeKey={activeItem?.key ?? ""}
-          group="机关文字"
-          items={items}
-          onSelect={selectTextItem}
-        />
-      </div>
+      {hideItemSelector ? null : (
+        <div className="grid gap-3 border-b border-border px-5 py-4">
+          <TextItemGroup
+            activeKey={activeItem?.key ?? ""}
+            group="机关文字"
+            items={items}
+            onSelect={selectTextItem}
+          />
+        </div>
+      )}
 
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-4">
         {activeItem ? (

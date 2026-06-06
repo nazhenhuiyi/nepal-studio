@@ -162,6 +162,19 @@ export function readPageTextValue(page: Page, binding: PageTextBinding) {
     return "";
   }
 
+  if (binding.type === "mechanismCollectionField") {
+    const slot = page.mechanism.content[binding.slotId];
+
+    if (slot?.type !== "assetCollection") {
+      return "";
+    }
+
+    return slot.items
+      .map((item) => item.fields?.[binding.fieldId]?.value ?? "")
+      .join("\n")
+      .trim();
+  }
+
   return page[binding.field]?.value ?? "";
 }
 
@@ -201,6 +214,49 @@ export function updatePageTextValue(
     const nextSlot: SlotValue = {
       type: "text",
       field: createUserTextField(value, existingField),
+    };
+
+    return {
+      ...page,
+      mechanism: {
+        ...page.mechanism,
+        content: {
+          ...page.mechanism.content,
+          [binding.slotId]: nextSlot,
+        },
+      },
+      updatedAt: updatedAt ?? page.updatedAt,
+    };
+  }
+
+  if (binding.type === "mechanismCollectionField") {
+    const existingSlot = page.mechanism.content[binding.slotId];
+    const existingItems =
+      existingSlot?.type === "assetCollection" ? existingSlot.items : [];
+    const lines = value
+      .replace(/\r\n/g, "\n")
+      .split("\n")
+      .map((line) => line.trim());
+    const itemCount = Math.max(existingItems.length, lines.length);
+    const nextSlot: SlotValue = {
+      items: Array.from({ length: itemCount }, (_, index) => {
+        const existingItem = existingItems[index];
+        const line = lines[index] ?? "";
+        const existingField = existingItem?.fields?.[binding.fieldId];
+
+        return {
+          ...(existingItem ?? { id: `item-${index + 1}` }),
+          fields: {
+            ...existingItem?.fields,
+            [binding.fieldId]: createUserTextField(line, existingField),
+          },
+        };
+      }).filter(
+        (item) =>
+          item.asset ||
+          Object.values(item.fields ?? {}).some((field) => field.value.trim())
+      ),
+      type: "assetCollection",
     };
 
     return {

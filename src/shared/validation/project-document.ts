@@ -1,4 +1,5 @@
 import {
+  assetCollectionItemsForSlotValue,
   assetUsesForSlotValue,
   collectPageAssetRefs,
 } from "../mechanisms/asset-slots";
@@ -139,23 +140,41 @@ export function validateProjectPage(
         );
       }
 
-      if (slot.type === "assetGroup" && slotValue?.type === "assetGroup") {
-        validateAssetGroupSize(slot, slotValue, missingSlots);
+      if (
+        slot.type === "assetCollection" &&
+        slotValue?.type === "assetCollection"
+      ) {
+        validateAssetCollectionSize(slot, slotValue, missingSlots);
         validateAssetSlotUse({
           allowBuiltin: false,
           missingSlots,
           path: `slot.${slot.id}`,
           slotValue,
         });
-        slotValue.assets.forEach((assetUse) =>
-          collectAssetOriginWarning(
-            slot.provenanceRequirement,
-            assetUse.ref,
-            assetById,
-            `slot.${slot.id}`,
-            truthWarnings
-          )
-        );
+        slotValue.items.forEach((item, index) => {
+          if (item.asset) {
+            collectAssetOriginWarning(
+              slot.provenanceRequirement,
+              item.asset.ref,
+              assetById,
+              `slot.${slot.id}.${item.id || index}`,
+              truthWarnings
+            );
+          }
+
+          for (const field of slot.itemFields ?? []) {
+            const itemField = item.fields?.[field.id];
+            const itemPath = `slot.${slot.id}.${item.id || index}.${field.id}`;
+
+            if (field.required && !fieldText(itemField)) {
+              missingSlots.push(itemPath);
+            }
+
+            if (itemField) {
+              collectUnconfirmedField(itemField, itemPath, unconfirmedFields);
+            }
+          }
+        });
       }
 
       if (slotValue && slotValue.type !== slot.type) {
@@ -286,9 +305,13 @@ function collectMechanismSemanticWarnings(page: Page, warnings: string[]) {
     const accordionItems =
       page.mechanism.content[accordionSlots.accordionItems.id];
     const assetCount =
-      accordionItems?.type === "assetGroup" ? accordionItems.assets.length : 0;
+      accordionItems?.type === "assetCollection"
+        ? accordionItems.items.filter((item) => item.asset).length
+        : 0;
     const captionCount =
-      splitTextLines(slotText(page, accordionSlots.foldCaptions.id)).length +
+      assetCollectionItemsForSlotValue(accordionItems).filter((item) =>
+        fieldText(item.fields?.foldCaption)
+      ).length +
       (slotText(page, accordionSlots.closingNote.id) ? 1 : 0);
 
     if (assetCount < 5 && captionCount < 5) {
@@ -332,6 +355,17 @@ function collectVisibleText(page: Page) {
         text: fieldText(slotValue.field),
       });
     }
+
+    if (slotValue.type === "assetCollection") {
+      slotValue.items.forEach((item, index) => {
+        Object.entries(item.fields ?? {}).forEach(([fieldId, field]) => {
+          values.push({
+            path: `slot.${slotId}.${item.id || index}.${fieldId}`,
+            text: fieldText(field),
+          });
+        });
+      });
+    }
   });
 
   return values;
@@ -341,14 +375,6 @@ function slotText(page: Page, slotId: string) {
   const slotValue = page.mechanism.content[slotId];
 
   return slotValue?.type === "text" ? fieldText(slotValue.field) : "";
-}
-
-function splitTextLines(value: string) {
-  return value
-    .replace(/\r\n/g, "\n")
-    .split(/\n|｜|\|/)
-    .map((line) => line.trim())
-    .filter(Boolean);
 }
 
 function isGenericVisibleTitle(value: string) {
@@ -542,20 +568,22 @@ function validateAssetSlotUse({
   }
 }
 
-function validateAssetGroupSize(
+function validateAssetCollectionSize(
   slot: MechanismAssetSlot,
   slotValue: SlotValue,
   missingSlots: string[]
 ) {
-  if (slot.type !== "assetGroup" || slotValue.type !== "assetGroup") {
+  if (slot.type !== "assetCollection" || slotValue.type !== "assetCollection") {
     return;
   }
 
-  if (slot.minItems !== undefined && slotValue.assets.length < slot.minItems) {
+  const itemCount = slotValue.items.length;
+
+  if (slot.minItems !== undefined && itemCount < slot.minItems) {
     pushUnique(missingSlots, `slot.${slot.id}.minItems`);
   }
 
-  if (slot.maxItems !== undefined && slotValue.assets.length > slot.maxItems) {
+  if (slot.maxItems !== undefined && itemCount > slot.maxItems) {
     pushUnique(missingSlots, `slot.${slot.id}.maxItems`);
   }
 }

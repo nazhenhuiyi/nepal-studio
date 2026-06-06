@@ -168,7 +168,7 @@ describe("book reader model", () => {
 
 function createDocument(pages: Page[]): NepalProjectDocument {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     assets: [],
     createdAt: "2026-05-17T00:00:00.000Z",
     pages,

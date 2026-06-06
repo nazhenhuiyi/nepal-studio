@@ -51,7 +51,7 @@ describe("project document schema", () => {
       for (const slot of template.contentSlots) {
         expect(slot.purpose).toBeTruthy();
 
-        if (slot.type === "asset" || slot.type === "assetGroup") {
+        if (slot.type === "asset" || slot.type === "assetCollection") {
           expect(slot.role).toBe("content");
         }
       }
@@ -104,7 +104,7 @@ describe("project document schema", () => {
     const validate = ajv.compile(schema);
     const now = "2026-05-17T00:00:00.000Z";
     const project = {
-      schemaVersion: 1,
+      schemaVersion: 2,
       assets: [
         {
           id: "asset-with-metadata",
@@ -143,7 +143,7 @@ describe("project document schema", () => {
     const validate = ajv.compile(schema);
     const now = "2026-05-17T00:00:00.000Z";
     const project = {
-      schemaVersion: 1,
+      schemaVersion: 2,
       assets: [
         {
           id: "asset-generated-paper-doll",
@@ -185,7 +185,7 @@ describe("project document schema", () => {
     const validate = ajv.compile(schema);
     const now = "2026-05-17T00:00:00.000Z";
     const project = {
-      schemaVersion: 1,
+      schemaVersion: 2,
       assets: [],
       pages: [
         {
@@ -239,7 +239,7 @@ content: {
       updatedAt: now,
     };
     const project = {
-      schemaVersion: 1,
+      schemaVersion: 2,
       assets: [],
       pages: [page],
       createdAt: now,
@@ -255,7 +255,7 @@ content: {
     const validate = ajv.compile(schema);
     const now = "2026-05-17T00:00:00.000Z";
     const project = {
-      schemaVersion: 1,
+      schemaVersion: 2,
       assets: [],
       pages: [
         {
@@ -297,7 +297,7 @@ content: {
     const validate = ajv.compile(schema);
     const now = "2026-05-17T00:00:00.000Z";
     const project = {
-      schemaVersion: 1,
+      schemaVersion: 2,
       assets: [
         {
           id: "asset-with-link-index",
@@ -326,7 +326,7 @@ content: {
     const validate = ajv.compile(schema);
     const now = "2026-05-17T00:00:00.000Z";
     const project = {
-      schemaVersion: 1,
+      schemaVersion: 2,
       assets: [],
       pages: [
         {
@@ -475,7 +475,7 @@ content: {},
     const validate = ajv.compile(schema);
     const now = "2026-05-17T00:00:00.000Z";
     const project = {
-      schemaVersion: 1,
+      schemaVersion: 2,
       assets: [],
       pages: [
         {
@@ -517,7 +517,7 @@ content: {},
     const validate = ajv.compile(schema);
     const now = "2026-05-17T00:00:00.000Z";
     const project = {
-      schemaVersion: 1,
+      schemaVersion: 2,
       assets: [],
       pages: [
         {
@@ -571,7 +571,7 @@ content: {},
     const validate = ajv.compile(schema);
     const now = "2026-05-17T00:00:00.000Z";
     const project = {
-      schemaVersion: 1,
+      schemaVersion: 2,
       assets: [],
       pages: [
         {
@@ -620,7 +620,7 @@ content: {},
     const validate = ajv.compile(schema);
     const now = "2026-05-17T00:00:00.000Z";
     const project = {
-      schemaVersion: 1,
+      schemaVersion: 2,
       assets: [],
       pages: [
         {
@@ -672,7 +672,7 @@ content: {},
     const validate = ajv.compile(schema);
     const now = "2026-05-17T00:00:00.000Z";
     const project = {
-      schemaVersion: 1,
+      schemaVersion: 2,
       assets: [],
       pages: [
         {
@@ -720,7 +720,7 @@ content: {},
     const validate = ajv.compile(schema);
     const now = "2026-05-17T00:00:00.000Z";
     const project = {
-      schemaVersion: 1,
+      schemaVersion: 2,
       assets: [
         {
           id: "asset-polaroid-photo",
@@ -792,7 +792,7 @@ content: {
     const validate = ajv.compile(schema);
     const now = "2026-05-17T00:00:00.000Z";
     const project = {
-      schemaVersion: 1,
+      schemaVersion: 2,
       assets: [
         {
           id: "asset-window-photo",
@@ -862,13 +862,13 @@ content: {
     expect(validate(project), JSON.stringify(validate.errors)).toBe(true);
   });
 
-  it("accepts a pocket mechanism page with an asset group", () => {
+  it("accepts a pocket mechanism page with an asset collection", () => {
     const ajv = new Ajv2020({ allErrors: true });
     addFormats(ajv);
     const validate = ajv.compile(schema);
     const now = "2026-05-17T00:00:00.000Z";
     const project = {
-      schemaVersion: 1,
+      schemaVersion: 2,
       assets: [
         {
           id: "asset-pocket-photo",
@@ -921,8 +921,13 @@ content: {
                 field: field("翻一张看看"),
               },
               pocketItems: {
-                type: "assetGroup",
-                assets: ["asset-pocket-photo", "asset-pocket-ticket"].map((assetId) => ({ ref: { source: "project" as const, assetId } })),
+                type: "assetCollection",
+                items: ["asset-pocket-photo", "asset-pocket-ticket"].map(
+                  (assetId) => ({
+                    asset: { ref: { source: "project" as const, assetId } },
+                    id: `item-${assetId}`,
+                  })
+                ),
               },
               pocketLabel: {
                 type: "text",
@@ -941,13 +946,13 @@ content: {
     expect(validate(project), JSON.stringify(validate.errors)).toBe(true);
   });
 
-  it("accepts an accordion mechanism page with an asset group", () => {
+  it("accepts an accordion mechanism page with an asset collection", () => {
     const ajv = new Ajv2020({ allErrors: true });
     addFormats(ajv);
     const validate = ajv.compile(schema);
     const now = "2026-05-17T00:00:00.000Z";
     const project = {
-      schemaVersion: 1,
+      schemaVersion: 2,
       assets: [
         {
           id: "asset-accordion-photo",
@@ -992,8 +997,13 @@ content: {
             variantId: "default",
 content: {
               accordionItems: {
-                type: "assetGroup",
-                assets: ["asset-accordion-photo", "asset-accordion-ticket"].map((assetId) => ({ ref: { source: "project" as const, assetId } })),
+                type: "assetCollection",
+                items: ["asset-accordion-photo", "asset-accordion-ticket"].map(
+                  (assetId) => ({
+                    asset: { ref: { source: "project" as const, assetId } },
+                    id: `item-${assetId}`,
+                  })
+                ),
               },
               closingNote: {
                 type: "text",
@@ -1032,7 +1042,7 @@ content: {
       const validate = ajv.compile(schema);
       const now = "2026-05-17T00:00:00.000Z";
       const project = {
-        schemaVersion: 1,
+        schemaVersion: 2,
         assets: [],
         pages: [
           {

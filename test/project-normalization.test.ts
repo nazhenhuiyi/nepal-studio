@@ -88,7 +88,7 @@ async function createProjectFixture() {
 
 function createInvalidLegacyProjectDocument() {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     assets: [
       {
         id: "asset-1",

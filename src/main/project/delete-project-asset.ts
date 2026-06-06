@@ -226,12 +226,26 @@ function stripSlotAssetReference(
     };
   }
 
-  if (slotValue.type === "assetGroup") {
-    const nextAssets = slotValue.assets.filter(
-      (assetUse) =>
-        assetUse.ref.source !== "project" || assetUse.ref.assetId !== assetId
-    );
-    const removed = slotValue.assets.length - nextAssets.length;
+  if (slotValue.type === "assetCollection") {
+    let removed = 0;
+    const nextItems = slotValue.items
+      .map((item) => {
+        if (
+          item.asset?.ref.source === "project" &&
+          item.asset.ref.assetId === assetId
+        ) {
+          removed += 1;
+          const { asset: _asset, ...itemWithoutAsset } = item;
+          return itemWithoutAsset;
+        }
+
+        return item;
+      })
+      .filter(
+        (item) =>
+          ("asset" in item && item.asset) ||
+          Object.keys(item.fields ?? {}).length > 0
+      );
 
     if (removed === 0) {
       return {
@@ -244,11 +258,11 @@ function stripSlotAssetReference(
     return {
       changed: true,
       removed,
-      ...(nextAssets.length > 0
+      ...(nextItems.length > 0
         ? {
             value: {
               ...slotValue,
-              assets: nextAssets,
+              items: nextItems,
             },
           }
         : {}),

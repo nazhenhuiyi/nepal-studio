@@ -5,7 +5,17 @@ import {
   type CSSProperties,
   type PointerEvent,
 } from "react";
-import { PenLine, RotateCw } from "lucide-react";
+import { PenLine, RotateCw, X } from "lucide-react";
+import {
+  CanvasEditBadge,
+  canvasEditFrameClassName,
+  CanvasEditIconButton,
+  CanvasEditItemChip,
+  CanvasEditScaleHandle,
+  CanvasEditToolbar,
+  CanvasEditToolbarButton,
+  CanvasEditToolbarLabel,
+} from "@/components/canvas-edit/CanvasEditOverlay";
 import { PageDecorationLayer } from "@/components/decorations/PageDecorationLayer";
 import {
   isSamePageDecorationAnchor as isSameDecorationAnchor,
@@ -32,11 +42,17 @@ import {
 } from "@/components/mechanisms/canvas/canvas-placement";
 import { textTargetKey } from "@/components/mechanisms/canvas/page-text-layout";
 import { useCanvasEditController } from "./canvas-edit-context";
+import {
+  isMechanismAssetSlot,
+  updateMechanismAssetSlotIds,
+} from "@shared/mechanisms/asset-slots";
+import { getMechanismTemplate } from "@shared/mechanisms/templates";
 
 export type PageSurfacePass = "content" | "decorations" | "editOverlays";
 
 export type PageSurfaceItemBinding =
   | { type: "mechanismSlot"; slotId: string }
+  | { type: "mechanismCollectionField"; slotId: string; fieldId: string }
   | { type: "pageField"; field: "title" | "story" };
 
 type PageSurfaceItemBase = {
@@ -49,11 +65,13 @@ type PageSurfaceItemBase = {
 export type PageSurfaceAssetContentItem = PageSurfaceItemBase & {
   binding: Extract<PageSurfaceItemBinding, { type: "mechanismSlot" }>;
   renderAs: {
+    assetIds?: string[];
     hasContent?: boolean;
     imageFit?: "contain" | "cover";
     kind: "asset-content";
     materialPresetId?: MechanismMaterialPresetId;
     placeholderLayerName?: string;
+    slotType?: "asset" | "assetCollection";
     source: string;
   };
   role: "primary-content";
@@ -62,17 +80,16 @@ export type PageSurfaceAssetContentItem = PageSurfaceItemBase & {
 export type PageSurfaceEditTargetItem = PageSurfaceItemBase & {
   binding: Extract<PageSurfaceItemBinding, { type: "mechanismSlot" }>;
   renderAs: {
+    assetIds?: string[];
     hasContent?: boolean;
     kind: "edit-target";
+    slotType?: "asset" | "assetCollection";
   };
   role: "primary-content";
 };
 
 export type PageSurfaceTextContentItem = PageSurfaceItemBase & {
-  binding: Extract<
-    PageSurfaceItemBinding,
-    { type: "mechanismSlot" } | { type: "pageField" }
-  >;
+  binding: PageSurfaceItemBinding;
   renderAs: {
     editWhenEmpty?: boolean;
     kind: "text-content";
@@ -513,6 +530,8 @@ function SurfaceEditOverlay({
         <SurfaceSlotHandle
           item={item}
           key={item.id}
+          page={page}
+          onCommitPageChange={editController.onCommitPageChange}
           onEditSlot={editController.onEditSlot}
         />
       ))}
@@ -549,20 +568,52 @@ function SurfaceEditOverlay({
 
 function SurfaceSlotHandle({
   item,
+  onCommitPageChange,
   onEditSlot,
+  page,
 }: {
   item: PageSurfaceAssetContentItem | PageSurfaceEditTargetItem;
+  onCommitPageChange?: (page: Page) => void;
   onEditSlot?: (slotId: string) => void;
+  page: Page;
 }) {
   const hasAsset =
     item.renderAs.hasContent ??
     (item.renderAs.kind === "asset-content" ? Boolean(item.renderAs.source) : false);
+  const assetIds = item.renderAs.assetIds ?? [];
+  const isAssetCollection = item.renderAs.slotType === "assetCollection";
+
+  function removeSlotAsset(assetId: string) {
+    if (!onCommitPageChange) {
+      return;
+    }
+
+    const template = getMechanismTemplate(page.mechanism.templateId);
+    const slot = template?.contentSlots.find(
+      (candidate) => candidate.id === item.binding.slotId
+    );
+
+    if (!slot || !isMechanismAssetSlot(slot)) {
+      return;
+    }
+
+    onCommitPageChange(
+      updateMechanismAssetSlotIds({
+        assetIds: assetIds.filter((candidate) => candidate !== assetId),
+        page,
+        slot,
+        updatedAt: new Date().toISOString(),
+      })
+    );
+  }
 
   return (
     <div
       className={cn(
-        "pointer-events-none absolute rounded-md border border-dashed",
-        hasAsset ? "border-primary/55 bg-primary/5" : "border-amber-500/75 bg-amber-100/25"
+        "pointer-events-none absolute",
+        canvasEditFrameClassName({
+          tone: hasAsset ? "content" : "empty",
+        })
       )}
       data-surface-edit-item={item.id}
       data-surface-edit-handle="true"
@@ -570,23 +621,38 @@ function SurfaceSlotHandle({
       data-surface-edit-role={item.role}
       style={placementStyle(item.placement)}
     >
-      <button
+      <CanvasEditIconButton
         aria-label={`编辑插槽：${item.label}`}
-        className={cn(
-          "pointer-events-auto absolute left-2 top-2 flex max-w-[calc(100%-16px)] items-center gap-1 rounded-sm px-2 py-1 text-left text-[0.625rem] font-medium shadow-sm outline-none transition focus-visible:ring-2 focus-visible:ring-ring/40",
-          hasAsset ? "bg-primary text-primary-foreground" : "bg-amber-500 text-white"
-        )}
-        type="button"
+        className="absolute -left-3 -top-3"
+        tone={hasAsset ? "content" : "empty"}
         onClick={(event) => {
           event.stopPropagation();
           onEditSlot?.(item.binding.slotId);
         }}
-      >
-        <PenLine className="size-3 shrink-0" aria-hidden="true" />
-        <span className="truncate">
-          {hasAsset ? item.label : `空位 · ${item.label}`}
-        </span>
-      </button>
+      />
+      {isAssetCollection ? (
+        <div className="pointer-events-auto absolute bottom-2 left-2 right-2 flex flex-wrap items-center gap-1">
+          <CanvasEditBadge>
+            {assetIds.length} 项
+          </CanvasEditBadge>
+          {assetIds.slice(0, 5).map((assetId, index) => (
+            <CanvasEditItemChip key={`${assetId}-${index}`}>
+              <span className="px-1.5 py-1">{index + 1}</span>
+              <button
+                aria-label={`从${item.label}移除第 ${index + 1} 项`}
+                className="grid size-7 place-items-center text-muted-foreground hover:bg-muted hover:text-foreground"
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  removeSlotAsset(assetId);
+                }}
+              >
+                <X className="size-3" aria-hidden="true" />
+              </button>
+            </CanvasEditItemChip>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -613,8 +679,8 @@ function SurfaceTextHandle({
   return (
     <div
       className={cn(
-        "pointer-events-auto absolute rounded-md border border-dashed border-primary/55 bg-primary/5 outline-none",
-        selected ? "border-primary bg-primary/10 shadow-[0_0_0_3px_rgba(15,118,110,0.14)]" : ""
+        "pointer-events-auto absolute",
+        canvasEditFrameClassName({ selected })
       )}
       data-surface-edit-item={item.id}
       data-surface-edit-handle="true"
@@ -629,43 +695,41 @@ function SurfaceTextHandle({
       }}
       onPointerDown={onMovePointerDown}
     >
-      <span className="absolute left-2 top-2 max-w-[calc(100%-16px)] truncate rounded-sm bg-primary px-2 py-1 text-[0.625rem] font-medium text-primary-foreground shadow-sm">
-        {item.label}
-      </span>
-      {selected ? (
-        <div
-          className="pointer-events-auto absolute -top-9 left-0 flex items-center gap-1 rounded-md border border-border bg-card p-1 shadow-sm"
+      {!selected ? (
+        <CanvasEditIconButton
+          aria-label={`编辑文字：${item.label}`}
+          className="absolute -left-3 -top-3"
           onPointerDown={(event) => event.stopPropagation()}
-        >
-          <button
-            aria-label={`编辑文字：${item.label}`}
-            className="grid size-7 place-items-center rounded text-foreground hover:bg-muted"
-            type="button"
+          onClick={(event) => {
+            event.stopPropagation();
+            onEdit();
+          }}
+        />
+      ) : null}
+      {selected ? (
+        <CanvasEditToolbar className="pointer-events-auto absolute left-2 top-2">
+          <CanvasEditToolbarLabel icon={null} text="文字" />
+          <CanvasEditToolbarButton
+            icon={PenLine}
+            title={`编辑文字：${item.label}`}
             onClick={(event) => {
               event.stopPropagation();
               onEdit();
             }}
-          >
-            <PenLine className="size-3.5" aria-hidden="true" />
-          </button>
-          <button
-            aria-label={`旋转文字：${item.label}`}
-            className="grid size-7 place-items-center rounded text-foreground hover:bg-muted"
-            type="button"
+          />
+          <CanvasEditToolbarButton
+            icon={RotateCw}
+            title={`旋转文字：${item.label}`}
             onPointerDown={(event) => {
               event.stopPropagation();
               onRotatePointerDown(event);
             }}
-          >
-            <RotateCw className="size-3.5" aria-hidden="true" />
-          </button>
-        </div>
+          />
+        </CanvasEditToolbar>
       ) : null}
       {selected ? (
-        <button
-          aria-label={`缩放文字：${item.label}`}
-          className="pointer-events-auto absolute -bottom-2 -right-2 size-4 rounded-[4px] border border-primary bg-card shadow-sm"
-          type="button"
+        <CanvasEditScaleHandle
+          title={`缩放文字：${item.label}`}
           onPointerDown={(event) => {
             event.stopPropagation();
             onScalePointerDown(event);

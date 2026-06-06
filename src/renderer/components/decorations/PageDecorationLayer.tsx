@@ -6,6 +6,15 @@ import {
   type PointerEvent,
 } from "react";
 import { PenLine, RotateCw, Trash2 } from "lucide-react";
+import {
+  canvasEditFrameClassName,
+  CanvasEditLabel,
+  CanvasEditIconButton,
+  CanvasEditScaleHandle,
+  CanvasEditToolbar,
+  CanvasEditToolbarButton,
+  CanvasEditToolbarLabel,
+} from "@/components/canvas-edit/CanvasEditOverlay";
 import { clamp } from "@/lib/math";
 import { cn } from "@/lib/utils";
 import { projectAssetImageSource } from "@/lib/project-asset-source";
@@ -134,7 +143,10 @@ export function PageDecorationLayer({
 function DecorationAnchorHighlight() {
   return (
     <div
-      className="absolute inset-0 z-[999] rounded-[7px] border-2 border-primary/70 bg-primary/10 shadow-[0_0_0_4px_rgba(15,118,110,0.12),inset_0_0_0_1px_rgba(255,255,255,0.55)]"
+      className={cn(
+        "absolute inset-0 z-[999]",
+        canvasEditFrameClassName({ selected: true })
+      )}
       data-decoration-anchor-highlight="true"
     />
   );
@@ -414,9 +426,12 @@ function TapeRollInteractionLayer({
       onPointerMove={continueRoll}
       onPointerUp={endRoll}
     >
-      <span className="pointer-events-none absolute left-2 top-2 rounded-[5px] bg-primary px-2 py-1 text-[0.6875rem] font-medium text-primary-foreground shadow-sm">
-        拖拽铺胶带
-      </span>
+      <CanvasEditLabel
+        className="pointer-events-none absolute left-2 top-2 max-w-[calc(100%-16px)]"
+        meta="工具"
+        text="拖拽铺胶带"
+        tone="tool"
+      />
     </div>
   );
 }
@@ -651,9 +666,8 @@ function LocalDecorationEditHandle({
   return (
     <div
       className={cn(
-        "pointer-events-auto absolute touch-none rounded-[5px] border border-dashed border-primary/45 bg-primary/[0.03] outline-none transition-colors",
-        "hover:border-primary hover:bg-primary/[0.07]",
-        isSelected ? "border-solid border-primary bg-primary/[0.1] shadow-[0_0_0_2px_rgba(20,121,111,0.18)]" : ""
+        "pointer-events-auto absolute touch-none",
+        canvasEditFrameClassName({ selected: isSelected })
       )}
       data-decoration-local-edit-handle="true"
       role="button"
@@ -672,32 +686,29 @@ function LocalDecorationEditHandle({
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
     >
-      <span
-        className="absolute -left-px -top-6 max-w-full truncate rounded-[5px] bg-primary px-1.5 py-0.5 text-[0.625rem] font-medium text-primary-foreground shadow-sm"
-        style={readableStyle}
-      >
-        装饰 · {label}
-      </span>
+      {!isSelected ? (
+        <CanvasEditIconButton
+          aria-label={`编辑装饰：${label}`}
+          className="absolute -left-3 -top-3"
+          style={readableStyle}
+          onPointerDown={(event) => event.stopPropagation()}
+          onClick={(event) => {
+            event.stopPropagation();
+            onEdit();
+          }}
+        />
+      ) : null}
       {isSelected ? (
         <>
-          <button
-            aria-label={`旋转装饰：${label}`}
-            className="absolute left-1/2 top-[-3.15rem] grid size-6 -translate-x-1/2 place-items-center rounded-full border border-primary/40 bg-card text-primary shadow-sm"
-            type="button"
-            onPointerDown={onRotatePointerDown}
-          >
-            <RotateCw className="size-3" aria-hidden="true" />
-          </button>
-          <button
-            aria-label={`缩放装饰：${label}`}
-            className="absolute -bottom-2 -right-2 size-4 rounded-[4px] border border-primary bg-card shadow-sm"
-            type="button"
+          <CanvasEditScaleHandle
+            title={`缩放装饰：${label}`}
             onPointerDown={onScalePointerDown}
           />
           <LocalDecorationToolbar
             label={label}
             onDelete={onDelete}
             onEdit={onEdit}
+            onRotatePointerDown={onRotatePointerDown}
           />
         </>
       ) : null}
@@ -709,43 +720,41 @@ function LocalDecorationToolbar({
   label,
   onDelete,
   onEdit,
+  onRotatePointerDown,
 }: {
   label: string;
   onDelete?: () => void;
   onEdit: () => void;
+  onRotatePointerDown: (event: PointerEvent<HTMLButtonElement>) => void;
 }) {
   return (
-    <div
-      className="absolute right-1 top-1 inline-flex items-center gap-0.5 rounded-[5px] border border-primary/30 bg-card/95 p-0.5 shadow-sm"
-      onPointerDown={(event) => event.stopPropagation()}
-    >
-      <button
-        aria-label={`编辑装饰：${label}`}
-        className="grid size-6 place-items-center rounded-[4px] text-foreground hover:bg-muted"
-        title="编辑"
-        type="button"
+    <CanvasEditToolbar className="absolute left-2 top-2">
+      <CanvasEditToolbarLabel icon={null} text="装饰" />
+      <CanvasEditToolbarButton
+        icon={PenLine}
+        title={`编辑装饰：${label}`}
         onClick={(event) => {
           event.stopPropagation();
           onEdit();
         }}
-      >
-        <PenLine className="size-3.5" aria-hidden="true" />
-      </button>
+      />
+      <CanvasEditToolbarButton
+        icon={RotateCw}
+        title={`旋转装饰：${label}`}
+        onPointerDown={onRotatePointerDown}
+      />
       {onDelete ? (
-        <button
-          aria-label={`删除装饰：${label}`}
-          className="grid size-6 place-items-center rounded-[4px] text-destructive hover:bg-destructive/10"
-          title="删除"
-          type="button"
+        <CanvasEditToolbarButton
+          destructive
+          icon={Trash2}
+          title={`删除装饰：${label}`}
           onClick={(event) => {
             event.stopPropagation();
             onDelete();
           }}
-        >
-          <Trash2 className="size-3.5" aria-hidden="true" />
-        </button>
+        />
       ) : null}
-    </div>
+    </CanvasEditToolbar>
   );
 }
 

@@ -107,7 +107,7 @@ describe("project state store", () => {
       path.join(dataDirectory, "state.json"),
       `${JSON.stringify(
         {
-          schemaVersion: 1,
+          schemaVersion: 2,
           lastProjectId: projectId,
           projects: {
             [projectId]: { currentTab: "Assets", pageId: "page-2" },

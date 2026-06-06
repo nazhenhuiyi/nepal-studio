@@ -2,7 +2,10 @@ import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { assertProjectId } from "@shared/data/project-id";
 import { isRecord } from "@shared/data/record";
-import type { NepalProjectDocument, ProjectValidation } from "@shared/types";
+import {
+  type NepalProjectDocument,
+  type ProjectValidation,
+} from "@shared/types";
 import { validateProjectDocument } from "@shared/validation/project-document";
 import { assertProjectDocumentSchema } from "@shared/validation/project-schema";
 import {
@@ -108,14 +111,14 @@ function normalizeProjectDocumentForSchema(document: unknown) {
     return document;
   }
 
-  if (!Object.prototype.hasOwnProperty.call(document, "project")) {
-    return document;
+  let normalizedDocument: Record<string, unknown> = document;
+
+  if (Object.prototype.hasOwnProperty.call(document, "project")) {
+    normalizedDocument = { ...document };
+    delete normalizedDocument.project;
   }
 
-  const documentWithoutProject = { ...document };
-  delete documentWithoutProject.project;
-
-  return documentWithoutProject;
+  return normalizedDocument;
 }
 
 function readLegacyProjectTitle(document: unknown) {

@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
-import { FileText, Plug, Stamp, Wallpaper } from "lucide-react";
+import { FileText, Wallpaper } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { CanvasPaperPreset } from "@/components/mechanisms/canvas/canvas-paper";
 import type { CanvasNodeRef } from "@/components/mechanisms/canvas/canvas-node-placement";
 
 export type PageEditorSection =
+  | "content"
   | "decoration"
   | "mechanism"
   | "paper"
@@ -17,24 +18,20 @@ export function PageEditDock({
   paperPreset,
   selectedCanvasNode,
   showMechanismSettings,
-  showSlotEditor,
-  onOpenDecoration,
+  showContentEditor,
+  onOpenContent,
   onOpenMechanism,
   onOpenPaper,
-  onOpenSlot,
-  onOpenText,
 }: {
   activeEditor: PageEditorSection | null;
   mechanismSettingsIcon: ReactNode;
   paperPreset: CanvasPaperPreset;
   selectedCanvasNode: CanvasNodeRef | null;
   showMechanismSettings: boolean;
-  showSlotEditor: boolean;
-  onOpenDecoration: () => void;
+  showContentEditor: boolean;
+  onOpenContent: () => void;
   onOpenMechanism: () => void;
   onOpenPaper: () => void;
-  onOpenSlot: () => void;
-  onOpenText: () => void;
 }) {
   const selectedLabel =
     selectedCanvasNode?.type === "text"
@@ -46,24 +43,12 @@ export function PageEditDock({
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-2">
       <div className="flex items-center gap-1 rounded-lg border border-border bg-card/95 p-1 shadow-sm">
-        <DockButton
-          active={activeEditor === "text"}
-          icon={<FileText className="size-3.5" aria-hidden="true" />}
-          label="文字"
-          onClick={onOpenText}
-        />
-        <DockButton
-          active={activeEditor === "decoration"}
-          icon={<Stamp className="size-3.5" aria-hidden="true" />}
-          label="装饰"
-          onClick={onOpenDecoration}
-        />
-        {showSlotEditor ? (
+        {showContentEditor ? (
           <DockButton
-            active={activeEditor === "slot"}
-            icon={<Plug className="size-3.5" aria-hidden="true" />}
-            label="插槽"
-            onClick={onOpenSlot}
+            active={activeEditor === "content"}
+            icon={<FileText className="size-3.5" aria-hidden="true" />}
+            label="内容"
+            onClick={onOpenContent}
           />
         ) : null}
         <DockButton

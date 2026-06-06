@@ -160,14 +160,9 @@ describe("page text editor data helpers", () => {
       required: false,
       value: "这一袋夏天",
     });
-    expect(
-      items.find((item) => item.key === "mechanismSlot:cardNotes")
-    ).toMatchObject({
-      group: "机关文字",
-      label: "每张卡片文字",
-      required: false,
-      value: "第一张是操场边缘。\n第二张藏着那张票根。",
-    });
+    expect(items.some((item) => item.key === "mechanismSlot:cardNotes")).toBe(
+      false
+    );
     expect(
       items.find((item) => item.key === "mechanismSlot:pocketHint")
     ).toMatchObject({
@@ -181,14 +176,9 @@ describe("page text editor data helpers", () => {
   it("collects accordion text slots", () => {
     const items = collectPageTextEditorItems(createAccordionPage());
 
-    expect(
-      items.find((item) => item.key === "mechanismSlot:foldCaptions")
-    ).toMatchObject({
-      group: "机关文字",
-      label: "每折短句",
-      required: false,
-      value: "出发｜路上｜傍晚｜回头｜后来",
-    });
+    expect(items.some((item) => item.key === "mechanismSlot:foldCaptions")).toBe(
+      false
+    );
     expect(
       items.find((item) => item.key === "mechanismSlot:closingNote")
     ).toMatchObject({
@@ -673,15 +663,7 @@ function createPocketPage(): Page {
       id: "mechanism-pocket",
       templateId: "pocket",
       variantId: "default",
-content: {
-        cardNotes: {
-          type: "text",
-          field: {
-            value: "第一张是操场边缘。\n第二张藏着那张票根。",
-            origin: "ai",
-            confirmedByUser: false,
-          },
-        },
+      content: {
         pocketHint: {
           type: "text",
           field: {
@@ -699,8 +681,31 @@ content: {
           },
         },
         pocketItems: {
-          type: "assetGroup",
-          assets: ["asset-photo", "asset-ticket"].map((assetId) => ({ ref: { source: "project" as const, assetId } })),
+          type: "assetCollection",
+          items: [
+            {
+              asset: { ref: { source: "project" as const, assetId: "asset-photo" } },
+              fields: {
+                cardNote: {
+                  value: "第一张是操场边缘。",
+                  origin: "ai",
+                  confirmedByUser: false,
+                },
+              },
+              id: "item-asset-photo",
+            },
+            {
+              asset: { ref: { source: "project" as const, assetId: "asset-ticket" } },
+              fields: {
+                cardNote: {
+                  value: "第二张藏着那张票根。",
+                  origin: "ai",
+                  confirmedByUser: false,
+                },
+              },
+              id: "item-asset-ticket",
+            },
+          ],
         },
       },
     },
@@ -726,23 +731,38 @@ function createAccordionPage(): Page {
       id: "mechanism-accordion",
       templateId: "accordion",
       variantId: "default",
-content: {
+      content: {
         accordionItems: {
-          type: "assetGroup",
-          assets: ["asset-photo", "asset-ticket"].map((assetId) => ({ ref: { source: "project" as const, assetId } })),
+          type: "assetCollection",
+          items: [
+            {
+              asset: { ref: { source: "project" as const, assetId: "asset-photo" } },
+              fields: {
+                foldCaption: {
+                  value: "出发",
+                  origin: "ai",
+                  confirmedByUser: false,
+                },
+              },
+              id: "item-asset-photo",
+            },
+            {
+              asset: { ref: { source: "project" as const, assetId: "asset-ticket" } },
+              fields: {
+                foldCaption: {
+                  value: "路上",
+                  origin: "ai",
+                  confirmedByUser: false,
+                },
+              },
+              id: "item-asset-ticket",
+            },
+          ],
         },
         closingNote: {
           type: "text",
           field: {
             value: "原来这一段一直都在。",
-            origin: "ai",
-            confirmedByUser: false,
-          },
-        },
-        foldCaptions: {
-          type: "text",
-          field: {
-            value: "出发｜路上｜傍晚｜回头｜后来",
             origin: "ai",
             confirmedByUser: false,
           },

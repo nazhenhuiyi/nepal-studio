@@ -7,7 +7,7 @@ describe("published book payload", () => {
     const payload: PublishedBookPayload = {
       schemaVersion: 1,
       document: {
-        schemaVersion: 1,
+        schemaVersion: 2,
         assets: [],
         createdAt: "2026-05-28T00:00:00.000Z",
         pages: [],

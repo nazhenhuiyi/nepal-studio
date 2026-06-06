@@ -7,7 +7,7 @@
   "required": ["schemaVersion", "assets", "pages", "createdAt", "updatedAt"],
   "properties": {
     "schemaVersion": {
-      "const": 1
+      "const": 2
     },
     "theme": {
       "$ref": "#/$defs/projectTheme"
@@ -669,6 +669,22 @@
               "type": "string"
             }
           }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "slotId", "fieldId"],
+          "properties": {
+            "type": {
+              "const": "mechanismCollectionField"
+            },
+            "slotId": {
+              "type": "string"
+            },
+            "fieldId": {
+              "type": "string"
+            }
+          }
         }
       ]
     },
@@ -723,15 +739,15 @@
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["type", "assets"],
+          "required": ["type", "items"],
           "properties": {
             "type": {
-              "const": "assetGroup"
+              "const": "assetCollection"
             },
-            "assets": {
+            "items": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/assetUse"
+                "$ref": "#/$defs/assetCollectionItem"
               }
             }
           }
@@ -748,6 +764,26 @@
         },
         "asset": {
           "$ref": "#/$defs/assetUse"
+        }
+      }
+    },
+    "assetCollectionItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "asset": {
+          "$ref": "#/$defs/assetUse"
+        },
+        "fields": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/fieldString"
+          }
         }
       }
     },

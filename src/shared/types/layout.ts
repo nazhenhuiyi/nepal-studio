@@ -3,7 +3,12 @@ import type { CanvasPaperPresetId } from "./project";
 
 export type PageTextBinding =
   | { type: "pageField"; field: "title" | "story" }
-  | { type: "mechanismSlot"; slotId: string };
+  | { type: "mechanismSlot"; slotId: string }
+  | {
+      type: "mechanismCollectionField";
+      slotId: string;
+      fieldId: string;
+    };
 
 export type PageTextRenderVariant =
   | "accordion-closing-note"

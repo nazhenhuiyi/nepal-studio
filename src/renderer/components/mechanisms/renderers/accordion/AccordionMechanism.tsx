@@ -37,7 +37,7 @@ import {
   assetImageSource,
   fieldText,
   resolvedMechanismSlots,
-  slotAssetGroup,
+  slotAssetCollection,
   slotText,
 } from "@/components/mechanisms/data/mechanism-data";
 import {
@@ -48,8 +48,14 @@ import {
   defaultPageTextFontFamily,
   styleForPageText,
 } from "@/components/mechanisms/canvas/page-text-style";
-import { accordionSlots } from "@shared/mechanisms/accordion/content";
-import { mechanismSlotBinding } from "@shared/mechanisms/definition";
+import {
+  accordionCollectionFieldIds,
+  accordionSlots,
+} from "@shared/mechanisms/accordion/content";
+import {
+  mechanismCollectionFieldBinding,
+  mechanismSlotBinding,
+} from "@shared/mechanisms/definition";
 import {
   MechanismCreaseLine,
   MechanismImageMaterialOverlay,
@@ -125,9 +131,10 @@ export function AccordionMechanism({
     isCanvasEditing || isReviewActivated ? openProgress : clamp(progress, 0, 1);
   const folds = createAccordionFolds(slots, assets);
 
-  const foldCaptionText = slotText(slots, accordionSlots.foldCaptions.id);
-  const foldCaptions = splitFoldCaptions(foldCaptionText, fold.count);
-  const foldCaptionBinding = mechanismSlotBinding(accordionSlots.foldCaptions);
+  const foldCaptionBinding = mechanismCollectionFieldBinding(
+    accordionSlots.accordionItems,
+    { id: accordionCollectionFieldIds.foldCaption }
+  );
   const foldCaptionsHidden = false;
   const foldCaptionStyle = resolveFoldCaptionStyle(page, foldCaptionBinding);
 
@@ -344,7 +351,7 @@ export function AccordionMechanism({
               caption={
                 isClosingFold
                   ? closingNoteText
-                  : foldCaptions[index] || fold.detail
+                  : fold.detail
               }
               captionHidden={isClosingFold ? false : foldCaptionsHidden}
               captionStyle={isClosingFold ? closingNoteStyle : foldCaptionStyle}
@@ -787,14 +794,26 @@ function createAccordionFolds(
   slots: Record<string, SlotValue>,
   assets: Asset[]
 ) {
-  const groupedAssets = slotAssetGroup(
+  const collectionItems = slotAssetCollection(
     assets,
     slots,
     accordionSlots.accordionItems.id
   );
-  const assetFolds = groupedAssets
-    .slice(0, accordionGeometry.fold.count)
-    .map((asset, index) => assetToAccordionFold(asset, index));
+  const assetFolds: AccordionFold[] = [];
+
+  for (const { asset, item } of collectionItems) {
+    if (!asset || assetFolds.length >= accordionGeometry.fold.count) {
+      continue;
+    }
+
+    assetFolds.push(
+      assetToAccordionFold(
+        asset,
+        assetFolds.length,
+        fieldText(item.fields?.[accordionCollectionFieldIds.foldCaption])
+      )
+    );
+  }
   const emptyFolds = Array.from(
     { length: accordionGeometry.fold.count },
     (_, index): AccordionFold => ({
@@ -813,26 +832,18 @@ function createAccordionFolds(
 
 function assetToAccordionFold(
   asset: Asset,
-  index: number
+  index: number,
+  foldCaption: string
 ): AccordionFold {
   return {
     accent:
       accordionAccentPalette[index % accordionAccentPalette.length] ??
       accordionDefaultAccent,
-    detail: assetDescription(asset) || fieldText(asset.title),
+    detail: foldCaption || assetDescription(asset) || fieldText(asset.title),
     id: asset.id,
     imageSource: assetImageSource(asset),
     typeLabel: assetTypeLabels[asset.type] ?? "ITEM",
   };
-}
-
-function splitFoldCaptions(value: string, limit: number) {
-  return value
-    .replace(/\r\n/g, "\n")
-    .split(/\n|｜|\|/)
-    .map((caption) => caption.trim())
-    .filter(Boolean)
-    .slice(0, limit);
 }
 
 function resolveFoldCaptionStyle(

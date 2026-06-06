@@ -23,7 +23,6 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import type { ActiveTapeTool } from "@/components/decorations/decoration-edit";
 import { MechanismPreview } from "@/components/mechanisms/preview/MechanismPreview";
 import type { PageCanvasMode } from "@/components/mechanisms/registry/mechanism-renderer-types";
 import {
@@ -36,11 +35,14 @@ import {
   PageEditDock,
   type PageEditorSection,
 } from "@/components/workbench/PageEditDock";
-import { PageDecorationEditor } from "@/components/workbench/PageDecorationEditor";
+import {
+  contentGroupIdForDecorationAnchor,
+  contentGroupIdForSlot,
+  contentGroupsForTemplate,
+  PageContentEditor,
+} from "@/components/workbench/PageContentEditor";
 import { PageMechanismSettings } from "@/components/workbench/PageMechanismSettings";
 import { PagePaperEditor } from "@/components/workbench/PagePaperEditor";
-import { PageSlotEditor } from "@/components/workbench/PageSlotEditor";
-import { PageTextEditor } from "@/components/workbench/PageTextEditor";
 import { describeSemanticWarnings } from "@/components/workbench/semantic-warning-copy";
 import { EmptyLine } from "@/components/workbench/workbench-primitives";
 import {
@@ -48,18 +50,19 @@ import {
   pageStatusLabels,
 } from "@/components/workbench/workbench-metrics";
 import { collectPageAssetRefs } from "@shared/mechanisms/asset-slots";
-import { isMechanismAssetSlot } from "@shared/mechanisms/asset-slots";
 import { getMechanismTemplate } from "@shared/mechanisms/templates";
 import type {
   NepalProjectDocument,
   Page,
-  PageDecorationAnchor,
   PageTextAnchor,
   PageTextBinding,
-  PageTextTarget,
   PageValidation,
 } from "@shared/types";
 import { persistedPageDecorationAnchor } from "@shared/page-decoration-anchor";
+import {
+  isSameDecorationAnchor,
+  resolveDecorationAnchor,
+} from "@/components/decorations/decoration-anchors";
 
 type PageDetailViewMode = "edit" | "preview";
 
@@ -74,7 +77,10 @@ export function PageDetailPanel({
   projectDocument: NepalProjectDocument | null;
   projectRootPath?: string;
 }) {
-  const { requestProjectAssetVariant, writePage } = useWorkbenchDocumentWriter();
+  const {
+    requestProjectAssetGeneration,
+    writePage,
+  } = useWorkbenchDocumentWriter();
   const assets = projectDocument?.assets ?? [];
   const template = page ? getMechanismTemplate(page.mechanism.templateId) : undefined;
   const missingSlotsForPage = pageValidation?.missingSlots.length ?? 0;
@@ -87,35 +93,32 @@ export function PageDetailPanel({
     : 0;
   const [viewMode, setViewMode] = useState<PageDetailViewMode>("preview");
   const [activeEditor, setActiveEditor] = useState<PageEditorSection | null>(null);
+  const [requestedContentGroupId, setRequestedContentGroupId] = useState("");
   const [requestedDecorationId, setRequestedDecorationId] = useState("");
-  const [requestedTextTarget, setRequestedTextTarget] =
-    useState<PageTextTarget | null>(null);
   const [requestedSlotId, setRequestedSlotId] = useState("");
-  const [highlightDecorationAnchor, setHighlightDecorationAnchor] =
-    useState<PageDecorationAnchor | null>(null);
   const [selectedCanvasNode, setSelectedCanvasNode] =
     useState<CanvasNodeRef | null>(null);
-  const [activeTapeTool, setActiveTapeTool] =
-    useState<ActiveTapeTool | null>(null);
   const paperPreset = resolveCanvasPaperPreset(page, projectDocument);
   const projectPaperPreset = getCanvasPaperPreset(projectDocument?.theme?.paperPresetId);
   const activeEditorTitle = getPageEditorTitle(activeEditor);
   const hasMechanismSettings = page
     ? (template?.variants.length ?? 0) > 1
     : false;
-  const hasContentAssetSlots = Boolean(
-    template?.contentSlots.some((slot) => isMechanismAssetSlot(slot))
+  const hasContentEditor = Boolean(
+    template && (template.contentSlots.length > 0 || template.contentGroups?.length)
   );
   const pageStatus = pageValidation?.computedStatus ?? "draft";
+  const editorSheetWidth =
+    activeEditor === "content"
+      ? "min(720px, calc(100vw - 72px))"
+      : "min(650px, calc(100vw - 48px))";
 
   useEffect(() => {
     setActiveEditor(null);
+    setRequestedContentGroupId("");
     setRequestedDecorationId("");
-    setHighlightDecorationAnchor(null);
-    setRequestedTextTarget(null);
     setRequestedSlotId("");
     setSelectedCanvasNode(null);
-    setActiveTapeTool(null);
     setViewMode("preview");
   }, [page?.id]);
 
@@ -131,52 +134,91 @@ export function PageDetailPanel({
     );
   }
 
-  function openDecorationEditor(decorationId?: string) {
+  function openContentEditor({
+    decorationId,
+    groupId,
+    slotId,
+  }: {
+    decorationId?: string;
+    groupId?: string;
+    slotId?: string;
+  } = {}) {
     setViewMode("edit");
-    setActiveEditor("decoration");
+    setActiveEditor("content");
+    setRequestedContentGroupId(groupId ?? "");
     setRequestedDecorationId(decorationId ?? "");
+    setRequestedSlotId(slotId ?? "");
+  }
+
+  function openDecorationEditor(decorationId?: string) {
+    if (!page) {
+      return;
+    }
+
+    openContentEditor({
+      decorationId,
+      groupId: decorationId
+        ? contentGroupIdForDecorationId(page, decorationId)
+        : undefined,
+    });
   }
 
   function openTextEditor(binding?: PageTextBinding, anchor?: PageTextAnchor) {
     const persistedAnchor = persistedPageDecorationAnchor(anchor);
 
-    setViewMode("edit");
-    setActiveEditor("text");
-    setHighlightDecorationAnchor(null);
-    setRequestedTextTarget(
-      binding
-        ? {
-            ...(persistedAnchor ? { anchor: persistedAnchor } : {}),
-            binding,
-          }
-        : null
-    );
+    openContentEditor({
+      groupId: binding
+        ? contentGroupIdForTextBinding(template, binding, persistedAnchor)
+        : undefined,
+      slotId:
+        binding?.type === "mechanismSlot" ||
+        binding?.type === "mechanismCollectionField"
+          ? binding.slotId
+          : undefined,
+    });
   }
 
   function openPaperEditor() {
     setViewMode("edit");
     setActiveEditor("paper");
-    setHighlightDecorationAnchor(null);
   }
 
   function openMechanismEditor() {
     setViewMode("edit");
     setActiveEditor("mechanism");
-    setHighlightDecorationAnchor(null);
   }
 
   function openSlotEditor(slotId?: string) {
-    setViewMode("edit");
-    setActiveEditor("slot");
-    setHighlightDecorationAnchor(null);
-    setRequestedSlotId(slotId ?? "");
+    openContentEditor({
+      groupId: slotId
+        ? contentGroupIdForSlot(contentGroupsForTemplate(template), slotId)
+        : undefined,
+      slotId,
+    });
+  }
+
+  function contentGroupIdForDecorationId(
+    currentPage: Page,
+    decorationId: string
+  ) {
+    const decoration = currentPage.layout?.decorations?.find(
+      (candidate) => candidate.id === decorationId
+    );
+
+    if (!decoration) {
+      return undefined;
+    }
+
+    return contentGroupIdForDecorationAnchor(
+      contentGroupsForTemplate(template),
+      isSameDecorationAnchor,
+      resolveDecorationAnchor(currentPage, decoration)
+    );
   }
 
   function handleEditorOpenChange(open: boolean) {
     if (!open) {
       setActiveEditor(null);
-      setHighlightDecorationAnchor(null);
-      setActiveTapeTool(null);
     }
   }
 
@@ -211,12 +253,10 @@ export function PageDetailPanel({
                 paperPreset={paperPreset}
                 selectedCanvasNode={selectedCanvasNode}
                 showMechanismSettings={hasMechanismSettings}
-                showSlotEditor={hasContentAssetSlots}
-                onOpenDecoration={openDecorationEditor}
+                showContentEditor={hasContentEditor}
+                onOpenContent={() => openContentEditor()}
                 onOpenMechanism={openMechanismEditor}
                 onOpenPaper={openPaperEditor}
-                onOpenSlot={openSlotEditor}
-                onOpenText={openTextEditor}
               />
             ) : null}
           </div>
@@ -304,14 +344,10 @@ export function PageDetailPanel({
 
       <div className="relative">
         <MechanismPreview
-          activeTapeTool={activeEditor === "decoration" ? activeTapeTool : null}
           assets={assets}
           canvasMode={canvasMode}
           canvasOuterClassName={
             hasSideEditorOpen ? "justify-start transition-all" : undefined
-          }
-          highlightDecorationAnchor={
-            activeEditor === "decoration" ? highlightDecorationAnchor : null
           }
           page={page}
           paperPreset={paperPreset}
@@ -337,12 +373,12 @@ export function PageDetailPanel({
           onOpenChange={handleEditorOpenChange}
         >
           <SheetContent
-            className="w-[650px] max-w-[calc(100vw-48px)] gap-0 border-border bg-card p-0 data-[side=right]:w-[650px] data-[side=right]:max-w-[calc(100vw-48px)] sm:max-w-[calc(100vw-48px)]"
+            className="max-w-[calc(100vw-48px)] gap-0 border-border bg-card p-0 data-[side=right]:max-w-[calc(100vw-48px)] sm:max-w-[calc(100vw-48px)]"
             side="right"
             showOverlay={false}
             style={{
               maxWidth: "none",
-              width: "min(650px, calc(100vw - 48px))",
+              width: editorSheetWidth,
             }}
             onEscapeKeyDown={(event) => event.preventDefault()}
             onInteractOutside={(event) => event.preventDefault()}
@@ -351,23 +387,14 @@ export function PageDetailPanel({
               <SheetTitle>{activeEditorTitle}</SheetTitle>
               <SheetDescription>编辑当前书页的内容、纸张和机关设置。</SheetDescription>
             </SheetHeader>
-            {activeEditor === "text" ? (
-              <PageTextEditor
-                preferredTarget={requestedTextTarget}
+            {activeEditor === "content" ? (
+              <PageContentEditor
+                onGenerateAsset={requestProjectAssetGeneration}
                 onPageChange={writePage}
                 page={page}
-              />
-            ) : null}
-            {activeEditor === "decoration" ? (
-              <PageDecorationEditor
-                activeTapeTool={activeTapeTool}
                 preferredDecorationId={requestedDecorationId}
-                onHighlightAnchor={setHighlightDecorationAnchor}
-                onGenerateVariant={requestProjectAssetVariant}
-                onPageChange={writePage}
-                onStartTapeTool={setActiveTapeTool}
-                onStopTapeTool={() => setActiveTapeTool(null)}
-                page={page}
+                preferredGroupId={requestedContentGroupId}
+                preferredSlotId={requestedSlotId}
                 projectDocument={projectDocument}
                 projectRootPath={projectRootPath}
               />
@@ -377,16 +404,6 @@ export function PageDetailPanel({
                 page={page}
                 projectPaperPreset={projectPaperPreset}
                 resolvedPaperPreset={paperPreset}
-                onPageChange={writePage}
-              />
-            ) : null}
-            {activeEditor === "slot" ? (
-              <PageSlotEditor
-                page={page}
-                preferredSlotId={requestedSlotId}
-                projectDocument={projectDocument}
-                projectRootPath={projectRootPath}
-                onGenerateVariant={requestProjectAssetVariant}
                 onPageChange={writePage}
               />
             ) : null}
@@ -404,20 +421,12 @@ export function PageDetailPanel({
 }
 
 function getPageEditorTitle(activeEditor: PageEditorSection | null) {
-  if (activeEditor === "text") {
-    return "页面文字编辑";
-  }
-
-  if (activeEditor === "decoration") {
-    return "页面装饰";
+  if (activeEditor === "content") {
+    return "页面内容";
   }
 
   if (activeEditor === "paper") {
     return "页面纸张";
-  }
-
-  if (activeEditor === "slot") {
-    return "机关插槽";
   }
 
   if (activeEditor === "mechanism") {
@@ -425,4 +434,30 @@ function getPageEditorTitle(activeEditor: PageEditorSection | null) {
   }
 
   return "书页编辑";
+}
+
+function contentGroupIdForTextBinding(
+  template: ReturnType<typeof getMechanismTemplate>,
+  binding: PageTextBinding,
+  anchor?: PageTextAnchor
+) {
+  if (
+    binding.type === "mechanismSlot" ||
+    binding.type === "mechanismCollectionField"
+  ) {
+    return contentGroupIdForSlot(
+      contentGroupsForTemplate(template),
+      binding.slotId
+    );
+  }
+
+  if (anchor) {
+    return contentGroupIdForDecorationAnchor(
+      contentGroupsForTemplate(template),
+      isSameDecorationAnchor,
+      anchor
+    );
+  }
+
+  return undefined;
 }

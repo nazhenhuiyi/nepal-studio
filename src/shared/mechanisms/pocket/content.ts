@@ -1,30 +1,37 @@
 import {
-  assetGroupSlot,
+  assetCollectionSlot,
   defineMechanismSlots,
   textSlot,
 } from "@shared/mechanisms/definition";
 import type { MechanismContentSlot } from "@shared/types";
 
+export const pocketCollectionFieldIds = {
+  cardNote: "cardNote",
+} as const;
+
 export const pocketSlots = defineMechanismSlots({
-  cardNotes: textSlot({
-    label: "每张卡片文字",
-    purpose: "一行对应一张口袋卡片，顺序和口袋素材顺序一致。",
-  }),
   pocketHint: textSlot({
     label: "抽卡提示",
     purpose: "提示用户点击或抽出口袋卡片。",
   }),
-  pocketItems: assetGroupSlot({
+  pocketItems: assetCollectionSlot({
     acceptedCapabilities: [
       "photo-card",
       "stamp",
       "transparent-cutout",
       "original-photo",
     ],
-    label: "口袋里的小卡片",
+    itemFields: [
+      {
+        id: pocketCollectionFieldIds.cardNote,
+        label: "每张卡片文字",
+        purpose: "这张口袋卡片抽出后显示的短句。",
+      },
+    ],
+    label: "口袋里的小卡片组",
     maxItems: 5,
     minItems: 1,
-    purpose: "放进口袋里的真实素材或由真实素材派生的小卡片，顺序就是卡片抽出顺序。",
+    purpose: "放进口袋里的真实素材或由真实素材派生的小卡片；每一项包含素材和卡片文字。",
   }),
   pocketLabel: textSlot({
     label: "口袋标签",
@@ -35,6 +42,5 @@ export const pocketSlots = defineMechanismSlots({
 export const pocketContentSlots = [
   pocketSlots.pocketItems,
   pocketSlots.pocketLabel,
-  pocketSlots.cardNotes,
   pocketSlots.pocketHint,
 ] satisfies MechanismContentSlot[];
