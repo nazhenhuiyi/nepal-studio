@@ -441,7 +441,6 @@ function semanticSnapshotFixture() {
         code: "copy.assetDescriptionParaphrase:page-1,asset-described",
         severity: "blocker",
         target: "照片说明",
-        text: "页面文案疑似直接复用素材描述，容易把图片说明当成记忆故事。",
       },
     ],
   };
@@ -471,7 +470,6 @@ function positiveSemanticSnapshotFixture() {
         code: "copy.goodMemoryAnchor:page-positive,story",
         severity: "positive",
         target: "页面故事",
-        text: "页面文案包含具体记忆锚点。",
       },
     ],
   };

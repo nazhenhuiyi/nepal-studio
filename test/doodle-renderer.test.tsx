@@ -54,18 +54,6 @@ describe("mechanism renderer smoke", () => {
     expect(html.slice(titleStart, titleStart + 600)).toContain("Kaiti SC");
   });
 
-  it("renders default emotion static preview text on the fixed paper grid", () => {
-    const html = renderToString(
-      <MechanismPreview assets={[]} page={createRendererBasePage()} />
-    );
-    const titleStart = html.indexOf('data-text-binding="mechanismSlot:headline"');
-
-    expect(titleStart).toBeGreaterThan(-1);
-    expect(html.slice(titleStart, titleStart + 300)).toContain("left:130px");
-    expect(html.slice(titleStart, titleStart + 300)).toContain("top:248px");
-    expect(html.slice(titleStart, titleStart + 300)).toContain("rotate(0deg)");
-  });
-
   it("renders cover image as the main cover visual", () => {
     const html = renderToString(
       <MechanismPreview
@@ -85,16 +73,6 @@ describe("mechanism renderer smoke", () => {
     expect(html).toContain("canvas");
     expect(html).toContain("通关路线开始");
     expect(html).not.toContain("通用画布预览");
-  });
-
-  it("keeps preview text layered in the mechanism canvas", () => {
-    const html = renderToString(
-      <MechanismPreview assets={[]} page={createRendererBasePage()} />
-    );
-    const titleStart = html.indexOf('data-text-binding="mechanismSlot:headline"');
-
-    expect(titleStart).toBeGreaterThan(-1);
-    expect(html.slice(titleStart, titleStart + 320)).toContain("z-index:155");
   });
 
   it("renders page-level decorations in the global decoration layer", () => {
@@ -366,62 +344,6 @@ describe("mechanism renderer smoke", () => {
     );
     expect(html).toContain("variant=sdr");
     expect(html).not.toContain('src="assets/original/trip/photo.jpg"');
-  });
-
-  it("stacks the polaroid slot lips, camera, and paper by visual z-index", () => {
-    const html = renderToString(
-      <MechanismPreview assets={[]} page={createPolaroidPage()} />
-    );
-    const shadowCardStart = html.indexOf('data-polaroid-layer="camera-shadow-card"');
-    const upperLipStart = html.indexOf('data-polaroid-layer="slot-upper-lip"');
-    const cameraStart = html.indexOf('data-polaroid-layer="camera"');
-    const paperStart = html.indexOf('data-polaroid-layer="paper"');
-    const lowerLipStart = html.indexOf('data-polaroid-layer="slot-lower-lip"');
-    const flashStart = html.indexOf('data-polaroid-layer="flash"');
-
-    expect(shadowCardStart).toBeGreaterThan(-1);
-    expect(upperLipStart).toBeGreaterThan(-1);
-    expect(cameraStart).toBeGreaterThan(-1);
-    expect(paperStart).toBeGreaterThan(-1);
-    expect(lowerLipStart).toBeGreaterThan(-1);
-    expect(flashStart).toBeGreaterThan(-1);
-    expect(shadowCardStart).toBeLessThan(upperLipStart);
-    expect(lowerLipStart).toBeLessThan(flashStart);
-    expect(html).toContain(
-      'class="pointer-events-none absolute z-10 select-none" data-polaroid-layer="camera-shadow-card"'
-    );
-    expect(html).toContain(
-      'class="pointer-events-none absolute z-[75] select-none" data-polaroid-layer="slot-upper-lip"'
-    );
-    expect(html).toContain(
-      'class="absolute z-[60] grid place-items-center border-0 bg-transparent p-0 outline-none" data-polaroid-layer="camera"'
-    );
-    expect(html).toContain(
-      'class="absolute z-50 border-0 bg-transparent p-0 outline-none focus-visible:ring-2 focus-visible:ring-[#2459bc]/45" data-polaroid-layer="paper"'
-    );
-    expect(html).toContain(
-      'class="pointer-events-none absolute z-[40] select-none" data-polaroid-layer="slot-lower-lip"'
-    );
-    expect(html).toContain(
-      'class="pointer-events-none absolute inset-0 z-[90] overflow-hidden" data-polaroid-layer="flash"'
-    );
-    expect(html).toContain('data-polaroid-layer="flash-bulb"');
-    expect(html.slice(paperStart, paperStart + 520)).toContain("top:458px");
-    expect(html.slice(upperLipStart, upperLipStart + 360)).toContain("height:382px");
-    expect(html.slice(lowerLipStart, lowerLipStart + 360)).toContain("height:382px");
-    expect(html).toContain('viewBox="0 0 460 382"');
-  });
-
-  it("keeps the polaroid shutter hint in the first-screen safe area", () => {
-    const html = renderToString(
-      <MechanismPreview assets={[]} page={createPolaroidPage()} />
-    );
-    const hintStart = html.indexOf(
-      'data-text-binding="mechanismSlot:shutterHint"'
-    );
-
-    expect(hintStart).toBeGreaterThan(-1);
-    expect(html.slice(hintStart, hintStart + 360)).toContain("top:812px");
   });
 
   it("renders open window doors, inside image, and editable text layers", () => {

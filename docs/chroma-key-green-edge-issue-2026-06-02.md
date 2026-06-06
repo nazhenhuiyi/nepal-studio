@@ -83,7 +83,6 @@ Use a clean white or warm paper-colored sticker border around every unit.
 - `skills/nepal-memory-asset-variants/scripts/cutout-chroma-key-opencv.py`：统一 chroma-key cutout 脚本，自动识别一个或多个前景单元并去背。
 - `skills/nepal-memory-asset-variants/scripts/chroma_key_common.py`：通用 `build_alpha`、`despill`、`green_residue_pixels` 等逻辑。
 - `src/main/project/png-alpha.ts`：项目素材登记前的 alpha 可用性校验。
-- `test/chroma-key-cutout-script.test.ts`：当前脚本回归测试，覆盖单图、多图、透明像素、四角透明和部分 near-key green 检查。
 
 ## 可能原因
 

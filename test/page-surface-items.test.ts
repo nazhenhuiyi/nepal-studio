@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildPageSurfaceItems } from "../src/renderer/components/mechanisms/canvas/page-surface-items";
+import { getMechanismTemplate } from "../src/shared/mechanisms/templates";
 import type {
   AssetSlotValue,
   Field,
@@ -24,15 +25,9 @@ describe("page surface item builder", () => {
     const textItem = buildPullTabPageSurfaceItems(createPullTabPage()).find(
       (item) => item.id === "surface-item-pull-card-text"
     );
+    const templateItem = pullTabSurfaceItem("surface-item-pull-card-text");
 
-    expect(textItem?.placement).toMatchObject({
-      height: 154,
-      rotation: -1,
-      width: 118,
-      x: 58,
-      y: 130,
-      zIndex: 42,
-    });
+    expect(textItem?.placement).toEqual(templateItem?.placement);
 
     if (textItem?.renderAs.kind !== "text-content") {
       throw new Error("Expected pull-card text surface item.");
@@ -71,7 +66,7 @@ describe("page surface item builder", () => {
     expect(item).toMatchObject({
       anchor: { type: "mechanismPart", partId: "pull-tab-card" },
       binding: { type: "mechanismSlot", slotId: "pullCard" },
-      placement: { height: 178, width: 180, x: 18, y: 76 },
+      placement: pullTabSurfaceItem("surface-item-pull-card")?.placement,
       role: "primary-content",
     });
 
@@ -87,6 +82,12 @@ describe("page surface item builder", () => {
 
 function buildPullTabPageSurfaceItems(page: Page) {
   return buildPageSurfaceItems(page, []);
+}
+
+function pullTabSurfaceItem(itemId: string) {
+  return getMechanismTemplate("pull-tab")?.surface?.items.find(
+    (item) => item.id === itemId
+  );
 }
 
 function createPullTabPage({

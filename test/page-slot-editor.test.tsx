@@ -18,7 +18,6 @@ describe("page slot editor", () => {
     );
 
     expect(html).toContain("封面图");
-    expect(html).toContain("这个位置没有指定生成变体类型");
     expect(html).toContain("封面照片");
     expect(html).not.toContain("这一页还没有素材插槽");
   });

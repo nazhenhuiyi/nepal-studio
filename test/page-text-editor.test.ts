@@ -6,6 +6,8 @@ import {
   updatePageTextStyle,
   updatePageTextValue,
 } from "../src/renderer/components/workbench/page-text-editor-data";
+import { getEmotionStaticTextPlacement } from "../src/shared/mechanisms/emotion-static";
+import { getMechanismTemplate } from "../src/shared/mechanisms/templates";
 import type { Page } from "../src/shared/types";
 
 describe("page text editor data helpers", () => {
@@ -21,14 +23,7 @@ describe("page text editor data helpers", () => {
     ).toMatchObject({
       group: "机关文字",
       label: "票根竖排文字",
-      placement: {
-        height: 154,
-        rotation: -1,
-        width: 118,
-        x: 58,
-        y: 130,
-        zIndex: 42,
-      },
+      placement: pullCardTextPlacement(),
       required: false,
       target: {
         anchor: { type: "mechanismPart", partId: "pull-tab-card" },
@@ -60,14 +55,7 @@ describe("page text editor data helpers", () => {
     expect(textNode).toMatchObject({
       anchor: { type: "mechanismPart", partId: "pull-tab-card" },
       binding: { type: "mechanismSlot", slotId: "pullCardText" },
-      placement: {
-        height: 154,
-        rotation: -1,
-        width: 118,
-        x: 58,
-        y: 130,
-        zIndex: 42,
-      },
+      placement: pullCardTextPlacement(),
       style: { fontSize: 22 },
     });
   });
@@ -352,14 +340,7 @@ describe("page text editor data helpers", () => {
         {
           id: "text-mechanismSlot-headline",
           binding: { type: "mechanismSlot", slotId: "headline" },
-          placement: {
-            height: 86,
-            rotation: 0,
-            width: 460,
-            x: 130,
-            y: 248,
-            zIndex: 55,
-          },
+          placement: getEmotionStaticTextPlacement("letter", "headline"),
           style: { color: "#2459bc" },
         },
       ],
@@ -383,14 +364,7 @@ describe("page text editor data helpers", () => {
         {
           id: "text-mechanismSlot-headline",
           binding: { type: "mechanismSlot", slotId: "headline" },
-          placement: {
-            height: 86,
-            rotation: 0,
-            width: 460,
-            x: 130,
-            y: 248,
-            zIndex: 55,
-          },
+          placement: getEmotionStaticTextPlacement("letter", "headline"),
           style: { color: "#2459bc" },
         },
       ],
@@ -409,14 +383,8 @@ describe("page text editor data helpers", () => {
         expression: {
           emphasis: [{ text: "生日快乐", treatment: "warm-marker" }],
         },
-        fallbackPlacement: headline?.placement ?? {
-          height: 86,
-          rotation: 0,
-          width: 460,
-          x: 130,
-          y: 248,
-          zIndex: 55,
-        },
+        fallbackPlacement:
+          headline?.placement ?? getEmotionStaticTextPlacement("letter", "headline"),
         style: headline?.style ?? {},
         value: headline?.value ?? "",
       },
@@ -514,6 +482,18 @@ function createEmotionStaticPage(layout?: Page["layout"]): Page {
     createdAt: now,
     updatedAt: now,
   };
+}
+
+function pullCardTextPlacement() {
+  const item = getMechanismTemplate("pull-tab")?.surface?.items.find(
+    (candidate) => candidate.id === "surface-item-pull-card-text"
+  );
+
+  if (!item) {
+    throw new Error("Missing pull-card text surface item.");
+  }
+
+  return item.placement;
 }
 
 function createPullTabPage(): Page {

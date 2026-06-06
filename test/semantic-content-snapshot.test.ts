@@ -5,7 +5,7 @@ import type { Asset, Field, Page, SlotValue } from "../src/shared/types";
 const now = "2026-05-25T00:00:00.000Z";
 
 describe("semantic content snapshots", () => {
-  it("summarizes pocket labels, items, lightweight assets, and readable warnings", () => {
+  it("summarizes pocket labels, items, lightweight assets, and warning codes", () => {
     const snapshot = buildPageSemanticContentSnapshot(
       pocketPage(),
       [
@@ -76,7 +76,6 @@ describe("semantic content snapshots", () => {
           code: "copy.unconfirmedStyleChoice:page-pocket,pocketLabel",
           severity: "note",
           target: "口袋标签",
-          text: expect.stringContaining("建议让用户确认"),
         }),
       ])
     );
@@ -115,7 +114,6 @@ describe("semantic content snapshots", () => {
           code: "copy.assetDescriptionParaphrase:page-polaroid,asset-described",
           severity: "blocker",
           target: "照片短句",
-          text: expect.stringContaining("素材描述"),
         }),
         expect.objectContaining({
           code: "copy.genericPhrase:page-polaroid,story",
