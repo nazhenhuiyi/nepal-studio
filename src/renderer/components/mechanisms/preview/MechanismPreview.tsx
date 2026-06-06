@@ -52,6 +52,7 @@ type MechanismPreviewProps = {
   canvasOuterClassName?: string;
   highlightDecorationAnchor?: PageDecorationAnchor | null;
   interactionState?: MechanismInteractionState;
+  onCoverOpen?: () => void;
   onEditDecoration?: (decorationId: string) => void;
   onEditSlot?: (slotId: string) => void;
   onEditText?: (binding: PageTextBinding, anchor?: PageTextAnchor) => void;
@@ -72,6 +73,7 @@ export function MechanismPreview({
   canvasOuterClassName,
   highlightDecorationAnchor = null,
   interactionState = "default",
+  onCoverOpen,
   onEditDecoration,
   onEditSlot,
   onEditText,
@@ -136,6 +138,7 @@ export function MechanismPreview({
         assets={resolvedAssets}
         canvasMode={canvasMode}
         interactionState={interactionState}
+        onCoverOpen={onCoverOpen}
         page={effectivePage}
       />
     </MechanismCanvasScope>

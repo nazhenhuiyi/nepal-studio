@@ -55,7 +55,8 @@ export function BookReaderClosedCover({
   onOpen,
   projectRootPath,
 }: BookReaderCoverProps) {
-  const interactiveProps = interactive
+  const useWrapperInteraction = interactive && cover.kind !== "project";
+  const interactiveProps = useWrapperInteraction
     ? {
         "aria-label": "打开记忆书",
         onClick: onOpen,
@@ -82,6 +83,7 @@ export function BookReaderClosedCover({
           assets={document.assets}
           canvasMode="preview"
           canvasOuterClassName="w-[720px]"
+          onCoverOpen={interactive ? onOpen : undefined}
           page={cover.page}
           paperPreset={resolveCanvasPaperPreset(cover.page, document)}
           projectRootPath={projectRootPath}

@@ -3,10 +3,7 @@ import {
   coverSurfaceItems,
   getCoverTextPlacement,
 } from "@shared/mechanisms/cover/surface";
-import {
-  defaultVariant,
-  namedVariant,
-} from "@shared/mechanisms/definition";
+import { defaultVariant } from "@shared/mechanisms/definition";
 import type { MechanismTemplate } from "@shared/types";
 
 export const coverTemplateId = "cover" as const;
@@ -21,7 +18,7 @@ export const coverTemplate = {
   surface: {
     items: coverSurfaceItems,
   },
-  variants: [defaultVariant(), namedVariant("birthday-handmade", "生日手作封面")],
+  variants: [defaultVariant()],
   interactionMode: "click",
   animationPattern: "cover-open",
   difficulty: 1,

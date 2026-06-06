@@ -1,6 +1,7 @@
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { MechanismPreview } from "@/components/mechanisms/preview/MechanismPreview";
+import { coverTemplate } from "@shared/mechanisms/cover";
 import {
   pullTabParts,
   pullTabSlots,
@@ -50,6 +51,26 @@ describe("mechanism renderer smoke", () => {
     expect(html).toContain("canvas");
     expect(html).toContain("通关路线开始");
     expect(html).not.toContain("通用画布预览");
+  });
+
+  it("renders project cover as the open-book control when wired by the reader", () => {
+    const html = renderToString(
+      <MechanismPreview
+        assets={[]}
+        onCoverOpen={() => undefined}
+        page={createCoverPage()}
+      />
+    );
+
+    expect(html).toContain('data-cover-action="open-book"');
+    expect(html).toContain('aria-label="打开记忆书"');
+    expect(html).toContain('role="button"');
+  });
+
+  it("keeps the cover template converged to one variant", () => {
+    expect(coverTemplate.variants.map((variant) => variant.id)).toEqual([
+      "default",
+    ]);
   });
 
   it("renders page-level decorations in the global decoration layer", () => {

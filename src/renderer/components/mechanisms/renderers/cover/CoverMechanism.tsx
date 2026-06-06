@@ -1,4 +1,5 @@
 import { MechanismCanvasFrame } from "@/components/mechanisms/canvas/MechanismCanvasFrame";
+import { cn } from "@/lib/utils";
 import {
   assetImageSource,
   fieldText,
@@ -12,19 +13,21 @@ import type { PageTextLayerNode } from "@/components/mechanisms/canvas/PageTextL
 import { createPageTextNode } from "@/components/mechanisms/canvas/page-text-node";
 import { mechanismSlotBinding } from "@shared/mechanisms/definition";
 import { coverSlots } from "@shared/mechanisms/cover/content";
+import type { KeyboardEvent, MouseEvent } from "react";
 
 export function CoverMechanism({
   assets,
   canvasMode,
+  onCoverOpen,
   page,
 }: MechanismRendererProps) {
   const slots = resolvedMechanismSlots(page.mechanism);
-  const isBirthdayVariant = page.mechanism.variantId === "birthday-handmade";
   const coverImage = slotAsset(assets, slots, coverSlots.coverImage.id);
   const coverImageSource = assetImageSource(coverImage);
   const bookTitle = slotText(slots, coverSlots.bookTitle.id) || fieldText(page.title);
   const subtitle = slotText(slots, coverSlots.subtitle.id);
   const openingHint = slotText(slots, coverSlots.openingHint.id);
+  const canOpenBook = canvasMode === "preview" && Boolean(onCoverOpen);
   const textNodes = createCoverTextNodes(page, {
     bookTitle,
     bookTitleHidden: false,
@@ -34,11 +37,39 @@ export function CoverMechanism({
     subtitleHidden: false,
   });
 
+  function openCover(event: MouseEvent<HTMLDivElement>) {
+    if (!canOpenBook) {
+      return;
+    }
+
+    event.stopPropagation();
+    onCoverOpen?.();
+  }
+
+  function handleCoverKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (!canOpenBook || (event.key !== "Enter" && event.key !== " ")) {
+      return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+    onCoverOpen?.();
+  }
+
   return (
     <MechanismCanvasFrame
-      aria-label={bookTitle || "记忆书封面"}
-      className="select-none overflow-hidden bg-[#1a1713]"
-      role={canvasMode === "edit" ? "img" : "group"}
+      aria-label={canOpenBook ? "打开记忆书" : bookTitle || "记忆书封面"}
+      className={cn(
+        "select-none overflow-hidden bg-[#1a1713]",
+        canOpenBook
+          ? "cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#fff2b7]/45"
+          : ""
+      )}
+      data-cover-action={canOpenBook ? "open-book" : undefined}
+      role={canOpenBook ? "button" : canvasMode === "edit" ? "img" : "group"}
+      tabIndex={canOpenBook ? 0 : undefined}
+      onClick={openCover}
+      onKeyDown={handleCoverKeyDown}
     >
       {coverImageSource ? (
         <img
@@ -57,20 +88,12 @@ export function CoverMechanism({
       )}
       <div
         aria-hidden="true"
-        className={
-          isBirthdayVariant
-            ? "absolute inset-0 bg-[linear-gradient(180deg,rgba(255,248,223,0.18)_0%,rgba(74,37,29,0.16)_42%,rgba(63,32,27,0.58)_100%)]"
-            : "absolute inset-0 bg-[linear-gradient(180deg,rgba(14,11,8,0.18)_0%,rgba(14,11,8,0.38)_46%,rgba(14,11,8,0.7)_100%)]"
-        }
+        className="absolute inset-0 bg-[linear-gradient(180deg,rgba(14,11,8,0.18)_0%,rgba(14,11,8,0.38)_46%,rgba(14,11,8,0.7)_100%)]"
         data-cover-layer="tone-overlay"
       />
       <div
         aria-hidden="true"
-        className={
-          isBirthdayVariant
-            ? "absolute inset-x-8 top-8 bottom-8 rounded-[14px] border-[3px] border-[#fff2b7]/78 shadow-[inset_0_0_0_2px_rgba(244,128,155,0.28),0_16px_40px_rgba(85,43,30,0.24)]"
-            : "absolute inset-x-9 top-9 bottom-9 rounded-[10px] border border-white/42 shadow-[inset_0_0_0_1px_rgba(31,22,12,0.16)]"
-        }
+        className="absolute inset-x-9 top-9 bottom-9 rounded-[10px] border border-white/42 shadow-[inset_0_0_0_1px_rgba(31,22,12,0.16)]"
         data-cover-layer="cover-border"
       />
       <PageSurfaceTextLayer page={page} nodes={textNodes} />

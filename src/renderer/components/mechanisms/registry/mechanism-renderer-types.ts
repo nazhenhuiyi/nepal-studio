@@ -14,6 +14,7 @@ export type MechanismRenderProps = {
   assets: Asset[];
   canvasMode: PageCanvasMode;
   interactionState?: MechanismInteractionState;
+  onCoverOpen?: () => void;
   page: Page;
 };
 

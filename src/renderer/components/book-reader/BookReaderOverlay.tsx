@@ -304,7 +304,6 @@ export function BookReaderOverlay({
               <BookReaderClosedCover
                 cover={model.cover}
                 document={document}
-                interactive={false}
                 onOpen={goNext}
                 projectRootPath={projectRootPath}
               />
