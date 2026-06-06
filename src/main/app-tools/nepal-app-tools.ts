@@ -4,19 +4,18 @@ import {
   normalizeProjectDocumentForWrite,
   readProjectDocument,
   writeProjectDocument,
-} from "../project/project-document-store";
+} from "@main/project/project-document-store";
 import {
   registerGeneratedProjectAssetsFromFiles,
-} from "../project/project-asset-generation";
-import { collectReviewWarnings } from "./review-warnings";
+} from "@main/project/project-asset-generation";
+import { collectReviewWarnings } from "@main/app-tools/review-warnings";
 import {
   assertInsideDirectory,
   getProjectDirectory,
   readProjectName,
-} from "../project/project-paths";
+} from "@main/project/project-paths";
 import { PROJECT_NOTE_PATHS, type ProjectNotePath } from "@shared/data/project-notes";
 import { collectPageAssetRefs } from "@shared/mechanisms/asset-slots";
-import { getMechanismDesignHint } from "@shared/mechanisms/design-hints";
 import { mechanismTemplates } from "@shared/mechanisms/templates";
 import {
   pageDecorationAnchorKey,
@@ -804,8 +803,6 @@ async function readProjectNotes(
 }
 
 function summarizeMechanismTemplate(template: MechanismTemplate) {
-  const designHints = getMechanismDesignHint(template.id);
-
   return {
     id: template.id,
     name: template.name,
@@ -816,12 +813,14 @@ function summarizeMechanismTemplate(template: MechanismTemplate) {
     difficulty: template.difficulty,
     contentFields: template.contentSlots.map(summarizeMechanismContentSlot),
     variants: template.variants.map(summarizeMechanismVariant),
-    ...(designHints
+    ...(template.appearanceGuidance
       ? {
           appearanceGuidance: {
-            defaultMaterialPreset: designHints.defaultMaterialPreset,
-            materialPresets: designHints.materialPresets,
-            recommendedDecorations: designHints.recommendedDecorationSlots,
+            defaultMaterialPreset:
+              template.appearanceGuidance.defaultMaterialPreset,
+            materialPresets: template.appearanceGuidance.materialPresets,
+            recommendedDecorations:
+              template.appearanceGuidance.recommendedDecorationSlots,
           },
         }
       : {}),

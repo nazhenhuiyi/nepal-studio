@@ -1,13 +1,13 @@
-import type { AssetCapability, AssetType } from "./asset";
-import type { Field } from "./field";
+import type { AssetCapability, AssetType } from "@shared/types/asset";
+import type { Field } from "@shared/types/field";
 import type {
   PageDecorationAnchor,
   PageDecorationKind,
   PageLayoutPlacement,
   PageTextBinding,
   PageTextRenderVariant,
-} from "./layout";
-import type { BuiltinMechanismAssetId } from "../mechanisms/builtin-assets";
+} from "@shared/types/layout";
+import type { BuiltinMechanismAssetId } from "@shared/mechanisms/builtin-assets";
 
 export const EMOTION_STATIC_VARIANT_IDS = [
   "letter",
@@ -81,7 +81,7 @@ export type MechanismRecommendedDecorationSlot = {
   purpose: string;
 };
 
-export type MechanismDesignHint = {
+export type MechanismAppearanceGuidance = {
   defaultMaterialPreset: MechanismMaterialPresetId;
   materialPresets: MechanismMaterialPresetId[];
   recommendedDecorationSlots: MechanismRecommendedDecorationSlot[];
@@ -178,6 +178,7 @@ export type MechanismReviewBehavior = {
 };
 
 export type MechanismTemplate = {
+  appearanceGuidance?: MechanismAppearanceGuidance;
   bestFor: string[];
   description: string;
   contentSlots: MechanismContentSlot[];

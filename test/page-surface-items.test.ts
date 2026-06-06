@@ -1,39 +1,41 @@
 import { describe, expect, it } from "vitest";
-import { buildPageSurfaceItems } from "../src/renderer/components/mechanisms/canvas/page-surface-items";
-import { getMechanismTemplate } from "../src/shared/mechanisms/templates";
+import { buildPageSurfaceItems } from "@/components/mechanisms/canvas/page-surface-items";
+import { getMechanismTemplate } from "@shared/mechanisms/templates";
+import {
+  pullTabParts,
+  pullTabSlots,
+  pullTabSurfaceItems,
+  pullTabSurfacePlacements,
+  pullTabTemplateId,
+  pullTabTextBindings,
+} from "@shared/mechanisms/pull-tab";
 import type {
   AssetSlotValue,
   Field,
   Page,
-  PageDecorationAnchor,
   PageLayoutPlacement,
   SlotValue,
-} from "../src/shared/types";
+} from "@shared/types";
 
 const now = "2026-06-05T00:00:00.000Z";
-const pullCardTextBinding = {
-  type: "mechanismSlot" as const,
-  slotId: "pullCardText",
-};
-const pullCardAnchor = {
-  type: "mechanismPart",
-  partId: "pull-tab-card",
-} satisfies PageDecorationAnchor;
 
 describe("page surface item builder", () => {
   it("uses template-declared card-local placement for pull-card text", () => {
     const textItem = buildPullTabPageSurfaceItems(createPullTabPage()).find(
-      (item) => item.id === "surface-item-pull-card-text"
+      (item) => item.id === cardTextSurfaceItem()?.id
     );
-    const templateItem = pullTabSurfaceItem("surface-item-pull-card-text");
+    const templateItem = cardTextSurfaceItem();
 
     expect(textItem?.placement).toEqual(templateItem?.placement);
+    expect(textItem?.placement).toEqual(
+      pullTabSurfacePlacements.cardText
+    );
 
     if (textItem?.renderAs.kind !== "text-content") {
       throw new Error("Expected pull-card text surface item.");
     }
 
-    expect(textItem.anchor).toEqual(pullCardAnchor);
+    expect(textItem.anchor).toEqual(pullTabParts.card.anchor);
   });
 
   it("uses saved anchor-local pull-card text placement directly", () => {
@@ -46,8 +48,8 @@ describe("page surface item builder", () => {
       zIndex: 51,
     };
     const textItem = buildPullTabPageSurfaceItems(
-      createPullTabPage({ pullCardTextPlacement: savedPlacement })
-    ).find((item) => item.id === "surface-item-pull-card-text");
+      createPullTabPage({ cardTextPlacement: savedPlacement })
+    ).find((item) => item.id === cardTextSurfaceItem()?.id);
 
     expect(textItem?.placement).toEqual(savedPlacement);
 
@@ -58,15 +60,15 @@ describe("page surface item builder", () => {
     expect(textItem.renderAs.node.placement).toEqual(savedPlacement);
   });
 
-  it("keeps a surface edit target item when pullCard has no bound asset", () => {
+  it("keeps a surface edit target item when card has no bound asset", () => {
     const item = buildPullTabPageSurfaceItems(
-      createPullTabPage({ includePullCard: false, variantId: "soft-fiber" })
-    ).find((candidate) => candidate.id === "surface-item-pull-card");
+      createPullTabPage({ includeCard: false, variantId: "soft-fiber" })
+    ).find((candidate) => candidate.id === cardSurfaceItem()?.id);
 
     expect(item).toMatchObject({
-      anchor: { type: "mechanismPart", partId: "pull-tab-card" },
-      binding: { type: "mechanismSlot", slotId: "pullCard" },
-      placement: pullTabSurfaceItem("surface-item-pull-card")?.placement,
+      anchor: pullTabParts.card.anchor,
+      binding: { type: "mechanismSlot", slotId: pullTabSlots.card.id },
+      placement: pullTabSurfacePlacements.card,
       role: "primary-content",
     });
 
@@ -82,45 +84,56 @@ function buildPullTabPageSurfaceItems(page: Page) {
   return buildPageSurfaceItems(page, []);
 }
 
-function pullTabSurfaceItem(itemId: string) {
-  return getMechanismTemplate("pull-tab")?.surface?.items.find(
-    (item) => item.id === itemId
+function cardSurfaceItem() {
+  return getMechanismTemplate(pullTabTemplateId)?.surface?.items.find(
+    (item) => "slotId" in item && item.slotId === pullTabSlots.card.id
+  );
+}
+
+function cardTextSurfaceItem() {
+  return pullTabSurfaceItems.find(
+    (item) =>
+      "binding" in item &&
+      item.binding?.type === "mechanismSlot" &&
+      item.binding.slotId === pullTabSlots.cardText.id
   );
 }
 
 function createPullTabPage({
-  includePullCard = true,
-  pullCardTextPlacement,
+  includeCard = true,
+  cardTextPlacement,
   variantId = "default",
 }: {
-  includePullCard?: boolean;
-  pullCardTextPlacement?: PageLayoutPlacement;
+  includeCard?: boolean;
+  cardTextPlacement?: PageLayoutPlacement;
   variantId?: string;
 } = {}): Page {
   return {
     chapter: field("票根"),
     createdAt: now,
     id: "page-pull-tab",
-    layout: pullCardTextPlacement
+    layout: cardTextPlacement
       ? {
           textNodes: [
             {
-              anchor: pullCardAnchor,
-              binding: pullCardTextBinding,
-              id: "text-mechanismSlot-pullCardText-mechanismPart-pull-tab-card--",
-              placement: pullCardTextPlacement,
+              anchor: pullTabParts.card.anchor,
+              binding: pullTabTextBindings.cardText,
+              id: "saved-pull-card-text-layout",
+              placement: cardTextPlacement,
             },
           ],
         }
       : undefined,
     mechanism: {
       content: {
-        ...(includePullCard ? { pullCard: assetSlot("asset-pull-card") } : {}),
-        pullCardText: textSlot("悄悄把这句给你"),
-        pullHint: textSlot("把票根抽出来"),
+        ...(includeCard
+          ? { [pullTabSlots.card.id]: assetSlot("asset-pull-card") }
+          : {}),
+        [pullTabSlots.cardText.id]: textSlot("悄悄把这句给你"),
+        [pullTabSlots.hint.id]: textSlot("把票根抽出来"),
       },
       id: "mechanism-pull-tab",
-      templateId: "pull-tab",
+      templateId: pullTabTemplateId,
       variantId,
     },
     order: 0,

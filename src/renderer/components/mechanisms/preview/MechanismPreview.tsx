@@ -8,29 +8,29 @@ import type {
   PageTextBinding,
   PageTextAnchor,
 } from "@shared/types";
-import type { CanvasPaperPreset } from "../canvas/canvas-paper";
-import type { CanvasNodeRef } from "../canvas/page-layout";
 import { resolveProjectAssetSources } from "@/lib/project-asset-source";
-import { MechanismCanvasScope } from "../canvas/MechanismCanvasScope";
-import { AccordionMechanism } from "../renderers/AccordionMechanism";
-import { CoverMechanism } from "../renderers/CoverMechanism";
-import { EmotionStaticMechanism } from "../renderers/EmotionStaticMechanism";
-import { OpenWindowMechanism } from "../renderers/OpenWindowMechanism";
-import { PocketMechanism } from "../renderers/PocketMechanism";
-import { PolaroidMechanism } from "../renderers/PolaroidMechanism";
-import { PullTabMechanism } from "../renderers/PullTabMechanism";
+import type { CanvasPaperPreset } from "@/components/mechanisms/canvas/canvas-paper";
+import type { CanvasNodeRef } from "@/components/mechanisms/canvas/page-layout";
+import { MechanismCanvasScope } from "@/components/mechanisms/canvas/MechanismCanvasScope";
+import { AccordionMechanism } from "@/components/mechanisms/renderers/AccordionMechanism";
+import { CoverMechanism } from "@/components/mechanisms/renderers/CoverMechanism";
+import { EmotionStaticMechanism } from "@/components/mechanisms/renderers/EmotionStaticMechanism";
+import { OpenWindowMechanism } from "@/components/mechanisms/renderers/OpenWindowMechanism";
+import { PocketMechanism } from "@/components/mechanisms/renderers/PocketMechanism";
+import { PolaroidMechanism } from "@/components/mechanisms/renderers/PolaroidMechanism";
+import { PullTabMechanism } from "@/components/mechanisms/renderers/pull-tab";
 import type {
   MechanismInteractionState,
   MechanismEditController,
   MechanismRendererProps,
   PageCanvasMode,
-} from "../registry/mechanism-renderer-types";
+} from "@/components/mechanisms/registry/mechanism-renderer-types";
 
 export type {
   MechanismInteractionState,
   MechanismRendererProps,
   PageCanvasMode,
-} from "../registry/mechanism-renderer-types";
+} from "@/components/mechanisms/registry/mechanism-renderer-types";
 
 const mechanismRenderers = {
   accordion: AccordionMechanism,

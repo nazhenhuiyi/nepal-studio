@@ -445,7 +445,7 @@ content: {
                 id: "text-mechanismSlot-revealText",
                 anchor: {
                   type: "mechanismPart",
-                  partId: "pull-tab-card",
+                  partId: "card",
                 },
                 binding: { type: "mechanismSlot", slotId: "revealText" },
                 placement: {

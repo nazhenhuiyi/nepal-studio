@@ -9,11 +9,17 @@ import {
   moveMechanismAssetGroupItem,
   removeAssetFromMechanismAssetGroup,
   updateMechanismAssetSlotIds,
-} from "../src/shared/mechanisms/asset-slots";
+} from "@shared/mechanisms/asset-slots";
 import {
   getMechanismTemplate,
   mechanismTemplates,
-} from "../src/shared/mechanisms/templates";
+} from "@shared/mechanisms/templates";
+import {
+  pullTabAcceptedCapabilities,
+  pullTabParts,
+  pullTabSlots,
+  pullTabTemplateId,
+} from "@shared/mechanisms/pull-tab";
 import type {
   Asset,
   AssetUse,
@@ -23,7 +29,7 @@ import type {
   NepalProjectDocument,
   Page,
   SlotValue,
-} from "../src/shared/types";
+} from "@shared/types";
 
 const now = "2026-05-21T00:00:00.000Z";
 
@@ -62,20 +68,18 @@ describe("page mechanism asset helpers", () => {
   });
 
   it("defines asset generation rules and explicit surface edit targets", () => {
-    expect(contentAssetSlot("pull-tab", "pullCard")).toMatchObject({
-      acceptedCapabilities: [
-        "paper-doll",
-        "paper-cut-silhouette",
-        "portrait-character",
-        "transparent-cutout",
-        "photo-card",
-      ],
+    expect(
+      contentAssetSlot(pullTabTemplateId, pullTabSlots.card.id)
+    ).toMatchObject({
+      acceptedCapabilities: pullTabAcceptedCapabilities,
       label: "抽出的票根内容",
     });
-    expect(surfaceItem("pull-tab", "surface-item-pull-card")).toMatchObject({
-      anchor: { type: "mechanismPart", partId: "pull-tab-card" },
+    expect(
+      surfaceItemForSlot(pullTabTemplateId, pullTabSlots.card.id)
+    ).toMatchObject({
+      anchor: pullTabParts.card.anchor,
       renderAs: "edit-target",
-      slotId: "pullCard",
+      slotId: pullTabSlots.card.id,
     });
     expect(surfaceItem("cover", "surface-item-cover-image")).toMatchObject({
       anchor: { type: "page" },
@@ -434,6 +438,20 @@ function surfaceItem(
   return item;
 }
 
+function surfaceItemForSlot(
+  templateId: Page["mechanism"]["templateId"],
+  slotId: string
+): MechanismSurfaceItem {
+  const item = getMechanismTemplate(templateId)?.surface?.items.find(
+    (candidate) => "slotId" in candidate && candidate.slotId === slotId
+  );
+
+  if (!item) {
+    throw new Error(`Missing surface item ${templateId}.${slotId}`);
+  }
+
+  return item;
+}
 
 function assetSlotValue(assetId: string) {
   return createProjectAssetSlotValue(assetId);

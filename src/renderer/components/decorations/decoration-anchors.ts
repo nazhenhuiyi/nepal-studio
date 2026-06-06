@@ -1,16 +1,16 @@
 import type { Page, PageDecoration, PageDecorationAnchor } from "@shared/types";
 import {
+  decorationAnchorOptionsForTemplate,
+  mechanismPageDecorationAnchorOption,
+  type DecorationAnchorOption,
+} from "@shared/mechanisms/decoration-anchors";
+import {
   isSamePageDecorationAnchor,
   pageDecorationAnchor,
   pageDecorationAnchorKey,
 } from "@shared/page-decoration-anchor";
 
-export type DecorationAnchorOption = {
-  anchor: PageDecorationAnchor;
-  height: number;
-  label: string;
-  width: number;
-};
+export type { DecorationAnchorOption };
 
 export { pageDecorationAnchor };
 
@@ -41,67 +41,14 @@ export function decorationAnchorSize(
   return (
     decorationAnchorsForPage(page).find(
       (option) => decorationAnchorKey(option.anchor) === key
-    ) ?? pageAnchorOption
+    ) ?? mechanismPageDecorationAnchorOption
   );
 }
 
 export function decorationAnchorsForPage(page: Page): DecorationAnchorOption[] {
-  const mechanismAnchors = anchorsByTemplateId[page.mechanism.templateId] ?? [];
+  const mechanismAnchors = decorationAnchorOptionsForTemplate(
+    page.mechanism.templateId
+  );
 
-  return [pageAnchorOption, ...mechanismAnchors];
-}
-
-const pageAnchorOption: DecorationAnchorOption = {
-  anchor: pageDecorationAnchor,
-  height: 960,
-  label: "整页",
-  width: 720,
-};
-
-const anchorsByTemplateId: Record<string, DecorationAnchorOption[]> = {
-  accordion: [
-    part("accordion-fold-0", "风琴第 1 折", 116, 360),
-    part("accordion-fold-1", "风琴第 2 折", 116, 360),
-    part("accordion-fold-2", "风琴第 3 折", 116, 360),
-    part("accordion-fold-3", "风琴第 4 折", 116, 360),
-    part("accordion-fold-4", "风琴第 5 折", 116, 360),
-    part("accordion-pull-tab", "风琴拉片", 188, 116),
-  ],
-  "open-window": [
-    part("open-window-left-door", "左窗门", 212, 355),
-    part("open-window-right-door", "右窗门", 212, 355),
-    part("open-window-inside", "窗内照片", 354, 354),
-    part("open-window-note-strip", "窗下纸条", 430, 90),
-  ],
-  pocket: [
-    part("pocket-front", "口袋正面", 672, 700),
-    part("pocket-card", "当前卡片", 352, 448),
-  ],
-  polaroid: [
-    part("polaroid-paper", "相纸正面", 300, 400, { side: "front" }),
-    part("polaroid-paper", "相纸背面", 300, 400, { side: "back" }),
-  ],
-  "pull-tab": [
-    part("pull-tab-pocket", "口袋套筒", 464, 330),
-    part("pull-tab-card", "抽拉票根", 216, 360),
-  ],
-};
-
-function part(
-  partId: string,
-  label: string,
-  width: number,
-  height: number,
-  extra?: Pick<Extract<PageDecorationAnchor, { type: "mechanismPart" }>, "side">
-): DecorationAnchorOption {
-  return {
-    anchor: {
-      type: "mechanismPart",
-      partId,
-      ...extra,
-    },
-    height,
-    label,
-    width,
-  };
+  return [mechanismPageDecorationAnchorOption, ...mechanismAnchors];
 }

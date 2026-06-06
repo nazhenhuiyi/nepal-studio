@@ -8,12 +8,13 @@ import type {
   MechanismTemplateId,
   MechanismTextSlot,
   MechanismVariantDefinition,
-} from "../types";
-import type { BuiltinMechanismAssetId } from "./builtin-assets";
+} from "@shared/types";
+import type { BuiltinMechanismAssetId } from "@shared/mechanisms/builtin-assets";
 import {
   emotionStaticVariants,
   materialNoteFeatureAssetPlacement,
-} from "./emotion-static";
+} from "@shared/mechanisms/emotion-static";
+import { pullTabTemplate } from "@shared/mechanisms/pull-tab";
 
 type TextSlotInput = {
   id: string;
@@ -176,70 +177,7 @@ export const mechanismTemplates: MechanismTemplate[] = [
     animationPattern: "static",
     difficulty: 2,
   },
-  {
-    id: "pull-tab",
-    name: "票根抽拉页",
-    description: "把照片、剪纸或一句话藏进口袋套筒里，拉出票根时露出隐藏内容。",
-    bestFor: ["惊喜", "票根", "隐藏短句"],
-    contentSlots: [
-      text("pullHint", "抽拉提示", "提示用户拖动抽拉机关。"),
-      contentAsset("pullCard", "抽出的票根内容", "贴在抽拉票根上的真实照片、角色纸偶、剪纸或小卡片。", {
-        acceptedCapabilities: [
-          "paper-doll",
-          "paper-cut-silhouette",
-          "portrait-character",
-          "transparent-cutout",
-          "photo-card",
-        ],
-      }),
-      text("pullCardText", "票根竖排文字", "抽拉票根上显示的竖排短句。"),
-    ],
-    surface: {
-      items: [
-        {
-          anchor: { type: "mechanismPart", partId: "pull-tab-card" },
-          id: "surface-item-pull-card",
-          label: "抽出的票根内容",
-          placement: {
-            height: 178,
-            rotation: 0,
-            width: 180,
-            x: 18,
-            y: 76,
-            zIndex: 32,
-          },
-          renderAs: "edit-target",
-          slotId: "pullCard",
-        },
-        {
-          anchor: { type: "mechanismPart", partId: "pull-tab-card" },
-          binding: { type: "mechanismSlot", slotId: "pullCardText" },
-          format: "pull-card-vertical-columns",
-          id: "surface-item-pull-card-text",
-          label: "票根竖排文字",
-          placement: {
-            height: 154,
-            rotation: -1,
-            width: 118,
-            x: 58,
-            y: 130,
-            zIndex: 42,
-          },
-          renderAs: "text-content",
-          variant: "pull-card-vertical",
-        },
-      ],
-    },
-    variants: [
-      defaultVariant(),
-      namedVariant("soft-fiber", "柔纤纸票根"),
-      namedVariant("printed-ticket", "印刷票根"),
-    ],
-    review: hiddenAssetActivatedReview,
-    interactionMode: "drag",
-    animationPattern: "static",
-    difficulty: 2,
-  },
+  pullTabTemplate,
   {
     id: "polaroid",
     name: "拍立得页",

@@ -64,7 +64,7 @@ describe("project document validation", () => {
       pages: [
         page({
           content: {
-            pullHint: { type: "text", field: field("背面", "ai", false) },
+            hint: { type: "text", field: field("背面", "ai", false) },
           },
           templateId: "pull-tab",
         }),
@@ -73,7 +73,7 @@ describe("project document validation", () => {
 
     expect(result.pageResults[0]).toMatchObject({
       computedStatus: "needs-confirmation",
-      unconfirmedFields: ["slot.pullHint"],
+      unconfirmedFields: ["slot.hint"],
     });
   });
 

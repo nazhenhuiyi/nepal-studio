@@ -5,29 +5,35 @@ import {
   updatePageTextExpression,
   updatePageTextStyle,
   updatePageTextValue,
-} from "../src/renderer/components/workbench/page-text-editor-data";
-import { getEmotionStaticTextPlacement } from "../src/shared/mechanisms/emotion-static";
-import { getMechanismTemplate } from "../src/shared/mechanisms/templates";
-import type { Page } from "../src/shared/types";
+} from "@/components/workbench/page-text-editor-data";
+import { getEmotionStaticTextPlacement } from "@shared/mechanisms/emotion-static";
+import { getMechanismTemplate } from "@shared/mechanisms/templates";
+import {
+  pullTabParts,
+  pullTabSlots,
+  pullTabTemplateId,
+} from "@shared/mechanisms/pull-tab";
+import { pageDecorationAnchorKey } from "@shared/page-decoration-anchor";
+import type { Page } from "@shared/types";
+
+const cardTextEditorKey = `mechanismSlot:${pullTabSlots.cardText.id}@${pageDecorationAnchorKey(
+  pullTabParts.card.anchor
+)}`;
 
 describe("page text editor data helpers", () => {
   it("collects the pull-tab ticket text slot", () => {
     const items = collectPageTextEditorItems(createPullTabPage());
 
     expect(
-      items.find(
-        (item) =>
-          item.key ===
-          "mechanismSlot:pullCardText@mechanismPart:pull-tab-card::"
-      )
+      items.find((item) => item.key === cardTextEditorKey)
     ).toMatchObject({
       group: "机关文字",
       label: "票根竖排文字",
-      placement: pullCardTextPlacement(),
+      placement: cardTextPlacement(),
       required: false,
       target: {
-        anchor: { type: "mechanismPart", partId: "pull-tab-card" },
-        binding: { type: "mechanismSlot", slotId: "pullCardText" },
+        anchor: pullTabParts.card.anchor,
+        binding: { type: "mechanismSlot", slotId: pullTabSlots.cardText.id },
       },
       value: "",
     });
@@ -36,16 +42,17 @@ describe("page text editor data helpers", () => {
   it("saves pull-tab surface text style on the card-local text node", () => {
     const page = createPullTabPage();
     const item = collectPageTextEditorItems(page).find(
-      (candidate) =>
-        candidate.key ===
-        "mechanismSlot:pullCardText@mechanismPart:pull-tab-card::"
+      (candidate) => candidate.key === cardTextEditorKey
     );
 
     expect(item).toBeDefined();
 
     const nextPage = updatePageTextStyle(
       page,
-      item?.target ?? { type: "mechanismSlot", slotId: "pullCardText" },
+      item?.target ?? {
+        type: "mechanismSlot",
+        slotId: pullTabSlots.cardText.id,
+      },
       { fontSize: 22 },
       "2026-05-17T00:00:01.000Z",
       item?.placement
@@ -53,9 +60,9 @@ describe("page text editor data helpers", () => {
     const textNode = nextPage.layout?.textNodes?.[0];
 
     expect(textNode).toMatchObject({
-      anchor: { type: "mechanismPart", partId: "pull-tab-card" },
-      binding: { type: "mechanismSlot", slotId: "pullCardText" },
-      placement: pullCardTextPlacement(),
+      anchor: pullTabParts.card.anchor,
+      binding: { type: "mechanismSlot", slotId: pullTabSlots.cardText.id },
+      placement: cardTextPlacement(),
       style: { fontSize: 22 },
     });
   });
@@ -421,12 +428,12 @@ describe("page text editor data helpers", () => {
     const page = createPullTabPage();
     const nextPage = updatePageTextValue(
       page,
-      { type: "mechanismSlot", slotId: "pullHint" },
+      { type: "mechanismSlot", slotId: pullTabSlots.hint.id },
       "拖出票根",
       "2026-05-17T00:00:01.000Z"
     );
 
-    expect(nextPage.mechanism.content.pullHint).toEqual({
+    expect(nextPage.mechanism.content[pullTabSlots.hint.id]).toEqual({
       type: "text",
       field: {
         confirmedByUser: true,
@@ -484,9 +491,12 @@ function createEmotionStaticPage(layout?: Page["layout"]): Page {
   };
 }
 
-function pullCardTextPlacement() {
-  const item = getMechanismTemplate("pull-tab")?.surface?.items.find(
-    (candidate) => candidate.id === "surface-item-pull-card-text"
+function cardTextPlacement() {
+  const item = getMechanismTemplate(pullTabTemplateId)?.surface?.items.find(
+    (candidate) =>
+      "binding" in candidate &&
+      candidate.binding.type === "mechanismSlot" &&
+      candidate.binding.slotId === pullTabSlots.cardText.id
   );
 
   if (!item) {
@@ -507,9 +517,9 @@ function createPullTabPage(): Page {
     story: { value: "故事", origin: "ai", confirmedByUser: false },
     mechanism: {
       id: "mechanism-pull-tab",
-      templateId: "pull-tab",
+      templateId: pullTabTemplateId,
       variantId: "default",
-content: {},
+      content: {},
     },
     createdAt: now,
     updatedAt: now,

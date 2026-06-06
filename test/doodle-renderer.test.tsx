@@ -1,13 +1,20 @@
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { MechanismPreview } from "../src/renderer/components/mechanisms/preview/MechanismPreview";
+import { MechanismPreview } from "@/components/mechanisms/preview/MechanismPreview";
+import {
+  pullTabParts,
+  pullTabSlots,
+  pullTabSurfaceItems,
+  pullTabTemplateId,
+} from "@shared/mechanisms/pull-tab";
+import { pageDecorationAnchorKey } from "@shared/page-decoration-anchor";
 import type {
   Asset,
   Page,
   PageDecoration,
   PageDecorationAnchor,
   PageDecorationKind,
-} from "../src/shared/types";
+} from "@shared/types";
 
 function surfaceTextLayer(layerName: string) {
   return `data-surface-layer-name="${layerName}"`;
@@ -20,6 +27,8 @@ function surfaceEditItem(layerName: string, slotId: string) {
 function surfaceAssetEditItem(itemId: string) {
   return `data-surface-edit-item="${itemId}"`;
 }
+
+const pullTabCardAnchorKey = pageDecorationAnchorKey(pullTabParts.card.anchor);
 
 describe("mechanism renderer smoke", () => {
   it("renders cover image as the main cover visual", () => {
@@ -81,9 +90,9 @@ describe("mechanism renderer smoke", () => {
         page: createPolaroidPage(),
       },
       {
-        anchor: { type: "mechanismPart", partId: "pull-tab-card" } as const,
+        anchor: pullTabParts.card.anchor,
         id: "birthday-pull-tab-magnet",
-        layer: "mechanismPart:pull-tab-card::",
+        layer: pullTabCardAnchorKey,
         page: createPullTabPageWithCardText(),
       },
     ];
@@ -165,9 +174,9 @@ describe("mechanism renderer smoke", () => {
         page: createPolaroidPage(),
       },
       {
-        anchor: { type: "mechanismPart", partId: "pull-tab-card" } as const,
+        anchor: pullTabParts.card.anchor,
         assets: [],
-        layer: "mechanismPart:pull-tab-card::",
+        layer: pullTabCardAnchorKey,
         page: createPullTabPageWithCardText(),
       },
       {
@@ -255,10 +264,10 @@ describe("mechanism renderer smoke", () => {
       <MechanismPreview assets={[]} page={createPullTabPageWithCardText()} />
     );
     const cardLayerStart = html.indexOf(
-      'data-text-layer="surface:mechanismPart:pull-tab-card::"'
+      `data-text-layer="surface:${pullTabCardAnchorKey}"`
     );
     const cardTextStart = html.indexOf(
-      'data-text-binding="mechanismSlot:pullCardText"'
+      `data-text-binding="mechanismSlot:${pullTabSlots.cardText.id}"`
     );
 
     expect(cardLayerStart).toBeGreaterThan(-1);
@@ -421,7 +430,7 @@ describe("mechanism renderer smoke", () => {
         page: createOpenWindowPage(),
       },
       {
-        itemId: "surface-item-pull-card",
+        itemId: cardSurfaceItemId(),
         label: "抽出的票根内容",
         page: createPullTabPageWithCardText(),
       },
@@ -743,15 +752,28 @@ function createDecoration(
   };
 }
 
+function cardSurfaceItemId() {
+  const item = pullTabSurfaceItems.find(
+    (candidate) =>
+      "slotId" in candidate && candidate.slotId === pullTabSlots.card.id
+  );
+
+  if (!item) {
+    throw new Error("Missing card surface item.");
+  }
+
+  return item.id;
+}
+
 function createPullTabPageWithCardText(): Page {
   return {
     ...createRendererBasePage(),
     mechanism: {
       id: "mechanism-pull-tab",
-      templateId: "pull-tab",
+      templateId: pullTabTemplateId,
       variantId: "default",
-content: {
-        pullCardText: {
+      content: {
+        [pullTabSlots.cardText.id]: {
           type: "text",
           field: {
             value: "123456789012345678901234567890XYZ",

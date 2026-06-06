@@ -1,15 +1,24 @@
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { MechanismPreview } from "../src/renderer/components/mechanisms/preview/MechanismPreview";
+import { MechanismPreview } from "@/components/mechanisms/preview/MechanismPreview";
+import { pageDecorationAnchorKey } from "@shared/page-decoration-anchor";
+import {
+  pullTabParts,
+  pullTabSlots,
+  pullTabSurfaceItems,
+  pullTabTemplateId,
+} from "@shared/mechanisms/pull-tab";
 import type {
   AssetSlotValue,
   Field,
   Page,
   PageDecoration,
   SlotValue,
-} from "../src/shared/types";
+} from "@shared/types";
 
 const now = "2026-06-05T00:00:00.000Z";
+const pullTabCardAnchorKey = pageDecorationAnchorKey(pullTabParts.card.anchor);
+const pullTabPocketAnchorKey = pageDecorationAnchorKey(pullTabParts.pocket.anchor);
 
 describe("pull-tab mechanism v2 renderer", () => {
   it("renders the default warm-paper material in the closed state", () => {
@@ -68,12 +77,14 @@ describe("pull-tab mechanism v2 renderer", () => {
               "decoration-pocket-stamp",
               "postage-stamp",
               "postage-stamp-01",
-              { type: "mechanismPart", partId: "pull-tab-pocket" }
+              pullTabParts.pocket.anchor
             ),
-            decoration("decoration-card-sticker", "sticker", "sticker-02", {
-              type: "mechanismPart",
-              partId: "pull-tab-card",
-            }),
+            decoration(
+              "decoration-card-sticker",
+              "sticker",
+              "sticker-02",
+              pullTabParts.card.anchor
+            ),
           ],
         })}
       />
@@ -82,24 +93,24 @@ describe("pull-tab mechanism v2 renderer", () => {
     expect(html).toContain('data-decoration-layer="page"');
     expect(html).toContain('data-decoration-layer-mode="decorations"');
     expect(html).toContain(
-      'data-surface-anchor-slot="mechanismPart:pull-tab-card::"'
+      `data-surface-anchor-slot="${pullTabCardAnchorKey}"`
     );
     expect(html).toContain(
-      'data-surface-layer="mechanismPart:pull-tab-card::"'
+      `data-surface-layer="${pullTabCardAnchorKey}"`
     );
     expect(html).toContain('data-surface-layer-pass="content"');
     expect(html).toContain('data-pull-tab-layer="card-placeholder"');
     expect(html).toContain(
-      'data-text-layer="surface:mechanismPart:pull-tab-card::"'
+      `data-text-layer="surface:${pullTabCardAnchorKey}"`
     );
     expect(html).toContain(
-      'data-text-binding="mechanismSlot:pullCardText"'
+      `data-text-binding="mechanismSlot:${pullTabSlots.cardText.id}"`
     );
     expect(html).toContain(
-      'data-decoration-layer="mechanismPart:pull-tab-pocket::"'
+      `data-decoration-layer="${pullTabPocketAnchorKey}"`
     );
     expect(html).toContain(
-      'data-decoration-layer="mechanismPart:pull-tab-card::"'
+      `data-decoration-layer="${pullTabCardAnchorKey}"`
     );
     expect(html).toContain('data-page-decoration="decoration-card-sticker"');
 
@@ -110,7 +121,7 @@ describe("pull-tab mechanism v2 renderer", () => {
       'data-mechanism-canvas-layer="mechanism-content"'
     );
     const pocketDecorationLayerStart = html.indexOf(
-      'data-decoration-layer="mechanismPart:pull-tab-pocket::"'
+      `data-decoration-layer="${pullTabPocketAnchorKey}"`
     );
 
     expect(pageDecorationLayerStart).toBeGreaterThan(-1);
@@ -163,9 +174,11 @@ describe("pull-tab mechanism v2 renderer", () => {
     expect(pocketAnchorStart).toBeGreaterThan(mechanismContentStart);
     expect(cardEditOverlayStart).toBeGreaterThan(pocketAnchorStart);
     expect(html).toContain('data-surface-edit-handle="true"');
-    expect(html).toContain('data-surface-edit-item="surface-item-pull-card"');
     expect(html).toContain(
-      'data-surface-edit-item="surface-item-pull-card-text"'
+      `data-surface-edit-item="${cardSurfaceItem()?.id}"`
+    );
+    expect(html).toContain(
+      `data-surface-edit-item="${cardTextSurfaceItem()?.id}"`
     );
     expect(html).toContain('data-decoration-anchor-highlight="true"');
     expect(html).toContain('data-decoration-tape-roll-tool="true"');
@@ -187,12 +200,12 @@ function createPullTabPage({
     layout: decorations.length > 0 ? { decorations } : undefined,
     mechanism: {
       content: {
-        pullCard: assetSlot("asset-pull-card"),
-        pullCardText: textSlot("悄悄把这句给你"),
-        pullHint: textSlot("把票根抽出来"),
+        [pullTabSlots.card.id]: assetSlot("asset-pull-card"),
+        [pullTabSlots.cardText.id]: textSlot("悄悄把这句给你"),
+        [pullTabSlots.hint.id]: textSlot("把票根抽出来"),
       },
       id: "mechanism-pull-tab",
-      templateId: "pull-tab",
+      templateId: pullTabTemplateId,
       variantId,
     },
     order: 0,
@@ -200,6 +213,21 @@ function createPullTabPage({
     title: field("藏在口袋里"),
     updatedAt: now,
   };
+}
+
+function cardSurfaceItem() {
+  return pullTabSurfaceItems.find(
+    (item) => "slotId" in item && item.slotId === pullTabSlots.card.id
+  );
+}
+
+function cardTextSurfaceItem() {
+  return pullTabSurfaceItems.find(
+    (item) =>
+      "binding" in item &&
+      item.binding?.type === "mechanismSlot" &&
+      item.binding.slotId === pullTabSlots.cardText.id
+  );
 }
 
 function decoration(

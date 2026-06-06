@@ -13,14 +13,18 @@ import {
   getProjectSnapshot,
   renderPagesForReview,
   type NepalAppToolsContext,
-} from "../src/main/app-tools/nepal-app-tools";
-import { createNepalAppToolsSession } from "../src/main/app-tools/app-tools-http-server";
+} from "@main/app-tools/nepal-app-tools";
+import { createNepalAppToolsSession } from "@main/app-tools/app-tools-http-server";
 import {
   readProjectDocument,
   writeProjectDocument,
-} from "../src/main/project/project-document-store";
-import { collectReviewWarnings } from "../src/main/app-tools/review-warnings";
-import { ensureProjectScaffold } from "../src/main/project/project-paths";
+} from "@main/project/project-document-store";
+import { collectReviewWarnings } from "@main/app-tools/review-warnings";
+import { ensureProjectScaffold } from "@main/project/project-paths";
+import {
+  pullTabParts,
+  pullTabTemplateId,
+} from "@shared/mechanisms/pull-tab";
 import type {
   Asset,
   Field,
@@ -28,7 +32,7 @@ import type {
   Page,
   PageDecoration,
   SlotValue,
-} from "../src/shared/types";
+} from "@shared/types";
 
 const now = "2026-05-24T00:00:00.000Z";
 
@@ -162,22 +166,22 @@ describe("Nepal app tools", () => {
   });
 
   it("returns pull-tab material and decoration design hints", () => {
-    const catalog = getMechanismCatalog({ templateIds: ["pull-tab"] });
+    const catalog = getMechanismCatalog({ templateIds: [pullTabTemplateId] });
 
     expect(catalog.templates).toHaveLength(1);
     expect(catalog.templates[0]).toMatchObject({
-      id: "pull-tab",
+      id: pullTabTemplateId,
       appearanceGuidance: {
         defaultMaterialPreset: "warm-paper",
         materialPresets: ["warm-paper", "soft-fiber", "printed-ticket"],
         recommendedDecorations: expect.arrayContaining([
           expect.objectContaining({
-            anchor: { type: "mechanismPart", partId: "pull-tab-pocket" },
+            anchor: pullTabParts.pocket.anchor,
             id: "pocket-stamp",
             kinds: ["postage-stamp", "postmark"],
           }),
           expect.objectContaining({
-            anchor: { type: "mechanismPart", partId: "pull-tab-card" },
+            anchor: pullTabParts.card.anchor,
             id: "card-sticker-tape",
             kinds: ["sticker", "tape"],
           }),

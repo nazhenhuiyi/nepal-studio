@@ -20,11 +20,11 @@ import {
 } from "@shared/mechanisms/emotion-static";
 import { normalizePageTextExpression } from "@shared/page-text-expression";
 import { clamp } from "@/lib/math";
-import { getAccordionTextPlacement } from "../presets/accordion-variants";
+import { getMechanismDefaultTextPlacement } from "@/components/mechanisms/registry/mechanism-text-placement";
 import {
   MECHANISM_CANVAS_HEIGHT,
   MECHANISM_CANVAS_WIDTH,
-} from "./MechanismCanvasFrame";
+} from "@/components/mechanisms/canvas/MechanismCanvasFrame";
 import {
   isSamePageDecorationAnchor as isSameDecorationAnchor,
   persistedPageDecorationAnchor,
@@ -194,17 +194,6 @@ const openWindowTextPlacements = {
   },
 } satisfies Record<string, PageLayoutPlacement>;
 
-const pullTabTextPlacements = {
-  pullHint: {
-    height: 64,
-    rotation: -1,
-    width: 300,
-    x: 210,
-    y: 806,
-    zIndex: 48,
-  },
-} satisfies Record<string, PageLayoutPlacement>;
-
 type PageTextField = Extract<
   PageTextBinding,
   { type: "pageField" }
@@ -217,7 +206,6 @@ const fixedMechanismTextPlacements: Partial<
   "open-window": openWindowTextPlacements,
   pocket: pocketTextPlacements,
   polaroid: polaroidTextPlacements,
-  "pull-tab": pullTabTextPlacements,
 };
 
 const fixedPageFieldTextPlacements: Partial<
@@ -672,51 +660,7 @@ function defaultFixedTextPlacement(page: Page, binding: PageTextBinding) {
 }
 
 function defaultDynamicTextPlacement(page: Page, binding: PageTextBinding) {
-  if (page.mechanism.templateId === "accordion") {
-    return defaultAccordionTextPlacement(page, binding);
-  }
-
-  if (page.mechanism.templateId === "emotion-static") {
-    return defaultEmotionStaticTextPlacement(page, binding);
-  }
-
-  return null;
-}
-
-function defaultAccordionTextPlacement(page: Page, binding: PageTextBinding) {
-  if (binding.type === "pageField" && binding.field === "title") {
-    return getAccordionTextPlacement(page.mechanism.variantId, "title");
-  }
-
-  if (binding.type !== "mechanismSlot") {
-    return null;
-  }
-
-  if (binding.slotId === "foldCaptions") {
-    return getAccordionTextPlacement(page.mechanism.variantId, "foldCaptions");
-  }
-
-  if (binding.slotId === "closingNote") {
-    return getAccordionTextPlacement(page.mechanism.variantId, "closingNote");
-  }
-
-  if (binding.slotId === "pullHint") {
-    return getAccordionTextPlacement(page.mechanism.variantId, "hint");
-  }
-
-  return null;
-}
-
-function defaultEmotionStaticTextPlacement(page: Page, binding: PageTextBinding) {
-  const slotId = emotionStaticTextSlotId(binding);
-
-  if (!slotId) {
-    return null;
-  }
-
-  const variantId = resolveEmotionStaticVariantId(page.mechanism.variantId);
-
-  return getEmotionStaticTextPlacement(variantId, slotId);
+  return getMechanismDefaultTextPlacement(page, binding);
 }
 
 export function defaultEmotionStaticTextStyle(
