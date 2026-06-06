@@ -121,6 +121,7 @@ page frame
 - reveal target 要比固定遮挡层窄，让遮挡关系显得自然。
 - hit area 可以比可见操作件略大，但不要变成看不见的大按钮。
 - open 态移动件可以留在页面里，但不能压住主体阅读区。
+- closed rect 和 open rect 分开建模；只想修 closed 态时，不要顺手移动 open 终点。
 
 ### 5. 排层级
 
@@ -153,6 +154,8 @@ data-pull-tab-layer="box-lid-shadow"
 
 这些 layer 名是研发沟通和测试的抓手，不是装饰。
 
+遇到“露馅”或“口子怪”，先查 occluder 是否真的盖住 reveal/moving 的边界，再调纹理、阴影或胶带。
+
 ### 6. 定动作
 
 动作只驱动少数关键变量：
@@ -164,6 +167,8 @@ data-pull-tab-layer="box-lid-shadow"
 - optional clip/mask/reveal progress
 
 不要让动画同时改太多东西。先保证移动件从 closed rect 到 open rect，遮挡关系正确；再加影子响应和轻微旋转。
+
+多卡片、多折页机关默认保留已展开内容，除非产品隐喻明确是替换或轮播。
 
 drag 机关至少要支持：
 
@@ -377,7 +382,7 @@ moving lid:
 9. 更新 renderer 结构测试。
 10. 跑 `pnpm typecheck`、目标 vitest、`git diff --check`。
 11. 用真实 Electron 验收 closed/dragging/open。
-12. 根据视觉反馈调整物理比例，而不是直接换纹理。
+12. 根据视觉反馈定位具体 layer 和物理变量，再调整比例；不要直接换纹理或顺手重构无关代码。
 
 ## 质量底线
 
@@ -385,6 +390,7 @@ moving lid:
 - 固定件、移动件、遮挡件职责清晰。
 - closed 态像一个完整机关，不像散落纸片。
 - open 态 reveal target 完整可读。
+- 多张卡片或折页的文字、资产语义可独立编辑。
 - 移动件最终位置符合物理隐喻。
 - 盖子、盒身、票根、口袋等比例协调。
 - 材质统一，但不会糊掉层级。
