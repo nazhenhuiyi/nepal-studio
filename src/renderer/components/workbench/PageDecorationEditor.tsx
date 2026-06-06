@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useMemo,
   useState,
 } from "react";
 import {
@@ -34,6 +35,10 @@ import {
   type DecorationAsset,
   type TapePatternAsset,
 } from "@/components/decorations/decoration-assets";
+import {
+  projectDecorationAssetsByKind,
+  type ProjectDecorationAsset,
+} from "@/components/decorations/project-decoration-assets";
 import {
   deletePageDecoration,
   upsertPageDecoration,
@@ -77,6 +82,11 @@ type PageDecorationEditorProps = {
   projectDocument?: NepalProjectDocument | null;
   projectRootPath?: string;
 };
+
+type SelectableDecorationAsset =
+  | DecorationAsset
+  | ProjectDecorationAsset
+  | TapePatternAsset;
 
 const decorationKindTabs = [
   { icon: Stamp, id: "postmark", label: "邮戳" },
@@ -167,6 +177,14 @@ export function PageDecorationEditor({
         )
       )
     : decorationAnchorsForPage(page);
+  const projectDecorationAssets = useMemo(
+    () =>
+      projectDecorationAssetsByKind(
+        projectDocument?.assets ?? [],
+        projectRootPath
+      ),
+    [projectDocument?.assets, projectRootPath]
+  );
 
   useEffect(() => {
     setSelectedDecorationId(preferredDecorationId ?? "");
@@ -187,9 +205,12 @@ export function PageDecorationEditor({
     onPageChange?.(nextPage);
   }
 
-  function addDecoration(asset: DecorationAsset | TapePatternAsset) {
+  function addDecoration(asset: SelectableDecorationAsset) {
     const now = new Date().toISOString();
     const anchor = anchors[0]?.anchor ?? pageDecorationAnchor;
+    const projectAssetRef = isProjectDecorationAsset(asset)
+      ? asset.assetRef
+      : undefined;
     const placement = centeredPlacement(page, anchor, {
       height: asset.defaultHeight,
       width: asset.defaultWidth,
@@ -206,7 +227,10 @@ export function PageDecorationEditor({
       placement,
       title: asset.title,
       updatedAt: now,
-      decorationAssetId: asset.id,
+      decorationAssetId: isProjectDecorationAsset(asset)
+        ? asset.projectAssetId
+        : asset.id,
+      ...(projectAssetRef ? { assetRef: projectAssetRef } : {}),
     };
 
     writePage(upsertPageDecoration(page, decoration, now));
@@ -358,6 +382,7 @@ export function PageDecorationEditor({
             activeKind={activeKind}
             activeTapeTool={activeTapeTool}
             rollAnchor={tapeToolAnchor}
+            projectAssetsByKind={projectDecorationAssets}
             onAdd={addDecoration}
             onRollTape={startTapeTool}
             onStopTapeRoll={onStopTapeTool}
@@ -693,17 +718,25 @@ function DecorationAssetBrowser({
   onAdd,
   onRollTape,
   onStopTapeRoll,
+  projectAssetsByKind,
   rollAnchor,
 }: {
   activeKind: PageDecorationKind;
   activeTapeTool?: ActiveTapeTool | null;
-  onAdd: (asset: DecorationAsset | TapePatternAsset) => void;
+  onAdd: (asset: SelectableDecorationAsset) => void;
   onRollTape: (asset: TapePatternAsset) => void;
   onStopTapeRoll?: () => void;
+  projectAssetsByKind: Record<PageDecorationKind, ProjectDecorationAsset[]>;
   rollAnchor: PageDecorationAnchor;
 }) {
   const [selectedKind, setSelectedKind] = useState(activeKind);
-  const assets = decorationAssetsByKind[selectedKind];
+  const assets: SelectableDecorationAsset[] =
+    selectedKind === "tape"
+      ? decorationAssetsByKind[selectedKind]
+      : [
+          ...projectAssetsByKind[selectedKind],
+          ...decorationAssetsByKind[selectedKind],
+        ];
 
   useEffect(() => {
     setSelectedKind(activeKind);
@@ -869,7 +902,7 @@ function DecorationAssetPreview({
   asset,
   compact = false,
 }: {
-  asset: DecorationAsset | TapePatternAsset;
+  asset: SelectableDecorationAsset;
   compact?: boolean;
 }) {
   if (asset.kind === "tape") {
@@ -914,6 +947,12 @@ function DecorationAssetPreview({
       />
     </span>
   );
+}
+
+function isProjectDecorationAsset(
+  asset: SelectableDecorationAsset
+): asset is ProjectDecorationAsset {
+  return "projectAssetId" in asset;
 }
 
 function DecorationListItem({
