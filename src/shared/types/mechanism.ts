@@ -215,6 +215,7 @@ export type MechanismContentGroupField =
     }
   | {
       kind: "decorations";
+      anchorScope?: "all";
       anchors: PageDecorationAnchor[];
       label?: string;
     };

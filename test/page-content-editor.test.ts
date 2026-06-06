@@ -34,9 +34,10 @@ describe("page content editor groups", () => {
       { kind: "slot", slotId: "subtitle" },
       { kind: "slot", slotId: "openingHint" },
       {
+        anchorScope: "all",
         anchors: [pageDecorationAnchor],
         kind: "decorations",
-        label: "整页装饰",
+        label: "内容装饰",
       },
     ]);
   });
@@ -50,9 +51,10 @@ describe("page content editor groups", () => {
     expect(contentGroupIdForSlot(groups, "pocketLabel")).toBe("pocketFront");
     expect(pageGroup).toBeDefined();
     expect(pageGroup?.fields).toContainEqual({
+      anchorScope: "all",
       anchors: [pageDecorationAnchor],
       kind: "decorations",
-      label: "整页装饰",
+      label: "内容装饰",
     });
     expect(
       contentGroupIdForDecorationAnchor(
@@ -99,5 +101,30 @@ describe("page content editor groups", () => {
         preferredSlotId: "pocketItems",
       })
     ).toBe(cardSlotField);
+  });
+
+  it("falls back to the flexible decorations field for ungrouped decoration anchors", () => {
+    const template = getMechanismTemplate("pull-tab");
+    const groups = contentGroupsForTemplate(template);
+    const contentGroup = groups.find((group) => group.id === "content");
+    const flexibleField = contentGroup?.fields.find(
+      (field) => field.kind === "decorations"
+    );
+    const anchor = template?.decorationAnchors?.[0]?.anchor;
+
+    if (!contentGroup || !flexibleField || !anchor) {
+      throw new Error("Missing pull-tab flexible decoration test setup");
+    }
+
+    expect(
+      contentGroupIdForDecorationAnchor(groups, isSameAnchor, anchor)
+    ).toBe("content");
+    expect(
+      preferredContentFieldForTarget({
+        fields: contentGroup.fields,
+        preferredDecorationAnchor: anchor,
+        preferredDecorationId: "decoration-slot",
+      })
+    ).toBe(flexibleField);
   });
 });
