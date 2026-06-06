@@ -430,7 +430,5 @@ agent 容易为了展示能力而每页换机关。eval 要看机关是否匹配
 
 ## 和现有文档的关系
 
-- `agent-effect-optimization.md` 解释为什么 agent 产品需要实验系统。
-- `asset-intake-e2e-regression-2026-05-25.md` 记录素材录入链路的回归事实。
-- `arrangement-e2e-regression-2026-05-25.md` 记录编排链路从工具层面跑通的事实。
+- `effect-optimization.md` 解释为什么 agent 产品需要实验系统。
 - 本文档规定后续每次 agent eval 应如何执行、评分和归因。

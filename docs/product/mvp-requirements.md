@@ -219,7 +219,7 @@ Codex 需要产出两类东西：
 - 哪些内容还需要用户确认。
 - 哪些素材还缺。
 
-`project.json` 应符合 [data-model.md](./data-model.md)，至少包含：
+`project.json` 应符合 [data-model.md](../engineering/data-model.md)，至少包含：
 
 - `project`
 - `assets`

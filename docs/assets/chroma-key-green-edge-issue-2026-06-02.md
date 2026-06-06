@@ -79,7 +79,7 @@ Use a clean white or warm paper-colored sticker border around every unit.
 
 ## 相关路径
 
-- `docs/asset-generation-and-cutout.md`：当前素材生成与抠图经验，已记录固定 chroma-key + OpenCV 是默认 alpha 素材管线。
+- `docs/assets/asset-generation-and-cutout.md`：当前素材生成与抠图经验，已记录固定 chroma-key + OpenCV 是默认 alpha 素材管线。
 - `skills/nepal-memory-asset-variants/scripts/cutout-chroma-key-opencv.py`：统一 chroma-key cutout 脚本，自动识别一个或多个前景单元并去背。
 - `skills/nepal-memory-asset-variants/scripts/chroma_key_common.py`：通用 `build_alpha`、`despill`、`green_residue_pixels` 等逻辑。
 - `src/main/project/png-alpha.ts`：项目素材登记前的 alpha 可用性校验。

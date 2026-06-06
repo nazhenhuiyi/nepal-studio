@@ -49,7 +49,7 @@ src/renderer/   React UI：工作台、聊天面板、素材库、页面预览�
 src/shared/     main/preload/renderer 共用的类型、schema、机制模板和 prompt
 skills/         会软链到用户项目的运行时创作 skills
 .codex/skills/  仓库内部研发、评估和素材生产 skills
-docs/           产品、技术、架构、回归和素材管线文档
+docs/           产品、技术、架构、素材管线和 agent/eval 文档
 scripts/        app tools MCP 桥、素材生成辅助脚本、eval 汇总
 test/           Vitest 覆盖 project、chat、library、schema、机制和发布
 assets/         互动机关与全局素材资源
@@ -81,12 +81,12 @@ eval/           agent 运行效果评估样本和记录
 从这里开始读：
 
 - [Docs index](docs/README.md)
-- [产品哲学](docs/product-philosophy.md)
-- [代码结构与数据流导读](docs/code-structure-and-data-flow.md)
-- [技术栈约定](docs/tech-stack.md)
-- [数据模型草案](docs/data-model.md)
-- [互动机关设计文档](docs/mechanisms.md)
-- [素材生成与抠图经验](docs/asset-generation-and-cutout.md)
+- [产品哲学](docs/product/product-philosophy.md)
+- [代码结构与数据流导读](docs/engineering/code-structure-and-data-flow.md)
+- [技术栈约定](docs/engineering/tech-stack.md)
+- [数据模型草案](docs/engineering/data-model.md)
+- [互动机关设计文档](docs/mechanisms/overview.md)
+- [素材生成与抠图经验](docs/assets/asset-generation-and-cutout.md)
 
 ## Skill Boundary
 
