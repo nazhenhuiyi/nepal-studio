@@ -23,15 +23,16 @@ type ShadowState = {
 export type MechanismPaperEdge = "deckled" | "soft" | "ticket";
 
 export type MechanismMaterialPreset = {
+  edge: MechanismPaperEdge;
   id: MechanismMaterialPresetId;
   label: string;
   swatch: string;
 };
 
 export const mechanismMaterialPresets: MechanismMaterialPreset[] = [
-  { id: "warm-paper", label: "暖纸", swatch: "#f0dfbf" },
-  { id: "soft-fiber", label: "柔纤纸", swatch: "#f3ebd9" },
-  { id: "printed-ticket", label: "票根纸", swatch: "#e7d1a3" },
+  { edge: "soft", id: "warm-paper", label: "暖纸", swatch: "#f0dfbf" },
+  { edge: "deckled", id: "soft-fiber", label: "柔纤纸", swatch: "#f3ebd9" },
+  { edge: "ticket", id: "printed-ticket", label: "票根纸", swatch: "#e7d1a3" },
 ];
 
 const materialClassByPresetId: Record<MechanismMaterialPresetId, string> = {

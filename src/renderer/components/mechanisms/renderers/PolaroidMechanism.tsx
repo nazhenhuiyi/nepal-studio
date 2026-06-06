@@ -22,11 +22,7 @@ import {
   slotAssetSource,
   slotText,
 } from "../data/mechanism-data";
-import {
-  defaultPageTextPlacement,
-  resolvePageTextPlacement,
-  resolvePageTextStyle,
-} from "../canvas/page-layout";
+import { createPageTextNode } from "../canvas/page-text-node";
 
 const cameraLeft = 130;
 const cameraTop = 110;
@@ -59,11 +55,9 @@ const dateLabelLimit = 12;
 
 export function PolaroidMechanism({
   assets,
-  canvasOuterClassName,
   canvasMode,
   interactionState = "default",
   page,
-  paperPreset,
 }: MechanismRendererProps) {
   const isCanvasEditing = canvasMode === "edit";
   const slots = resolvedMechanismSlots(page.mechanism);
@@ -179,8 +173,6 @@ export function PolaroidMechanism({
 
   return (
     <MechanismCanvasFrame
-      assets={assets}
-      page={page}
       aria-label={`${fieldText(page.title) || "拍立得页"}，按下快门洗出照片，点击相纸查看背面留言`}
       className={cn(
         "select-none bg-[#eef4f6] outline-none",
@@ -190,8 +182,6 @@ export function PolaroidMechanism({
       data-polaroid-state={
         isCardVisible ? (isFlipped ? "printed-back" : "printed-front") : "camera"
       }
-      outerClassName={canvasOuterClassName}
-      paperPreset={paperPreset}
       role={isCanvasEditing ? "img" : "application"}
       tabIndex={isCanvasEditing ? -1 : 0}
       onKeyDown={isCanvasEditing ? undefined : handleKeyDown}
@@ -966,14 +956,14 @@ function createPolaroidTextNodes(
   hintTextNodes: PageTextLayerNode[];
 } {
   const frontTextNodes: PageTextLayerNode[] = [
-    createTextNode(page, {
+    createPageTextNode(page, {
       binding: captionBinding,
       hidden: captionHidden,
       label: "照片短句",
       text: captionText,
       variant: "polaroid-caption",
     }),
-    createTextNode(page, {
+    createPageTextNode(page, {
       binding: dateBinding,
       hidden: dateHidden,
       label: "日期标签",
@@ -982,7 +972,7 @@ function createPolaroidTextNodes(
     }),
   ];
   const backTextNodes: PageTextLayerNode[] = [
-    createTextNode(page, {
+    createPageTextNode(page, {
       binding: backNoteBinding,
       hidden: backNoteHidden,
       label: "背面隐藏话",
@@ -991,7 +981,7 @@ function createPolaroidTextNodes(
     }),
   ];
   const hintTextNodes: PageTextLayerNode[] = [
-    createTextNode(page, {
+    createPageTextNode(page, {
       binding: hintBinding,
       hidden: hintHidden,
       label: "快门提示",
@@ -1004,31 +994,6 @@ function createPolaroidTextNodes(
     backTextNodes,
     frontTextNodes,
     hintTextNodes,
-  };
-}
-
-function createTextNode(
-  page: MechanismRendererProps["page"],
-  {
-    binding,
-    hidden,
-    label,
-    text,
-    variant,
-  }: Pick<PageTextLayerNode, "binding" | "hidden" | "label" | "text" | "variant">
-): PageTextLayerNode {
-  return {
-    binding,
-    hidden,
-    label,
-    placement: resolvePageTextPlacement(
-      page,
-      binding,
-      defaultPageTextPlacement(page, binding)
-    ),
-    style: resolvePageTextStyle(page, binding),
-    text,
-    variant,
   };
 }
 

@@ -10,17 +10,12 @@ import type {
   MechanismMaterialPresetId,
   Page,
   PageDecorationAnchor,
-  PageLayoutPlacement,
   PageTextBinding,
   SlotValue,
 } from "@shared/types";
 import type { PageSurfaceItem } from "./PageSurfaceLayer";
 import type { PageTextLayerNode } from "./PageTextLayer";
-import {
-  resolvePageTextExpression,
-  resolvePageTextPlacement,
-  resolvePageTextStyle,
-} from "./page-layout";
+import { createPageTextNode } from "./page-text-node";
 import {
   assetImageSource,
   fieldText,
@@ -60,33 +55,22 @@ export function buildPageTextSurfaceItems({
   page: Page;
 }): PageSurfaceItem[] {
   return nodes.map((node) => {
-    const placement = resolvePageTextPlacement(
-      page,
-      node.binding,
-      node.placement,
-      anchor
-    );
+    const resolvedNode = createPageTextNode(page, {
+      ...node,
+      anchor,
+      placement: node.placement,
+    });
 
     return {
       anchor,
       binding: node.binding,
       id: `${idPrefix}-${textSurfaceBindingId(node.binding)}`,
       label: node.label,
-      placement,
+      placement: resolvedNode.placement,
       renderAs: {
         editWhenEmpty,
         kind: "text-content" as const,
-        node: {
-          ...node,
-          expression: resolvePageTextExpression(
-            page,
-            node.binding,
-            node.expression,
-            anchor
-          ),
-          placement,
-          style: resolvePageTextStyle(page, node.binding, node.style, anchor),
-        },
+        node: resolvedNode,
       },
       role: "text" as const,
     };
@@ -168,30 +152,25 @@ function buildTextContentSurfaceItem({
   item: MechanismSurfaceTextContentTemplateItem;
   page: Page;
 }): PageSurfaceItem {
-  const surfacePlacement = resolvePageTextPlacement(
-    page,
-    item.binding,
-    item.placement,
-    item.anchor
-  );
   const text = textForBinding(page, item.binding);
+  const node = createPageTextNode(page, {
+    anchor: item.anchor,
+    binding: item.binding,
+    label: item.label,
+    placement: item.placement,
+    text: formatMechanismSurfaceText(text, item.format),
+    variant: item.variant,
+  });
 
   return {
     anchor: item.anchor,
     binding: item.binding,
     id: item.id,
     label: item.label,
-    placement: surfacePlacement,
+    placement: node.placement,
     renderAs: {
       kind: "text-content" as const,
-      node: createTextNode(page, {
-        binding: item.binding,
-        label: item.label,
-        placement: surfacePlacement,
-        text: formatMechanismSurfaceText(text, item.format),
-        variant: item.variant,
-        anchor: item.anchor,
-      }),
+      node,
     },
     role: "text" as const,
   };
@@ -227,29 +206,4 @@ function resolveSurfaceMaterialPreset(
     page.mechanism.variantId === "printed-ticket"
     ? page.mechanism.variantId
     : "warm-paper";
-}
-
-function createTextNode(
-  page: Page,
-  {
-    anchor,
-    binding,
-    label,
-    placement,
-    text,
-    variant,
-  }: Pick<PageTextLayerNode, "binding" | "label" | "text" | "variant"> & {
-    anchor: PageDecorationAnchor;
-    placement: PageLayoutPlacement;
-  }
-): PageTextLayerNode {
-  return {
-    binding,
-    expression: resolvePageTextExpression(page, binding, {}, anchor),
-    label,
-    placement,
-    style: resolvePageTextStyle(page, binding, {}, anchor),
-    text,
-    variant,
-  };
 }

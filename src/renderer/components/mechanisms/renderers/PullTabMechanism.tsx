@@ -8,10 +8,7 @@ import { MechanismCanvasFrame } from "../canvas/MechanismCanvasFrame";
 import { PageSurfaceTextLayer } from "../canvas/PageSurfaceTextLayer";
 import type { PageTextLayerNode } from "../canvas/PageTextLayer";
 import type { MechanismRendererProps } from "../registry/mechanism-renderer-types";
-import {
-  resolvePageTextPlacement,
-  resolvePageTextStyle,
-} from "../canvas/page-layout";
+import { createPageTextNode } from "../canvas/page-text-node";
 import {
   assetImageSource,
   fieldText,
@@ -85,11 +82,9 @@ const pullHintPlacement = {
 
 export function PullTabMechanism({
   assets,
-  canvasOuterClassName,
   canvasMode,
   interactionState = "default",
   page,
-  paperPreset,
 }: MechanismRendererProps) {
   const isCanvasEditing = canvasMode === "edit";
   const pullMotion = useDragToOpen({
@@ -104,7 +99,7 @@ export function PullTabMechanism({
     page.mechanism.variantId
   );
   const materialPreset = getMechanismMaterialPreset(materialPresetId);
-  const paperEdge = paperEdgeForMaterial(materialPreset.id);
+  const paperEdge = materialPreset.edge;
   const hasTicketDetails = materialPreset.id === "printed-ticket";
   const slots = resolvedMechanismSlots(page.mechanism);
   const pullCardAsset = slotAsset(assets, slots, "pullCard");
@@ -139,8 +134,6 @@ export function PullTabMechanism({
 
   return (
     <MechanismCanvasFrame
-      assets={assets}
-      page={page}
       aria-label={`${fieldText(page.title) || "抽拉票根页"}，拉动盒盖查看口袋里的票根`}
       className={cn(
         "select-none outline-none",
@@ -150,8 +143,6 @@ export function PullTabMechanism({
       data-pull-tab-material={materialPreset.id}
       data-pull-tab-state={pullState}
       data-pull-tab-structure="dom-svg"
-      outerClassName={canvasOuterClassName}
-      paperPreset={paperPreset}
       role={isCanvasEditing ? "img" : "application"}
       tabIndex={isCanvasEditing ? -1 : 0}
       onClick={isCanvasEditing ? undefined : pullMotion.stageHandlers.onClick}
@@ -328,7 +319,7 @@ function createPullTabTextNodes(
 } {
   return {
     cardTextNodes: [
-      createTextNode(page, {
+      createPageTextNode(page, {
         anchor: pullCardAnchor,
         binding: pullCardTextBinding,
         label: "票根竖排文字",
@@ -341,7 +332,7 @@ function createPullTabTextNodes(
       }),
     ],
     hintTextNodes: [
-      createTextNode(page, {
+      createPageTextNode(page, {
         binding: pullHintBinding,
         label: "抽拉提示",
         placement: pullHintPlacement,
@@ -349,29 +340,6 @@ function createPullTabTextNodes(
         variant: "gift-hint",
       }),
     ],
-  };
-}
-
-function createTextNode(
-  page: MechanismRendererProps["page"],
-  {
-    anchor,
-    binding,
-    label,
-    placement,
-    text,
-    variant,
-  }: Pick<PageTextLayerNode, "binding" | "label" | "placement" | "text" | "variant"> & {
-    anchor?: PageDecorationAnchor;
-  }
-): PageTextLayerNode {
-  return {
-    binding,
-    label,
-    placement: resolvePageTextPlacement(page, binding, placement, anchor),
-    style: resolvePageTextStyle(page, binding, {}, anchor),
-    text,
-    variant,
   };
 }
 
@@ -617,18 +585,4 @@ function TicketPerforations({
       ))}
     </>
   );
-}
-
-function paperEdgeForMaterial(
-  presetId: MechanismMaterialPresetId
-): MechanismPaperEdge {
-  if (presetId === "printed-ticket") {
-    return "ticket";
-  }
-
-  if (presetId === "soft-fiber") {
-    return "deckled";
-  }
-
-  return "soft";
 }

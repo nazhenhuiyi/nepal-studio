@@ -19,11 +19,7 @@ import {
   slotAssetSource,
   slotText,
 } from "../data/mechanism-data";
-import {
-  defaultPageTextPlacement,
-  resolvePageTextPlacement,
-  resolvePageTextStyle,
-} from "../canvas/page-layout";
+import { createPageTextNode } from "../canvas/page-text-node";
 
 type DoorGeometry = {
   height: number;
@@ -68,11 +64,9 @@ const doorTextLimit = 12;
 
 export function OpenWindowMechanism({
   assets,
-  canvasOuterClassName,
   canvasMode,
   interactionState = "default",
   page,
-  paperPreset,
 }: MechanismRendererProps) {
   const [isOpen, setIsOpen] = useState(false);
   const isCanvasEditing = canvasMode === "edit";
@@ -168,16 +162,12 @@ export function OpenWindowMechanism({
 
   return (
     <MechanismCanvasFrame
-      assets={assets}
-      page={page}
       aria-label={`${fieldText(page.title) || "开窗页"}，点击打开窗户查看里面的画面`}
       className={cn(
         "select-none bg-[#f2e4c8] outline-none",
         isCanvasEditing ? "cursor-default" : "cursor-pointer"
       )}
       data-open-window-state={windowState}
-      outerClassName={canvasOuterClassName}
-      paperPreset={paperPreset}
       role={isCanvasEditing ? "img" : "application"}
       tabIndex={isCanvasEditing ? -1 : 0}
       onClick={isCanvasEditing ? undefined : toggleOpen}
@@ -438,14 +428,14 @@ function createOpenWindowTextNodes(
   stageTextNodes: PageTextLayerNode[];
 } {
   const stageTextNodes = [
-    createTextNode(page, {
+    createPageTextNode(page, {
       binding: titleBinding,
       hidden: titleHidden,
       label: "窗上标题",
       text: titleText,
       variant: "open-window-title",
     }),
-    createTextNode(page, {
+    createPageTextNode(page, {
       binding: hintBinding,
       hidden: hintHidden,
       label: "开窗提示",
@@ -454,7 +444,7 @@ function createOpenWindowTextNodes(
     }),
   ];
   const revealTextNodes = [
-    createTextNode(page, {
+    createPageTextNode(page, {
       binding: insideNoteBinding,
       hidden: insideNoteHidden,
       label: "窗内短句",
@@ -463,7 +453,7 @@ function createOpenWindowTextNodes(
     }),
   ];
   const leftDoorTextNodes = [
-    createTextNode(page, {
+    createPageTextNode(page, {
       binding: leftDoorBinding,
       hidden: leftDoorHidden,
       label: "左窗扇文字",
@@ -472,7 +462,7 @@ function createOpenWindowTextNodes(
     }),
   ];
   const rightDoorTextNodes = [
-    createTextNode(page, {
+    createPageTextNode(page, {
       binding: rightDoorBinding,
       hidden: rightDoorHidden,
       label: "右窗扇文字",
@@ -486,31 +476,6 @@ function createOpenWindowTextNodes(
     revealTextNodes,
     rightDoorTextNodes,
     stageTextNodes,
-  };
-}
-
-function createTextNode(
-  page: MechanismRendererProps["page"],
-  {
-    binding,
-    hidden,
-    label,
-    text,
-    variant,
-  }: Pick<PageTextLayerNode, "binding" | "hidden" | "label" | "text" | "variant">
-): PageTextLayerNode {
-  return {
-    binding,
-    hidden,
-    label,
-    placement: resolvePageTextPlacement(
-      page,
-      binding,
-      defaultPageTextPlacement(page, binding)
-    ),
-    style: resolvePageTextStyle(page, binding),
-    text,
-    variant,
   };
 }
 

@@ -19,17 +19,12 @@ import {
 import {
   defaultEmotionStaticTextExpression,
   defaultEmotionStaticTextStyle,
-  defaultPageTextPlacement,
-  resolvePageTextExpression,
-  resolvePageTextPlacement,
-  resolvePageTextStyle,
 } from "../canvas/page-layout";
+import { createPageTextNode } from "../canvas/page-text-node";
 
 export function EmotionStaticMechanism({
   assets,
-  canvasOuterClassName,
   page,
-  paperPreset,
 }: MechanismRendererProps) {
   const variantId = resolveEmotionStaticVariantId(page.mechanism.variantId);
   const textNodes = createEmotionStaticTextNodes(page);
@@ -38,11 +33,7 @@ export function EmotionStaticMechanism({
 
   return (
     <MechanismCanvasFrame
-      assets={assets}
-      page={page}
       className="bg-[#fbf7ee]"
-      outerClassName={canvasOuterClassName}
-      paperPreset={paperPreset}
       data-emotion-static-variant={variantId}
     >
       <StaticPaperBase variantId={variantId} />
@@ -311,27 +302,14 @@ function createEmotionStaticTextNodes(
       slotId: slot.id,
     };
 
-    return {
+    return createPageTextNode(page, {
       binding,
+      expression: defaultEmotionStaticTextExpression(page, binding),
       hidden: false,
       label: slot.label,
-      placement: resolvePageTextPlacement(
-        page,
-        binding,
-        defaultPageTextPlacement(page, binding)
-      ),
-      style: resolvePageTextStyle(
-        page,
-        binding,
-        defaultEmotionStaticTextStyle(page, binding)
-      ),
-      expression: resolvePageTextExpression(
-        page,
-        binding,
-        defaultEmotionStaticTextExpression(page, binding)
-      ),
+      style: defaultEmotionStaticTextStyle(page, binding),
       text: slotText(slots, slot.id),
       variant: slot.textLayerVariant,
-    };
+    });
   });
 }

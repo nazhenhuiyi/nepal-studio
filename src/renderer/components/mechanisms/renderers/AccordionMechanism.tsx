@@ -30,10 +30,9 @@ import {
   slotText,
 } from "../data/mechanism-data";
 import {
-  defaultPageTextPlacement,
-  resolvePageTextPlacement,
   resolvePageTextStyle,
 } from "../canvas/page-layout";
+import { createPageTextNode } from "../canvas/page-text-node";
 import {
   defaultPageTextFontFamily,
   styleForPageText,
@@ -66,11 +65,9 @@ const assetTypeLabels: Partial<Record<Asset["type"], string>> = {
 
 export function AccordionMechanism({
   assets,
-  canvasOuterClassName,
   canvasMode,
   interactionState = "default",
   page,
-  paperPreset,
 }: MechanismRendererProps) {
   const variantConfig = getAccordionVariantConfig(page.mechanism.variantId);
   const closedProgress = variantConfig.motion.closedProgress;
@@ -265,15 +262,11 @@ export function AccordionMechanism({
 
   return (
     <MechanismCanvasFrame
-      assets={assets}
-      page={page}
       aria-label={`${fieldText(page.title) || "风琴展开页"}，横向拉开纸带查看五段连续记忆`}
       className={cn(
         "select-none outline-none",
         isCanvasEditing ? "cursor-default" : "cursor-grab active:cursor-grabbing"
       )}
-      outerClassName={canvasOuterClassName}
-      paperPreset={paperPreset}
       role={isCanvasEditing ? "img" : "application"}
       style={{ backgroundColor: variantConfig.canvasBackground }}
       tabIndex={isCanvasEditing ? -1 : 0}
@@ -580,7 +573,7 @@ function createAccordionTitleTextNodes(
   }
 ): PageTextLayerNode[] {
   return [
-    createTextNode(page, {
+    createPageTextNode(page, {
       binding: titleBinding,
       hidden: titleHidden,
       label: "标题",
@@ -588,31 +581,6 @@ function createAccordionTitleTextNodes(
       variant: "accordion-title",
     }),
   ];
-}
-
-function createTextNode(
-  page: MechanismRendererProps["page"],
-  {
-    binding,
-    hidden,
-    label,
-    text,
-    variant,
-  }: Pick<PageTextLayerNode, "binding" | "hidden" | "label" | "text" | "variant">
-): PageTextLayerNode {
-  return {
-    binding,
-    hidden,
-    label,
-    placement: resolvePageTextPlacement(
-      page,
-      binding,
-      defaultPageTextPlacement(page, binding)
-    ),
-    style: resolvePageTextStyle(page, binding),
-    text,
-    variant,
-  };
 }
 
 function createAccordionFolds(

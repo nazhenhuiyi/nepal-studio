@@ -16,16 +16,11 @@ import {
   SurfaceAnchorSlot,
 } from "@/components/mechanisms/canvas/PageSurfacePortal";
 import { buildPageSurfaceItems } from "./page-surface-items";
-import type { Asset, Page } from "@shared/types";
-import type { CanvasPaperPreset } from "./canvas-paper";
+import { useMechanismCanvasContext } from "./mechanism-canvas-context";
 import paperSurfaceStyles from "@/components/paper/PaperSurface.module.css";
 
 type MechanismCanvasFrameProps = HTMLAttributes<HTMLDivElement> & {
-  assets: Asset[];
   children: ReactNode;
-  outerClassName?: string;
-  page: Page;
-  paperPreset?: CanvasPaperPreset;
 };
 
 export const MECHANISM_CANVAS_WIDTH = 720;
@@ -38,17 +33,15 @@ export const MechanismCanvasFrame = forwardRef<
   MechanismCanvasFrameProps
 >(function MechanismCanvasFrame(
   {
-    assets,
     children,
     className,
-    outerClassName,
-    page,
-    paperPreset,
     style,
     ...frameProps
   },
   ref
 ) {
+  const { assets, canvasOuterClassName, page, paperPreset } =
+    useMechanismCanvasContext();
   const viewportRef = useRef<HTMLElement>(null);
   const [scale, setScale] = useState(1);
 
@@ -107,7 +100,7 @@ export const MechanismCanvasFrame = forwardRef<
   return (
     <section
       ref={viewportRef}
-      className={cn("grid w-full justify-center", outerClassName)}
+      className={cn("grid w-full justify-center", canvasOuterClassName)}
     >
       <div className="relative min-h-0" style={wrapperStyle}>
         <div

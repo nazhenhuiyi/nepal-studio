@@ -21,11 +21,7 @@ import {
   slotAssetSource,
   slotText,
 } from "../data/mechanism-data";
-import {
-  defaultPageTextPlacement,
-  resolvePageTextPlacement,
-  resolvePageTextStyle,
-} from "../canvas/page-layout";
+import { createPageTextNode } from "../canvas/page-text-node";
 
 type PocketCard = {
   accent: string;
@@ -106,11 +102,9 @@ const pocketFrontPlacement = {
 
 export function PocketMechanism({
   assets,
-  canvasOuterClassName,
   canvasMode,
   interactionState = "default",
   page,
-  paperPreset,
 }: MechanismRendererProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [advanceDirection, setAdvanceDirection] = useState<1 | -1>(1);
@@ -272,16 +266,12 @@ export function PocketMechanism({
 
   return (
     <MechanismCanvasFrame
-      assets={assets}
-      page={page}
       aria-label={`${fieldText(page.title) || "口袋页"}，点击从纸口袋里抽出记忆卡片`}
       className={cn(
         "select-none bg-[#f3ead8] outline-none",
         isCanvasEditing ? "cursor-default" : "cursor-pointer"
       )}
       data-pocket-state={pocketState}
-      outerClassName={canvasOuterClassName}
-      paperPreset={paperPreset}
       role={isCanvasEditing ? "img" : "application"}
       tabIndex={isCanvasEditing ? -1 : 0}
       onClick={isCanvasEditing ? undefined : handleStageClick}
@@ -443,14 +433,14 @@ function createPocketTextNodes(
   stageTextNodes: PageTextLayerNode[];
 } {
   const stageTextNodes: PageTextLayerNode[] = [
-    createTextNode(page, {
+    createPageTextNode(page, {
       binding: labelBinding,
       hidden: labelHidden,
       label: "口袋标签",
       text: labelText,
       variant: "pocket-label",
     }),
-    createTextNode(page, {
+    createPageTextNode(page, {
       binding: hintBinding,
       hidden: hintHidden,
       label: "抽卡提示",
@@ -459,7 +449,7 @@ function createPocketTextNodes(
     }),
   ];
   const cardTextNodes: PageTextLayerNode[] = [
-    createTextNode(page, {
+    createPageTextNode(page, {
       binding: cardNoteBinding,
       hidden: cardNoteHidden,
       label: "抽出卡片文字",
@@ -471,31 +461,6 @@ function createPocketTextNodes(
   return {
     cardTextNodes,
     stageTextNodes,
-  };
-}
-
-function createTextNode(
-  page: MechanismRendererProps["page"],
-  {
-    binding,
-    hidden,
-    label,
-    text,
-    variant,
-  }: Pick<PageTextLayerNode, "binding" | "hidden" | "label" | "text" | "variant">
-): PageTextLayerNode {
-  return {
-    binding,
-    hidden,
-    label,
-    placement: resolvePageTextPlacement(
-      page,
-      binding,
-      defaultPageTextPlacement(page, binding)
-    ),
-    style: resolvePageTextStyle(page, binding),
-    text,
-    variant,
   };
 }
 

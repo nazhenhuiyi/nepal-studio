@@ -10,18 +10,12 @@ import {
 import type { MechanismRendererProps } from "../registry/mechanism-renderer-types";
 import { PageSurfaceTextLayer } from "../canvas/PageSurfaceTextLayer";
 import type { PageTextLayerNode } from "../canvas/PageTextLayer";
-import {
-  defaultPageTextPlacement,
-  resolvePageTextPlacement,
-  resolvePageTextStyle,
-} from "../canvas/page-layout";
+import { createPageTextNode } from "../canvas/page-text-node";
 
 export function CoverMechanism({
   assets,
-  canvasOuterClassName,
   canvasMode,
   page,
-  paperPreset,
 }: MechanismRendererProps) {
   const slots = resolvedMechanismSlots(page.mechanism);
   const isBirthdayVariant = page.mechanism.variantId === "birthday-handmade";
@@ -41,12 +35,8 @@ export function CoverMechanism({
 
   return (
     <MechanismCanvasFrame
-      assets={assets}
-      page={page}
       aria-label={bookTitle || "记忆书封面"}
       className="select-none overflow-hidden bg-[#1a1713]"
-      outerClassName={canvasOuterClassName}
-      paperPreset={paperPreset}
       role={canvasMode === "edit" ? "img" : "group"}
     >
       {coverImageSource ? (
@@ -106,21 +96,21 @@ function createCoverTextNodes(
   }
 ): PageTextLayerNode[] {
   return [
-    createTextNode(page, {
+    createPageTextNode(page, {
       binding: mechanismSlotBinding("bookTitle"),
       hidden: bookTitleHidden,
       label: "书名",
       text: bookTitle,
       variant: "cover-title",
     }),
-    createTextNode(page, {
+    createPageTextNode(page, {
       binding: mechanismSlotBinding("subtitle"),
       hidden: subtitleHidden,
       label: "副标题",
       text: subtitle,
       variant: "cover-subtitle",
     }),
-    createTextNode(page, {
+    createPageTextNode(page, {
       binding: mechanismSlotBinding("openingHint"),
       hidden: openingHintHidden,
       label: "进入提示",
@@ -128,31 +118,6 @@ function createCoverTextNodes(
       variant: "cover-hint",
     }),
   ];
-}
-
-function createTextNode(
-  page: MechanismRendererProps["page"],
-  {
-    binding,
-    hidden,
-    label,
-    text,
-    variant,
-  }: Pick<PageTextLayerNode, "binding" | "hidden" | "label" | "text" | "variant">
-): PageTextLayerNode {
-  return {
-    binding,
-    hidden,
-    label,
-    placement: resolvePageTextPlacement(
-      page,
-      binding,
-      defaultPageTextPlacement(page, binding)
-    ),
-    style: resolvePageTextStyle(page, binding),
-    text,
-    variant,
-  };
 }
 
 function mechanismSlotBinding(slotId: string): PageTextBinding {
