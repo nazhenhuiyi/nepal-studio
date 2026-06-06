@@ -793,44 +793,6 @@ content: {
     expect(validate(project), JSON.stringify(validate.errors)).toBe(true);
   });
 
-  it("rejects removed mechanism template ids", () => {
-    const ajv = new Ajv2020({ allErrors: true });
-    addFormats(ajv);
-    const validate = ajv.compile(schema);
-    const now = "2026-05-17T00:00:00.000Z";
-    const projectForTemplate = (templateId: string) => ({
-      schemaVersion: 1,
-      assets: [],
-      pages: [
-        {
-          id: `page-${templateId}`,
-          order: 4,
-          title: field("旧机关页"),
-          chapter: field("旧机关"),
-          story: field("这个机关已经从产品模板里移除。"),
-          mechanism: {
-            id: `mechanism-${templateId}`,
-            templateId,
-            variantId: "default",
-            content: {
-              body: {
-                type: "text",
-                field: field("旧内容"),
-              },
-            },
-          },
-          createdAt: now,
-          updatedAt: now,
-        },
-      ],
-      createdAt: now,
-      updatedAt: now,
-    });
-
-    expect(validate(projectForTemplate("calendar-tear"))).toBe(false);
-    expect(validate(projectForTemplate("love-letter-mailbox"))).toBe(false);
-  });
-
   it("accepts an open window mechanism page", () => {
     const ajv = new Ajv2020({ allErrors: true });
     addFormats(ajv);

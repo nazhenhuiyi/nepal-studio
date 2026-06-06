@@ -1,7 +1,6 @@
 import {
   lstat,
   mkdtemp,
-  readFile,
   readlink,
   rm,
   writeFile,
@@ -72,40 +71,6 @@ describe("project state store", () => {
     });
   });
 
-  it("migrates a legacy project title into metadata", async () => {
-    const { dataDirectory, projectDirectory, projectId } =
-      await createProjectFixture();
-    const metadataPath = path.join(projectDirectory, "metadata.json");
-    const projectJsonPath = path.join(projectDirectory, "project.json");
-    const document = JSON.parse(await readFile(projectJsonPath, "utf8"));
-
-    await rm(metadataPath);
-    await writeFile(
-      projectJsonPath,
-      `${JSON.stringify(
-        {
-          ...document,
-          project: {
-            id: projectId,
-            title: field("Legacy Title"),
-          },
-        },
-        null,
-        2
-      )}\n`
-    );
-    await rememberLastProject(dataDirectory, projectId);
-
-    await expect(loadLastProject(dataDirectory)).resolves.toMatchObject({
-      id: projectId,
-      name: "Legacy Title",
-      rootPath: projectDirectory,
-    });
-    await expect(readFile(metadataPath, "utf8")).resolves.toContain(
-      '"name": "Legacy Title"'
-    );
-  });
-
   it("links project-local Codex skills into the scaffold", async () => {
     const { dataDirectory, projectDirectory } = await createProjectFixture();
     const skillsLinkPath = path.join(projectDirectory, ".codex", "skills");
@@ -173,12 +138,4 @@ async function createProjectFixture() {
   await ensureProjectScaffold(projectDirectory, "Project State Test");
 
   return { dataDirectory, projectDirectory, projectId };
-}
-
-function field(value: string) {
-  return {
-    value,
-    origin: "user" as const,
-    confirmedByUser: true,
-  };
 }

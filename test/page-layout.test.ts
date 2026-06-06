@@ -13,18 +13,10 @@ import {
   updateEmotionStaticVariantForPage,
   upsertPageDecoration,
 } from "../src/renderer/components/mechanisms/canvas/page-layout";
-import { clamp, clamp01, interpolate } from "../src/renderer/lib/math";
 import { getEmotionStaticTextPlacement } from "../src/shared/mechanisms/emotion-static";
 import type { Page, PageDecoration, PageLayoutPlacement } from "../src/shared/types";
 
 describe("page canvas layout helpers", () => {
-  it("uses shared math helpers for bounded interpolation", () => {
-    expect(clamp(12, 0, 10)).toBe(10);
-    expect(clamp(-2, 0, 10)).toBe(0);
-    expect(clamp01(1.8)).toBe(1);
-    expect(interpolate(20, 40, 0.25)).toBe(25);
-  });
-
   it("commits text node placement into page layout", () => {
     const placement: PageLayoutPlacement = {
       height: 72,

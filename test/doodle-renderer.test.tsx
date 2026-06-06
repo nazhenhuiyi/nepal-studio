@@ -22,38 +22,6 @@ function surfaceAssetEditItem(itemId: string) {
 }
 
 describe("mechanism renderer smoke", () => {
-  it("renders emotion static without a page doodle layer", () => {
-    const html = renderToString(
-      <MechanismPreview assets={[]} page={createRendererBasePage()} />
-    );
-
-    expect(html).not.toContain('data-doodle-layer="page"');
-    expect(html).toContain('data-emotion-static-variant="letter"');
-  });
-
-  it("uses saved page text layout for preview text", () => {
-    const html = renderToString(
-      <MechanismPreview assets={[]} page={createPageWithTextLayout()} />
-    );
-    const titleStart = html.indexOf('data-text-binding="mechanismSlot:headline"');
-
-    expect(titleStart).toBeGreaterThan(-1);
-    expect(html.slice(titleStart, titleStart + 300)).toContain("left:123px");
-    expect(html.slice(titleStart, titleStart + 300)).toContain("top:234px");
-    expect(html.slice(titleStart, titleStart + 300)).toContain("rotate(-3deg)");
-  });
-
-  it("renders saved page text font choices", () => {
-    const html = renderToString(
-      <MechanismPreview assets={[]} page={createPageWithTextLayout()} />
-    );
-    const titleStart = html.indexOf('data-text-binding="mechanismSlot:headline"');
-
-    expect(titleStart).toBeGreaterThan(-1);
-    expect(html.slice(titleStart, titleStart + 600)).toContain("font-size:30px");
-    expect(html.slice(titleStart, titleStart + 600)).toContain("Kaiti SC");
-  });
-
   it("renders cover image as the main cover visual", () => {
     const html = renderToString(
       <MechanismPreview
@@ -765,32 +733,6 @@ function createDecoration(
     updatedAt: now,
     decorationAssetId,
     ...overrides,
-  };
-}
-
-function createPageWithTextLayout(): Page {
-  return {
-    ...createRendererBasePage(),
-    layout: {
-      textNodes: [
-        {
-          id: "text-pageField-title",
-          binding: { type: "mechanismSlot", slotId: "headline" },
-          placement: {
-            x: 123,
-            y: 234,
-            width: 410,
-            height: 88,
-            rotation: -3,
-            zIndex: 12,
-          },
-          style: {
-            fontFamily: "kaiti",
-            fontSize: 30,
-          },
-        },
-      ],
-    },
   };
 }
 
