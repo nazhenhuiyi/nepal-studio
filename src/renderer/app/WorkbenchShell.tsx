@@ -907,9 +907,9 @@ export function WorkbenchShell() {
     recentGeneratedAssetId,
     projectAssetGenerationWarning,
     workspaceError,
-    onAddAttachments: (files) => void handleAddAttachments(files),
+    onAddAttachments: handleAddAttachments,
     onAddProjectAssetAttachments: (files) =>
-      void handleAddAttachments(files, "project-asset"),
+      handleAddAttachments(files, "project-asset"),
     onChatPanelStateChange: handleChatPanelStateChange,
     onCreateProject: handleCreateProject,
     onDraftChange: setDraft,

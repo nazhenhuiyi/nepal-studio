@@ -268,12 +268,12 @@ function composerCopyForTab(tab: WorkspaceTab) {
     case "Assets":
       return {
         placeholder: "先给几张照片、聊天截图、票据或地点线索...",
-        footerHint: "文件夹按钮会加入项目素材；图片按钮只作参考。",
+        footerHint: "粘贴或添加图片后选择用途：仅作参考，或加入素材。",
       };
     case "Memory":
       return {
         placeholder: "补充对象、关系、做这本书的原因，或讲一段真实记忆...",
-        footerHint: "图片默认作为参考图；用文件夹按钮才加入记忆素材。",
+        footerHint: "粘贴或添加图片后选择用途：仅作参考，或加入素材。",
       };
     case "Arrangement":
       return {

@@ -65,8 +65,8 @@ export type WorkbenchContextValue = {
   projectAssetGenerationWarning: string | null;
   chatPanelState: NonNullable<ProjectWorkspaceState["chatPanel"]>;
   workspaceError: string | null;
-  onAddAttachments: (files: File[]) => void;
-  onAddProjectAssetAttachments: (files: File[]) => void;
+  onAddAttachments: (files: File[]) => void | Promise<void>;
+  onAddProjectAssetAttachments: (files: File[]) => void | Promise<void>;
   onChatPanelStateChange: (
     chatPanelState: NonNullable<ProjectWorkspaceState["chatPanel"]>
   ) => void;
