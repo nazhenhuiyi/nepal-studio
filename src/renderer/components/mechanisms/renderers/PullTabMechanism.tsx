@@ -3,11 +3,26 @@ import type { ReactNode } from "react";
 import { SurfaceAnchorSlot } from "@/components/mechanisms/canvas/PageSurfacePortal";
 import { interpolate } from "@/lib/math";
 import { cn } from "@/lib/utils";
+import type { PageDecorationAnchor, PageTextBinding } from "@shared/types";
 import { MechanismCanvasFrame } from "../canvas/MechanismCanvasFrame";
+import { PageSurfaceTextLayer } from "../canvas/PageSurfaceTextLayer";
+import type { PageTextLayerNode } from "../canvas/PageTextLayer";
 import type { MechanismRendererProps } from "../registry/mechanism-renderer-types";
-import { fieldText } from "../data/mechanism-data";
+import {
+  resolvePageTextPlacement,
+  resolvePageTextStyle,
+} from "../canvas/page-layout";
+import {
+  assetImageSource,
+  fieldText,
+  resolvedMechanismSlots,
+  slotAsset,
+  slotText,
+} from "../data/mechanism-data";
+import { formatMechanismSurfaceText } from "@shared/mechanisms/surface-text-formatters";
 import {
   MechanismCreaseLine,
+  MechanismImageMaterialOverlay,
   MechanismPaperPart,
   MechanismPrintGrain,
   MechanismStageMaterial,
@@ -39,6 +54,34 @@ const lidWidth = 464;
 const lidHeight = 138;
 const lidClosedTop = 310;
 const lidOpenTop = 20;
+const pullCardAnchor = {
+  type: "mechanismPart",
+  partId: "pull-tab-card",
+} satisfies PageDecorationAnchor;
+const pullCardTextBinding = {
+  type: "mechanismSlot",
+  slotId: "pullCardText",
+} satisfies PageTextBinding;
+const pullHintBinding = {
+  type: "mechanismSlot",
+  slotId: "pullHint",
+} satisfies PageTextBinding;
+const pullCardTextPlacement = {
+  height: 154,
+  rotation: -1,
+  width: 118,
+  x: 58,
+  y: 130,
+  zIndex: 42,
+};
+const pullHintPlacement = {
+  height: 64,
+  rotation: -1,
+  width: 300,
+  x: 210,
+  y: 806,
+  zIndex: 48,
+};
 
 export function PullTabMechanism({
   assets,
@@ -63,10 +106,17 @@ export function PullTabMechanism({
   const materialPreset = getMechanismMaterialPreset(materialPresetId);
   const paperEdge = paperEdgeForMaterial(materialPreset.id);
   const hasTicketDetails = materialPreset.id === "printed-ticket";
+  const slots = resolvedMechanismSlots(page.mechanism);
+  const pullCardAsset = slotAsset(assets, slots, "pullCard");
+  const pullCardSource = assetImageSource(pullCardAsset);
+  const { cardTextNodes, hintTextNodes } = createPullTabTextNodes(page, {
+    pullCardText: slotText(slots, "pullCardText"),
+    pullHint: slotText(slots, "pullHint"),
+  });
 
   const boundedProgress = resolveInteractionProgress({
     interactionState,
-    localProgress: pullMotion.progress,
+    localProgress: isCanvasEditing ? openProgress : pullMotion.progress,
     openProgress,
   });
   const cardOffsetY = interpolate(
@@ -168,15 +218,20 @@ export function PullTabMechanism({
             <PullTabCard
               hasTicketDetails={hasTicketDetails}
               paperEdge={paperEdge}
+              pullCardSource={pullCardSource}
               presetId={materialPreset.id}
             />
             <SurfaceAnchorSlot
-              anchor={{ type: "mechanismPart", partId: "pull-tab-card" }}
-              surface="content"
-            />
-            <SurfaceAnchorSlot
-              anchor={{ type: "mechanismPart", partId: "pull-tab-card" }}
+              anchor={pullCardAnchor}
               surface="decorations"
+            />
+            <PageSurfaceTextLayer
+              anchor={pullCardAnchor}
+              className="z-[46]"
+              layerName="pull-tab-card"
+              nodes={cardTextNodes}
+              page={page}
+              renderEditOverlays={false}
             />
           </div>
         </motion.div>
@@ -214,7 +269,7 @@ export function PullTabMechanism({
             }}
           >
             <SurfaceAnchorSlot
-              anchor={{ type: "mechanismPart", partId: "pull-tab-card" }}
+              anchor={pullCardAnchor}
               surface="editOverlays"
             />
           </div>
@@ -243,6 +298,11 @@ export function PullTabMechanism({
           presetId={materialPreset.id}
         />
       </motion.button>
+      <PageSurfaceTextLayer
+        page={page}
+        layerName="pull-tab"
+        nodes={hintTextNodes}
+      />
     </MechanismCanvasFrame>
   );
 }
@@ -253,11 +313,76 @@ type PullTabMaterialProps = {
   presetId: MechanismMaterialPresetId;
 };
 
+function createPullTabTextNodes(
+  page: MechanismRendererProps["page"],
+  {
+    pullCardText,
+    pullHint,
+  }: {
+    pullCardText: string;
+    pullHint: string;
+  }
+): {
+  cardTextNodes: PageTextLayerNode[];
+  hintTextNodes: PageTextLayerNode[];
+} {
+  return {
+    cardTextNodes: [
+      createTextNode(page, {
+        anchor: pullCardAnchor,
+        binding: pullCardTextBinding,
+        label: "票根竖排文字",
+        placement: pullCardTextPlacement,
+        text: formatMechanismSurfaceText(
+          pullCardText,
+          "pull-card-vertical-columns"
+        ),
+        variant: "pull-card-vertical",
+      }),
+    ],
+    hintTextNodes: [
+      createTextNode(page, {
+        binding: pullHintBinding,
+        label: "抽拉提示",
+        placement: pullHintPlacement,
+        text: pullHint,
+        variant: "gift-hint",
+      }),
+    ],
+  };
+}
+
+function createTextNode(
+  page: MechanismRendererProps["page"],
+  {
+    anchor,
+    binding,
+    label,
+    placement,
+    text,
+    variant,
+  }: Pick<PageTextLayerNode, "binding" | "label" | "placement" | "text" | "variant"> & {
+    anchor?: PageDecorationAnchor;
+  }
+): PageTextLayerNode {
+  return {
+    binding,
+    label,
+    placement: resolvePageTextPlacement(page, binding, placement, anchor),
+    style: resolvePageTextStyle(page, binding, {}, anchor),
+    text,
+    variant,
+  };
+}
+
 function PullTabCard({
   hasTicketDetails,
   paperEdge,
+  pullCardSource,
   presetId,
-}: PullTabMaterialProps) {
+}: PullTabMaterialProps & {
+  pullCardSource?: string;
+}) {
   return (
     <MechanismPaperPart
       className="absolute inset-0 rounded-[10px] shadow-[0_16px_20px_rgba(56,39,18,0.18)]"
@@ -283,7 +408,29 @@ function PullTabCard({
         aria-hidden="true"
         className="absolute left-[18px] right-[18px] top-[76px] h-[178px] overflow-hidden rounded-[6px]"
         data-pull-tab-layer="ticket-asset-window"
-      />
+      >
+        {pullCardSource ? (
+          <>
+            <img
+              alt=""
+              className="absolute inset-0 size-full object-contain"
+              draggable={false}
+              src={pullCardSource}
+            />
+            <MechanismImageMaterialOverlay
+              className="opacity-[0.1]"
+              presetId={presetId}
+              source={pullCardSource}
+            />
+          </>
+        ) : (
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-[radial-gradient(circle_at_50%_26%,rgba(255,255,255,0.45),transparent_30%),linear-gradient(180deg,rgba(255,255,255,0.24),rgba(116,72,30,0.05))]"
+            data-pull-tab-layer="card-placeholder"
+          />
+        )}
+      </div>
       <div
         aria-hidden="true"
         className="absolute bottom-[24px] left-[26px] right-[26px] grid gap-[10px]"

@@ -58,7 +58,7 @@ describe("page surface item builder", () => {
     expect(textItem.renderAs.node.placement).toEqual(savedPlacement);
   });
 
-  it("keeps a surface asset-content item when pullCard has no bound asset", () => {
+  it("keeps a surface edit target item when pullCard has no bound asset", () => {
     const item = buildPullTabPageSurfaceItems(
       createPullTabPage({ includePullCard: false, variantId: "soft-fiber" })
     ).find((candidate) => candidate.id === "surface-item-pull-card");
@@ -70,13 +70,11 @@ describe("page surface item builder", () => {
       role: "primary-content",
     });
 
-    if (item?.renderAs.kind !== "asset-content") {
-      throw new Error("Expected pull-card asset-content item.");
+    if (item?.renderAs.kind !== "edit-target") {
+      throw new Error("Expected pull-card edit target item.");
     }
 
-    expect(item.renderAs.source).toBe("");
-    expect(item.renderAs.materialPresetId).toBe("soft-fiber");
-    expect(item.renderAs.placeholderLayerName).toBe("card-placeholder");
+    expect(item.renderAs.hasContent).toBe(false);
   });
 });
 

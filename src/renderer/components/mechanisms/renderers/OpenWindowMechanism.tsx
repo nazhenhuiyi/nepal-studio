@@ -79,6 +79,7 @@ export function OpenWindowMechanism({
   const isReviewActivated = interactionState === "activated";
   const progress =
     isCanvasEditing || isReviewActivated || isOpen ? openProgress : closedProgress;
+  const windowState = progress >= openProgress ? "open" : "closed";
   const revealTextAriaHidden =
     !isCanvasEditing && progress === closedProgress ? true : undefined;
   const slots = resolvedMechanismSlots(page.mechanism);
@@ -174,6 +175,7 @@ export function OpenWindowMechanism({
         "select-none bg-[#f2e4c8] outline-none",
         isCanvasEditing ? "cursor-default" : "cursor-pointer"
       )}
+      data-open-window-state={windowState}
       outerClassName={canvasOuterClassName}
       paperPreset={paperPreset}
       role={isCanvasEditing ? "img" : "application"}

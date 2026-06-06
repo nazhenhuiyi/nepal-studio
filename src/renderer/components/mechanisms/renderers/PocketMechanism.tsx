@@ -121,7 +121,12 @@ export function PocketMechanism({
   const cards = createPocketCards(slots, assets);
   const hasCards = cards.length > 0;
   const effectiveMotionPhase: PocketMotionPhase =
-    interactionState === "activated" && hasCards ? "open" : motionPhase;
+    isCanvasEditing && hasCards
+      ? "open"
+      : interactionState === "activated" && hasCards
+        ? "open"
+        : motionPhase;
+  const pocketState = hasCards ? effectiveMotionPhase : "empty";
   const normalizedActiveIndex = hasCards ? activeIndex % cards.length : 0;
   const activeCard = cards[normalizedActiveIndex] ?? cards[0];
   const cardDetailsVisible =
@@ -274,6 +279,7 @@ export function PocketMechanism({
         "select-none bg-[#f3ead8] outline-none",
         isCanvasEditing ? "cursor-default" : "cursor-pointer"
       )}
+      data-pocket-state={pocketState}
       outerClassName={canvasOuterClassName}
       paperPreset={paperPreset}
       role={isCanvasEditing ? "img" : "application"}

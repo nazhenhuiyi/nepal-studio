@@ -194,6 +194,17 @@ const openWindowTextPlacements = {
   },
 } satisfies Record<string, PageLayoutPlacement>;
 
+const pullTabTextPlacements = {
+  pullHint: {
+    height: 64,
+    rotation: -1,
+    width: 300,
+    x: 210,
+    y: 806,
+    zIndex: 48,
+  },
+} satisfies Record<string, PageLayoutPlacement>;
+
 type PageTextField = Extract<
   PageTextBinding,
   { type: "pageField" }
@@ -206,6 +217,7 @@ const fixedMechanismTextPlacements: Partial<
   "open-window": openWindowTextPlacements,
   pocket: pocketTextPlacements,
   polaroid: polaroidTextPlacements,
+  "pull-tab": pullTabTextPlacements,
 };
 
 const fixedPageFieldTextPlacements: Partial<

@@ -2,22 +2,6 @@ import type { Page } from "@shared/types";
 import { getMechanismTemplate } from "@shared/mechanisms/templates";
 import type { ReviewPageInteractionState } from "./nepal-app-tools";
 
-const primaryAssetHiddenByDefaultTemplateIds = new Set([
-  "accordion",
-  "open-window",
-  "pocket",
-  "polaroid",
-  "pull-tab",
-]);
-
-const activatedReviewStateTemplateIds = new Set([
-  "accordion",
-  "open-window",
-  "pocket",
-  "polaroid",
-  "pull-tab",
-]);
-
 export function collectReviewWarnings(
   page: Page,
   {
@@ -28,7 +12,7 @@ export function collectReviewWarnings(
   const template = getMechanismTemplate(page.mechanism.templateId);
   const hasActivatedReviewState =
     interactionState === "activated" &&
-    activatedReviewStateTemplateIds.has(page.mechanism.templateId);
+    Boolean(template?.review?.supportsActivatedState);
 
   if (template && template.interactionMode !== "none" && !hasActivatedReviewState) {
     warnings.push(
@@ -37,7 +21,7 @@ export function collectReviewWarnings(
   }
 
   if (
-    primaryAssetHiddenByDefaultTemplateIds.has(page.mechanism.templateId) &&
+    template?.review?.primaryAssetHiddenByDefault &&
     !hasActivatedReviewState
   ) {
     warnings.push(

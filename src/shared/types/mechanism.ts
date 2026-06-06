@@ -172,12 +172,18 @@ export type MechanismSurfaceDefinition = {
   items: MechanismSurfaceItem[];
 };
 
+export type MechanismReviewBehavior = {
+  primaryAssetHiddenByDefault?: boolean;
+  supportsActivatedState?: boolean;
+};
+
 export type MechanismTemplate = {
   bestFor: string[];
   description: string;
   contentSlots: MechanismContentSlot[];
   id: MechanismTemplateId;
   surface?: MechanismSurfaceDefinition;
+  review?: MechanismReviewBehavior;
   animationPattern:
     | "cover-open"
     | "static";

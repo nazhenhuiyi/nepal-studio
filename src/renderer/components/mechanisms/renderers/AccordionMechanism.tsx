@@ -115,29 +115,11 @@ export function AccordionMechanism({
   const closingNoteHidden = false;
 
   const hintText = slotText(slots, "pullHint");
-  const hintBinding: PageTextBinding = {
-    type: "mechanismSlot",
-    slotId: "pullHint",
-  };
   const hintHidden = false;
   const titleText = fieldText(page.title);
   const titleBinding: PageTextBinding = { type: "pageField", field: "title" };
   const titleHidden = false;
-  const {
-    closingNoteNodes,
-    foldCaptionNodes,
-    hintNodes,
-    titleNodes,
-  } = createAccordionTextNodes(page, {
-    closingNoteBinding,
-    closingNoteHidden,
-    closingNoteText,
-    foldCaptionBinding,
-    foldCaptionsHidden,
-    foldCaptionText,
-    hintBinding,
-    hintHidden,
-    hintText,
+  const titleNodes = createAccordionTitleTextNodes(page, {
     titleBinding,
     titleHidden,
     titleText,
@@ -479,12 +461,6 @@ export function AccordionMechanism({
       >
         <PageSurfaceTextLayer page={page} layerName="accordion-title" nodes={titleNodes} />
       </motion.div>
-      <PageSurfaceTextLayer
-        page={page}
-        layerName="accordion-manual-text"
-        nodes={[...foldCaptionNodes, ...closingNoteNodes, ...hintNodes]}
-        renderContent={false}
-      />
     </MechanismCanvasFrame>
   );
 }
@@ -591,42 +567,19 @@ function AccordionFoldPanel({
   );
 }
 
-function createAccordionTextNodes(
+function createAccordionTitleTextNodes(
   page: MechanismRendererProps["page"],
   {
-    closingNoteBinding,
-    closingNoteHidden,
-    closingNoteText,
-    foldCaptionBinding,
-    foldCaptionsHidden,
-    foldCaptionText,
-    hintBinding,
-    hintHidden,
-    hintText,
     titleBinding,
     titleHidden,
     titleText,
   }: {
-    closingNoteBinding: PageTextBinding;
-    closingNoteHidden: boolean;
-    closingNoteText: string;
-    foldCaptionBinding: PageTextBinding;
-    foldCaptionsHidden: boolean;
-    foldCaptionText: string;
-    hintBinding: PageTextBinding;
-    hintHidden: boolean;
-    hintText: string;
     titleBinding: PageTextBinding;
     titleHidden: boolean;
     titleText: string;
   }
-): {
-  closingNoteNodes: PageTextLayerNode[];
-  foldCaptionNodes: PageTextLayerNode[];
-  hintNodes: PageTextLayerNode[];
-  titleNodes: PageTextLayerNode[];
-} {
-  const titleNodes: PageTextLayerNode[] = [
+): PageTextLayerNode[] {
+  return [
     createTextNode(page, {
       binding: titleBinding,
       hidden: titleHidden,
@@ -635,40 +588,6 @@ function createAccordionTextNodes(
       variant: "accordion-title",
     }),
   ];
-  const foldCaptionNodes: PageTextLayerNode[] = [
-    createTextNode(page, {
-      binding: foldCaptionBinding,
-      hidden: foldCaptionsHidden,
-      label: "每折短句",
-      text: foldCaptionText,
-      variant: "body",
-    }),
-  ];
-  const closingNoteNodes: PageTextLayerNode[] = [
-    createTextNode(page, {
-      binding: closingNoteBinding,
-      hidden: closingNoteHidden,
-      label: "最后一折隐藏话",
-      text: closingNoteText,
-      variant: "accordion-closing-note",
-    }),
-  ];
-  const hintNodes: PageTextLayerNode[] = [
-    createTextNode(page, {
-      binding: hintBinding,
-      hidden: hintHidden,
-      label: "展开提示",
-      text: hintText,
-      variant: "accordion-hint",
-    }),
-  ];
-
-  return {
-    closingNoteNodes,
-    foldCaptionNodes,
-    hintNodes,
-    titleNodes,
-  };
 }
 
 function createTextNode(

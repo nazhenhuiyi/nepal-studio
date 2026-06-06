@@ -88,9 +88,7 @@ describe("pull-tab mechanism v2 renderer", () => {
       'data-surface-layer="mechanismPart:pull-tab-card::"'
     );
     expect(html).toContain('data-surface-layer-pass="content"');
-    expect(html).toContain('data-surface-item="surface-item-pull-card"');
-    expect(html).toContain('data-surface-item-render="asset-content"');
-    expect(html).toContain('data-surface-item-placeholder="card-placeholder"');
+    expect(html).toContain('data-pull-tab-layer="card-placeholder"');
     expect(html).toContain(
       'data-text-layer="surface:mechanismPart:pull-tab-card::"'
     );
@@ -159,6 +157,7 @@ describe("pull-tab mechanism v2 renderer", () => {
       'data-pull-tab-layer="card-edit-overlay-anchor"'
     );
 
+    expect(html).toContain('data-pull-tab-state="open"');
     expect(mechanismContentStart).toBeGreaterThan(-1);
     expect(pageEditLayerStart).toBeGreaterThan(mechanismContentStart);
     expect(pocketAnchorStart).toBeGreaterThan(mechanismContentStart);

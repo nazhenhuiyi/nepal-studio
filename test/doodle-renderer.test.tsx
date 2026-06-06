@@ -334,6 +334,7 @@ describe("mechanism renderer smoke", () => {
     );
 
     expect(html).toContain('data-open-window-layer="paper-panel"');
+    expect(html).toContain('data-open-window-state="open"');
     expect(imageStart).toBeGreaterThan(-1);
     expect(leftDoorStart).toBeGreaterThan(imageStart);
     expect(rightDoorStart).toBeGreaterThan(leftDoorStart);
@@ -356,6 +357,7 @@ describe("mechanism renderer smoke", () => {
     const revealStart = html.indexOf('data-open-window-layer="reveal-text"');
 
     expect(revealStart).toBeGreaterThan(-1);
+    expect(html).toContain('data-open-window-state="closed"');
     expect(html.slice(revealStart - 160, revealStart + 240)).toContain(
       'aria-hidden="true"'
     );
@@ -376,6 +378,7 @@ describe("mechanism renderer smoke", () => {
     const cardNoteStart = html.indexOf('data-text-binding="mechanismSlot:cardNote"');
 
     expect(html).toContain('data-pocket-layer="fan-cards"');
+    expect(html).toContain('data-pocket-state="open"');
     expect(html).toContain('data-pocket-layer="inner-shadow"');
     expect(activeCardStart).toBeGreaterThan(-1);
     expect(pocketFrontStart).toBeGreaterThan(activeCardStart);
@@ -416,6 +419,11 @@ describe("mechanism renderer smoke", () => {
         itemId: "surface-item-open-window-image",
         label: "窗后画面",
         page: createOpenWindowPage(),
+      },
+      {
+        itemId: "surface-item-pull-card",
+        label: "抽出的票根内容",
+        page: createPullTabPageWithCardText(),
       },
       {
         itemId: "surface-item-emotion-feature-asset",
@@ -469,6 +477,7 @@ describe("mechanism renderer smoke", () => {
     );
 
     expect(html).toContain('data-pocket-layer="fan-cards"');
+    expect(html).toContain('data-pocket-state="empty"');
     expect(html).toContain('data-pocket-layer="pocket-front"');
     expect(html).not.toContain('data-pocket-layer="active-card"');
     expect(html).not.toContain('data-pocket-card="');
@@ -503,9 +512,7 @@ describe("mechanism renderer smoke", () => {
     expect(html).toContain("拉开这一段");
     expect(html).not.toContain("路上的照片");
     expect(html).not.toContain("车票");
-    expect(html).toContain(surfaceEditItem("accordion-manual-text", "foldCaptions"));
-    expect(html).toContain(surfaceEditItem("accordion-manual-text", "closingNote"));
-    expect(html).toContain(surfaceEditItem("accordion-manual-text", "pullHint"));
+    expect(html).not.toContain('data-surface-layer-name="accordion-manual-text"');
   });
 
   it("renders accordion activated review state expanded", () => {

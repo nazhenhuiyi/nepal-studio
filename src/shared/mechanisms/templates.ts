@@ -3,6 +3,7 @@ import type {
   AssetCapability,
   AssetSlotValue,
   MechanismAssetSlot,
+  MechanismReviewBehavior,
   MechanismTemplate,
   MechanismTemplateId,
   MechanismTextSlot,
@@ -33,6 +34,11 @@ type AssetSlotInput = {
   maxItems?: number;
   provenanceRequirement?: MechanismAssetSlot["provenanceRequirement"];
 };
+
+const hiddenAssetActivatedReview = {
+  primaryAssetHiddenByDefault: true,
+  supportsActivatedState: true,
+} satisfies MechanismReviewBehavior;
 
 export const mechanismTemplates: MechanismTemplate[] = [
   {
@@ -118,6 +124,7 @@ export const mechanismTemplates: MechanismTemplate[] = [
         pocketFront: builtin("pocket-front"),
       }),
     ],
+    review: hiddenAssetActivatedReview,
     interactionMode: "click",
     animationPattern: "static",
     difficulty: 2,
@@ -164,6 +171,7 @@ export const mechanismTemplates: MechanismTemplate[] = [
         backgroundAsset: builtin("accordion-paper-page"),
       }),
     ],
+    review: hiddenAssetActivatedReview,
     interactionMode: "drag",
     animationPattern: "static",
     difficulty: 2,
@@ -191,9 +199,7 @@ export const mechanismTemplates: MechanismTemplate[] = [
         {
           anchor: { type: "mechanismPart", partId: "pull-tab-card" },
           id: "surface-item-pull-card",
-          imageFit: "contain",
           label: "抽出的票根内容",
-          materialPreset: "current",
           placement: {
             height: 178,
             rotation: 0,
@@ -202,8 +208,7 @@ export const mechanismTemplates: MechanismTemplate[] = [
             y: 76,
             zIndex: 32,
           },
-          placeholderLayerName: "card-placeholder",
-          renderAs: "asset-content",
+          renderAs: "edit-target",
           slotId: "pullCard",
         },
         {
@@ -223,22 +228,6 @@ export const mechanismTemplates: MechanismTemplate[] = [
           renderAs: "text-content",
           variant: "pull-card-vertical",
         },
-        {
-          anchor: { type: "page" },
-          binding: { type: "mechanismSlot", slotId: "pullHint" },
-          id: "surface-item-pull-hint",
-          label: "抽拉提示",
-          placement: {
-            height: 64,
-            rotation: -1,
-            width: 300,
-            x: 210,
-            y: 806,
-            zIndex: 48,
-          },
-          renderAs: "text-content",
-          variant: "gift-hint",
-        },
       ],
     },
     variants: [
@@ -246,6 +235,7 @@ export const mechanismTemplates: MechanismTemplate[] = [
       namedVariant("soft-fiber", "柔纤纸票根"),
       namedVariant("printed-ticket", "印刷票根"),
     ],
+    review: hiddenAssetActivatedReview,
     interactionMode: "drag",
     animationPattern: "static",
     difficulty: 2,
@@ -286,6 +276,7 @@ export const mechanismTemplates: MechanismTemplate[] = [
       ],
     },
     variants: [defaultVariant({ backgroundAsset: builtin("polaroid-paper-page") })],
+    review: hiddenAssetActivatedReview,
     interactionMode: "click",
     animationPattern: "static",
     difficulty: 2,
@@ -339,6 +330,7 @@ export const mechanismTemplates: MechanismTemplate[] = [
         noteStrip: builtin("open-window-note-strip"),
       }),
     ],
+    review: hiddenAssetActivatedReview,
     interactionMode: "click",
     animationPattern: "static",
     difficulty: 2,

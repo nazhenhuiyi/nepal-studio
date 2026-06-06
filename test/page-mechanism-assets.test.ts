@@ -74,7 +74,7 @@ describe("page mechanism asset helpers", () => {
     });
     expect(surfaceItem("pull-tab", "surface-item-pull-card")).toMatchObject({
       anchor: { type: "mechanismPart", partId: "pull-tab-card" },
-      renderAs: "asset-content",
+      renderAs: "edit-target",
       slotId: "pullCard",
     });
     expect(surfaceItem("cover", "surface-item-cover-image")).toMatchObject({

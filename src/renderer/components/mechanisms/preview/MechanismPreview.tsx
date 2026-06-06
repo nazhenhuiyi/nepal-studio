@@ -28,10 +28,7 @@ import {
   type CanvasNodeRef,
 } from "../canvas/page-layout";
 import { CanvasEditProvider } from "../canvas/CanvasEditProvider";
-import {
-  getMechanismPreviewCapability,
-  getMechanismRenderer,
-} from "../registry/mechanism-renderer-registry";
+import { getMechanismRenderer } from "../registry/mechanism-renderer-registry";
 import { resolveProjectAssetSources } from "@/lib/project-asset-source";
 import type {
   MechanismInteractionState,
@@ -181,9 +178,6 @@ function GenericMechanismPreview({
   paperPreset,
 }: MechanismRendererProps) {
   const template = getMechanismTemplate(page.mechanism.templateId);
-  const previewCapability = getMechanismPreviewCapability(
-    page.mechanism.templateId
-  );
   const title = fieldText(page.title);
   const bodySlot = firstTextSlot(page);
   const boundAssets = collectPageAssetRefs(page)
@@ -216,7 +210,7 @@ function GenericMechanismPreview({
           </div>
           <div className="grid gap-2">
             <p className="m-0 text-xs font-medium text-muted-foreground">
-              {previewCapability.label}
+              通用画布预览
             </p>
           </div>
           {boundAssets.length > 0 ? (
