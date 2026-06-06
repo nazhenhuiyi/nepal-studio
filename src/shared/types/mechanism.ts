@@ -24,7 +24,9 @@ export const MECHANISM_TEMPLATE_IDS = [
   "pull-tab",
   "polaroid",
   "open-window",
-  "emotion-static",
+  "emotion-static-letter",
+  "emotion-static-quote",
+  "emotion-static-material-note",
 ] as const;
 export type MechanismTemplateId = (typeof MECHANISM_TEMPLATE_IDS)[number];
 

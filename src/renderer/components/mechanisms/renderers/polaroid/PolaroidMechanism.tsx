@@ -10,10 +10,10 @@ import { motion } from "motion/react";
 import { SurfaceAnchorSlot } from "@/components/mechanisms/canvas/PageSurfacePortal";
 import { cn } from "@/lib/utils";
 import type { Asset, PageTextBinding } from "@shared/types";
-import { MechanismCanvasFrame } from "../canvas/MechanismCanvasFrame";
-import type { MechanismRendererProps } from "../registry/mechanism-renderer-types";
-import { PageSurfaceTextLayer } from "../canvas/PageSurfaceTextLayer";
-import type { PageTextLayerNode } from "../canvas/PageTextLayer";
+import { MechanismCanvasFrame } from "@/components/mechanisms/canvas/MechanismCanvasFrame";
+import type { MechanismRendererProps } from "@/components/mechanisms/registry/mechanism-renderer-types";
+import { PageSurfaceTextLayer } from "@/components/mechanisms/canvas/PageSurfaceTextLayer";
+import type { PageTextLayerNode } from "@/components/mechanisms/canvas/PageTextLayer";
 import {
   assetImageSource,
   fieldText,
@@ -21,8 +21,12 @@ import {
   slotAsset,
   slotAssetSource,
   slotText,
-} from "../data/mechanism-data";
-import { createPageTextNode } from "../canvas/page-text-node";
+} from "@/components/mechanisms/data/mechanism-data";
+import { createPageTextNode } from "@/components/mechanisms/canvas/page-text-node";
+import { mechanismSlotBinding } from "@shared/mechanisms/definition";
+import { polaroidParts } from "@shared/mechanisms/polaroid/anchors";
+import { polaroidVariantAssetSlots } from "@shared/mechanisms/polaroid/assets";
+import { polaroidSlots } from "@shared/mechanisms/polaroid/content";
 
 const cameraLeft = 130;
 const cameraTop = 110;
@@ -61,7 +65,10 @@ export function PolaroidMechanism({
 }: MechanismRendererProps) {
   const isCanvasEditing = canvasMode === "edit";
   const slots = resolvedMechanismSlots(page.mechanism);
-  const backNoteText = limitText(slotText(slots, "backNote"), backNoteLimit);
+  const backNoteText = limitText(
+    slotText(slots, polaroidSlots.backNote.id),
+    backNoteLimit
+  );
   const isReviewActivated = interactionState === "activated";
   const shouldShowActivatedBack = isReviewActivated && Boolean(backNoteText);
   const [isPrinted, setIsPrinted] = useState(isReviewActivated);
@@ -70,31 +77,25 @@ export function PolaroidMechanism({
   const isCardVisible = isCanvasEditing || isPrinted;
   const cameraSvgId = useId().replace(/:/g, "");
 
-  const captionText = limitText(slotText(slots, "photoCaption"), photoCaptionLimit);
-  const captionBinding: PageTextBinding = {
-    type: "mechanismSlot",
-    slotId: "photoCaption",
-  };
+  const captionText = limitText(
+    slotText(slots, polaroidSlots.photoCaption.id),
+    photoCaptionLimit
+  );
+  const captionBinding = mechanismSlotBinding(polaroidSlots.photoCaption);
   const captionHidden = false;
 
-  const dateText = limitText(slotText(slots, "dateLabel"), dateLabelLimit);
-  const dateBinding: PageTextBinding = {
-    type: "mechanismSlot",
-    slotId: "dateLabel",
-  };
+  const dateText = limitText(
+    slotText(slots, polaroidSlots.dateLabel.id),
+    dateLabelLimit
+  );
+  const dateBinding = mechanismSlotBinding(polaroidSlots.dateLabel);
   const dateHidden = false;
 
-  const backNoteBinding: PageTextBinding = {
-    type: "mechanismSlot",
-    slotId: "backNote",
-  };
+  const backNoteBinding = mechanismSlotBinding(polaroidSlots.backNote);
   const backNoteHidden = false;
 
-  const hintText = slotText(slots, "shutterHint");
-  const hintBinding: PageTextBinding = {
-    type: "mechanismSlot",
-    slotId: "shutterHint",
-  };
+  const hintText = slotText(slots, polaroidSlots.shutterHint.id);
+  const hintBinding = mechanismSlotBinding(polaroidSlots.shutterHint);
   const hintHidden = false;
   const { backTextNodes, frontTextNodes, hintTextNodes } =
     createPolaroidTextNodes(page, {
@@ -112,8 +113,12 @@ export function PolaroidMechanism({
       hintText,
     });
 
-  const backgroundSource = slotAssetSource(assets, slots, "backgroundAsset");
-  const photoAsset = slotAsset(assets, slots, "photoAsset");
+  const backgroundSource = slotAssetSource(
+    assets,
+    slots,
+    polaroidVariantAssetSlots.background
+  );
+  const photoAsset = slotAsset(assets, slots, polaroidSlots.photoAsset.id);
   const photoSource = assetImageSource(photoAsset);
   const photoDisplayMode = resolvePolaroidPhotoDisplayMode(photoAsset);
 
@@ -377,13 +382,7 @@ export function PolaroidMechanism({
             <CanvasOffsetLayer>
               <PageSurfaceTextLayer page={page} layerName="polaroid-front" nodes={frontTextNodes} />
             </CanvasOffsetLayer>
-            <SurfaceAnchorSlot
-              anchor={{
-                type: "mechanismPart",
-                partId: "polaroid-paper",
-                side: "front",
-              }}
-            />
+            <SurfaceAnchorSlot anchor={polaroidParts.front.anchor} />
           </div>
 
           <div
@@ -403,13 +402,7 @@ export function PolaroidMechanism({
             <CanvasOffsetLayer>
               <PageSurfaceTextLayer page={page} layerName="polaroid-back" nodes={backTextNodes} />
             </CanvasOffsetLayer>
-            <SurfaceAnchorSlot
-              anchor={{
-                type: "mechanismPart",
-                partId: "polaroid-paper",
-                side: "back",
-              }}
-            />
+            <SurfaceAnchorSlot anchor={polaroidParts.back.anchor} />
           </div>
         </div>
       </motion.button>

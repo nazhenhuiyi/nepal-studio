@@ -13,13 +13,18 @@ import { clamp, interpolate } from "@/lib/math";
 import { cn } from "@/lib/utils";
 import type { Asset, PageTextBinding, SlotValue } from "@shared/types";
 import {
+  accordionFoldAnchor,
+  accordionPullTabAnchorOption,
+} from "@shared/mechanisms/accordion/anchors";
+import { accordionVariantAssetSlots } from "@shared/mechanisms/accordion/assets";
+import {
   getAccordionVariantConfig,
   type AccordionVariantConfig,
-} from "../presets/accordion-variants";
-import { MechanismCanvasFrame } from "../canvas/MechanismCanvasFrame";
-import type { MechanismRendererProps } from "../registry/mechanism-renderer-types";
-import { PageSurfaceTextLayer } from "../canvas/PageSurfaceTextLayer";
-import type { PageTextLayerNode } from "../canvas/PageTextLayer";
+} from "@/components/mechanisms/presets/accordion-variants";
+import { MechanismCanvasFrame } from "@/components/mechanisms/canvas/MechanismCanvasFrame";
+import type { MechanismRendererProps } from "@/components/mechanisms/registry/mechanism-renderer-types";
+import { PageSurfaceTextLayer } from "@/components/mechanisms/canvas/PageSurfaceTextLayer";
+import type { PageTextLayerNode } from "@/components/mechanisms/canvas/PageTextLayer";
 import {
   assetDescription,
   assetImageSource,
@@ -28,15 +33,17 @@ import {
   slotAssetGroup,
   slotAssetSource,
   slotText,
-} from "../data/mechanism-data";
+} from "@/components/mechanisms/data/mechanism-data";
 import {
   resolvePageTextStyle,
-} from "../canvas/page-layout";
-import { createPageTextNode } from "../canvas/page-text-node";
+} from "@/components/mechanisms/canvas/page-text-layout";
+import { createPageTextNode } from "@/components/mechanisms/canvas/page-text-node";
 import {
   defaultPageTextFontFamily,
   styleForPageText,
-} from "../canvas/page-text-style";
+} from "@/components/mechanisms/canvas/page-text-style";
+import { accordionSlots } from "@shared/mechanisms/accordion/content";
+import { mechanismSlotBinding } from "@shared/mechanisms/definition";
 
 type DragState = {
   pointerId: number;
@@ -95,23 +102,17 @@ export function AccordionMechanism({
     isCanvasEditing || isReviewActivated ? openProgress : clamp(progress, 0, 1);
   const folds = createAccordionFolds(slots, assets, variantConfig);
 
-  const foldCaptionText = slotText(slots, "foldCaptions");
+  const foldCaptionText = slotText(slots, accordionSlots.foldCaptions.id);
   const foldCaptions = splitFoldCaptions(foldCaptionText, variantConfig.fold.count);
-  const foldCaptionBinding: PageTextBinding = {
-    type: "mechanismSlot",
-    slotId: "foldCaptions",
-  };
+  const foldCaptionBinding = mechanismSlotBinding(accordionSlots.foldCaptions);
   const foldCaptionsHidden = false;
   const foldCaptionStyle = resolveFoldCaptionStyle(page, foldCaptionBinding);
 
-  const closingNoteText = slotText(slots, "closingNote");
-  const closingNoteBinding: PageTextBinding = {
-    type: "mechanismSlot",
-    slotId: "closingNote",
-  };
+  const closingNoteText = slotText(slots, accordionSlots.closingNote.id);
+  const closingNoteBinding = mechanismSlotBinding(accordionSlots.closingNote);
   const closingNoteHidden = false;
 
-  const hintText = slotText(slots, "pullHint");
+  const hintText = slotText(slots, accordionSlots.pullHint.id);
   const hintHidden = false;
   const titleText = fieldText(page.title);
   const titleBinding: PageTextBinding = { type: "pageField", field: "title" };
@@ -122,7 +123,11 @@ export function AccordionMechanism({
     titleText,
   });
 
-  const backgroundSource = slotAssetSource(assets, slots, "backgroundAsset");
+  const backgroundSource = slotAssetSource(
+    assets,
+    slots,
+    accordionVariantAssetSlots.background
+  );
   const titleOpacity = interpolate(0.9, 1, boundedProgress);
   const pullTravel = interpolate(0, accordionTravel, boundedProgress);
   const closingNoteStyle = styleForPageText(
@@ -327,12 +332,7 @@ export function AccordionMechanism({
               progress={boundedProgress}
               variantConfig={variantConfig}
             >
-              <SurfaceAnchorSlot
-                anchor={{
-                  type: "mechanismPart",
-                  partId: `accordion-fold-${index}`,
-                }}
-              />
+              <SurfaceAnchorSlot anchor={accordionFoldAnchor(index)} />
             </AccordionFoldPanel>
           );
         })}
@@ -441,9 +441,7 @@ export function AccordionMechanism({
             </span>
           )}
         </span>
-        <SurfaceAnchorSlot
-          anchor={{ type: "mechanismPart", partId: "accordion-pull-tab" }}
-        />
+        <SurfaceAnchorSlot anchor={accordionPullTabAnchorOption.anchor} />
       </motion.button>
 
       <motion.div
@@ -588,7 +586,11 @@ function createAccordionFolds(
   assets: Asset[],
   variantConfig: AccordionVariantConfig
 ) {
-  const groupedAssets = slotAssetGroup(assets, slots, "accordionItems");
+  const groupedAssets = slotAssetGroup(
+    assets,
+    slots,
+    accordionSlots.accordionItems.id
+  );
   const assetFolds = groupedAssets
     .slice(0, variantConfig.fold.count)
     .map((asset, index) => assetToAccordionFold(asset, index, variantConfig));

@@ -32,10 +32,8 @@ import {
   MECHANISM_CANVAS_HEIGHT,
   MECHANISM_CANVAS_WIDTH,
 } from "@/components/mechanisms/canvas/MechanismCanvasFrame";
-import {
-  normalizePlacementRotation,
-  resolveCurrentPageTextPlacement,
-} from "@/components/mechanisms/canvas/page-layout";
+import { normalizePlacementRotation } from "@/components/mechanisms/canvas/canvas-placement";
+import { resolveCurrentPageTextPlacement } from "@/components/mechanisms/canvas/page-text-layout";
 import { pageDoodleLabel } from "./doodle-utils";
 import { getMechanismTemplate } from "@shared/mechanisms/templates";
 import { deriveSketchState, sketchReducer } from "@shared/sketch/reducer";

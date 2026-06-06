@@ -36,9 +36,9 @@ import {
 } from "@/components/decorations/decoration-assets";
 import {
   deletePageDecoration,
-  normalizePlacementRotation,
   upsertPageDecoration,
-} from "@/components/mechanisms/canvas/page-layout";
+} from "@/components/mechanisms/canvas/page-decoration-layout";
+import { normalizePlacementRotation } from "@/components/mechanisms/canvas/canvas-placement";
 import type {
   Asset,
   AssetCapability,

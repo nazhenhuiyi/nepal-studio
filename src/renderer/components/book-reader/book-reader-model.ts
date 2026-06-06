@@ -1,3 +1,5 @@
+import { coverSlots } from "@shared/mechanisms/cover/content";
+import { coverTemplateId } from "@shared/mechanisms/cover/template";
 import { getMechanismTemplate } from "@shared/mechanisms/templates";
 import type {
   Field,
@@ -369,11 +371,11 @@ function comparePageOrder(left: Page, right: Page) {
 }
 
 function isCoverPage(page: Page) {
-  return page.mechanism.templateId === "cover";
+  return page.mechanism.templateId === coverTemplateId;
 }
 
 function coverTitleForPage(page: Page) {
-  const bookTitleSlot = page.mechanism.content.bookTitle;
+  const bookTitleSlot = page.mechanism.content[coverSlots.bookTitle.id];
 
   if (bookTitleSlot?.type === "text") {
     return fieldText(bookTitleSlot.field);

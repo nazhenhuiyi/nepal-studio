@@ -314,7 +314,7 @@ describe("Nepal app tools", () => {
     });
 
     const byTemplate = await getPageLayoutSnapshot(fixture.context, {
-      templateIds: ["emotion-static"],
+      templateIds: ["emotion-static-letter"],
     });
     const byIntersection = await getPageLayoutSnapshot(fixture.context, {
       pageIds: ["page-photo", "page-emotion"],
@@ -325,7 +325,7 @@ describe("Nepal app tools", () => {
       expect.objectContaining({
         id: "page-emotion",
         title: "情绪页",
-        templateId: "emotion-static",
+        templateId: "emotion-static-letter",
         contentText: {
           body: expect.objectContaining({ value: "让这一页停一下。" }),
           headline: expect.objectContaining({ value: "柔软存档点" }),
@@ -1549,8 +1549,8 @@ function emotionStaticPage({
         tinyNote: { type: "text", field: field("soft save", "ai", false) },
       },
       id: `${id}-mechanism`,
-      templateId: "emotion-static",
-      variantId: "quote",
+      templateId: "emotion-static-letter",
+      variantId: "default",
     },
     ...(textNodes.length > 0
       ? {

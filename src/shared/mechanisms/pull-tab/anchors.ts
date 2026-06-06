@@ -1,12 +1,7 @@
-import { defineMechanismParts } from "@shared/mechanisms/definition";
-import type { PageDecorationAnchor } from "@shared/types";
-
-type PullTabDecorationAnchorOption = {
-  anchor: PageDecorationAnchor;
-  height: number;
-  label: string;
-  width: number;
-};
+import {
+  defineMechanismParts,
+  type MechanismDecorationAnchorOption,
+} from "@shared/mechanisms/definition";
 
 export const pullTabTemplateId = "pull-tab" as const;
 
@@ -26,4 +21,4 @@ export const pullTabParts = defineMechanismParts({
 export const pullTabDecorationAnchorOptions = [
   pullTabParts.pocket,
   pullTabParts.card,
-] satisfies PullTabDecorationAnchorOption[];
+] satisfies MechanismDecorationAnchorOption[];

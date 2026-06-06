@@ -8,10 +8,10 @@ import { motion } from "motion/react";
 import { SurfaceAnchorSlot } from "@/components/mechanisms/canvas/PageSurfacePortal";
 import { cn } from "@/lib/utils";
 import type { Asset, PageTextBinding, SlotValue } from "@shared/types";
-import { MechanismCanvasFrame } from "../canvas/MechanismCanvasFrame";
-import type { MechanismRendererProps } from "../registry/mechanism-renderer-types";
-import { PageSurfaceTextLayer } from "../canvas/PageSurfaceTextLayer";
-import type { PageTextLayerNode } from "../canvas/PageTextLayer";
+import { MechanismCanvasFrame } from "@/components/mechanisms/canvas/MechanismCanvasFrame";
+import type { MechanismRendererProps } from "@/components/mechanisms/registry/mechanism-renderer-types";
+import { PageSurfaceTextLayer } from "@/components/mechanisms/canvas/PageSurfaceTextLayer";
+import type { PageTextLayerNode } from "@/components/mechanisms/canvas/PageTextLayer";
 import {
   assetDescription,
   assetImageSource,
@@ -20,8 +20,12 @@ import {
   slotAssetGroup,
   slotAssetSource,
   slotText,
-} from "../data/mechanism-data";
-import { createPageTextNode } from "../canvas/page-text-node";
+} from "@/components/mechanisms/data/mechanism-data";
+import { createPageTextNode } from "@/components/mechanisms/canvas/page-text-node";
+import { mechanismSlotBinding } from "@shared/mechanisms/definition";
+import { pocketParts } from "@shared/mechanisms/pocket/anchors";
+import { pocketVariantAssetSlots } from "@shared/mechanisms/pocket/assets";
+import { pocketSlots } from "@shared/mechanisms/pocket/content";
 
 type PocketCard = {
   accent: string;
@@ -135,25 +139,17 @@ export function PocketMechanism({
       effectiveMotionPhase === "drawing" ||
       effectiveMotionPhase === "returning");
 
-  const labelText = slotText(slots, "pocketLabel");
-  const labelBinding: PageTextBinding = {
-    type: "mechanismSlot",
-    slotId: "pocketLabel",
-  };
+  const labelText = slotText(slots, pocketSlots.pocketLabel.id);
+  const labelBinding = mechanismSlotBinding(pocketSlots.pocketLabel);
   const labelHidden = false;
 
-  const cardNoteText = slotText(slots, "cardNote") || activeCard?.detail || "";
-  const cardNoteBinding: PageTextBinding = {
-    type: "mechanismSlot",
-    slotId: "cardNote",
-  };
+  const cardNoteText =
+    slotText(slots, pocketSlots.cardNote.id) || activeCard?.detail || "";
+  const cardNoteBinding = mechanismSlotBinding(pocketSlots.cardNote);
   const cardNoteHidden = false;
 
-  const hintText = slotText(slots, "pocketHint");
-  const hintBinding: PageTextBinding = {
-    type: "mechanismSlot",
-    slotId: "pocketHint",
-  };
+  const hintText = slotText(slots, pocketSlots.pocketHint.id);
+  const hintBinding = mechanismSlotBinding(pocketSlots.pocketHint);
   const hintHidden = false;
   const { cardTextNodes, stageTextNodes } =
     createPocketTextNodes(page, {
@@ -168,9 +164,21 @@ export function PocketMechanism({
       labelText,
     });
 
-  const paperSource = slotAssetSource(assets, slots, "backgroundAsset");
-  const pocketFrontSource = slotAssetSource(assets, slots, "pocketFront");
-  const cardFrameSource = slotAssetSource(assets, slots, "cardFrame");
+  const paperSource = slotAssetSource(
+    assets,
+    slots,
+    pocketVariantAssetSlots.background
+  );
+  const pocketFrontSource = slotAssetSource(
+    assets,
+    slots,
+    pocketVariantAssetSlots.front
+  );
+  const cardFrameSource = slotAssetSource(
+    assets,
+    slots,
+    pocketVariantAssetSlots.cardFrame
+  );
 
   function drawOrCycle(direction: 1 | -1 = 1) {
     if (
@@ -349,9 +357,7 @@ export function PocketMechanism({
             index={normalizedActiveIndex}
             showDetails={cardDetailsVisible}
           >
-            <SurfaceAnchorSlot
-              anchor={{ type: "mechanismPart", partId: "pocket-card" }}
-            />
+            <SurfaceAnchorSlot anchor={pocketParts.card.anchor} />
           </PocketMemoryCard>
           {cardDetailsVisible ? (
             <PageSurfaceTextLayer
@@ -395,9 +401,7 @@ export function PocketMechanism({
           draggable={false}
           src={pocketFrontSource}
         />
-        <SurfaceAnchorSlot
-          anchor={{ type: "mechanismPart", partId: "pocket-front" }}
-        />
+        <SurfaceAnchorSlot anchor={pocketParts.front.anchor} />
       </motion.div>
 
       <PageSurfaceTextLayer page={page} layerName="pocket" nodes={stageTextNodes} />
@@ -465,7 +469,7 @@ function createPocketTextNodes(
 }
 
 function createPocketCards(slots: Record<string, SlotValue>, assets: Asset[]): PocketCard[] {
-  const groupedAssets = slotAssetGroup(assets, slots, "pocketItems");
+  const groupedAssets = slotAssetGroup(assets, slots, pocketSlots.pocketItems.id);
   return groupedAssets
     .slice(0, maxPocketCards)
     .map((asset, index) => cardFromAsset(asset, index));

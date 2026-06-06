@@ -30,8 +30,8 @@ import {
   getCanvasPaperPreset,
   resolveCanvasPaperPreset,
 } from "@/components/mechanisms/canvas/canvas-paper";
-import { deletePageDecoration } from "@/components/mechanisms/canvas/page-layout";
-import type { CanvasNodeRef } from "@/components/mechanisms/canvas/page-layout";
+import type { CanvasNodeRef } from "@/components/mechanisms/canvas/canvas-node-placement";
+import { deletePageDecoration } from "@/components/mechanisms/canvas/page-decoration-layout";
 import {
   PageEditDock,
   type PageEditorSection,
@@ -99,10 +99,9 @@ export function PageDetailPanel({
     useState<ActiveTapeTool | null>(null);
   const paperPreset = resolveCanvasPaperPreset(page, projectDocument);
   const projectPaperPreset = getCanvasPaperPreset(projectDocument?.theme?.paperPresetId);
-  const activeEditorTitle = getPageEditorTitle(activeEditor, page);
+  const activeEditorTitle = getPageEditorTitle(activeEditor);
   const hasMechanismSettings = page
-    ? page.mechanism.templateId === "emotion-static" ||
-      (template?.variants.length ?? 0) > 1
+    ? (template?.variants.length ?? 0) > 1
     : false;
   const hasContentAssetSlots = Boolean(
     template?.contentSlots.some((slot) => isMechanismAssetSlot(slot))
@@ -404,10 +403,7 @@ export function PageDetailPanel({
   );
 }
 
-function getPageEditorTitle(
-  activeEditor: PageEditorSection | null,
-  page: Page | null
-) {
+function getPageEditorTitle(activeEditor: PageEditorSection | null) {
   if (activeEditor === "text") {
     return "页面文字编辑";
   }
@@ -422,13 +418,6 @@ function getPageEditorTitle(
 
   if (activeEditor === "slot") {
     return "机关插槽";
-  }
-
-  if (
-    activeEditor === "mechanism" &&
-    page?.mechanism.templateId === "emotion-static"
-  ) {
-    return "情绪静态页设置";
   }
 
   if (activeEditor === "mechanism") {

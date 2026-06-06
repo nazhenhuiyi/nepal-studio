@@ -10,7 +10,7 @@ import type {
   PageTextStyle,
 } from "@shared/types";
 import { normalizePageTextExpression } from "@shared/page-text-expression";
-import { textBindingKey } from "./page-layout";
+import { textBindingKey } from "@/components/mechanisms/canvas/page-text-layout";
 import { styleForPageText } from "./page-text-style";
 
 export type PageTextLayerNode = {

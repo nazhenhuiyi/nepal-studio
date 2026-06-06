@@ -1,35 +1,42 @@
 import { cn } from "@/lib/utils";
 import {
   emotionStaticTextSlots,
+  emotionStaticSlots,
+} from "@shared/mechanisms/emotion-static/content";
+import {
   materialNoteFeatureAssetPlacement,
-  resolveEmotionStaticVariantId,
-} from "@shared/mechanisms/emotion-static";
+} from "@shared/mechanisms/emotion-static/surface";
+import {
+  defaultEmotionStaticTextExpression,
+  defaultEmotionStaticTextStyle,
+  resolveEmotionStaticLayoutIdForPage,
+} from "@shared/mechanisms/emotion-static/variants";
 import type { Asset, MechanismSurfaceBounds, PageTextBinding } from "@shared/types";
-import { MechanismCanvasFrame } from "../canvas/MechanismCanvasFrame";
-import type { MechanismRendererProps } from "../registry/mechanism-renderer-types";
-import { PageSurfaceTextLayer } from "../canvas/PageSurfaceTextLayer";
-import type { PageTextLayerNode } from "../canvas/PageTextLayer";
+import { MechanismCanvasFrame } from "@/components/mechanisms/canvas/MechanismCanvasFrame";
+import type { MechanismRendererProps } from "@/components/mechanisms/registry/mechanism-renderer-types";
+import { PageSurfaceTextLayer } from "@/components/mechanisms/canvas/PageSurfaceTextLayer";
+import type { PageTextLayerNode } from "@/components/mechanisms/canvas/PageTextLayer";
 import {
   assetImageSource,
   fieldText,
   resolvedMechanismSlots,
   slotAsset,
   slotText,
-} from "../data/mechanism-data";
-import {
-  defaultEmotionStaticTextExpression,
-  defaultEmotionStaticTextStyle,
-} from "../canvas/page-layout";
-import { createPageTextNode } from "../canvas/page-text-node";
+} from "@/components/mechanisms/data/mechanism-data";
+import { createPageTextNode } from "@/components/mechanisms/canvas/page-text-node";
 
 export function EmotionStaticMechanism({
   assets,
   page,
 }: MechanismRendererProps) {
-  const variantId = resolveEmotionStaticVariantId(page.mechanism.variantId);
+  const variantId = resolveEmotionStaticLayoutIdForPage(page);
   const textNodes = createEmotionStaticTextNodes(page);
   const slots = resolvedMechanismSlots(page.mechanism);
-  const featureAsset = slotAsset(assets, slots, "featureAsset");
+  const featureAsset = slotAsset(
+    assets,
+    slots,
+    emotionStaticSlots.featureAsset.id
+  );
 
   return (
     <MechanismCanvasFrame
@@ -42,7 +49,7 @@ export function EmotionStaticMechanism({
       ) : null}
       <PageSurfaceTextLayer
         page={page}
-        layerName="emotion-static"
+        layerName={page.mechanism.templateId}
         nodes={textNodes}
         showEmptyTextHandles
       />

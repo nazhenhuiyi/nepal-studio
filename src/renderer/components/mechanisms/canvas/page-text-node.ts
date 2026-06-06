@@ -11,7 +11,7 @@ import {
   resolvePageTextExpression,
   resolvePageTextPlacement,
   resolvePageTextStyle,
-} from "./page-layout";
+} from "@/components/mechanisms/canvas/page-text-layout";
 
 type CreatePageTextNodeInput = Pick<
   PageTextLayerNode,

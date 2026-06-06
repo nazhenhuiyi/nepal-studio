@@ -2,7 +2,11 @@ import {
   assetUsesForSlotValue,
   collectPageAssetRefs,
 } from "../mechanisms/asset-slots";
+import { accordionTemplateId } from "../mechanisms/accordion/anchors";
+import { accordionSlots } from "../mechanisms/accordion/content";
 import { isBuiltinMechanismAssetId } from "../mechanisms/builtin-assets";
+import { pocketTemplateId } from "../mechanisms/pocket/anchors";
+import { pocketSlots } from "../mechanisms/pocket/content";
 import { getMechanismTemplate } from "../mechanisms/templates";
 import type {
   Asset,
@@ -280,26 +284,33 @@ function collectAssetDescriptionLeakWarnings(
 }
 
 function collectMechanismSemanticWarnings(page: Page, warnings: string[]) {
-  if (page.mechanism.templateId === "accordion") {
-    const accordionItems = page.mechanism.content.accordionItems;
+  if (page.mechanism.templateId === accordionTemplateId) {
+    const accordionItems =
+      page.mechanism.content[accordionSlots.accordionItems.id];
     const assetCount =
       accordionItems?.type === "assetGroup" ? accordionItems.assets.length : 0;
     const captionCount =
-      splitTextLines(slotText(page, "foldCaptions")).length +
-      (slotText(page, "closingNote") ? 1 : 0);
+      splitTextLines(slotText(page, accordionSlots.foldCaptions.id)).length +
+      (slotText(page, accordionSlots.closingNote.id) ? 1 : 0);
 
     if (assetCount < 5 && captionCount < 5) {
-      pushUnique(warnings, "slot.accordionItems.emptyFolds");
+      pushUnique(
+        warnings,
+        `slot.${accordionSlots.accordionItems.id}.emptyFolds`
+      );
     }
   }
 
-  if (page.mechanism.templateId === "pocket") {
-    const pocketItems = page.mechanism.content.pocketItems;
+  if (page.mechanism.templateId === pocketTemplateId) {
+    const pocketItems = page.mechanism.content[pocketSlots.pocketItems.id];
     const assetCount =
       pocketItems?.type === "assetGroup" ? pocketItems.assets.length : 0;
 
-    if (assetCount > 1 && slotText(page, "cardNote")) {
-      pushUnique(warnings, "slot.cardNote.repeatedAcrossPocketItems");
+    if (assetCount > 1 && slotText(page, pocketSlots.cardNote.id)) {
+      pushUnique(
+        warnings,
+        `slot.${pocketSlots.cardNote.id}.repeatedAcrossPocketItems`
+      );
     }
   }
 }

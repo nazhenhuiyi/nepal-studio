@@ -2,18 +2,20 @@ import { describe, expect, it } from "vitest";
 import {
   applyCanvasNodePlacement,
   clampPlacementToCanvas,
-  defaultEmotionStaticTextExpression,
-  defaultEmotionStaticTextStyle,
   deletePageDecoration,
   normalizePlacementRotation,
   resolveCurrentPageTextPlacement,
   resolvePageTextExpression,
   resolvePageTextStyle,
   scalePlacementFromCorner,
-  updateEmotionStaticVariantForPage,
   upsertPageDecoration,
 } from "../src/renderer/components/mechanisms/canvas/page-layout";
-import { getEmotionStaticTextPlacement } from "../src/shared/mechanisms/emotion-static";
+import {
+  defaultEmotionStaticTextExpression,
+  defaultEmotionStaticTextStyle,
+  emotionStaticTemplateIdForLayout,
+  getEmotionStaticTextPlacement,
+} from "../src/shared/mechanisms/emotion-static";
 import type { Page, PageDecoration, PageLayoutPlacement } from "../src/shared/types";
 
 describe("page canvas layout helpers", () => {
@@ -176,8 +178,8 @@ describe("page canvas layout helpers", () => {
         ...createPage(),
         mechanism: {
           id: "mechanism-emotion-static",
-          templateId: "emotion-static" as const,
-          variantId: emotionStaticVariant,
+          templateId: emotionStaticTemplateIdForLayout(emotionStaticVariant),
+          variantId: "default",
           content: {},
         },
       };
@@ -202,8 +204,8 @@ describe("page canvas layout helpers", () => {
       ...createPage(),
       mechanism: {
         id: "mechanism-emotion-static",
-        templateId: "emotion-static",
-        variantId: "letter",
+        templateId: "emotion-static-letter",
+        variantId: "default",
         content: {},
       },
     };
@@ -224,7 +226,7 @@ describe("page canvas layout helpers", () => {
       ...page,
       mechanism: {
         ...page.mechanism,
-        variantId: "quote",
+        templateId: "emotion-static-quote",
       },
     };
     const bodyBinding = { type: "mechanismSlot" as const, slotId: "body" };
@@ -286,8 +288,8 @@ describe("page canvas layout helpers", () => {
       },
       mechanism: {
         id: "mechanism-emotion-static",
-        templateId: "emotion-static",
-        variantId: "letter",
+        templateId: "emotion-static-letter",
+        variantId: "default",
         content: {},
       },
     };
@@ -304,84 +306,6 @@ describe("page canvas layout helpers", () => {
     });
   });
 
-  it("retargets saved emotion static text placements when changing variants", () => {
-    const stalePlacement: PageLayoutPlacement = {
-      height: 44,
-      rotation: 8,
-      width: 180,
-      x: 24,
-      y: 42,
-      zIndex: 9,
-    };
-    const titlePlacement: PageLayoutPlacement = {
-      height: 60,
-      rotation: 0,
-      width: 300,
-      x: 80,
-      y: 90,
-      zIndex: 12,
-    };
-    const page: Page = {
-      ...createPage(),
-      mechanism: {
-        id: "mechanism-emotion-static",
-        templateId: "emotion-static",
-        variantId: "letter",
-        content: {},
-      },
-      layout: {
-        textNodes: [
-          {
-            id: "text-mechanismSlot-headline",
-            binding: { type: "mechanismSlot", slotId: "headline" },
-            placement: stalePlacement,
-            style: { color: "#123456" },
-          },
-          {
-            id: "text-mechanismSlot-body",
-            binding: { type: "mechanismSlot", slotId: "body" },
-            placement: stalePlacement,
-            style: { fontWeight: 700 },
-          },
-          {
-            id: "text-mechanismSlot-tinyNote",
-            binding: { type: "mechanismSlot", slotId: "tinyNote" },
-            placement: stalePlacement,
-          },
-          {
-            id: "text-pageField-title",
-            binding: { type: "pageField", field: "title" },
-            placement: titlePlacement,
-          },
-        ],
-      },
-    };
-
-    const nextPage = updateEmotionStaticVariantForPage(
-      page,
-      "material-note",
-      "2026-05-17T00:00:01.000Z"
-    );
-
-    expect(nextPage.mechanism.variantId).toBe("material-note");
-    expect(nextPage.updatedAt).toBe("2026-05-17T00:00:01.000Z");
-    expect(placementForSlot(nextPage, "headline")).toEqual(
-      getEmotionStaticTextPlacement("material-note", "headline")
-    );
-    expect(placementForSlot(nextPage, "body")).toEqual(
-      getEmotionStaticTextPlacement("material-note", "body")
-    );
-    expect(placementForSlot(nextPage, "tinyNote")).toEqual(
-      getEmotionStaticTextPlacement("material-note", "tinyNote")
-    );
-    expect(styleForSlot(nextPage, "headline")).toEqual({ color: "#123456" });
-    expect(styleForSlot(nextPage, "body")).toEqual({ fontWeight: 700 });
-    expect(
-      nextPage.layout?.textNodes?.find(
-        (node) => node.binding.type === "pageField" && node.binding.field === "title"
-      )?.placement
-    ).toEqual(titlePlacement);
-  });
 });
 
 function createPage(): Page {
@@ -395,23 +319,11 @@ function createPage(): Page {
     story: { value: "故事", origin: "user", confirmedByUser: true },
     mechanism: {
       id: "mechanism-1",
-      templateId: "emotion-static",
+      templateId: "emotion-static-letter",
       variantId: "default",
-content: {},
+      content: {},
     },
     createdAt: now,
     updatedAt: now,
   };
-}
-
-function placementForSlot(page: Page, slotId: string) {
-  return page.layout?.textNodes?.find(
-    (node) => node.binding.type === "mechanismSlot" && node.binding.slotId === slotId
-  )?.placement;
-}
-
-function styleForSlot(page: Page, slotId: string) {
-  return page.layout?.textNodes?.find(
-    (node) => node.binding.type === "mechanismSlot" && node.binding.slotId === slotId
-  )?.style;
 }

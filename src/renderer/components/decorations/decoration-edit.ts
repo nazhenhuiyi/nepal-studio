@@ -3,7 +3,7 @@ import {
   useContext,
 } from "react";
 import type { Page, PageDecorationAnchor } from "@shared/types";
-import type { CanvasNodeRef } from "@/components/mechanisms/canvas/page-layout";
+import type { CanvasNodeRef } from "@/components/mechanisms/canvas/canvas-node-placement";
 
 export type ActiveTapeTool = {
   anchor: PageDecorationAnchor;

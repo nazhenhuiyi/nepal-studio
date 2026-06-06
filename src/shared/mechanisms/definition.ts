@@ -1,12 +1,38 @@
 import type {
+  AssetCapability,
+  AssetSlotValue,
+  AssetType,
+  MechanismAssetSlot,
   MechanismContentSlot,
+  MechanismReviewBehavior,
+  MechanismTextSlot,
+  MechanismVariantDefinition,
   PageDecorationAnchor,
   PageTextBinding,
 } from "@shared/types";
+import type { BuiltinMechanismAssetId } from "@shared/mechanisms/builtin-assets";
 
 type WithoutId<T> = T extends { id: string } ? Omit<T, "id"> : never;
 
 type MechanismSlotInput = WithoutId<MechanismContentSlot>;
+type TextSlotInput = Omit<
+  WithoutId<MechanismTextSlot>,
+  "provenanceRequirement" | "required" | "role" | "type"
+> & {
+  provenanceRequirement?: MechanismTextSlot["provenanceRequirement"];
+  required?: boolean;
+};
+type AssetSlotInput = Omit<
+  WithoutId<MechanismAssetSlot>,
+  "acceptedAssetTypes" | "provenanceRequirement" | "required" | "role" | "type"
+> & {
+  acceptedAssetTypes?: AssetType[];
+  acceptedCapabilities?: AssetCapability[];
+  maxItems?: number;
+  minItems?: number;
+  provenanceRequirement?: MechanismAssetSlot["provenanceRequirement"];
+  required?: boolean;
+};
 
 type MechanismPartInput = {
   height: number;
@@ -18,6 +44,78 @@ type MechanismPartAnchor = Extract<
   PageDecorationAnchor,
   { type: "mechanismPart" }
 >;
+
+export type MechanismDecorationAnchorOption = {
+  anchor: PageDecorationAnchor;
+  height: number;
+  label: string;
+  width: number;
+};
+
+export const hiddenAssetActivatedReview = {
+  primaryAssetHiddenByDefault: true,
+  supportsActivatedState: true,
+} satisfies MechanismReviewBehavior;
+
+export function textSlot({
+  label,
+  purpose,
+  provenanceRequirement = "any",
+  required = false,
+}: TextSlotInput): WithoutId<MechanismTextSlot> {
+  return {
+    label,
+    provenanceRequirement,
+    purpose,
+    required,
+    role: "content",
+    type: "text",
+  };
+}
+
+export function assetSlot({
+  acceptedAssetTypes = ["photo", "ticket", "chat", "text", "place", "other"],
+  acceptedCapabilities,
+  label,
+  provenanceRequirement = "any",
+  purpose,
+  required = false,
+}: AssetSlotInput): WithoutId<MechanismAssetSlot> {
+  return {
+    acceptedAssetTypes,
+    acceptedCapabilities,
+    label,
+    provenanceRequirement,
+    purpose,
+    required,
+    role: "content",
+    type: "asset",
+  };
+}
+
+export function assetGroupSlot({
+  acceptedAssetTypes = ["photo", "ticket", "chat", "text", "place", "other"],
+  acceptedCapabilities,
+  label,
+  maxItems,
+  minItems,
+  provenanceRequirement = "any",
+  purpose,
+  required = false,
+}: AssetSlotInput): WithoutId<MechanismAssetSlot> {
+  return {
+    acceptedAssetTypes,
+    acceptedCapabilities,
+    label,
+    maxItems,
+    minItems,
+    provenanceRequirement,
+    purpose,
+    required,
+    role: "content",
+    type: "assetGroup",
+  };
+}
 
 export function defineMechanismSlots<
   const Slots extends Record<string, MechanismSlotInput>,
@@ -50,6 +148,25 @@ export function defineMechanismParts<
   };
 }
 
+export function mechanismPartAnchorOption(
+  partId: string,
+  label: string,
+  width: number,
+  height: number,
+  extra?: Pick<MechanismPartAnchor, "side">
+): MechanismDecorationAnchorOption {
+  return {
+    anchor: {
+      type: "mechanismPart",
+      partId,
+      ...extra,
+    },
+    height,
+    label,
+    width,
+  };
+}
+
 export function mechanismSlotBinding(
   slot: Pick<MechanismContentSlot, "id">
 ): PageTextBinding {
@@ -61,6 +178,40 @@ export function mechanismSlotBinding(
 
 export function surfaceItemIdForSlot(slot: Pick<MechanismContentSlot, "id">) {
   return `surface-item-${kebabIdentifier(slot.id)}`;
+}
+
+export function defaultVariant(
+  defaultSlots: Record<string, AssetSlotValue> = {}
+): MechanismVariantDefinition {
+  return {
+    defaultSlots,
+    id: "default",
+    name: "默认变体",
+  };
+}
+
+export function namedVariant(
+  id: string,
+  name: string,
+  defaultSlots: Record<string, AssetSlotValue> = {}
+): MechanismVariantDefinition {
+  return {
+    defaultSlots,
+    id,
+    name,
+  };
+}
+
+export function builtinAsset(id: BuiltinMechanismAssetId): AssetSlotValue {
+  return {
+    asset: {
+      ref: {
+        id,
+        source: "builtin",
+      },
+    },
+    type: "asset",
+  };
 }
 
 function kebabIdentifier(identifier: string) {

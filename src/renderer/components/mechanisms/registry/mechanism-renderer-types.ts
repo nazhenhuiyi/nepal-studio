@@ -5,7 +5,7 @@ import type {
   PageTextBinding,
   PageTextAnchor,
 } from "@shared/types";
-import type { CanvasNodeRef } from "../canvas/page-layout";
+import type { CanvasNodeRef } from "@/components/mechanisms/canvas/canvas-node-placement";
 
 export type PageCanvasMode = "preview" | "edit";
 export type MechanismInteractionState = "activated" | "default";

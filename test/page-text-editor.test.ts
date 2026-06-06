@@ -6,7 +6,7 @@ import {
   updatePageTextStyle,
   updatePageTextValue,
 } from "@/components/workbench/page-text-editor-data";
-import { getEmotionStaticTextPlacement } from "@shared/mechanisms/emotion-static";
+import { getEmotionStaticTextPlacement } from "@shared/mechanisms/emotion-static/variants";
 import { getMechanismTemplate } from "@shared/mechanisms/templates";
 import {
   pullTabParts,
@@ -457,8 +457,8 @@ function createEmotionStaticPage(layout?: Page["layout"]): Page {
     ...(layout ? { layout } : {}),
     mechanism: {
       id: "mechanism-emotion-static",
-      templateId: "emotion-static",
-      variantId: "letter",
+      templateId: "emotion-static-letter",
+      variantId: "default",
       content: {
         body: {
           type: "text",

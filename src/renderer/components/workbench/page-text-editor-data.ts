@@ -1,4 +1,5 @@
 import { getMechanismTemplate } from "@shared/mechanisms/templates";
+import { isEmotionStaticTemplateId } from "@shared/mechanisms/emotion-static/template";
 import type {
   Field,
   MechanismContentSlot,
@@ -11,15 +12,15 @@ import type {
   PageTextTarget,
   SlotValue,
 } from "@shared/types";
+import { defaultEmotionStaticTextStyle } from "@shared/mechanisms/emotion-static/variants";
 import {
-  defaultEmotionStaticTextStyle,
   defaultPageTextPlacement,
   isSameTextTarget,
   resolvePageTextExpression,
   resolvePageTextStyle,
   textNodeId,
   textTargetKey,
-} from "@/components/mechanisms/canvas/page-layout";
+} from "@/components/mechanisms/canvas/page-text-layout";
 import { normalizePageTextStyle } from "@/components/mechanisms/canvas/page-text-style";
 import { normalizePageTextExpression } from "@shared/page-text-expression";
 import { persistedPageDecorationAnchor } from "@shared/page-decoration-anchor";
@@ -382,7 +383,7 @@ function normalizeTextTarget(
 }
 
 function defaultEditorTextStyle(page: Page, binding: PageTextBinding): PageTextStyle {
-  if (page.mechanism.templateId === "emotion-static") {
+  if (isEmotionStaticTemplateId(page.mechanism.templateId)) {
     return defaultEmotionStaticTextStyle(page, binding);
   }
 

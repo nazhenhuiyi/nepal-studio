@@ -16,13 +16,13 @@ import {
   slotText,
 } from "@/components/mechanisms/data/mechanism-data";
 import { formatMechanismSurfaceText } from "@shared/mechanisms/surface-text-formatters";
+import { pullTabParts } from "@shared/mechanisms/pull-tab/anchors";
+import { pullTabSlots } from "@shared/mechanisms/pull-tab/content";
 import {
-  pullTabParts,
-  pullTabSlots,
   pullTabSurfacePlacements,
   pullTabTextBindings,
   pullTabTextPlacements,
-} from "@shared/mechanisms/pull-tab";
+} from "@shared/mechanisms/pull-tab/surface";
 import {
   pullTabGeometry,
   pullTabMotion,

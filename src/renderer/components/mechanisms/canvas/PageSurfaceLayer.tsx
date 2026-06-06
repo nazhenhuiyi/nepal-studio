@@ -24,11 +24,13 @@ import { MechanismImageMaterialOverlay } from "../materials/mechanism-materials"
 import { PageTextLayer, type PageTextLayerNode } from "./PageTextLayer";
 import {
   applyCanvasNodePlacement,
+  type CanvasNodeRef,
+} from "@/components/mechanisms/canvas/canvas-node-placement";
+import {
   normalizePlacementRotation,
   scalePlacementFromCorner,
-  textTargetKey,
-  type CanvasNodeRef,
-} from "./page-layout";
+} from "@/components/mechanisms/canvas/canvas-placement";
+import { textTargetKey } from "@/components/mechanisms/canvas/page-text-layout";
 import { useCanvasEditController } from "./canvas-edit-context";
 
 export type PageSurfacePass = "content" | "decorations" | "editOverlays";

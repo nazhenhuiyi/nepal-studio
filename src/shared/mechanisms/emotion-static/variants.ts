@@ -1,29 +1,16 @@
+import {
+  emotionStaticTextSlots,
+  isEmotionStaticTextSlotId,
+  type EmotionStaticTextSlotId,
+} from "@shared/mechanisms/emotion-static/content";
 import type {
   EmotionStaticVariantId,
-  MechanismSurfaceBounds,
+  Page,
   PageLayoutPlacement,
+  PageTextBinding,
+  PageTextExpression,
   PageTextStyle,
-} from "../types";
-
-export const emotionStaticTextSlots = [
-  {
-    id: "headline",
-    label: "醒目短句",
-    textLayerVariant: "emotion-static-headline",
-  },
-  {
-    id: "body",
-    label: "情绪正文",
-    textLayerVariant: "emotion-static-body",
-  },
-  {
-    id: "tinyNote",
-    label: "角落小字",
-    textLayerVariant: "emotion-static-note",
-  },
-] as const;
-
-export type EmotionStaticTextSlotId = (typeof emotionStaticTextSlots)[number]["id"];
+} from "@shared/types";
 
 export type EmotionStaticBlankArea = {
   id: string;
@@ -76,14 +63,6 @@ const sharedTextPlacements = {
   },
 } satisfies Record<EmotionStaticTextSlotId, PageLayoutPlacement>;
 
-export const materialNoteFeatureAssetPlacement = {
-  height: 236,
-  rotation: -3,
-  width: 220,
-  x: 394,
-  y: 604,
-} satisfies MechanismSurfaceBounds;
-
 const defaultEmotionStaticTextStyles = {
   body: {
     color: "#3d3026",
@@ -108,8 +87,6 @@ const defaultEmotionStaticTextStyles = {
     textAlign: "center",
   },
 } satisfies Record<EmotionStaticTextSlotId, PageTextStyle>;
-
-export const defaultEmotionStaticVariantId: EmotionStaticVariantId = "letter";
 
 export const emotionStaticVariants: EmotionStaticVariant[] = [
   defineVariant({
@@ -157,28 +134,41 @@ const emotionStaticVariantIds = new Set<EmotionStaticVariantId>(
   emotionStaticVariants.map((variant) => variant.id)
 );
 
-const emotionStaticTextSlotIdSet = new Set<string>(
-  emotionStaticTextSlots.map((slot) => slot.id)
-);
-
 export function isEmotionStaticVariantId(
   value: string | undefined
 ): value is EmotionStaticVariantId {
   return Boolean(value && emotionStaticVariantIds.has(value as EmotionStaticVariantId));
 }
 
-export function isEmotionStaticTextSlotId(
-  value: string | undefined
-): value is EmotionStaticTextSlotId {
-  return Boolean(value && emotionStaticTextSlotIdSet.has(value));
+export function emotionStaticTemplateIdForLayout(
+  layoutId: EmotionStaticVariantId
+) {
+  return `emotion-static-${layoutId}` as const;
 }
 
-export function resolveEmotionStaticVariantId(
-  variantId?: string
+export function emotionStaticLayoutIdForTemplateId(
+  templateId: string
+): EmotionStaticVariantId | null {
+  const layoutId = templateId.replace(
+    /^emotion-static-/u,
+    ""
+  ) as EmotionStaticVariantId;
+
+  return isEmotionStaticVariantId(layoutId) ? layoutId : null;
+}
+
+export function resolveEmotionStaticLayoutIdForPage(
+  page: Pick<Page, "mechanism">
 ): EmotionStaticVariantId {
-  return isEmotionStaticVariantId(variantId)
-    ? variantId
-    : defaultEmotionStaticVariantId;
+  const layoutId = emotionStaticLayoutIdForTemplateId(page.mechanism.templateId);
+
+  if (!layoutId) {
+    throw new Error(
+      `Unsupported emotion-static template: ${page.mechanism.templateId}`
+    );
+  }
+
+  return layoutId;
 }
 
 export function getEmotionStaticVariant(id?: string) {
@@ -200,6 +190,38 @@ export function getEmotionStaticTextStyle(
   slotId: EmotionStaticTextSlotId
 ): PageTextStyle {
   return { ...getEmotionStaticVariant(variantId).textStyles[slotId] };
+}
+
+export function defaultEmotionStaticTextStyle(
+  page: Pick<Page, "mechanism">,
+  binding: PageTextBinding
+): PageTextStyle {
+  const slotId = emotionStaticTextSlotId(binding);
+
+  if (!slotId) {
+    return {};
+  }
+
+  const layoutId = resolveEmotionStaticLayoutIdForPage(page);
+
+  return getEmotionStaticTextStyle(layoutId, slotId);
+}
+
+export function defaultEmotionStaticTextExpression(
+  page: Pick<Page, "mechanism">,
+  binding: PageTextBinding
+): PageTextExpression {
+  const slotId = emotionStaticTextSlotId(binding);
+
+  if (!slotId) {
+    return {};
+  }
+
+  const layoutId = resolveEmotionStaticLayoutIdForPage(page);
+
+  return {
+    preset: layoutId === "quote" ? "quiet-confession" : "soft-letter",
+  };
 }
 
 function defineVariant(input: EmotionStaticVariantInput): EmotionStaticVariant {
@@ -238,4 +260,17 @@ function createBlankAreas(
     label: slot.label,
     placement: { ...textPlacements[slot.id] },
   }));
+}
+
+function emotionStaticTextSlotId(
+  binding: PageTextBinding
+): EmotionStaticTextSlotId | null {
+  if (
+    binding.type !== "mechanismSlot" ||
+    !isEmotionStaticTextSlotId(binding.slotId)
+  ) {
+    return null;
+  }
+
+  return binding.slotId;
 }

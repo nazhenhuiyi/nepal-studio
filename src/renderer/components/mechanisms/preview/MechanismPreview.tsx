@@ -10,15 +10,16 @@ import type {
 } from "@shared/types";
 import { resolveProjectAssetSources } from "@/lib/project-asset-source";
 import type { CanvasPaperPreset } from "@/components/mechanisms/canvas/canvas-paper";
-import type { CanvasNodeRef } from "@/components/mechanisms/canvas/page-layout";
+import type { CanvasNodeRef } from "@/components/mechanisms/canvas/canvas-node-placement";
 import { MechanismCanvasScope } from "@/components/mechanisms/canvas/MechanismCanvasScope";
-import { AccordionMechanism } from "@/components/mechanisms/renderers/AccordionMechanism";
-import { CoverMechanism } from "@/components/mechanisms/renderers/CoverMechanism";
-import { EmotionStaticMechanism } from "@/components/mechanisms/renderers/EmotionStaticMechanism";
-import { OpenWindowMechanism } from "@/components/mechanisms/renderers/OpenWindowMechanism";
-import { PocketMechanism } from "@/components/mechanisms/renderers/PocketMechanism";
-import { PolaroidMechanism } from "@/components/mechanisms/renderers/PolaroidMechanism";
+import { AccordionMechanism } from "@/components/mechanisms/renderers/accordion";
+import { CoverMechanism } from "@/components/mechanisms/renderers/cover";
+import { EmotionStaticMechanism } from "@/components/mechanisms/renderers/emotion-static";
+import { OpenWindowMechanism } from "@/components/mechanisms/renderers/open-window";
+import { PocketMechanism } from "@/components/mechanisms/renderers/pocket";
+import { PolaroidMechanism } from "@/components/mechanisms/renderers/polaroid";
 import { PullTabMechanism } from "@/components/mechanisms/renderers/pull-tab";
+import { emotionStaticTemplateIds } from "@shared/mechanisms/emotion-static/template";
 import type {
   MechanismInteractionState,
   MechanismEditController,
@@ -35,7 +36,9 @@ export type {
 const mechanismRenderers = {
   accordion: AccordionMechanism,
   cover: CoverMechanism,
-  "emotion-static": EmotionStaticMechanism,
+  [emotionStaticTemplateIds.letter]: EmotionStaticMechanism,
+  [emotionStaticTemplateIds.materialNote]: EmotionStaticMechanism,
+  [emotionStaticTemplateIds.quote]: EmotionStaticMechanism,
   "open-window": OpenWindowMechanism,
   pocket: PocketMechanism,
   polaroid: PolaroidMechanism,

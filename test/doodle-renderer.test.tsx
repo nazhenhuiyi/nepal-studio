@@ -420,12 +420,12 @@ describe("mechanism renderer smoke", () => {
         page: createAccordionPage(),
       },
       {
-        itemId: "surface-item-polaroid-photo",
+        itemId: "surface-item-photo-asset",
         label: "拍立得照片",
         page: createPolaroidPage(),
       },
       {
-        itemId: "surface-item-open-window-image",
+        itemId: "surface-item-window-image",
         label: "窗后画面",
         page: createOpenWindowPage(),
       },
@@ -435,7 +435,7 @@ describe("mechanism renderer smoke", () => {
         page: createPullTabPageWithCardText(),
       },
       {
-        itemId: "surface-item-emotion-feature-asset",
+        itemId: "surface-item-feature-asset",
         label: "小照片/卡片",
         page: createMaterialNotePage("asset-emotion-feature"),
       },
@@ -563,9 +563,9 @@ describe("mechanism renderer smoke", () => {
     );
 
     expect(html).toContain('data-surface-edit-layer="true"');
-    expect(html).toContain(surfaceEditItem("emotion-static", "headline"));
-    expect(html).toContain(surfaceEditItem("emotion-static", "body"));
-    expect(html).toContain(surfaceEditItem("emotion-static", "tinyNote"));
+    expect(html).toContain(surfaceEditItem("emotion-static-quote", "headline"));
+    expect(html).toContain(surfaceEditItem("emotion-static-quote", "body"));
+    expect(html).toContain(surfaceEditItem("emotion-static-quote", "tinyNote"));
     expect(html).toContain("醒目短句");
     expect(html).toContain("情绪正文");
     expect(html).toContain("角落小字");
@@ -595,7 +595,7 @@ describe("mechanism renderer smoke", () => {
       <MechanismPreview assets={[]} page={createEmotionStaticPage(true)} />
     );
 
-    expect(html).toContain(surfaceTextLayer("emotion-static"));
+    expect(html).toContain(surfaceTextLayer("emotion-static-quote"));
     expect(html).toContain('data-text-binding="mechanismSlot:headline"');
     expect(html).toContain('data-text-binding="mechanismSlot:body"');
     expect(html).toContain('data-text-binding="mechanismSlot:tinyNote"');
@@ -647,7 +647,7 @@ function createRendererBasePage(): Page {
     story: { value: "保留标准文本语义", origin: "user", confirmedByUser: true },
     mechanism: {
       id: "mechanism-1",
-      templateId: "emotion-static",
+      templateId: "emotion-static-letter",
       variantId: "default",
       content: {
         headline: {
@@ -1072,8 +1072,8 @@ function createEmotionStaticPage(withText: boolean): Page {
     ...createRendererBasePage(),
     mechanism: {
       id: "mechanism-emotion-static",
-      templateId: "emotion-static",
-      variantId: "quote",
+      templateId: "emotion-static-quote",
+      variantId: "default",
       content: {
         body: {
           type: "text",
@@ -1111,7 +1111,8 @@ function createMaterialNotePage(featureAssetId: string): Page {
     ...page,
     mechanism: {
       ...page.mechanism,
-      variantId: "material-note",
+      templateId: "emotion-static-material-note",
+      variantId: "default",
       content: {
         ...page.mechanism.content,
         featureAsset: {

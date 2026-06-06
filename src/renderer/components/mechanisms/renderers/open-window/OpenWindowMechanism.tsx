@@ -7,10 +7,10 @@ import {
   MECHANISM_CANVAS_HEIGHT,
   MECHANISM_CANVAS_WIDTH,
   MechanismCanvasFrame,
-} from "../canvas/MechanismCanvasFrame";
-import type { MechanismRendererProps } from "../registry/mechanism-renderer-types";
-import { PageSurfaceTextLayer } from "../canvas/PageSurfaceTextLayer";
-import type { PageTextLayerNode } from "../canvas/PageTextLayer";
+} from "@/components/mechanisms/canvas/MechanismCanvasFrame";
+import type { MechanismRendererProps } from "@/components/mechanisms/registry/mechanism-renderer-types";
+import { PageSurfaceTextLayer } from "@/components/mechanisms/canvas/PageSurfaceTextLayer";
+import type { PageTextLayerNode } from "@/components/mechanisms/canvas/PageTextLayer";
 import {
   assetImageSource,
   fieldText,
@@ -18,8 +18,12 @@ import {
   slotAsset,
   slotAssetSource,
   slotText,
-} from "../data/mechanism-data";
-import { createPageTextNode } from "../canvas/page-text-node";
+} from "@/components/mechanisms/data/mechanism-data";
+import { createPageTextNode } from "@/components/mechanisms/canvas/page-text-node";
+import { mechanismSlotBinding } from "@shared/mechanisms/definition";
+import { openWindowParts } from "@shared/mechanisms/open-window/anchors";
+import { openWindowVariantAssetSlots } from "@shared/mechanisms/open-window/assets";
+import { openWindowSlots } from "@shared/mechanisms/open-window/content";
 
 type DoorGeometry = {
   height: number;
@@ -78,40 +82,32 @@ export function OpenWindowMechanism({
     !isCanvasEditing && progress === closedProgress ? true : undefined;
   const slots = resolvedMechanismSlots(page.mechanism);
 
-  const explicitTitle = slotText(slots, "windowTitle");
+  const explicitTitle = slotText(slots, openWindowSlots.windowTitle.id);
   const titleText = explicitTitle || fieldText(page.title);
   const titleBinding: PageTextBinding = explicitTitle
-    ? { type: "mechanismSlot", slotId: "windowTitle" }
+    ? mechanismSlotBinding(openWindowSlots.windowTitle)
     : { type: "pageField", field: "title" };
   const titleHidden = explicitTitle
     ? false
     : false;
 
-  const leftDoorText = compactDoorText(slotText(slots, "leftDoorText"));
-  const leftDoorBinding: PageTextBinding = {
-    type: "mechanismSlot",
-    slotId: "leftDoorText",
-  };
+  const leftDoorText = compactDoorText(
+    slotText(slots, openWindowSlots.leftDoorText.id)
+  );
+  const leftDoorBinding = mechanismSlotBinding(openWindowSlots.leftDoorText);
   const leftDoorHidden = false;
-  const rightDoorText = compactDoorText(slotText(slots, "rightDoorText"));
-  const rightDoorBinding: PageTextBinding = {
-    type: "mechanismSlot",
-    slotId: "rightDoorText",
-  };
+  const rightDoorText = compactDoorText(
+    slotText(slots, openWindowSlots.rightDoorText.id)
+  );
+  const rightDoorBinding = mechanismSlotBinding(openWindowSlots.rightDoorText);
   const rightDoorHidden = false;
 
-  const insideNoteText = slotText(slots, "insideNote");
-  const insideNoteBinding: PageTextBinding = {
-    type: "mechanismSlot",
-    slotId: "insideNote",
-  };
+  const insideNoteText = slotText(slots, openWindowSlots.insideNote.id);
+  const insideNoteBinding = mechanismSlotBinding(openWindowSlots.insideNote);
   const insideNoteHidden = false;
 
-  const hintText = slotText(slots, "openHint");
-  const hintBinding: PageTextBinding = {
-    type: "mechanismSlot",
-    slotId: "openHint",
-  };
+  const hintText = slotText(slots, openWindowSlots.openHint.id);
+  const hintBinding = mechanismSlotBinding(openWindowSlots.openHint);
   const hintHidden = false;
 
   const {
@@ -137,13 +133,37 @@ export function OpenWindowMechanism({
       titleText,
     });
 
-  const backgroundSource = slotAssetSource(assets, slots, "backgroundAsset");
-  const windowImageAsset = slotAsset(assets, slots, "windowImage");
+  const backgroundSource = slotAssetSource(
+    assets,
+    slots,
+    openWindowVariantAssetSlots.background
+  );
+  const windowImageAsset = slotAsset(
+    assets,
+    slots,
+    openWindowSlots.windowImage.id
+  );
   const windowImageSource = assetImageSource(windowImageAsset);
-  const windowFrameSource = slotAssetSource(assets, slots, "windowFrame");
-  const windowLeftDoorSource = slotAssetSource(assets, slots, "windowLeftDoor");
-  const windowRightDoorSource = slotAssetSource(assets, slots, "windowRightDoor");
-  const noteStripSource = slotAssetSource(assets, slots, "noteStrip");
+  const windowFrameSource = slotAssetSource(
+    assets,
+    slots,
+    openWindowVariantAssetSlots.frame
+  );
+  const windowLeftDoorSource = slotAssetSource(
+    assets,
+    slots,
+    openWindowVariantAssetSlots.leftDoor
+  );
+  const windowRightDoorSource = slotAssetSource(
+    assets,
+    slots,
+    openWindowVariantAssetSlots.rightDoor
+  );
+  const noteStripSource = slotAssetSource(
+    assets,
+    slots,
+    openWindowVariantAssetSlots.noteStrip
+  );
 
   function toggleOpen() {
     setIsOpen((currentValue) => !currentValue);
@@ -220,9 +240,7 @@ export function OpenWindowMechanism({
             />
           ) : null}
           <div className="absolute inset-0 rounded-[3px] bg-[radial-gradient(circle_at_42%_26%,rgba(255,255,255,0.25),transparent_36%),linear-gradient(180deg,rgba(45,118,150,0.02),rgba(49,110,76,0.1))]" />
-          <SurfaceAnchorSlot
-            anchor={{ type: "mechanismPart", partId: "open-window-inside" }}
-          />
+          <SurfaceAnchorSlot anchor={openWindowParts.inside.anchor} />
         </motion.div>
         <img
           alt=""
@@ -242,9 +260,7 @@ export function OpenWindowMechanism({
           side="left"
           textNodes={leftDoorTextNodes}
         >
-          <SurfaceAnchorSlot
-            anchor={{ type: "mechanismPart", partId: "open-window-left-door" }}
-          />
+          <SurfaceAnchorSlot anchor={openWindowParts.leftDoor.anchor} />
         </WindowDoor>
         <WindowDoor
           door={rightDoor}
@@ -255,9 +271,7 @@ export function OpenWindowMechanism({
           side="right"
           textNodes={rightDoorTextNodes}
         >
-          <SurfaceAnchorSlot
-            anchor={{ type: "mechanismPart", partId: "open-window-right-door" }}
-          />
+          <SurfaceAnchorSlot anchor={openWindowParts.rightDoor.anchor} />
         </WindowDoor>
       </div>
 
@@ -290,9 +304,7 @@ export function OpenWindowMechanism({
             draggable={false}
             src={noteStripSource}
           />
-          <SurfaceAnchorSlot
-            anchor={{ type: "mechanismPart", partId: "open-window-note-strip" }}
-          />
+          <SurfaceAnchorSlot anchor={openWindowParts.noteStrip.anchor} />
         </div>
         <PageSurfaceTextLayer page={page} layerName="open-window-reveal" nodes={revealTextNodes} />
       </motion.div>

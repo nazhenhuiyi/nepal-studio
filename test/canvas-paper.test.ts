@@ -64,7 +64,7 @@ function createPage(): Page {
     story: { value: "故事", origin: "user", confirmedByUser: true },
     mechanism: {
       id: "mechanism-paper",
-      templateId: "emotion-static",
+      templateId: "emotion-static-letter",
       variantId: "default",
 content: {},
     },

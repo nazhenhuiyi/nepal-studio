@@ -694,7 +694,9 @@
             "pull-tab",
             "polaroid",
             "open-window",
-            "emotion-static"
+            "emotion-static-letter",
+            "emotion-static-quote",
+            "emotion-static-material-note"
           ]
         },
         "variantId": {

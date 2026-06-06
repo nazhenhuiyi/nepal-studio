@@ -1,16 +1,17 @@
-import type { PageTextBinding } from "@shared/types";
-import { MechanismCanvasFrame } from "../canvas/MechanismCanvasFrame";
+import { MechanismCanvasFrame } from "@/components/mechanisms/canvas/MechanismCanvasFrame";
 import {
   assetImageSource,
   fieldText,
   resolvedMechanismSlots,
   slotAsset,
   slotText,
-} from "../data/mechanism-data";
-import type { MechanismRendererProps } from "../registry/mechanism-renderer-types";
-import { PageSurfaceTextLayer } from "../canvas/PageSurfaceTextLayer";
-import type { PageTextLayerNode } from "../canvas/PageTextLayer";
-import { createPageTextNode } from "../canvas/page-text-node";
+} from "@/components/mechanisms/data/mechanism-data";
+import type { MechanismRendererProps } from "@/components/mechanisms/registry/mechanism-renderer-types";
+import { PageSurfaceTextLayer } from "@/components/mechanisms/canvas/PageSurfaceTextLayer";
+import type { PageTextLayerNode } from "@/components/mechanisms/canvas/PageTextLayer";
+import { createPageTextNode } from "@/components/mechanisms/canvas/page-text-node";
+import { mechanismSlotBinding } from "@shared/mechanisms/definition";
+import { coverSlots } from "@shared/mechanisms/cover/content";
 
 export function CoverMechanism({
   assets,
@@ -19,11 +20,11 @@ export function CoverMechanism({
 }: MechanismRendererProps) {
   const slots = resolvedMechanismSlots(page.mechanism);
   const isBirthdayVariant = page.mechanism.variantId === "birthday-handmade";
-  const coverImage = slotAsset(assets, slots, "coverImage");
+  const coverImage = slotAsset(assets, slots, coverSlots.coverImage.id);
   const coverImageSource = assetImageSource(coverImage);
-  const bookTitle = slotText(slots, "bookTitle") || fieldText(page.title);
-  const subtitle = slotText(slots, "subtitle");
-  const openingHint = slotText(slots, "openingHint");
+  const bookTitle = slotText(slots, coverSlots.bookTitle.id) || fieldText(page.title);
+  const subtitle = slotText(slots, coverSlots.subtitle.id);
+  const openingHint = slotText(slots, coverSlots.openingHint.id);
   const textNodes = createCoverTextNodes(page, {
     bookTitle,
     bookTitleHidden: false,
@@ -97,32 +98,25 @@ function createCoverTextNodes(
 ): PageTextLayerNode[] {
   return [
     createPageTextNode(page, {
-      binding: mechanismSlotBinding("bookTitle"),
+      binding: mechanismSlotBinding(coverSlots.bookTitle),
       hidden: bookTitleHidden,
       label: "书名",
       text: bookTitle,
       variant: "cover-title",
     }),
     createPageTextNode(page, {
-      binding: mechanismSlotBinding("subtitle"),
+      binding: mechanismSlotBinding(coverSlots.subtitle),
       hidden: subtitleHidden,
       label: "副标题",
       text: subtitle,
       variant: "cover-subtitle",
     }),
     createPageTextNode(page, {
-      binding: mechanismSlotBinding("openingHint"),
+      binding: mechanismSlotBinding(coverSlots.openingHint),
       hidden: openingHintHidden,
       label: "进入提示",
       text: openingHint,
       variant: "cover-hint",
     }),
   ];
-}
-
-function mechanismSlotBinding(slotId: string): PageTextBinding {
-  return {
-    type: "mechanismSlot",
-    slotId,
-  };
 }

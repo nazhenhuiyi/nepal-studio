@@ -16,6 +16,7 @@ import {
 } from "@main/project/project-paths";
 import { PROJECT_NOTE_PATHS, type ProjectNotePath } from "@shared/data/project-notes";
 import { collectPageAssetRefs } from "@shared/mechanisms/asset-slots";
+import { isEmotionStaticTemplateId } from "@shared/mechanisms/emotion-static/template";
 import { mechanismTemplates } from "@shared/mechanisms/templates";
 import {
   pageDecorationAnchorKey,
@@ -824,7 +825,7 @@ function summarizeMechanismTemplate(template: MechanismTemplate) {
           },
         }
       : {}),
-    ...(template.id === "emotion-static"
+    ...(isEmotionStaticTemplateId(template.id)
       ? {
           textExpression: {
             presets: PAGE_TEXT_EXPRESSION_PRESETS,

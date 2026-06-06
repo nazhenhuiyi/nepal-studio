@@ -1,5 +1,3 @@
-import type { PageLayoutPlacement } from "@shared/types";
-
 export type AccordionVariantConfig = {
   accents: string[];
   canvasBackground: string;
@@ -42,48 +40,7 @@ export type AccordionVariantConfig = {
     top: number;
   };
   swatch: string;
-  textPlacements: {
-    closingNote: PageLayoutPlacement;
-    foldCaptions: PageLayoutPlacement;
-    hint: PageLayoutPlacement;
-    title: PageLayoutPlacement;
-  };
 };
-
-const defaultAccordionTextPlacements = {
-  closingNote: {
-    height: 76,
-    rotation: 0,
-    width: 92,
-    x: 548,
-    y: 576,
-    zIndex: 66,
-  },
-  foldCaptions: {
-    height: 76,
-    rotation: 0,
-    width: 586,
-    x: 67,
-    y: 612,
-    zIndex: 66,
-  },
-  hint: {
-    height: 54,
-    rotation: 0,
-    width: 178,
-    x: 502,
-    y: 708,
-    zIndex: 78,
-  },
-  title: {
-    height: 68,
-    rotation: -0.5,
-    width: 540,
-    x: 90,
-    y: 192,
-    zIndex: 70,
-  },
-} satisfies AccordionVariantConfig["textPlacements"];
 
 const defaultClassNames = {
   backgroundDecorFrame:
@@ -145,7 +102,6 @@ export const accordionVariantConfigs: AccordionVariantConfig[] = [
     id: "default",
     name: "暖纸风琴",
     swatch: "#d65f56",
-    textPlacements: defaultAccordionTextPlacements,
   },
   {
     ...defaultAccordionGeometry,
@@ -160,7 +116,6 @@ export const accordionVariantConfigs: AccordionVariantConfig[] = [
       ringColor: "#4f8a64",
     },
     swatch: "#4f8a64",
-    textPlacements: defaultAccordionTextPlacements,
   },
   {
     ...defaultAccordionGeometry,
@@ -175,7 +130,6 @@ export const accordionVariantConfigs: AccordionVariantConfig[] = [
       ringColor: "#496da8",
     },
     swatch: "#496da8",
-    textPlacements: defaultAccordionTextPlacements,
   },
 ];
 
@@ -186,11 +140,4 @@ export function getAccordionVariantConfig(variantId?: string) {
     accordionVariantConfigs.find((variantConfig) => variantConfig.id === variantId) ??
     defaultAccordionVariantConfig
   );
-}
-
-export function getAccordionTextPlacement(
-  variantId: string | undefined,
-  key: keyof AccordionVariantConfig["textPlacements"]
-) {
-  return { ...getAccordionVariantConfig(variantId).textPlacements[key] };
 }

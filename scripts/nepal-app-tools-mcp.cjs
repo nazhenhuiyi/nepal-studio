@@ -59,7 +59,9 @@ const mechanismTemplateIds = [
   "pull-tab",
   "polaroid",
   "open-window",
-  "emotion-static",
+  "emotion-static-letter",
+  "emotion-static-quote",
+  "emotion-static-material-note",
 ];
 
 const pageDecorationKinds = ["postmark", "postage-stamp", "sticker", "tape"];

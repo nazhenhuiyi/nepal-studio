@@ -23,7 +23,7 @@ import type {
 describe("book reader model", () => {
   it("uses the first cover as the closed book and excludes it from body pages", () => {
     const document = createDocument([
-      createPage("p2", 2, "emotion-static", "正文 A"),
+      createPage("p2", 2, "emotion-static-letter", "正文 A"),
       createPage("cover", 1, "cover", "封面页", "真正的书名"),
       createPage("p3", 3, "cover", "章节封面"),
     ]);
@@ -47,7 +47,7 @@ describe("book reader model", () => {
 
   it("generates a temporary cover when the project has no cover page", () => {
     const model = createBookReaderModel({
-      document: createDocument([createPage("p1", 1, "emotion-static", "正文")]),
+      document: createDocument([createPage("p1", 1, "emotion-static-letter", "正文")]),
       projectTitle: "   ",
     });
 
@@ -62,7 +62,7 @@ describe("book reader model", () => {
     const model = createBookReaderModel({
       document: createDocument([
         createPage("cover", 1, "cover"),
-        createPage("p1", 2, "emotion-static"),
+        createPage("p1", 2, "emotion-static-letter"),
         createPage("p2", 3, "pocket"),
         createPage("p3", 4, "accordion"),
       ]),
@@ -106,7 +106,7 @@ describe("book reader model", () => {
   it("navigates between closed cover and spreads", () => {
     const model = createBookReaderModel({
       document: createDocument([
-        createPage("p1", 1, "emotion-static"),
+        createPage("p1", 1, "emotion-static-letter"),
         createPage("p2", 2, "pocket"),
         createPage("p3", 3, "accordion"),
       ]),
@@ -130,7 +130,7 @@ describe("book reader model", () => {
   it("maps catalog items and page-flip indices to their two-page spread", () => {
     const model = createBookReaderModel({
       document: createDocument([
-        createPage("p1", 1, "emotion-static"),
+        createPage("p1", 1, "emotion-static-letter"),
         createPage("p2", 2, "pocket"),
         createPage("p3", 3, "accordion"),
         createPage("p4", 4, "open-window"),

@@ -28,9 +28,10 @@ import type {
   PageTextStyle,
   PageTextTarget,
 } from "@shared/types";
-import { isEmotionStaticTextSlotId } from "@shared/mechanisms/emotion-static";
+import { isEmotionStaticTextSlotId } from "@shared/mechanisms/emotion-static/content";
+import { isEmotionStaticTemplateId } from "@shared/mechanisms/emotion-static/template";
 import { normalizePageTextExpression } from "@shared/page-text-expression";
-import { textTargetKey } from "@/components/mechanisms/canvas/page-layout";
+import { textTargetKey } from "@/components/mechanisms/canvas/page-text-layout";
 import {
   normalizePageTextStyle,
   pageTextFontOptions,
@@ -159,7 +160,7 @@ export function PageTextEditor({
   const filledCount = items.filter((item) => item.value.trim()).length;
   const canEditExpression = Boolean(
     activeItem &&
-      page.mechanism.templateId === "emotion-static" &&
+      isEmotionStaticTemplateId(page.mechanism.templateId) &&
       activeItem.binding.type === "mechanismSlot" &&
       isEmotionStaticTextSlotId(activeItem.binding.slotId)
   );

@@ -10,7 +10,6 @@ import {
   ASSET_TYPES,
   ASSET_USES,
   CANVAS_PAPER_PRESET_IDS,
-  EMOTION_STATIC_VARIANT_IDS,
   MECHANISM_TEMPLATE_IDS,
   ORIGINS,
   PAGE_DECORATION_KINDS,
@@ -46,11 +45,9 @@ describe("project document schema", () => {
       expect(template.description).toBeTruthy();
       expect(template.bestFor.length).toBeGreaterThan(0);
       expect(template.variants.length).toBeGreaterThan(0);
-      if (template.id !== "emotion-static") {
-        expect(template.variants.map((variant) => variant.id)).toContain(
-          "default"
-        );
-      }
+      expect(template.variants.map((variant) => variant.id)).toContain(
+        "default"
+      );
       for (const slot of template.contentSlots) {
         expect(slot.purpose).toBeTruthy();
 
@@ -99,10 +96,6 @@ describe("project document schema", () => {
     expect(schema.$defs.pageDecoration.properties.kind.enum).toEqual(
       PAGE_DECORATION_KINDS
     );
-    expect(
-      mechanismTemplates.find((template) => template.id === "emotion-static")
-        ?.variants.map((variant) => variant.id)
-    ).toEqual(EMOTION_STATIC_VARIANT_IDS);
   });
 
   it("accepts metadata-origin fields for file-derived facts", () => {
@@ -461,7 +454,7 @@ content: {
           },
           mechanism: {
             id: "mechanism-1",
-            templateId: "emotion-static",
+            templateId: "emotion-static-letter",
             variantId: "default",
 content: {},
           },
@@ -494,7 +487,7 @@ content: {},
           doodles: [],
           mechanism: {
             id: "mechanism-1",
-            templateId: "emotion-static",
+            templateId: "emotion-static-letter",
             variantId: "default",
             content: {},
           },
@@ -557,7 +550,7 @@ content: {},
           },
           mechanism: {
             id: "mechanism-1",
-            templateId: "emotion-static",
+            templateId: "emotion-static-letter",
             variantId: "default",
 content: {},
           },
@@ -658,7 +651,7 @@ content: {},
           },
           mechanism: {
             id: "mechanism-1",
-            templateId: "emotion-static",
+            templateId: "emotion-static-letter",
             variantId: "default",
             content: {},
           },
@@ -706,7 +699,7 @@ content: {},
           },
           mechanism: {
             id: "mechanism-1",
-            templateId: "emotion-static",
+            templateId: "emotion-static-letter",
             variantId: "default",
 content: {},
           },
@@ -1027,9 +1020,13 @@ content: {
     expect(validate(project), JSON.stringify(validate.errors)).toBe(true);
   });
 
-  it.each(["letter", "quote", "material-note"])(
+  it.each([
+    "emotion-static-letter",
+    "emotion-static-quote",
+    "emotion-static-material-note",
+  ] as const)(
     "accepts an emotion static mechanism page with %s",
-    (emotionStaticVariant) => {
+    (emotionStaticTemplateId) => {
       const ajv = new Ajv2020({ allErrors: true });
       addFormats(ajv);
       const validate = ajv.compile(schema);
@@ -1046,8 +1043,8 @@ content: {
             story: field("这里是一张静态手帐页，后续再填短句。"),
             mechanism: {
               id: "mechanism-emotion-static",
-              templateId: "emotion-static",
-              variantId: emotionStaticVariant,
+              templateId: emotionStaticTemplateId,
+              variantId: "default",
               content: {
                 body: {
                   type: "text",

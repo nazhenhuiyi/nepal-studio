@@ -91,7 +91,7 @@ describe("page mechanism asset helpers", () => {
       renderAs: "edit-target",
       slotId: "accordionItems",
     });
-    expect(surfaceItem("polaroid", "surface-item-polaroid-photo")).toMatchObject({
+    expect(surfaceItem("polaroid", "surface-item-photo-asset")).toMatchObject({
       anchor: {
         type: "mechanismPart",
         partId: "polaroid-paper",
@@ -109,7 +109,7 @@ describe("page mechanism asset helpers", () => {
       ],
       label: "窗后画面",
     });
-    expect(surfaceItem("open-window", "surface-item-open-window-image")).toMatchObject({
+    expect(surfaceItem("open-window", "surface-item-window-image")).toMatchObject({
       anchor: { type: "mechanismPart", partId: "open-window-inside" },
       placement: expect.any(Object),
       renderAs: "edit-target",
@@ -130,7 +130,7 @@ describe("page mechanism asset helpers", () => {
       renderAs: "edit-target",
       slotId: "pocketItems",
     });
-    expect(contentAssetSlot("emotion-static", "featureAsset")).toMatchObject({
+    expect(contentAssetSlot("emotion-static-material-note", "featureAsset")).toMatchObject({
       acceptedCapabilities: [
         "original-photo",
         "photo-card",
@@ -141,14 +141,15 @@ describe("page mechanism asset helpers", () => {
       ],
       label: "小照片/卡片",
     });
-    expect(surfaceItem("emotion-static", "surface-item-emotion-feature-asset")).toMatchObject({
+    expect(surfaceItem("emotion-static-material-note", "surface-item-feature-asset")).toMatchObject({
       anchor: { type: "page" },
       placement: expect.any(Object),
       renderAs: "edit-target",
       slotId: "featureAsset",
     });
     expect(
-      contentAssetSlot("emotion-static", "featureAsset").acceptedCapabilities
+      contentAssetSlot("emotion-static-material-note", "featureAsset")
+        .acceptedCapabilities
     ).not.toContain("background-scene");
   });
 
