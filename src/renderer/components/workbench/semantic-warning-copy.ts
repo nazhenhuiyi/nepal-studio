@@ -52,12 +52,6 @@ export function describeSemanticWarning(
         title: "风琴页可能出现空折页",
         detail: "补足 5 张素材或 5 段折页文案，避免展开后留白。",
       };
-    case "slot.cardNote.repeatedAcrossPocketItems":
-      return {
-        code,
-        title: "口袋卡片会重复同一句",
-        detail: "如果每张照片需要不同文字，改用风琴页或换成只适合共享文案的口袋页。",
-      };
     case "project.missing":
       return {
         code,

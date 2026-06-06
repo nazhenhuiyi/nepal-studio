@@ -67,6 +67,10 @@ describe("semantic content snapshots", () => {
       cardNote: "同一组园区 pose，被收进一个口袋。",
       order: 0,
     });
+    expect(content.pocketItems[1]).toMatchObject({
+      cardNote: "第二张是问号方块前的 pose。",
+      order: 1,
+    });
     expect(JSON.stringify(snapshot)).not.toMatch(
       /confirmedByUser|origin|sourcePath|sourceIds/u
     );
@@ -184,7 +188,9 @@ function pocketPage(): Page {
       content: {
         pocketItems: assetGroupSlot(["asset-pose-1", "asset-pose-2"]),
         pocketLabel: textSlot(field("园区 Pose 连击", "ai", false)),
-        cardNote: textSlot(field("同一组园区 pose，被收进一个口袋。")),
+        cardNotes: textSlot(
+          field("同一组园区 pose，被收进一个口袋。\n第二张是问号方块前的 pose。")
+        ),
         pocketHint: textSlot(field("点击抽出照片卡", "ai", false)),
       },
       variantId: "default",

@@ -377,6 +377,7 @@ describe("mechanism renderer smoke", () => {
       <MechanismPreview
         assets={createPocketAssets()}
         canvasMode="edit"
+        interactionState="activated"
         onPageChange={() => undefined}
         page={createPocketPage()}
       />
@@ -384,11 +385,31 @@ describe("mechanism renderer smoke", () => {
     const activeCardStart = html.indexOf('data-pocket-layer="active-card"');
     const pocketFrontStart = html.indexOf('data-pocket-layer="pocket-front"');
     const cardTextLayerStart = html.indexOf(surfaceTextLayer("pocket-card"));
-    const cardNoteStart = html.indexOf('data-text-binding="mechanismSlot:cardNote"');
+    const cardNoteStart = html.indexOf('data-text-binding="mechanismSlot:cardNotes"');
 
+    expect(html).toContain('data-pocket-material="warm-paper"');
+    expect(html).toContain('data-pocket-structure="dom-svg"');
+    expect(html).toContain('data-mechanism-material-layer="stage"');
+    expect(html).toContain('data-mechanism-material-edge="soft"');
     expect(html).toContain('data-pocket-layer="fan-cards"');
     expect(html).toContain('data-pocket-state="open"');
+    expect(html).toContain('data-pocket-layer="drawn-cards"');
+    expect(html).toContain('data-pocket-layer="drawn-card"');
     expect(html).toContain('data-pocket-layer="inner-shadow"');
+    expect(html).toContain('data-pocket-layer="card-surface"');
+    expect(html).toContain('data-pocket-layer="card-image-frame"');
+    expect(html).toContain('data-pocket-layer="card-image-paper"');
+    expect(html).toContain('data-pocket-layer="card-note-panel"');
+    expect(html).toContain('data-pocket-layer="pocket-back-panel"');
+    expect(html).toContain('data-pocket-layer="pocket-cavity-shadow"');
+    expect(html).toContain('data-pocket-layer="pocket-surface"');
+    expect(html).toContain('data-pocket-layer="pocket-mouth-cut-edge"');
+    expect(html).toContain('data-pocket-layer="pocket-mouth-rim"');
+    expect(html).toContain('data-pocket-layer="pocket-mouth-highlight"');
+    expect(html).toContain('data-pocket-layer="pocket-paper-wash"');
+    expect(html).toContain('data-pocket-layer="pocket-stitched-seam"');
+    expect(html).toContain('data-pocket-layer="pocket-bottom-sag"');
+    expect(html).toContain('data-mechanism-material-layer="image-overlay"');
     expect(activeCardStart).toBeGreaterThan(-1);
     expect(pocketFrontStart).toBeGreaterThan(activeCardStart);
     expect(cardTextLayerStart).toBeGreaterThan(activeCardStart);
@@ -404,7 +425,24 @@ describe("mechanism renderer smoke", () => {
     expect(html).not.toContain("empty-pocket-card");
     expect(html.match(/data-pocket-card="/g) ?? []).toHaveLength(2);
     expect(html).toContain("这一袋夏天");
-    expect(html).toContain("每一张都是当时没有说完的事。");
+    expect(html).toContain("第二张藏着那张票根。");
+  });
+
+  it("maps pocket material variants to shared paper skins", () => {
+    const html = renderToString(
+      <MechanismPreview
+        assets={createPocketAssets()}
+        interactionState="activated"
+        page={createPocketPage(undefined, "printed-ticket")}
+      />
+    );
+
+    expect(html).toContain('data-pocket-material="printed-ticket"');
+    expect(html).toContain('data-pocket-state="open"');
+    expect(html).toContain('data-mechanism-material-edge="ticket"');
+    expect(html).toContain('data-mechanism-material-layer="ticket-perforation"');
+    expect(html).toContain('data-mechanism-material-layer="print-grain"');
+    expect(html).toContain('data-pocket-layer="pocket-front-shadow"');
   });
 
   it("renders explicit surface edit targets for mechanism content asset slots", () => {
@@ -473,7 +511,11 @@ describe("mechanism renderer smoke", () => {
       />
     );
 
-    expect(html).toContain('data-pocket-layer="active-card"');
+    expect(html).toContain('data-pocket-state="closed"');
+    expect(html).toContain('data-pocket-layer="fan-cards"');
+    expect(html).toContain('data-pocket-layer="pocket-hidden-stack"');
+    expect(html).not.toContain('data-pocket-layer="active-card"');
+    expect(html).not.toContain('data-pocket-layer="drawn-cards"');
     expect(html).toContain('data-pocket-card="asset-pocket-photo"');
     expect(html).not.toContain('data-pocket-card="asset-pocket-ticket"');
     expect(html).not.toContain("empty-pocket-card");
@@ -1014,19 +1056,20 @@ function createOpenWindowAssets(): Asset[] {
 }
 
 function createPocketPage(
-  pocketAssetIds = ["asset-pocket-photo", "asset-pocket-ticket"]
+  pocketAssetIds = ["asset-pocket-photo", "asset-pocket-ticket"],
+  variantId = "default"
 ): Page {
   return {
     ...createRendererBasePage(),
     mechanism: {
       id: "mechanism-pocket",
       templateId: "pocket",
-      variantId: "default",
+      variantId,
 content: {
-        cardNote: {
+        cardNotes: {
           type: "text",
           field: {
-            value: "每一张都是当时没有说完的事。",
+            value: "第一张是操场边缘。\n第二张藏着那张票根。",
             origin: "ai",
             confirmedByUser: false,
           },

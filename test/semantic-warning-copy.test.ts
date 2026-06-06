@@ -9,15 +9,12 @@ describe("semantic warning copy", () => {
       globalWarnings: ["asset.asset-generic.title.generic"],
       pageResults: [
         pageValidation(["slot.accordionItems.emptyFolds"]),
-        pageValidation([
-          "slot.cardNote.repeatedAcrossPocketItems",
-          "text.duplicate:page.title,slot.cardNote",
-        ]),
+        pageValidation(["text.duplicate:page.title,slot.cardNotes"]),
       ],
       projectId: "project-1",
     };
 
-    expect(countSemanticQualityWarnings(validation)).toBe(4);
+    expect(countSemanticQualityWarnings(validation)).toBe(3);
     expect(countSemanticQualityWarnings(null)).toBe(0);
   });
 });

@@ -249,9 +249,9 @@ describe("project document validation", () => {
           ...page({
             content: {
               pocketItems: assetGroupSlot(["asset-generic", "asset-good"]),
-              cardNote: {
+              cardNotes: {
                 type: "text",
-                field: field("同一张卡片说明"),
+                field: field("第一张卡片说明\n第二张卡片说明"),
               },
             },
             templateId: "pocket",
@@ -274,7 +274,6 @@ describe("project document validation", () => {
       expect.arrayContaining([
         "page.title.generic",
         "asset.asset-generic.title.generic",
-        "slot.cardNote.repeatedAcrossPocketItems",
       ])
     );
     expect(result.pageResults[2].semanticWarnings).toContain(

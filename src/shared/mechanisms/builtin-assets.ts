@@ -1,6 +1,4 @@
 export const BUILTIN_MECHANISM_ASSET_IDS = [
-  "pocket-paper-page",
-  "pocket-front",
   "polaroid-paper-page",
   "open-window-paper-page",
   "open-window-frame",

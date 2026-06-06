@@ -161,12 +161,12 @@ describe("page text editor data helpers", () => {
       value: "这一袋夏天",
     });
     expect(
-      items.find((item) => item.key === "mechanismSlot:cardNote")
+      items.find((item) => item.key === "mechanismSlot:cardNotes")
     ).toMatchObject({
       group: "机关文字",
-      label: "抽出卡片文字",
+      label: "每张卡片文字",
       required: false,
-      value: "每一张都是当时没有说完的事。",
+      value: "第一张是操场边缘。\n第二张藏着那张票根。",
     });
     expect(
       items.find((item) => item.key === "mechanismSlot:pocketHint")
@@ -674,10 +674,10 @@ function createPocketPage(): Page {
       templateId: "pocket",
       variantId: "default",
 content: {
-        cardNote: {
+        cardNotes: {
           type: "text",
           field: {
-            value: "每一张都是当时没有说完的事。",
+            value: "第一张是操场边缘。\n第二张藏着那张票根。",
             origin: "ai",
             confirmedByUser: false,
           },

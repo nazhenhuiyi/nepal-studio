@@ -5,8 +5,6 @@ import {
 import { accordionTemplateId } from "../mechanisms/accordion/anchors";
 import { accordionSlots } from "../mechanisms/accordion/content";
 import { isBuiltinMechanismAssetId } from "../mechanisms/builtin-assets";
-import { pocketTemplateId } from "../mechanisms/pocket/anchors";
-import { pocketSlots } from "../mechanisms/pocket/content";
 import { getMechanismTemplate } from "../mechanisms/templates";
 import type {
   Asset,
@@ -297,19 +295,6 @@ function collectMechanismSemanticWarnings(page: Page, warnings: string[]) {
       pushUnique(
         warnings,
         `slot.${accordionSlots.accordionItems.id}.emptyFolds`
-      );
-    }
-  }
-
-  if (page.mechanism.templateId === pocketTemplateId) {
-    const pocketItems = page.mechanism.content[pocketSlots.pocketItems.id];
-    const assetCount =
-      pocketItems?.type === "assetGroup" ? pocketItems.assets.length : 0;
-
-    if (assetCount > 1 && slotText(page, pocketSlots.cardNote.id)) {
-      pushUnique(
-        warnings,
-        `slot.${pocketSlots.cardNote.id}.repeatedAcrossPocketItems`
       );
     }
   }

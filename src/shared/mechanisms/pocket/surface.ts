@@ -8,7 +8,7 @@ import type {
 } from "@shared/types";
 
 export const pocketTextPlacements = {
-  cardNote: {
+  cardNotes: {
     height: 62,
     rotation: -2.1,
     width: 288,
@@ -41,8 +41,8 @@ export function getPocketTextPlacement(
     return null;
   }
 
-  if (binding.slotId === pocketSlots.cardNote.id) {
-    return pocketTextPlacements.cardNote;
+  if (binding.slotId === pocketSlots.cardNotes.id) {
+    return pocketTextPlacements.cardNotes;
   }
 
   if (binding.slotId === pocketSlots.pocketHint.id) {

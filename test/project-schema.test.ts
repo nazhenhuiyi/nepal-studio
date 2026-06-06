@@ -912,9 +912,9 @@ content: {
             templateId: "pocket",
             variantId: "default",
 content: {
-              cardNote: {
+              cardNotes: {
                 type: "text",
-                field: field("每一张都是当时没有说完的事。"),
+                field: field("第一张是操场边缘。\n第二张藏着那张票根。"),
               },
               pocketHint: {
                 type: "text",

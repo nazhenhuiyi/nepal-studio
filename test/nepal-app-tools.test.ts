@@ -29,6 +29,10 @@ import {
   pullTabParts,
   pullTabTemplateId,
 } from "@shared/mechanisms/pull-tab";
+import {
+  pocketParts,
+  pocketTemplateId,
+} from "@shared/mechanisms/pocket";
 import type {
   Asset,
   Field,
@@ -217,6 +221,36 @@ describe("Nepal app tools", () => {
           expect.objectContaining({
             anchor: accordionPullTabAnchorOption.anchor,
             id: "pull-tab-marker",
+            kinds: ["sticker", "tape"],
+          }),
+        ]),
+      },
+      variants: expect.arrayContaining([
+        expect.objectContaining({ id: "default" }),
+        expect.objectContaining({ id: "soft-fiber" }),
+        expect.objectContaining({ id: "printed-ticket" }),
+      ]),
+    });
+  });
+
+  it("returns pocket material and decoration design hints", () => {
+    const catalog = getMechanismCatalog({ templateIds: [pocketTemplateId] });
+
+    expect(catalog.templates).toHaveLength(1);
+    expect(catalog.templates[0]).toMatchObject({
+      id: pocketTemplateId,
+      appearanceGuidance: {
+        defaultMaterialPreset: "warm-paper",
+        materialPresets: ["warm-paper", "soft-fiber", "printed-ticket"],
+        recommendedDecorations: expect.arrayContaining([
+          expect.objectContaining({
+            anchor: pocketParts.front.anchor,
+            id: "pocket-front-stamp",
+            kinds: ["postage-stamp", "postmark"],
+          }),
+          expect.objectContaining({
+            anchor: pocketParts.card.anchor,
+            id: "card-corner-sticker",
             kinds: ["sticker", "tape"],
           }),
         ]),

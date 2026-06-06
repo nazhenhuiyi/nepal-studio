@@ -6,9 +6,9 @@ import {
 import type { MechanismContentSlot } from "@shared/types";
 
 export const pocketSlots = defineMechanismSlots({
-  cardNote: textSlot({
-    label: "抽出卡片文字",
-    purpose: "抽出卡片后显示的一句话。",
+  cardNotes: textSlot({
+    label: "每张卡片文字",
+    purpose: "一行对应一张口袋卡片，顺序和口袋素材顺序一致。",
   }),
   pocketHint: textSlot({
     label: "抽卡提示",
@@ -35,6 +35,6 @@ export const pocketSlots = defineMechanismSlots({
 export const pocketContentSlots = [
   pocketSlots.pocketItems,
   pocketSlots.pocketLabel,
-  pocketSlots.cardNote,
+  pocketSlots.cardNotes,
   pocketSlots.pocketHint,
 ] satisfies MechanismContentSlot[];

@@ -123,9 +123,9 @@ export const semanticFieldAuditRows: SemanticFieldAuditRow[] = [
   },
   {
     action: "clarify",
-    actualMeaning: "Shared note shown on extracted pocket cards.",
-    currentName: "cardNote",
-    currentPath: "page.mechanism.content.cardNote",
+    actualMeaning: "Ordered card notes for pocket items; each line maps to one pocket card.",
+    currentName: "cardNotes",
+    currentPath: "page.mechanism.content.cardNotes",
     semanticQuality: "medium",
     snapshotName: "content.pocketItems[].cardNote",
   },
@@ -272,7 +272,7 @@ function buildTemplateContent(context: SnapshotContext): SemanticTemplateContent
       });
     }
     case "pocket": {
-      const sharedNote = textSlot(context, "cardNote");
+      const cardNotes = lineValues(textSlot(context, "cardNotes"));
 
       return compactRecord({
         kind: "pocket",
@@ -280,7 +280,7 @@ function buildTemplateContent(context: SnapshotContext): SemanticTemplateContent
         pocketItems: assetGroup(context, "pocketItems").map((item) =>
           compactRecord({
             asset: item.asset,
-            cardNote: sharedNote,
+            cardNote: cardNotes[item.order],
             order: item.order,
           })
         ),
