@@ -53,7 +53,7 @@ export function PostageStampComposite({
     width,
   });
   const edgeBand = paperEdgeBand(width, height);
-  const edgeStrokeWidth = Math.max(0.55, Math.min(width, height) * 0.003);
+  const edgeStrokeWidth = Math.max(0.45, Math.min(width, height) * 0.0026);
   const wearMarks = edgeWearMarks({
     height,
     seed: normalizedComposition.seed,
@@ -133,19 +133,19 @@ export function PostageStampComposite({
           <circle cx="6" cy="6.5" r="0.35" fill="#3f342d" opacity="0.12" />
         </pattern>
         <linearGradient id={`${idPrefix}-edge-top`} x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor={template.frameColor} stopOpacity="0.16" />
+          <stop offset="0" stopColor={template.frameColor} stopOpacity="0.045" />
           <stop offset="0.78" stopColor={template.frameColor} stopOpacity="0" />
         </linearGradient>
         <linearGradient id={`${idPrefix}-edge-bottom`} x1="0" x2="0" y1="1" y2="0">
-          <stop offset="0" stopColor={template.frameColor} stopOpacity="0.14" />
+          <stop offset="0" stopColor={template.frameColor} stopOpacity="0.075" />
           <stop offset="0.78" stopColor={template.frameColor} stopOpacity="0" />
         </linearGradient>
         <linearGradient id={`${idPrefix}-edge-left`} x1="0" x2="1" y1="0" y2="0">
-          <stop offset="0" stopColor={template.frameColor} stopOpacity="0.14" />
+          <stop offset="0" stopColor={template.frameColor} stopOpacity="0.045" />
           <stop offset="0.78" stopColor={template.frameColor} stopOpacity="0" />
         </linearGradient>
         <linearGradient id={`${idPrefix}-edge-right`} x1="1" x2="0" y1="0" y2="0">
-          <stop offset="0" stopColor={template.frameColor} stopOpacity="0.12" />
+          <stop offset="0" stopColor={template.frameColor} stopOpacity="0.065" />
           <stop offset="0.78" stopColor={template.frameColor} stopOpacity="0" />
         </linearGradient>
       </defs>
@@ -247,7 +247,7 @@ export function PostageStampComposite({
               fill="none"
               stroke={template.frameColor}
               strokeWidth={edgeStrokeWidth}
-              opacity="0.12"
+              opacity="0.035"
             />
           ))}
         </g>
@@ -260,7 +260,7 @@ export function PostageStampComposite({
               stroke={template.frameColor}
               strokeLinecap="round"
               strokeWidth={edgeStrokeWidth}
-              opacity="0.16"
+              opacity="0.08"
             />
           ))}
         </g>
@@ -363,7 +363,7 @@ function outerRadius(
 function paperEdgeBand(width: number, height: number) {
   const shortSide = Math.min(width, height);
 
-  return Math.max(5, Math.min(12, shortSide * 0.065));
+  return Math.max(3.5, Math.min(8, shortSide * 0.04));
 }
 
 function perforationHoles({
@@ -376,38 +376,41 @@ function perforationHoles({
   width: number;
 }): Circle[] {
   const shortSide = Math.min(width, height);
-  const radius = Math.max(2.4, Math.min(4.8, shortSide * 0.028));
-  const targetSpacing = radius * 2.9;
-  const cutOffset = radius * 0.24;
+  const radius = Math.max(2.2, Math.min(4.35, shortSide * 0.025));
+  const targetSpacing = radius * 3.15;
   const holes: Circle[] = [];
 
   addEdgeHoles({
+    crossLength: height,
     edgeLength: width,
-    fixedCoordinate: -cutOffset,
+    edgeSide: "start",
     horizontal: true,
     holes,
     radius,
     seed,
   });
   addEdgeHoles({
+    crossLength: height,
     edgeLength: width,
-    fixedCoordinate: height + cutOffset,
+    edgeSide: "end",
     horizontal: true,
     holes,
     radius,
     seed: (seed ?? 0) + 31,
   });
   addEdgeHoles({
+    crossLength: width,
     edgeLength: height,
-    fixedCoordinate: -cutOffset,
+    edgeSide: "start",
     horizontal: false,
     holes,
     radius,
     seed: (seed ?? 0) + 61,
   });
   addEdgeHoles({
+    crossLength: width,
     edgeLength: height,
-    fixedCoordinate: width + cutOffset,
+    edgeSide: "end",
     horizontal: false,
     holes,
     radius,
@@ -417,32 +420,53 @@ function perforationHoles({
   return holes;
 
   function addEdgeHoles({
+    crossLength,
     edgeLength,
-    fixedCoordinate,
+    edgeSide,
     holes: target,
     horizontal,
     radius: holeRadius,
     seed: edgeSeed,
   }: {
+    crossLength: number;
     edgeLength: number;
-    fixedCoordinate: number;
+    edgeSide: "end" | "start";
     holes: Circle[];
     horizontal: boolean;
     radius: number;
     seed?: number;
   }) {
-    const count = Math.max(4, Math.round(edgeLength / targetSpacing));
-    const spacing = edgeLength / count;
+    const cornerInset = Math.min(
+      edgeLength * 0.09,
+      Math.max(holeRadius * 1.25, targetSpacing * 0.45)
+    );
+    const usableLength = Math.max(holeRadius * 4, edgeLength - cornerInset * 2);
+    const count = Math.max(4, Math.round(usableLength / targetSpacing));
+    const spacing = usableLength / count;
 
     for (let index = 0; index < count; index += 1) {
+      const perforationRadius = clampNumber(
+        holeRadius + stableStampJitter(edgeSeed, index + 17, holeRadius * 0.11),
+        holeRadius * 0.86,
+        holeRadius * 1.08
+      );
+      const cutDepthRatio = clampNumber(
+        0.58 + stableStampJitter(edgeSeed, index + 101, 0.08),
+        0.5,
+        0.68
+      );
+      const cutOffset = perforationRadius * (1 - cutDepthRatio);
+      const fixedCoordinate =
+        edgeSide === "start" ? -cutOffset : crossLength + cutOffset;
       const movingCoordinate =
+        cornerInset +
         (index + 0.5) * spacing +
         stableStampJitter(edgeSeed, index, Math.min(1.4, spacing * 0.045));
 
       target.push(
         horizontal
-          ? { cx: movingCoordinate, cy: fixedCoordinate, r: holeRadius }
-          : { cx: fixedCoordinate, cy: movingCoordinate, r: holeRadius }
+          ? { cx: movingCoordinate, cy: fixedCoordinate, r: perforationRadius }
+          : { cx: fixedCoordinate, cy: movingCoordinate, r: perforationRadius }
       );
     }
   }
@@ -486,4 +510,8 @@ function edgeWearMarks({
 
 function safeSvgId(value: string) {
   return value.replace(/[^a-zA-Z0-9_-]+/g, "-");
+}
+
+function clampNumber(value: number, min: number, max: number) {
+  return Math.min(max, Math.max(min, value));
 }

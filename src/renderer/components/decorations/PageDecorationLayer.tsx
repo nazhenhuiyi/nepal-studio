@@ -176,7 +176,7 @@ function RenderedDecoration({
 
     return (
       <div
-        className="absolute block select-none drop-shadow-[0_1px_1px_rgba(70,48,27,0.08)]"
+        className="absolute block select-none drop-shadow-[1px_2px_2px_rgba(70,48,27,0.055)]"
         data-page-decoration={decoration.id}
         data-page-decoration-kind={decoration.kind}
         style={style}
