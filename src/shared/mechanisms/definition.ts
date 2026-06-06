@@ -4,6 +4,7 @@ import type {
   AssetType,
   MechanismAssetSlot,
   MechanismContentSlot,
+  MechanismDecorationAnchorOption,
   MechanismReviewBehavior,
   MechanismTextSlot,
   MechanismVariantDefinition,
@@ -11,6 +12,8 @@ import type {
   PageTextBinding,
 } from "@shared/types";
 import type { BuiltinMechanismAssetId } from "@shared/mechanisms/builtin-assets";
+
+export type { MechanismDecorationAnchorOption } from "@shared/types";
 
 type WithoutId<T> = T extends { id: string } ? Omit<T, "id"> : never;
 
@@ -44,13 +47,6 @@ type MechanismPartAnchor = Extract<
   PageDecorationAnchor,
   { type: "mechanismPart" }
 >;
-
-export type MechanismDecorationAnchorOption = {
-  anchor: PageDecorationAnchor;
-  height: number;
-  label: string;
-  width: number;
-};
 
 export const hiddenAssetActivatedReview = {
   primaryAssetHiddenByDefault: true,

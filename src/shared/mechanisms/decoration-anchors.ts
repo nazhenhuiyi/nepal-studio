@@ -1,28 +1,9 @@
-import {
-  accordionDecorationAnchorOptions,
-  accordionTemplateId,
-} from "@shared/mechanisms/accordion/anchors";
-import {
-  openWindowDecorationAnchorOptions,
-  openWindowTemplateId,
-} from "@shared/mechanisms/open-window/anchors";
-import {
-  pocketDecorationAnchorOptions,
-  pocketTemplateId,
-} from "@shared/mechanisms/pocket/anchors";
-import {
-  polaroidDecorationAnchorOptions,
-  polaroidTemplateId,
-} from "@shared/mechanisms/polaroid/anchors";
-import {
-  pullTabDecorationAnchorOptions,
-  pullTabTemplateId,
-} from "@shared/mechanisms/pull-tab/anchors";
+import { getMechanismTemplate } from "@shared/mechanisms/templates";
 import { pageDecorationAnchor } from "@shared/page-decoration-anchor";
 import type {
   MechanismDecorationAnchorOption,
-} from "@shared/mechanisms/definition";
-import type { MechanismTemplateId } from "@shared/types";
+  MechanismTemplateId,
+} from "@shared/types";
 
 export type DecorationAnchorOption = MechanismDecorationAnchorOption;
 
@@ -36,15 +17,5 @@ export const mechanismPageDecorationAnchorOption: DecorationAnchorOption = {
 export function decorationAnchorOptionsForTemplate(
   templateId: MechanismTemplateId
 ): readonly DecorationAnchorOption[] {
-  return mechanismDecorationAnchorOptionsByTemplateId[templateId] ?? [];
+  return getMechanismTemplate(templateId)?.decorationAnchors ?? [];
 }
-
-const mechanismDecorationAnchorOptionsByTemplateId: Partial<
-  Record<MechanismTemplateId, readonly DecorationAnchorOption[]>
-> = {
-  [accordionTemplateId]: accordionDecorationAnchorOptions,
-  [openWindowTemplateId]: openWindowDecorationAnchorOptions,
-  [pocketTemplateId]: pocketDecorationAnchorOptions,
-  [polaroidTemplateId]: polaroidDecorationAnchorOptions,
-  [pullTabTemplateId]: pullTabDecorationAnchorOptions,
-};

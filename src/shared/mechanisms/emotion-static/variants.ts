@@ -5,6 +5,7 @@ import {
 } from "@shared/mechanisms/emotion-static/content";
 import type {
   EmotionStaticVariantId,
+  MechanismDefaultTextPlacementContext,
   Page,
   PageLayoutPlacement,
   PageTextBinding,
@@ -183,6 +184,22 @@ export function getEmotionStaticTextPlacement(
   slotId: EmotionStaticTextSlotId
 ): PageLayoutPlacement {
   return { ...getEmotionStaticVariant(variantId).textPlacements[slotId] };
+}
+
+export function getEmotionStaticDefaultTextPlacement(
+  binding: PageTextBinding,
+  context: MechanismDefaultTextPlacementContext
+): PageLayoutPlacement | null {
+  const slotId = emotionStaticTextSlotId(binding);
+
+  if (!slotId) {
+    return null;
+  }
+
+  return getEmotionStaticTextPlacement(
+    resolveEmotionStaticLayoutIdForPage(context),
+    slotId
+  );
 }
 
 export function getEmotionStaticTextStyle(

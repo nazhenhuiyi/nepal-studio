@@ -3,10 +3,16 @@ import {
   defaultVariant,
   hiddenAssetActivatedReview,
 } from "@shared/mechanisms/definition";
-import { openWindowTemplateId } from "@shared/mechanisms/open-window/anchors";
+import {
+  openWindowDecorationAnchorOptions,
+  openWindowTemplateId,
+} from "@shared/mechanisms/open-window/anchors";
 import { openWindowVariantAssetSlots } from "@shared/mechanisms/open-window/assets";
 import { openWindowContentSlots } from "@shared/mechanisms/open-window/content";
-import { openWindowSurfaceItems } from "@shared/mechanisms/open-window/surface";
+import {
+  getOpenWindowTextPlacement,
+  openWindowSurfaceItems,
+} from "@shared/mechanisms/open-window/surface";
 import type { MechanismTemplate } from "@shared/types";
 
 export const openWindowTemplate = {
@@ -14,6 +20,8 @@ export const openWindowTemplate = {
   name: "开窗页",
   description: "把一张想看见的图片藏在窗后，点击打开后显露。",
   bestFor: ["隐藏风景", "想念", "毕业分别", "看见对方"],
+  decorationAnchors: openWindowDecorationAnchorOptions,
+  defaultTextPlacement: getOpenWindowTextPlacement,
   contentSlots: openWindowContentSlots,
   surface: {
     items: openWindowSurfaceItems,

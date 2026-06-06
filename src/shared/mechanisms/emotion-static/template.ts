@@ -4,6 +4,7 @@ import {
 } from "@shared/mechanisms/emotion-static/content";
 import { emotionStaticSurfaceItems } from "@shared/mechanisms/emotion-static/surface";
 import {
+  getEmotionStaticDefaultTextPlacement,
   emotionStaticTemplateIdForLayout,
   emotionStaticVariants,
 } from "@shared/mechanisms/emotion-static/variants";
@@ -46,6 +47,7 @@ function createEmotionStaticTemplate(
       layout?.description ??
       "作为呼吸页或情绪停顿页，使用统一暖白纸面、固定文字区和少量装饰承接前后节奏。",
     bestFor: emotionStaticBestFor(layoutId),
+    defaultTextPlacement: getEmotionStaticDefaultTextPlacement,
     contentSlots: isMaterialNote
       ? emotionStaticContentSlots
       : emotionStaticTextContentSlots,

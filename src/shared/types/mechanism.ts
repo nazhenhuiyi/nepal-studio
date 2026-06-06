@@ -67,6 +67,15 @@ export type MechanismInstance = {
   variantId: string;
 };
 
+export type MechanismDefaultTextPlacementContext = {
+  mechanism: MechanismInstance;
+};
+
+export type MechanismDefaultTextPlacementResolver = (
+  binding: PageTextBinding,
+  context: MechanismDefaultTextPlacementContext
+) => PageLayoutPlacement | null;
+
 export const MECHANISM_MATERIAL_PRESET_IDS = [
   "warm-paper",
   "soft-fiber",
@@ -95,6 +104,13 @@ export type MechanismSurfaceBounds = {
   width: number;
   x: number;
   y: number;
+};
+
+export type MechanismDecorationAnchorOption = {
+  anchor: PageDecorationAnchor;
+  height: number;
+  label: string;
+  width: number;
 };
 
 type MechanismSlotBase = {
@@ -183,6 +199,8 @@ export type MechanismTemplate = {
   appearanceGuidance?: MechanismAppearanceGuidance;
   bestFor: string[];
   description: string;
+  decorationAnchors?: MechanismDecorationAnchorOption[];
+  defaultTextPlacement?: MechanismDefaultTextPlacementResolver;
   contentSlots: MechanismContentSlot[];
   id: MechanismTemplateId;
   surface?: MechanismSurfaceDefinition;

@@ -1,7 +1,13 @@
-import { accordionTemplateId } from "@shared/mechanisms/accordion/anchors";
+import {
+  accordionDecorationAnchorOptions,
+  accordionTemplateId,
+} from "@shared/mechanisms/accordion/anchors";
 import { accordionVariantAssetSlots } from "@shared/mechanisms/accordion/assets";
 import { accordionContentSlots } from "@shared/mechanisms/accordion/content";
-import { accordionSurfaceItems } from "@shared/mechanisms/accordion/surface";
+import {
+  accordionSurfaceItems,
+  getAccordionDefaultTextPlacement,
+} from "@shared/mechanisms/accordion/surface";
 import {
   builtinAsset,
   defaultVariant,
@@ -15,6 +21,8 @@ export const accordionTemplate = {
   name: "风琴展开页",
   description: "把一段连续经历展开成几个折面，适合有顺序的素材组。",
   bestFor: ["连续记忆", "旅行片段", "关系时间线", "照片组"],
+  decorationAnchors: accordionDecorationAnchorOptions,
+  defaultTextPlacement: getAccordionDefaultTextPlacement,
   contentSlots: accordionContentSlots,
   surface: {
     items: accordionSurfaceItems,

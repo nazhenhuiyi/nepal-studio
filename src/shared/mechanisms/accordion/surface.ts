@@ -1,6 +1,10 @@
 import { accordionSlots } from "@shared/mechanisms/accordion/content";
 import { surfaceItemIdForSlot } from "@shared/mechanisms/definition";
-import type { MechanismSurfaceItem, PageLayoutPlacement } from "@shared/types";
+import type {
+  MechanismSurfaceItem,
+  PageLayoutPlacement,
+  PageTextBinding,
+} from "@shared/types";
 
 export type AccordionTextPlacementKey =
   | "closingNote"
@@ -47,6 +51,32 @@ export function getAccordionTextPlacement(
   key: AccordionTextPlacementKey
 ): PageLayoutPlacement {
   return { ...accordionTextPlacements[key] };
+}
+
+export function getAccordionDefaultTextPlacement(
+  binding: PageTextBinding
+): PageLayoutPlacement | null {
+  if (binding.type === "pageField" && binding.field === "title") {
+    return getAccordionTextPlacement("title");
+  }
+
+  if (binding.type !== "mechanismSlot") {
+    return null;
+  }
+
+  if (binding.slotId === accordionSlots.foldCaptions.id) {
+    return getAccordionTextPlacement("foldCaptions");
+  }
+
+  if (binding.slotId === accordionSlots.closingNote.id) {
+    return getAccordionTextPlacement("closingNote");
+  }
+
+  if (binding.slotId === accordionSlots.pullHint.id) {
+    return getAccordionTextPlacement("hint");
+  }
+
+  return null;
 }
 
 export const accordionSurfaceItems = [

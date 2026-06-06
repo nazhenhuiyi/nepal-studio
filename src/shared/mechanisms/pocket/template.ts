@@ -3,10 +3,16 @@ import {
   defaultVariant,
   hiddenAssetActivatedReview,
 } from "@shared/mechanisms/definition";
-import { pocketTemplateId } from "@shared/mechanisms/pocket/anchors";
+import {
+  pocketDecorationAnchorOptions,
+  pocketTemplateId,
+} from "@shared/mechanisms/pocket/anchors";
 import { pocketVariantAssetSlots } from "@shared/mechanisms/pocket/assets";
 import { pocketContentSlots } from "@shared/mechanisms/pocket/content";
-import { pocketSurfaceItems } from "@shared/mechanisms/pocket/surface";
+import {
+  getPocketTextPlacement,
+  pocketSurfaceItems,
+} from "@shared/mechanisms/pocket/surface";
 import type { MechanismTemplate } from "@shared/types";
 
 export const pocketTemplate = {
@@ -14,6 +20,8 @@ export const pocketTemplate = {
   name: "口袋页",
   description: "把多张照片、票根或碎片记忆收进一个可抽取口袋。",
   bestFor: ["照片组", "票据", "截图", "碎片记忆"],
+  decorationAnchors: pocketDecorationAnchorOptions,
+  defaultTextPlacement: getPocketTextPlacement,
   contentSlots: pocketContentSlots,
   surface: {
     items: pocketSurfaceItems,

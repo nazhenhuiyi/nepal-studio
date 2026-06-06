@@ -1,16 +1,22 @@
 import type { MechanismTemplate } from "@shared/types";
 import {
+  pullTabDecorationAnchorOptions,
   pullTabTemplateId,
   pullTabParts,
 } from "@shared/mechanisms/pull-tab/anchors";
 import { pullTabContentSlots } from "@shared/mechanisms/pull-tab/content";
-import { pullTabSurfaceItems } from "@shared/mechanisms/pull-tab/surface";
+import {
+  getPullTabTextPlacement,
+  pullTabSurfaceItems,
+} from "@shared/mechanisms/pull-tab/surface";
 
 export const pullTabTemplate = {
   id: pullTabTemplateId,
   name: "票根抽拉页",
   description: "把照片、剪纸或一句话藏进口袋套筒里，拉出票根时露出隐藏内容。",
   bestFor: ["惊喜", "票根", "隐藏短句"],
+  decorationAnchors: pullTabDecorationAnchorOptions,
+  defaultTextPlacement: getPullTabTextPlacement,
   appearanceGuidance: {
     defaultMaterialPreset: "warm-paper",
     materialPresets: ["warm-paper", "soft-fiber", "printed-ticket"],
