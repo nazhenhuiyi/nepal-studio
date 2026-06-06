@@ -23,6 +23,9 @@ import {
   persistedPageDecorationAnchor,
 } from "@shared/page-decoration-anchor";
 import {
+  createDefaultStampComposition,
+} from "@shared/postage-stamp-composition";
+import {
   ASSET_USES,
   PAGE_DECORATION_KINDS,
   PAGE_TEXT_EMPHASIS_TREATMENTS,
@@ -1324,19 +1327,30 @@ function replacePageDecorationAssetRefs(
       }
 
       const replacementAsset = assetById.get(replacement.toAssetId);
+      const nextKind = replacement.kind ?? decoration.kind;
+      const nextStampComposition =
+        nextKind === "postage-stamp"
+          ? createDefaultStampComposition(replacementAsset)
+          : undefined;
+      const baseDecoration = { ...decoration };
+      delete baseDecoration.stampComposition;
 
       return {
-        ...decoration,
+        ...baseDecoration,
         assetRef: {
           source: "project" as const,
           assetId: replacement.toAssetId,
         },
-        kind: replacement.kind ?? decoration.kind,
+        kind: nextKind,
         title:
           replacement.title ??
           (fieldText(replacementAsset?.title) || decoration.title),
         updatedAt: now,
-        decorationAssetId: replacement.toAssetId,
+        decorationAssetId:
+          nextStampComposition?.templateId ?? replacement.toAssetId,
+        ...(nextStampComposition
+          ? { stampComposition: nextStampComposition }
+          : {}),
       };
     }),
     replacements: decorationReplacements.map(({ decoration, replacement }) => ({

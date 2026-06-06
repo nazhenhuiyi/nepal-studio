@@ -1,9 +1,14 @@
 import { projectAssetImageSource } from "@/lib/project-asset-source";
+import {
+  createDefaultStampComposition,
+  defaultStampSizeForAsset,
+} from "@shared/postage-stamp-composition";
 import type {
   Asset,
   AssetCapability,
   AssetRef,
   PageDecorationKind,
+  StampComposition,
 } from "@shared/types";
 
 export type ProjectDecorationAsset = {
@@ -14,6 +19,7 @@ export type ProjectDecorationAsset = {
   kind: Exclude<PageDecorationKind, "tape">;
   projectAssetId: string;
   source: string;
+  stampComposition?: StampComposition;
   title: string;
 };
 
@@ -37,10 +43,6 @@ export function projectDecorationAssetsByKind(
   };
 
   for (const asset of assets) {
-    if (asset.origin !== "ai") {
-      continue;
-    }
-
     const source = projectAssetImageSource(asset, projectRootPath);
 
     if (!source) {
@@ -58,17 +60,28 @@ export function projectDecorationAssetsByKind(
 export function projectDecorationKindsForAsset(
   asset: Asset
 ): Array<Exclude<PageDecorationKind, "tape">> {
+  if (!isImageAsset(asset)) {
+    return [];
+  }
+
   const capabilities = assetDecorationCapabilities(asset);
 
   if (capabilities.has("stamp")) {
-    return stampDecorationKinds(asset);
+    return includePostageStamp(stampDecorationKinds(asset));
   }
 
-  if ([...capabilities].some((capability) => stickerCapabilities.has(capability))) {
-    return ["sticker"];
+  const kinds: Array<Exclude<PageDecorationKind, "tape">> = [];
+
+  if (
+    asset.origin === "ai" &&
+    [...capabilities].some((capability) => stickerCapabilities.has(capability))
+  ) {
+    kinds.push("sticker");
   }
 
-  return [];
+  kinds.push("postage-stamp");
+
+  return kinds;
 }
 
 function toProjectDecorationAsset(
@@ -89,6 +102,9 @@ function toProjectDecorationAsset(
     kind,
     projectAssetId: asset.id,
     source,
+    ...(kind === "postage-stamp"
+      ? { stampComposition: createDefaultStampComposition(asset) }
+      : {}),
     title: fieldText(asset.title) || fieldText(asset.description) || "生成装饰",
   };
 }
@@ -101,6 +117,22 @@ function assetDecorationCapabilities(asset: Asset) {
   }
 
   return capabilities;
+}
+
+function isImageAsset(asset: Asset) {
+  return asset.file?.mimeType.startsWith("image/") === true;
+}
+
+function includePostageStamp(
+  kinds: Array<Exclude<PageDecorationKind, "tape">>
+) {
+  if (kinds.includes("postage-stamp")) {
+    return kinds;
+  }
+
+  return [...kinds, "postage-stamp"] satisfies Array<
+    Exclude<PageDecorationKind, "tape">
+  >;
 }
 
 function stampDecorationKinds(
@@ -139,7 +171,7 @@ function defaultProjectDecorationSize(
   }
 
   if (kind === "postage-stamp") {
-    return { height: 144, width: 116 };
+    return defaultStampSizeForAsset(asset);
   }
 
   if (assetDecorationCapabilities(asset).has("magnet-card")) {

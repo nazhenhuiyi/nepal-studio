@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Check, ImagePlus, Plus, Sparkles, Trash2, X } from "lucide-react";
 import type { RequestProjectAssetGenerationInput } from "@/app/WorkbenchContext";
 import { PageDecorationEditor } from "@/components/workbench/PageDecorationEditor";
@@ -99,7 +99,10 @@ export function PageContentEditor({
   );
   const activeGroup =
     groups.find((group) => group.id === activeGroupId) ?? groups[0] ?? null;
-  const groupFields = activeGroup ? fieldsForGroup(activeGroup, template) : [];
+  const groupFields = useMemo(
+    () => activeGroup ? fieldsForGroup(activeGroup, template) : [],
+    [activeGroup, template]
+  );
   const fieldKey = groupFields.map((field) => contentFieldKey(field)).join("\u0000");
   const [activeFieldKey, setActiveFieldKey] = useState(
     () => groupFields[0] ? contentFieldKey(groupFields[0]) : ""
@@ -121,6 +124,20 @@ export function PageContentEditor({
       ? preferredDecoration.anchor ?? pageDecorationAnchor
       : undefined;
   }, [page.layout?.decorations, preferredDecorationId]);
+  const preferredTargetKey = useMemo(() => {
+    if (preferredSlotId) {
+      return `slot:${preferredSlotId}`;
+    }
+
+    if (preferredDecorationId && preferredDecorationAnchor) {
+      return `decoration:${preferredDecorationId}:${pageDecorationAnchorKey(
+        preferredDecorationAnchor
+      )}`;
+    }
+
+    return "";
+  }, [preferredDecorationAnchor, preferredDecorationId, preferredSlotId]);
+  const appliedPreferredTargetKeyRef = useRef("");
 
   useEffect(() => {
     setActiveGroupId((currentId) =>
@@ -137,17 +154,26 @@ export function PageContentEditor({
   }, [groupKey, groups, preferredGroupId]);
 
   useEffect(() => {
-    const preferredField = preferredContentFieldForTarget({
-      fields: groupFields,
-      preferredDecorationAnchor,
-      preferredDecorationId,
-      preferredSlotId,
-    });
+    if (
+      preferredTargetKey &&
+      appliedPreferredTargetKeyRef.current !== preferredTargetKey
+    ) {
+      const preferredField = preferredContentFieldForTarget({
+        fields: groupFields,
+        preferredDecorationAnchor,
+        preferredDecorationId,
+        preferredSlotId,
+      });
+
+      if (preferredField) {
+        appliedPreferredTargetKeyRef.current = preferredTargetKey;
+        setActiveFieldKey(contentFieldKey(preferredField));
+        return;
+      }
+    }
 
     setActiveFieldKey((currentKey) =>
-      preferredField
-        ? contentFieldKey(preferredField)
-        : groupFields.some((field) => contentFieldKey(field) === currentKey)
+      groupFields.some((field) => contentFieldKey(field) === currentKey)
           ? currentKey
           : groupFields[0]
             ? contentFieldKey(groupFields[0])
@@ -158,6 +184,7 @@ export function PageContentEditor({
     groupFields,
     preferredDecorationAnchor,
     preferredDecorationId,
+    preferredTargetKey,
     preferredSlotId,
   ]);
 

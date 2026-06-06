@@ -34,6 +34,7 @@ import {
   getDecorationAsset,
   getTapeMaskAsset,
 } from "./decoration-assets";
+import { PostageStampComposite } from "./PostageStampComposite";
 
 type PageDecorationLayerProps = {
   anchor?: PageDecorationAnchor;
@@ -159,12 +160,6 @@ function RenderedDecoration({
   assets: Asset[];
   decoration: PageDecoration;
 }) {
-  const asset = getResolvedDecorationAsset(decoration, assets);
-
-  if (!asset) {
-    return null;
-  }
-
   const { placement } = decoration;
   const style: CSSProperties = {
     height: placement.height,
@@ -175,6 +170,33 @@ function RenderedDecoration({
     width: placement.width,
     zIndex: 100 + placement.zIndex,
   };
+
+  if (decoration.kind === "postage-stamp") {
+    const asset = getResolvedProjectDecorationAsset(decoration, assets);
+
+    return (
+      <div
+        className="absolute block select-none drop-shadow-[0_1px_1px_rgba(70,48,27,0.08)]"
+        data-page-decoration={decoration.id}
+        data-page-decoration-kind={decoration.kind}
+        style={style}
+      >
+        <PostageStampComposite
+          composition={decoration.stampComposition}
+          contentSource={asset?.source}
+          decorationId={decoration.id}
+          height={placement.height}
+          width={placement.width}
+        />
+      </div>
+    );
+  }
+
+  const asset = getResolvedDecorationAsset(decoration, assets);
+
+  if (!asset) {
+    return null;
+  }
 
   if (decoration.kind === "tape") {
     const mask = getTapeMaskAsset(decoration.maskId);
@@ -189,7 +211,7 @@ function RenderedDecoration({
       maskImage: `url(${mask.source})`,
       maskRepeat: "no-repeat",
       maskSize: "100% 100%",
-      opacity: 0.86,
+      opacity: 1,
     };
 
     return (
@@ -208,8 +230,8 @@ function RenderedDecoration({
       className={cn(
         "absolute block select-none object-contain",
         decoration.kind === "postmark"
-          ? "opacity-[0.76] mix-blend-multiply"
-          : "drop-shadow-[0_1px_2px_rgba(70,48,27,0.1)]"
+          ? "mix-blend-multiply contrast-[1.18] saturate-[1.16]"
+          : "drop-shadow-[0_1px_1px_rgba(70,48,27,0.06)]"
       )}
       data-page-decoration={decoration.id}
       data-page-decoration-kind={decoration.kind}
@@ -218,6 +240,31 @@ function RenderedDecoration({
       style={style}
     />
   );
+}
+
+function getResolvedProjectDecorationAsset(
+  decoration: PageDecoration,
+  assets: Asset[]
+) {
+  const assetRef = decoration.assetRef;
+
+  if (assetRef?.source !== "project") {
+    return null;
+  }
+
+  const projectAsset = assets.find(
+    (asset) => asset.id === assetRef.assetId
+  );
+  const source = projectAssetImageSource(projectAsset);
+
+  if (!source) {
+    return null;
+  }
+
+  return {
+    source,
+    title: decoration.title || fieldText(projectAsset?.title),
+  };
 }
 
 function getResolvedDecorationAsset(

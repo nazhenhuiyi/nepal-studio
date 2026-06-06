@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ComponentType } from "react";
 import type { ActiveTapeTool } from "@/components/decorations/decoration-edit";
+import { usePageDecorationTool } from "@/components/decorations/page-decoration-tool-context";
 import type {
   Asset,
   MechanismTemplateId,
@@ -88,6 +89,9 @@ export function MechanismPreview({
 }: MechanismPreviewProps) {
   const [draftPage, setDraftPage] = useState<Page | null>(null);
   const effectivePage = draftPage ?? page;
+  const decorationTool = usePageDecorationTool();
+  const resolvedActiveTapeTool =
+    activeTapeTool ?? decorationTool.activeTapeTool;
   const resolvedAssets = useMemo(
     () => resolveProjectAssetSources(assets, projectRootPath),
     [assets, projectRootPath]
@@ -95,7 +99,7 @@ export function MechanismPreview({
   const Renderer = mechanismRenderers[effectivePage.mechanism.templateId];
   const editController = useMemo<MechanismEditController>(
     () => ({
-      activeTapeTool,
+      activeTapeTool: resolvedActiveTapeTool,
       canEditCanvas: canvasMode === "edit" && Boolean(onPageChange),
       onCommitPageChange: onPageChange,
       onDeleteDecoration,
@@ -108,7 +112,6 @@ export function MechanismPreview({
       selectedCanvasNode,
     }),
     [
-      activeTapeTool,
       canvasMode,
       onDeleteDecoration,
       onEditDecoration,
@@ -117,6 +120,7 @@ export function MechanismPreview({
       onPageChange,
       onSelectCanvasNode,
       onTapeToolCommit,
+      resolvedActiveTapeTool,
       selectedCanvasNode,
     ]
   );

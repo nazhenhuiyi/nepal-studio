@@ -44,6 +44,49 @@ describe("project document IO schema boundaries", () => {
     );
   });
 
+  it("migrates legacy built-in postage stamp decorations on read", async () => {
+    const { dataDirectory, projectDirectory, projectId } =
+      await createProjectFixture();
+
+    await writeFile(
+      path.join(projectDirectory, "project.json"),
+      `${JSON.stringify(createLegacyPostageStampProjectDocument(), null, 2)}\n`,
+      "utf8"
+    );
+
+    const document = await readProjectDocument(dataDirectory, projectId);
+    const decoration = document.pages[0]?.layout?.decorations?.[0];
+    const storedDocument = JSON.parse(
+      await readFile(path.join(projectDirectory, "project.json"), "utf8")
+    );
+
+    expect(decoration).toMatchObject({
+      assetRef: {
+        source: "project",
+      },
+      decorationAssetId: "square-commemorative",
+      kind: "postage-stamp",
+      placement: {
+        height: 144,
+        width: 116,
+      },
+      stampComposition: {
+        imageFit: "contain",
+        templateId: "square-commemorative",
+      },
+    });
+    const migratedAssetRef = decoration?.assetRef;
+
+    if (!migratedAssetRef || migratedAssetRef.source !== "project") {
+      throw new Error("Expected migrated stamp to reference a project asset.");
+    }
+
+    expect(document.assets.some((asset) => asset.id === migratedAssetRef.assetId)).toBe(
+      true
+    );
+    expect(storedDocument.pages[0].layout.decorations[0].stampComposition).toBeTruthy();
+  });
+
   it("scaffolds every supported project note file", async () => {
     const { projectDirectory } = await createProjectFixture();
 
@@ -120,6 +163,52 @@ function createInvalidLegacyProjectDocument() {
 content: {
             photoCaption: { type: "text", field: field("背面") },
           },
+        },
+        createdAt: now,
+        updatedAt: now,
+      },
+    ],
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+function createLegacyPostageStampProjectDocument() {
+  return {
+    schemaVersion: 2,
+    assets: [],
+    pages: [
+      {
+        id: "page-1",
+        order: 0,
+        title: field("邮票页"),
+        chapter: field("章节"),
+        story: field("故事"),
+        layout: {
+          decorations: [
+            {
+              id: "decoration-stamp-1",
+              kind: "postage-stamp",
+              decorationAssetId: "postage-stamp-01",
+              placement: {
+                x: 120,
+                y: 160,
+                width: 116,
+                height: 144,
+                rotation: -4,
+                zIndex: 80,
+              },
+              title: "旧邮票",
+              createdAt: now,
+              updatedAt: now,
+            },
+          ],
+        },
+        mechanism: {
+          id: "mechanism-1",
+          templateId: "emotion-static-letter",
+          variantId: "default",
+          content: {},
         },
         createdAt: now,
         updatedAt: now,

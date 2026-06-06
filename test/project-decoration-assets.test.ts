@@ -8,6 +8,12 @@ import type { Asset, AssetCapability, Field } from "@shared/types";
 describe("project decoration assets", () => {
   it("maps generated stamp assets into postage stamp or postmark tabs", () => {
     const postage = generatedAsset({
+      file: {
+        height: 600,
+        mimeType: "image/png",
+        path: "assets/generated/project/postage.png",
+        width: 800,
+      },
       id: "asset-postage",
       outputCapability: "stamp",
       title: "生日邮票",
@@ -30,6 +36,7 @@ describe("project decoration assets", () => {
 
     expect(assetsByKind["postage-stamp"].map((asset) => asset.projectAssetId)).toEqual([
       "asset-postage",
+      "asset-postmark",
       "asset-stamp",
     ]);
     expect(assetsByKind.postmark.map((asset) => asset.projectAssetId)).toEqual([
@@ -38,11 +45,66 @@ describe("project decoration assets", () => {
     ]);
     expect(assetsByKind["postage-stamp"][0]).toMatchObject({
       assetRef: { source: "project", assetId: "asset-postage" },
-      defaultHeight: 144,
-      defaultWidth: 116,
+      defaultHeight: 153,
+      defaultWidth: 204,
       kind: "postage-stamp",
+      stampComposition: {
+        imageFit: "contain",
+        templateId: "landscape-classic",
+      },
       title: "生日邮票",
     });
+  });
+
+  it("sizes generated postage stamp assets from image metadata", () => {
+    const assetsByKind = projectDecorationAssetsByKind([
+      generatedAsset({
+        file: imageFile("square", 512, 512),
+        id: "asset-square",
+        outputCapability: "stamp",
+        title: "方形邮票",
+      }),
+      generatedAsset({
+        file: imageFile("wide", 1400, 600),
+        id: "asset-wide",
+        outputCapability: "stamp",
+        title: "长条邮票",
+      }),
+      generatedAsset({
+        file: imageFile("portrait", 600, 800),
+        id: "asset-portrait",
+        outputCapability: "stamp",
+        title: "竖版邮票",
+      }),
+    ]);
+
+    expect(
+      assetsByKind["postage-stamp"].map((asset) => ({
+        id: asset.projectAssetId,
+        height: asset.defaultHeight,
+        templateId: asset.stampComposition?.templateId,
+        width: asset.defaultWidth,
+      }))
+    ).toEqual([
+      {
+        height: 168,
+        id: "asset-square",
+        templateId: "square-commemorative",
+        width: 168,
+      },
+      {
+        height: 103,
+        id: "asset-wide",
+        templateId: "wide-ticket",
+        width: 240,
+      },
+      {
+        height: 184,
+        id: "asset-portrait",
+        templateId: "portrait-classic",
+        width: 138,
+      },
+    ]);
   });
 
   it("maps generated cutouts and magnets into the sticker tab", () => {
@@ -75,7 +137,7 @@ describe("project decoration assets", () => {
     });
   });
 
-  it("does not surface original or unsupported images in the decoration browser", () => {
+  it("surfaces every image asset as postage stamp content without broadening other tabs", () => {
     const originalStamp = generatedAsset({
       id: "asset-user-stamp",
       origin: "user",
@@ -100,9 +162,25 @@ describe("project decoration assets", () => {
       textOnly,
     ]);
 
-    expect(projectDecorationKindsForAsset(background)).toEqual([]);
+    expect(projectDecorationKindsForAsset(originalStamp)).toEqual([
+      "postage-stamp",
+    ]);
+    expect(projectDecorationKindsForAsset(background)).toEqual([
+      "postage-stamp",
+    ]);
+    expect(projectDecorationKindsForAsset(textOnly)).toEqual([]);
     expect(assetsByKind.postmark).toEqual([]);
-    expect(assetsByKind["postage-stamp"]).toEqual([]);
+    expect(assetsByKind["postage-stamp"].map((asset) => asset.projectAssetId)).toEqual([
+      "asset-user-stamp",
+      "asset-background",
+    ]);
+    expect(assetsByKind["postage-stamp"][0]).toMatchObject({
+      assetRef: { source: "project", assetId: "asset-user-stamp" },
+      kind: "postage-stamp",
+      stampComposition: {
+        imageFit: "contain",
+      },
+    });
     expect(assetsByKind.sticker).toEqual([]);
     expect(assetsByKind.tape).toEqual([]);
   });
@@ -145,6 +223,15 @@ function generatedAsset({
     },
     createdAt: now,
     updatedAt: now,
+  };
+}
+
+function imageFile(id: string, width: number, height: number): NonNullable<Asset["file"]> {
+  return {
+    height,
+    mimeType: "image/png",
+    path: `assets/generated/project/${id}.png`,
+    width,
   };
 }
 

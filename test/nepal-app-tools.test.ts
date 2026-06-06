@@ -1237,6 +1237,77 @@ describe("Nepal app tools", () => {
     expect(document.pages[0]?.title.value).toBe("京都桥上的合影");
   });
 
+  it("rebuilds postage stamp composition when replacing decoration assets", async () => {
+    const fixture = await createAppToolsFixture();
+    const decoration = pageDecoration({
+      assetId: "asset-old-sticker",
+      id: "decoration-1",
+    });
+
+    await writeProjectDocument(fixture.dataDirectory, fixture.projectId, {
+      ...baseDocument(),
+      assets: [
+        asset("asset-photo"),
+        asset("asset-old-sticker", {
+          title: field("旧贴纸"),
+        }),
+        asset("asset-new-stamp", {
+          capabilities: ["stamp"],
+          file: {
+            height: 600,
+            mimeType: "image/png",
+            path: "assets/generated/new-stamp.png",
+            width: 800,
+          },
+          origin: "ai",
+          title: field("新邮票内容", "ai", false),
+          type: "decoration",
+        }),
+      ],
+      pages: [
+        {
+          ...page(),
+          layout: {
+            decorations: [decoration],
+          },
+        },
+      ],
+    });
+
+    await applyPageLayoutPatch(fixture.context, {
+      patches: [
+        {
+          pageId: "page-1",
+          decorationReplacements: [
+            {
+              decorationId: "decoration-1",
+              kind: "postage-stamp",
+              toAssetId: "asset-new-stamp",
+            },
+          ],
+        },
+      ],
+    });
+    const document = await readProjectDocument(
+      fixture.dataDirectory,
+      fixture.projectId
+    );
+    const storedDecoration = document.pages[0]?.layout?.decorations?.[0];
+
+    expect(storedDecoration).toMatchObject({
+      assetRef: {
+        assetId: "asset-new-stamp",
+        source: "project",
+      },
+      decorationAssetId: "landscape-classic",
+      kind: "postage-stamp",
+      stampComposition: {
+        imageFit: "contain",
+        templateId: "landscape-classic",
+      },
+    });
+  });
+
   it("rejects ambiguous or missing page decoration asset replacements", async () => {
     const fixture = await createAppToolsFixture();
 

@@ -4,14 +4,6 @@ import postmark03 from "@/assets/decorations/postmarks/postmark-03.png";
 import postmark04 from "@/assets/decorations/postmarks/postmark-04.png";
 import postmark05 from "@/assets/decorations/postmarks/postmark-05.png";
 import postmark06 from "@/assets/decorations/postmarks/postmark-06.png";
-import postageStamp01 from "@/assets/decorations/postage-stamps/postage-stamp-01.png";
-import postageStamp02 from "@/assets/decorations/postage-stamps/postage-stamp-02.png";
-import postageStamp03 from "@/assets/decorations/postage-stamps/postage-stamp-03.png";
-import postageStamp04 from "@/assets/decorations/postage-stamps/postage-stamp-04.png";
-import postageStamp05 from "@/assets/decorations/postage-stamps/postage-stamp-05.png";
-import postageStamp06 from "@/assets/decorations/postage-stamps/postage-stamp-06.png";
-import postageStamp07 from "@/assets/decorations/postage-stamps/postage-stamp-07.png";
-import postageStamp08 from "@/assets/decorations/postage-stamps/postage-stamp-08.png";
 import sticker01 from "@/assets/decorations/stickers/sticker-01.png";
 import sticker02 from "@/assets/decorations/stickers/sticker-02.png";
 import sticker03 from "@/assets/decorations/stickers/sticker-03.png";
@@ -80,14 +72,6 @@ export const postmarkAssets: DecorationAsset[] = [
 ];
 
 export const postageStampAssets: DecorationAsset[] = [
-  asset("postage-stamp-01", "postage-stamp", "金色星星邮票", postageStamp01, 116, 144),
-  asset("postage-stamp-02", "postage-stamp", "粉色爱心邮票", postageStamp02, 116, 144),
-  asset("postage-stamp-03", "postage-stamp", "绿色彩虹邮票", postageStamp03, 116, 144),
-  asset("postage-stamp-04", "postage-stamp", "橙色花朵邮票", postageStamp04, 116, 144),
-  asset("postage-stamp-05", "postage-stamp", "蓝色星星邮票", postageStamp05, 116, 144),
-  asset("postage-stamp-06", "postage-stamp", "紫粉爱心邮票", postageStamp06, 116, 144),
-  asset("postage-stamp-07", "postage-stamp", "草绿彩虹邮票", postageStamp07, 116, 144),
-  asset("postage-stamp-08", "postage-stamp", "复古花朵邮票", postageStamp08, 116, 144),
 ];
 
 export const stickerAssets: DecorationAsset[] = [

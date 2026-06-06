@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { assetUsesForSlotValue } from "../src/shared/mechanisms/asset-slots";
 import { isBuiltinMechanismAssetId } from "../src/shared/mechanisms/builtin-assets";
 import { mechanismTemplates } from "../src/shared/mechanisms/templates";
+import { STAMP_IMAGE_FITS, STAMP_TEMPLATE_IDS } from "../src/shared/postage-stamp-composition";
 import schema from "../src/shared/schemas/project-document.schema.json";
 import {
   ASSET_CAPABILITIES,
@@ -95,6 +96,12 @@ describe("project document schema", () => {
     );
     expect(schema.$defs.pageDecoration.properties.kind.enum).toEqual(
       PAGE_DECORATION_KINDS
+    );
+    expect(schema.$defs.stampComposition.properties.templateId.enum).toEqual(
+      STAMP_TEMPLATE_IDS
+    );
+    expect(schema.$defs.stampComposition.properties.imageFit.enum).toEqual(
+      STAMP_IMAGE_FITS
     );
   });
 
@@ -506,6 +513,96 @@ content: {},
           instancePath: "/pages/0",
           keyword: "additionalProperties",
           params: { additionalProperty: "doodles" },
+        }),
+      ])
+    );
+  });
+
+  it("requires composition data for postage stamp decorations", () => {
+    const ajv = new Ajv2020({ allErrors: true });
+    addFormats(ajv);
+    const validate = ajv.compile(schema);
+    const now = "2026-05-17T00:00:00.000Z";
+    const stampDecoration = {
+      id: "decoration-stamp",
+      kind: "postage-stamp",
+      decorationAssetId: "landscape-classic",
+      assetRef: {
+        source: "project",
+        assetId: "asset-stamp-content",
+      },
+      placement: {
+        x: 120,
+        y: 140,
+        width: 204,
+        height: 153,
+        rotation: -2,
+        zIndex: 80,
+      },
+      stampComposition: {
+        templateId: "landscape-classic",
+        imageFit: "contain",
+        imagePosition: { x: 0.5, y: 0.5 },
+        backgroundColor: "#f3eddf",
+        seed: 42,
+      },
+      createdAt: now,
+      updatedAt: now,
+    };
+    const project = {
+      schemaVersion: 2,
+      assets: [],
+      pages: [
+        {
+          id: "page-with-stamp",
+          order: 0,
+          title: field("邮票页"),
+          chapter: field("章节"),
+          story: field("故事"),
+          layout: {
+            decorations: [stampDecoration],
+          },
+          mechanism: {
+            id: "mechanism-1",
+            templateId: "emotion-static-letter",
+            variantId: "default",
+            content: {},
+          },
+          createdAt: now,
+          updatedAt: now,
+        },
+      ],
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    expect(validate(project), JSON.stringify(validate.errors)).toBe(true);
+
+    const invalidProject = {
+      ...project,
+      pages: [
+        {
+          ...project.pages[0],
+          layout: {
+            decorations: [
+              {
+                ...stampDecoration,
+                stampComposition: undefined,
+              },
+            ],
+          },
+        },
+      ],
+    };
+
+    delete invalidProject.pages[0].layout.decorations[0].stampComposition;
+
+    expect(validate(invalidProject)).toBe(false);
+    expect(validate.errors).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          keyword: "required",
+          params: { missingProperty: "stampComposition" },
         }),
       ])
     );

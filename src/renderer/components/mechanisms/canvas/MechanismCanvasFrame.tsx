@@ -117,9 +117,9 @@ export const MechanismCanvasFrame = forwardRef<
             page={page}
             surfaceItems={resolvedSurfaceItems}
           >
-            <SurfaceAnchorSlot className="z-0" surface="decorations" />
+            <SurfaceAnchorSlot className="z-[16]" surface="decorations" />
             <div
-              className="absolute inset-0 z-10"
+              className="absolute inset-0"
               data-mechanism-canvas-layer="mechanism-content"
             >
               {children}

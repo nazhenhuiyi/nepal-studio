@@ -17,7 +17,9 @@ import { Button } from "@/components/ui/button";
 import { projectAssetImageSource } from "@/lib/project-asset-source";
 import { clamp } from "@/lib/math";
 import { cn } from "@/lib/utils";
+import { PostageStampComposite } from "@/components/decorations/PostageStampComposite";
 import type { ActiveTapeTool } from "@/components/decorations/decoration-edit";
+import { usePageDecorationTool } from "@/components/decorations/page-decoration-tool-context";
 import {
   decorationAnchorKey,
   decorationAnchorLabel,
@@ -40,6 +42,13 @@ import {
   type ProjectDecorationAsset,
 } from "@/components/decorations/project-decoration-assets";
 import {
+  STAMP_TEMPLATE_IDS,
+  createDefaultStampComposition,
+  defaultStampSizeForTemplate,
+  getStampTemplate,
+  isStampTemplateId,
+} from "@shared/postage-stamp-composition";
+import {
   deletePageDecoration,
   upsertPageDecoration,
 } from "@/components/mechanisms/canvas/page-decoration-layout";
@@ -53,6 +62,8 @@ import type {
   PageDecorationAnchor,
   PageDecorationKind,
   PageLayoutPlacement,
+  StampImageFit,
+  StampTemplateId,
 } from "@shared/types";
 
 type PageDecorationEditorProps = {
@@ -112,7 +123,7 @@ const birthdayDecorationOptions = [
     kind: "postage-stamp",
     label: "邮票",
     outputCapability: "stamp",
-    size: { height: 144, width: 116 },
+    size: defaultStampSizeForTemplate("square-commemorative"),
     userRequest: "把项目源图生成虚构生日纪念邮票风小物。",
   },
   {
@@ -138,7 +149,7 @@ const birthdayDecorationOptions = [
 }>;
 
 export function PageDecorationEditor({
-  activeTapeTool = null,
+  activeTapeTool: activeTapeToolProp = null,
   anchorFilter,
   headingLabel = "页面装饰",
   headingTitle = "邮戳、邮票、贴纸和胶带",
@@ -153,6 +164,11 @@ export function PageDecorationEditor({
   projectDocument = null,
   projectRootPath,
 }: PageDecorationEditorProps) {
+  const decorationTool = usePageDecorationTool();
+  const activeTapeTool = activeTapeToolProp ?? decorationTool.activeTapeTool;
+  const requestStartTapeTool =
+    onStartTapeTool ?? decorationTool.startTapeTool;
+  const requestStopTapeTool = onStopTapeTool ?? decorationTool.stopTapeTool;
   const anchorFilterValues = anchorFilter?.length ? anchorFilter : null;
   const allDecorations = page.layout?.decorations ?? emptyDecorations;
   const decorations = anchorFilterValues
@@ -165,11 +181,25 @@ export function PageDecorationEditor({
   const [selectedDecorationId, setSelectedDecorationId] = useState(
     preferredDecorationId ?? ""
   );
-  const activeDecoration =
+  const [selectedAssetKind, setSelectedAssetKind] = useState<PageDecorationKind>(
+    () =>
+      activeTapeTool
+        ? "tape"
+        : decorations.find((decoration) => decoration.id === preferredDecorationId)
+            ?.kind ??
+          decorations[0]?.kind ??
+          "sticker"
+  );
+  const selectedDecoration =
     decorations.find((decoration) => decoration.id === selectedDecorationId) ??
-    decorations[0] ??
     null;
-  const activeKind = activeTapeTool ? "tape" : activeDecoration?.kind ?? "sticker";
+  const fallbackDecoration = decorations[0] ?? null;
+  const activeDecoration =
+    selectedDecoration ??
+    (!activeTapeTool && fallbackDecoration?.kind === selectedAssetKind
+      ? fallbackDecoration
+      : null) ??
+    null;
   const anchors = anchorFilterValues
     ? decorationAnchorsForPage(page).filter((option) =>
         anchorFilterValues.some((anchor) =>
@@ -187,8 +217,21 @@ export function PageDecorationEditor({
   );
 
   useEffect(() => {
+    const preferredDecoration = decorations.find(
+      (decoration) => decoration.id === preferredDecorationId
+    );
+
     setSelectedDecorationId(preferredDecorationId ?? "");
+    if (preferredDecoration) {
+      setSelectedAssetKind(preferredDecoration.kind);
+    }
   }, [page.id, preferredDecorationId]);
+
+  useEffect(() => {
+    if (activeTapeTool) {
+      setSelectedAssetKind("tape");
+    }
+  }, [activeTapeTool]);
 
   useEffect(() => {
     if (decorations.length === 0) {
@@ -196,8 +239,16 @@ export function PageDecorationEditor({
       return;
     }
 
-    if (!decorations.some((decoration) => decoration.id === selectedDecorationId)) {
-      setSelectedDecorationId(decorations[0].id);
+    if (
+      selectedDecorationId &&
+      !decorations.some((decoration) => decoration.id === selectedDecorationId)
+    ) {
+      const [firstDecoration] = decorations;
+
+      if (firstDecoration) {
+        setSelectedDecorationId(firstDecoration.id);
+        setSelectedAssetKind(firstDecoration.kind);
+      }
     }
   }, [decorations, selectedDecorationId]);
 
@@ -211,6 +262,15 @@ export function PageDecorationEditor({
     const projectAssetRef = isProjectDecorationAsset(asset)
       ? asset.assetRef
       : undefined;
+    const stampComposition =
+      asset.kind === "postage-stamp" && isProjectDecorationAsset(asset)
+        ? asset.stampComposition ?? createDefaultStampComposition()
+        : undefined;
+
+    if (asset.kind === "postage-stamp" && !projectAssetRef) {
+      return;
+    }
+
     const placement = centeredPlacement(page, anchor, {
       height: asset.defaultHeight,
       width: asset.defaultWidth,
@@ -227,30 +287,33 @@ export function PageDecorationEditor({
       placement,
       title: asset.title,
       updatedAt: now,
-      decorationAssetId: isProjectDecorationAsset(asset)
-        ? asset.projectAssetId
-        : asset.id,
+      decorationAssetId:
+        stampComposition?.templateId ??
+        (isProjectDecorationAsset(asset) ? asset.projectAssetId : asset.id),
       ...(projectAssetRef ? { assetRef: projectAssetRef } : {}),
+      ...(stampComposition ? { stampComposition } : {}),
     };
 
     writePage(upsertPageDecoration(page, decoration, now));
     setSelectedDecorationId(decoration.id);
+    setSelectedAssetKind(decoration.kind);
   }
 
   function startTapeTool(asset: TapePatternAsset) {
     const anchor = tapeToolAnchor;
     const maskId =
-      activeDecoration?.kind === "tape"
-        ? getTapeMaskAsset(activeDecoration.maskId).id
+      selectedDecoration?.kind === "tape"
+        ? getTapeMaskAsset(selectedDecoration.maskId).id
         : getTapeMaskAsset(undefined).id;
 
-    onStartTapeTool?.({
+    requestStartTapeTool({
       anchor,
       height: asset.defaultHeight,
       maskId,
       title: asset.title,
       decorationAssetId: asset.id,
     });
+    setSelectedAssetKind("tape");
     onHighlightAnchor?.(anchor);
   }
 
@@ -271,12 +334,40 @@ export function PageDecorationEditor({
 
   function removeDecoration(decorationId: string) {
     if (selectedDecorationId === decorationId) {
-      setSelectedDecorationId(
-        decorations.find((decoration) => decoration.id !== decorationId)?.id ?? ""
+      const nextDecoration = decorations.find(
+        (decoration) => decoration.id !== decorationId
       );
+
+      setSelectedDecorationId(nextDecoration?.id ?? "");
+      if (nextDecoration) {
+        setSelectedAssetKind(nextDecoration.kind);
+      }
     }
 
     writePage(deletePageDecoration(page, decorationId, new Date().toISOString()));
+  }
+
+  function selectDecoration(decoration: PageDecoration) {
+    setSelectedDecorationId(decoration.id);
+    setSelectedAssetKind(decoration.kind);
+  }
+
+  function selectAssetKind(kind: PageDecorationKind) {
+    setSelectedAssetKind(kind);
+
+    if (kind !== "tape" && activeTapeTool) {
+      requestStopTapeTool();
+    }
+
+    const matchingDecoration = decorations.find(
+      (decoration) => decoration.kind === kind
+    );
+
+    if (matchingDecoration) {
+      setSelectedDecorationId(matchingDecoration.id);
+    } else if (selectedDecoration?.kind !== kind) {
+      setSelectedDecorationId("");
+    }
   }
 
   function changeAnchor(decoration: PageDecoration, anchor: PageDecorationAnchor) {
@@ -315,6 +406,65 @@ export function PageDecorationEditor({
         },
         anchorSize
       ),
+    });
+  }
+
+  function updateStampTemplate(
+    decoration: PageDecoration,
+    templateId: StampTemplateId
+  ) {
+    const projectAsset = projectAssetForDecoration(decoration, projectDocument);
+    const template = getStampTemplate(templateId);
+    const composition = {
+      ...(decoration.stampComposition ??
+        createDefaultStampComposition(projectAsset)),
+      backgroundColor: template.paperColor,
+      templateId,
+    };
+    const nextSize = defaultStampSizeForTemplate(templateId);
+    const anchorSize = decorationAnchorSize(
+      page,
+      resolveDecorationAnchor(page, decoration)
+    );
+    const center = {
+      x: decoration.placement.x + decoration.placement.width / 2,
+      y: decoration.placement.y + decoration.placement.height / 2,
+    };
+    const placement = clampDecorationPlacement(
+      {
+        ...decoration.placement,
+        height: nextSize.height,
+        width: nextSize.width,
+        x: Math.round(center.x - nextSize.width / 2),
+        y: Math.round(center.y - nextSize.height / 2),
+      },
+      anchorSize
+    );
+
+    updateDecoration({
+      ...decoration,
+      decorationAssetId: templateId,
+      placement,
+      stampComposition: composition,
+    });
+  }
+
+  function updateStampImageFit(
+    decoration: PageDecoration,
+    imageFit: StampImageFit
+  ) {
+    const projectAsset = projectAssetForDecoration(decoration, projectDocument);
+
+    updateDecoration({
+      ...decoration,
+      decorationAssetId:
+        decoration.stampComposition?.templateId ??
+        createDefaultStampComposition(projectAsset).templateId,
+      stampComposition: {
+        ...(decoration.stampComposition ??
+          createDefaultStampComposition(projectAsset)),
+        imageFit,
+      },
     });
   }
 
@@ -379,13 +529,14 @@ export function PageDecorationEditor({
             projectRootPath={projectRootPath}
           />
           <DecorationAssetBrowser
-            activeKind={activeKind}
             activeTapeTool={activeTapeTool}
             rollAnchor={tapeToolAnchor}
             projectAssetsByKind={projectDecorationAssets}
+            selectedKind={selectedAssetKind}
             onAdd={addDecoration}
+            onKindSelect={selectAssetKind}
             onRollTape={startTapeTool}
-            onStopTapeRoll={onStopTapeTool}
+            onStopTapeRoll={requestStopTapeTool}
           />
         </div>
 
@@ -411,7 +562,7 @@ export function PageDecorationEditor({
                       page={page}
                       projectRootPath={projectRootPath}
                       onDelete={() => removeDecoration(decoration.id)}
-                      onSelect={() => setSelectedDecorationId(decoration.id)}
+                      onSelect={() => selectDecoration(decoration)}
                     />
                   ))}
                 </div>
@@ -451,7 +602,7 @@ export function PageDecorationEditor({
 		                        onBlur={() => onHighlightAnchor?.(anchorControlResolvedAnchor)}
 		                        onClick={() => {
 		                          if (activeTapeTool) {
-		                            onStartTapeTool?.({
+		                            requestStartTapeTool({
 		                              ...activeTapeTool,
 		                              anchor: option.anchor,
 		                            });
@@ -509,6 +660,76 @@ export function PageDecorationEditor({
                     </div>
 	                  </div>
 	                ) : null}
+
+                {activeDecoration?.kind === "postage-stamp" ? (
+                  <div className="grid gap-3">
+                    <div className="grid gap-2">
+                      <h5 className="m-0 text-sm font-semibold tracking-normal">
+                        邮票模板
+                      </h5>
+                      <div className="grid grid-cols-2 gap-2">
+                        {STAMP_TEMPLATE_IDS.map((templateId) => {
+                          const template = getStampTemplate(templateId);
+                          const activeTemplateId =
+                            activeDecoration.stampComposition?.templateId;
+
+                          return (
+                            <button
+                              key={templateId}
+                              aria-pressed={activeTemplateId === templateId}
+                              className={cn(
+                                "rounded-md border px-3 py-2 text-left text-xs transition-colors",
+                                activeTemplateId === templateId
+                                  ? "border-primary/40 bg-primary/10 text-foreground"
+                                  : "border-border bg-background/75 text-muted-foreground hover:bg-muted/45"
+                              )}
+                              type="button"
+                              onClick={() =>
+                                updateStampTemplate(activeDecoration, templateId)
+                              }
+                            >
+                              {template.title}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                    <div className="grid gap-2">
+                      <h5 className="m-0 text-sm font-semibold tracking-normal">
+                        图片显示
+                      </h5>
+                      <div className="grid grid-cols-2 gap-2">
+                        {[
+                          { id: "contain" as const, label: "完整" },
+                          { id: "cover" as const, label: "铺满" },
+                        ].map((option) => {
+                          const activeFit =
+                            activeDecoration.stampComposition?.imageFit ??
+                            "contain";
+
+                          return (
+                            <button
+                              key={option.id}
+                              aria-pressed={activeFit === option.id}
+                              className={cn(
+                                "rounded-md border px-3 py-2 text-left text-xs transition-colors",
+                                activeFit === option.id
+                                  ? "border-primary/40 bg-primary/10 text-foreground"
+                                  : "border-border bg-background/75 text-muted-foreground hover:bg-muted/45"
+                              )}
+                              type="button"
+                              onClick={() =>
+                                updateStampImageFit(activeDecoration, option.id)
+                              }
+                            >
+                              {option.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                ) : null}
 
                 {activeDecoration ? (
                   <>
@@ -713,23 +934,24 @@ function BirthdayAssetGenerator({
 }
 
 function DecorationAssetBrowser({
-  activeKind,
   activeTapeTool,
   onAdd,
+  onKindSelect,
   onRollTape,
   onStopTapeRoll,
   projectAssetsByKind,
   rollAnchor,
+  selectedKind,
 }: {
-  activeKind: PageDecorationKind;
   activeTapeTool?: ActiveTapeTool | null;
   onAdd: (asset: SelectableDecorationAsset) => void;
+  onKindSelect: (kind: PageDecorationKind) => void;
   onRollTape: (asset: TapePatternAsset) => void;
   onStopTapeRoll?: () => void;
   projectAssetsByKind: Record<PageDecorationKind, ProjectDecorationAsset[]>;
   rollAnchor: PageDecorationAnchor;
+  selectedKind: PageDecorationKind;
 }) {
-  const [selectedKind, setSelectedKind] = useState(activeKind);
   const assets: SelectableDecorationAsset[] =
     selectedKind === "tape"
       ? decorationAssetsByKind[selectedKind]
@@ -737,10 +959,6 @@ function DecorationAssetBrowser({
           ...projectAssetsByKind[selectedKind],
           ...decorationAssetsByKind[selectedKind],
         ];
-
-  useEffect(() => {
-    setSelectedKind(activeKind);
-  }, [activeKind]);
 
   return (
     <div className="grid gap-4">
@@ -756,7 +974,7 @@ function DecorationAssetBrowser({
               )}
               key={tab.id}
               type="button"
-              onClick={() => setSelectedKind(tab.id)}
+              onClick={() => onKindSelect(tab.id)}
             >
               <Icon className="size-3.5" aria-hidden="true" />
               {tab.label}
@@ -929,6 +1147,37 @@ function DecorationAssetPreview({
     );
   }
 
+  if (asset.kind === "postage-stamp") {
+    const composition =
+      isProjectDecorationAsset(asset) && asset.stampComposition
+        ? asset.stampComposition
+        : createDefaultStampComposition();
+
+    return (
+      <span
+        className={cn(
+          "grid place-items-center rounded bg-muted/35",
+          compact ? "h-10" : "h-20"
+        )}
+      >
+        <span
+          className={cn("block", compact ? "h-9 w-9" : "h-[4.5rem] max-w-full")}
+          style={{
+            aspectRatio: `${asset.defaultWidth} / ${asset.defaultHeight}`,
+          }}
+        >
+          <PostageStampComposite
+            composition={composition}
+            contentSource={asset.source}
+            decorationId={asset.id}
+            height={asset.defaultHeight}
+            width={asset.defaultWidth}
+          />
+        </span>
+      </span>
+    );
+  }
+
   return (
     <span
       className={cn(
@@ -979,6 +1228,9 @@ function DecorationListItem({
       ? assets.find((candidate) => candidate.id === assetRef.assetId)
       : undefined;
   const projectAssetSource = projectAssetImageSource(projectAsset, projectRootPath);
+  const shouldRenderCompositeStamp =
+    decoration.kind === "postage-stamp" &&
+    isStampTemplateId(decoration.stampComposition?.templateId);
 
   return (
     <div
@@ -992,7 +1244,25 @@ function DecorationListItem({
         type="button"
         onClick={onSelect}
       >
-        {projectAssetSource ? (
+        {shouldRenderCompositeStamp ? (
+          <span className="grid h-10 place-items-center rounded bg-muted/35">
+            <span
+              className="block max-h-9 max-w-full"
+              style={{
+                aspectRatio: `${decoration.placement.width} / ${decoration.placement.height}`,
+                height: 36,
+              }}
+            >
+              <PostageStampComposite
+                composition={decoration.stampComposition}
+                contentSource={projectAssetSource}
+                decorationId={decoration.id}
+                height={decoration.placement.height}
+                width={decoration.placement.width}
+              />
+            </span>
+          </span>
+        ) : projectAssetSource ? (
           <span className="grid h-10 place-items-center rounded bg-muted/35">
             <img
               alt=""
@@ -1079,6 +1349,19 @@ function assetLabel(asset: Asset) {
 
 function fieldText(field?: { value: string }) {
   return typeof field?.value === "string" ? field.value.trim() : "";
+}
+
+function projectAssetForDecoration(
+  decoration: PageDecoration,
+  projectDocument: NepalProjectDocument | null
+) {
+  const assetRef = decoration.assetRef;
+
+  if (assetRef?.source !== "project") {
+    return undefined;
+  }
+
+  return projectDocument?.assets.find((asset) => asset.id === assetRef.assetId);
 }
 
 function formatErrorMessage(error: unknown) {
