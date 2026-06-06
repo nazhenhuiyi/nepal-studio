@@ -1,19 +1,15 @@
 import {
+  accordionFoldAnchor,
   accordionDecorationAnchorOptions,
   accordionTemplateId,
+  accordionPullTabAnchorOption,
 } from "@shared/mechanisms/accordion/anchors";
-import { accordionVariantAssetSlots } from "@shared/mechanisms/accordion/assets";
 import { accordionContentSlots } from "@shared/mechanisms/accordion/content";
 import {
   accordionSurfaceItems,
   getAccordionDefaultTextPlacement,
 } from "@shared/mechanisms/accordion/surface";
-import {
-  builtinAsset,
-  defaultVariant,
-  hiddenAssetActivatedReview,
-  namedVariant,
-} from "@shared/mechanisms/definition";
+import { hiddenAssetActivatedReview } from "@shared/mechanisms/definition";
 import type { MechanismTemplate } from "@shared/types";
 
 export const accordionTemplate = {
@@ -23,26 +19,53 @@ export const accordionTemplate = {
   bestFor: ["连续记忆", "旅行片段", "关系时间线", "照片组"],
   decorationAnchors: accordionDecorationAnchorOptions,
   defaultTextPlacement: getAccordionDefaultTextPlacement,
+  appearanceGuidance: {
+    defaultMaterialPreset: "warm-paper",
+    materialPresets: ["warm-paper", "soft-fiber", "printed-ticket"],
+    recommendedDecorationSlots: [
+      {
+        anchor: accordionFoldAnchor(0),
+        id: "fold-corner-tape",
+        kinds: ["tape"],
+        label: "折面边角胶带",
+        purpose: "贴在某个折面角落，强化纸带手作感，不遮挡素材和短句。",
+      },
+      {
+        anchor: accordionPullTabAnchorOption.anchor,
+        id: "pull-tab-marker",
+        kinds: ["sticker", "tape"],
+        label: "拉片标记",
+        purpose: "贴在风琴拉片边缘，提示可拖动，但不盖住展开提示文字。",
+      },
+      {
+        anchor: { type: "page" },
+        id: "page-timeline-mark",
+        kinds: ["postmark", "sticker"],
+        label: "页面时间标记",
+        purpose: "放在页面留白处补充旅程或时间线氛围，避免压住展开后的折面。",
+      },
+    ],
+  },
   contentSlots: accordionContentSlots,
   surface: {
     items: accordionSurfaceItems,
   },
   variants: [
-    defaultVariant({
-      [accordionVariantAssetSlots.background]: builtinAsset(
-        "accordion-paper-page"
-      ),
-    }),
-    namedVariant("botanical", "植物手帐", {
-      [accordionVariantAssetSlots.background]: builtinAsset(
-        "accordion-paper-page"
-      ),
-    }),
-    namedVariant("blueprint", "蓝图纸带", {
-      [accordionVariantAssetSlots.background]: builtinAsset(
-        "accordion-paper-page"
-      ),
-    }),
+    {
+      defaultSlots: {},
+      id: "default",
+      name: "暖纸风琴",
+    },
+    {
+      defaultSlots: {},
+      id: "soft-fiber",
+      name: "柔纤纸风琴",
+    },
+    {
+      defaultSlots: {},
+      id: "printed-ticket",
+      name: "票根纸风琴",
+    },
   ],
   review: hiddenAssetActivatedReview,
   interactionMode: "drag",

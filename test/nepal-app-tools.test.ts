@@ -22,6 +22,10 @@ import {
 import { collectReviewWarnings } from "@main/app-tools/review-warnings";
 import { ensureProjectScaffold } from "@main/project/project-paths";
 import {
+  accordionPullTabAnchorOption,
+  accordionTemplateId,
+} from "@shared/mechanisms/accordion";
+import {
   pullTabParts,
   pullTabTemplateId,
 } from "@shared/mechanisms/pull-tab";
@@ -189,6 +193,31 @@ describe("Nepal app tools", () => {
             anchor: { type: "page" },
             id: "page-corner-tape",
             kinds: ["tape"],
+          }),
+        ]),
+      },
+      variants: expect.arrayContaining([
+        expect.objectContaining({ id: "default" }),
+        expect.objectContaining({ id: "soft-fiber" }),
+        expect.objectContaining({ id: "printed-ticket" }),
+      ]),
+    });
+  });
+
+  it("returns accordion material design hints", () => {
+    const catalog = getMechanismCatalog({ templateIds: [accordionTemplateId] });
+
+    expect(catalog.templates).toHaveLength(1);
+    expect(catalog.templates[0]).toMatchObject({
+      id: accordionTemplateId,
+      appearanceGuidance: {
+        defaultMaterialPreset: "warm-paper",
+        materialPresets: ["warm-paper", "soft-fiber", "printed-ticket"],
+        recommendedDecorations: expect.arrayContaining([
+          expect.objectContaining({
+            anchor: accordionPullTabAnchorOption.anchor,
+            id: "pull-tab-marker",
+            kinds: ["sticker", "tape"],
           }),
         ]),
       },

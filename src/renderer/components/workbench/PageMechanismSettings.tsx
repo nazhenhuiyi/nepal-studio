@@ -3,12 +3,9 @@ import {
   getMechanismMaterialPreset,
   resolveMechanismMaterialPresetId,
 } from "@/components/mechanisms/materials/mechanism-materials";
-import { getAccordionVariantConfig } from "@/components/mechanisms/presets/accordion-variants";
 import { setMechanismVariant } from "@shared/mechanisms/asset-slots";
-import { accordionTemplateId } from "@shared/mechanisms/accordion/anchors";
-import { pullTabTemplateId } from "@shared/mechanisms/pull-tab/anchors";
 import { getMechanismTemplate } from "@shared/mechanisms/templates";
-import type { Page } from "@shared/types";
+import type { MechanismTemplate, Page } from "@shared/types";
 
 export function PageMechanismSettings({
   onPageChange,
@@ -58,10 +55,7 @@ function GenericMechanismVariantSettings({
       <div className="grid gap-2 overflow-y-auto px-5 py-4">
         {variants.map((variant) => {
           const isSelected = variant.id === selectedVariantId;
-          const swatch = variantSwatchForMechanism(
-            page.mechanism.templateId,
-            variant.id
-          );
+          const swatch = variantSwatchForMechanism(template, variant.id);
 
           return (
             <button
@@ -109,15 +103,18 @@ function GenericMechanismVariantSettings({
   );
 }
 
-function variantSwatchForMechanism(templateId: string, variantId: string) {
-  if (templateId === accordionTemplateId) {
-    return getAccordionVariantConfig(variantId).swatch;
+function variantSwatchForMechanism(
+  template: MechanismTemplate | undefined,
+  variantId: string
+) {
+  const variant = template?.variants.find((item) => item.id === variantId);
+  if (variant?.swatch) {
+    return variant.swatch;
   }
 
-  if (templateId === pullTabTemplateId) {
-    return getMechanismMaterialPreset(
-      resolveMechanismMaterialPresetId(variantId)
-    ).swatch;
+  const materialPresetId = resolveMechanismMaterialPresetId(variantId);
+  if (template?.appearanceGuidance?.materialPresets.includes(materialPresetId)) {
+    return getMechanismMaterialPreset(materialPresetId).swatch;
   }
 
   return "#d8c49f";

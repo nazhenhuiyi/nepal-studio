@@ -183,7 +183,7 @@ describe("project document validation", () => {
     ]);
   });
 
-  it("accepts supported accordion variants and rejects unknown variants", () => {
+  it("accepts supported accordion material variants and rejects unknown variants", () => {
     const result = validateProjectDocument("project-1", {
       ...baseDocument(),
       pages: [
@@ -191,7 +191,7 @@ describe("project document validation", () => {
           content: {
             accordionItems: assetGroupSlot(["asset-1", "asset-2"]),
           },
-          variantId: "botanical",
+          variantId: "soft-fiber",
           templateId: "accordion",
         }),
         page({

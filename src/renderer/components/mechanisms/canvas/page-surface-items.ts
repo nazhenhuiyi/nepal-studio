@@ -1,6 +1,7 @@
 import { projectAssetIdsForSlotValue } from "@shared/mechanisms/asset-slots";
 import { formatMechanismSurfaceText } from "@shared/mechanisms/surface-text-formatters";
 import { getMechanismTemplate } from "@shared/mechanisms/templates";
+import { resolveMechanismMaterialPresetId } from "@/components/mechanisms/materials/mechanism-materials";
 import type {
   Asset,
   MechanismSurfaceAssetContentItem as MechanismSurfaceAssetContentTemplateItem,
@@ -202,8 +203,5 @@ function resolveSurfaceMaterialPreset(
     return materialPreset;
   }
 
-  return page.mechanism.variantId === "soft-fiber" ||
-    page.mechanism.variantId === "printed-ticket"
-    ? page.mechanism.variantId
-    : "warm-paper";
+  return resolveMechanismMaterialPresetId(page.mechanism.variantId);
 }

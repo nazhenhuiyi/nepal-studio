@@ -504,7 +504,20 @@ describe("mechanism renderer smoke", () => {
     );
     const foldsStart = html.indexOf('data-accordion-layer="folds"');
 
+    expect(html).toContain('data-accordion-material="warm-paper"');
+    expect(html).toContain('data-mechanism-material-layer="stage"');
+    expect(html).toContain('data-mechanism-material-edge="soft"');
     expect(html).toContain('data-accordion-layer="background-decor"');
+    expect(html).toContain('data-accordion-layer="fold-back-strip"');
+    expect(html).toContain('data-accordion-layer="fold-back-paper"');
+    expect(html).toContain('data-accordion-layer="fold-back-seam"');
+    expect(html).toContain('data-accordion-layer="fold-paper"');
+    expect(html).toContain('data-accordion-layer="fold-paper-fibers"');
+    expect(html).toContain('data-accordion-layer="fold-bottom-wash"');
+    expect(html).toContain('data-accordion-layer="fold-image-frame"');
+    expect(html).toContain('data-accordion-layer="fold-image-paper"');
+    expect(html).toContain('data-accordion-layer="fold-image-pressed-edge"');
+    expect(html).toContain('data-mechanism-material-layer="image-overlay"');
     expect(html).not.toContain('data-accordion-layer="paper-strip"');
     expect(html).toContain('data-accordion-layer="pull-tab-cord"');
     expect(html).toContain('data-accordion-layer="pull-tab-paper"');
@@ -522,6 +535,23 @@ describe("mechanism renderer smoke", () => {
     expect(html).not.toContain("路上的照片");
     expect(html).not.toContain("车票");
     expect(html).not.toContain('data-surface-layer-name="accordion-manual-text"');
+  });
+
+  it("maps accordion material variants to shared paper skins", () => {
+    const html = renderToString(
+      <MechanismPreview
+        assets={createAccordionAssets()}
+        interactionState="activated"
+        page={createAccordionPage("printed-ticket")}
+      />
+    );
+
+    expect(html).toContain('data-accordion-material="printed-ticket"');
+    expect(html).toContain('data-accordion-state="open"');
+    expect(html).toContain('data-mechanism-material-edge="ticket"');
+    expect(html).toContain('data-mechanism-material-layer="ticket-perforation"');
+    expect(html).toContain('data-mechanism-material-layer="print-grain"');
+    expect(html).toContain('data-accordion-layer="fold-contact-shadow"');
   });
 
   it("renders accordion activated review state expanded", () => {
@@ -1026,13 +1056,13 @@ content: {
   };
 }
 
-function createAccordionPage(): Page {
+function createAccordionPage(variantId = "default"): Page {
   return {
     ...createRendererBasePage(),
     mechanism: {
       id: "mechanism-accordion",
       templateId: "accordion",
-      variantId: "default",
+      variantId,
 content: {
         accordionItems: {
           type: "assetGroup",
