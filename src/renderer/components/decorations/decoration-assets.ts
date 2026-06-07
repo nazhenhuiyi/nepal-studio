@@ -38,12 +38,21 @@ import tapePattern07 from "@/assets/decorations/tape-patterns/tape-pattern-07.pn
 import tapePattern08 from "@/assets/decorations/tape-patterns/tape-pattern-08.png";
 import type { PageDecorationKind } from "@shared/types";
 
+export type PostmarkTextBox = {
+  height: number;
+  width: number;
+  x: number;
+  y: number;
+};
+
 export type DecorationAsset = {
   defaultHeight: number;
   defaultWidth: number;
   id: string;
   kind: Exclude<PageDecorationKind, "tape">;
+  postmarkTextBox?: PostmarkTextBox;
   source: string;
+  tint?: string;
   title: string;
 };
 
@@ -63,12 +72,12 @@ export type TapeMaskAsset = {
 };
 
 export const postmarkAssets: DecorationAsset[] = [
-  asset("postmark-01", "postmark", "蓝色航空邮戳", postmark01, 128, 128),
-  asset("postmark-02", "postmark", "红棕旧城邮戳", postmark02, 128, 128),
-  asset("postmark-03", "postmark", "绿色纪念邮戳", postmark03, 128, 128),
-  asset("postmark-04", "postmark", "紫色私藏邮戳", postmark04, 128, 128),
-  asset("postmark-05", "postmark", "暖棕手作邮戳", postmark05, 128, 128),
-  asset("postmark-06", "postmark", "灰蓝归档邮戳", postmark06, 128, 128),
+  postmark("postmark-01", "蓝色航空邮戳", postmark01, "#275f9d"),
+  postmark("postmark-02", "红棕旧城邮戳", postmark02, "#a9574e"),
+  postmark("postmark-03", "绿色纪念邮戳", postmark03, "#45927c"),
+  postmark("postmark-04", "紫色私藏邮戳", postmark04, "#8063ac"),
+  postmark("postmark-05", "暖棕手作邮戳", postmark05, "#a56b2b"),
+  postmark("postmark-06", "灰蓝归档邮戳", postmark06, "#596979"),
 ];
 
 export const postageStampAssets: DecorationAsset[] = [
@@ -144,6 +153,29 @@ function asset(
   defaultHeight: number
 ): DecorationAsset {
   return { defaultHeight, defaultWidth, id, kind, source, title };
+}
+
+function postmark(
+  id: string,
+  title: string,
+  source: string,
+  tint: string
+): DecorationAsset {
+  return {
+    defaultHeight: 128,
+    defaultWidth: 128,
+    id,
+    kind: "postmark",
+    postmarkTextBox: {
+      height: 0.085,
+      width: 0.42,
+      x: 0.29,
+      y: 0.642,
+    },
+    source,
+    tint,
+    title,
+  };
 }
 
 function tapePattern(id: string, title: string, source: string): TapePatternAsset {

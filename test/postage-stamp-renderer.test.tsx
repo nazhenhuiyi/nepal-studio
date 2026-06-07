@@ -57,6 +57,81 @@ describe("postage stamp decoration renderer", () => {
   });
 });
 
+describe("postmark decoration renderer", () => {
+  it("renders editable postmark text through the composite path", () => {
+    const html = renderToString(
+      <MechanismPreview
+        assets={[]}
+        page={{
+          ...page(),
+          layout: {
+            decorations: [
+              {
+                createdAt: now,
+                decorationAssetId: "postmark-01",
+                id: "decoration-postmark",
+                kind: "postmark",
+                placement: {
+                  height: 128,
+                  rotation: -4,
+                  width: 128,
+                  x: 120,
+                  y: 160,
+                  zIndex: 80,
+                },
+                text: "2026.06.18",
+                title: "蓝色航空邮戳",
+                updatedAt: now,
+              },
+            ],
+          },
+        }}
+      />
+    );
+
+    expect(html).toContain('data-page-decoration="decoration-postmark"');
+    expect(html).toContain('data-postmark-composite="decoration-postmark"');
+    expect(html).toContain('data-postmark-layer="base-image"');
+    expect(html).toContain('data-postmark-layer="date-text"');
+    expect(html).toContain("2026.06.18");
+  });
+
+  it("keeps postmark text absent when decoration text is empty", () => {
+    const html = renderToString(
+      <MechanismPreview
+        assets={[]}
+        page={{
+          ...page(),
+          layout: {
+            decorations: [
+              {
+                createdAt: now,
+                decorationAssetId: "postmark-02",
+                id: "decoration-blank-postmark",
+                kind: "postmark",
+                placement: {
+                  height: 128,
+                  rotation: 0,
+                  width: 128,
+                  x: 120,
+                  y: 160,
+                  zIndex: 80,
+                },
+                title: "红棕旧城邮戳",
+                updatedAt: now,
+              },
+            ],
+          },
+        }}
+      />
+    );
+
+    expect(html).toContain('data-postmark-layer="base-image"');
+    expect(html).not.toContain('data-postmark-layer="date-text"');
+    expect(html).not.toContain("2026.02.14");
+  });
+});
+
 function page(): Page {
   return {
     chapter: field("章节"),

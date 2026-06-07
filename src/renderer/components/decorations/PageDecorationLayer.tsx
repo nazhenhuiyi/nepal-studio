@@ -33,7 +33,9 @@ import {
 import {
   getDecorationAsset,
   getTapeMaskAsset,
+  type PostmarkTextBox,
 } from "./decoration-assets";
+import { PostmarkComposite } from "./PostmarkComposite";
 import { PostageStampComposite } from "./PostageStampComposite";
 
 type PageDecorationLayerProps = {
@@ -52,6 +54,13 @@ type TapeStyle = CSSProperties & {
   maskImage?: string;
   maskRepeat?: string;
   maskSize?: string;
+};
+
+type ResolvedDecorationAsset = {
+  postmarkTextBox?: PostmarkTextBox;
+  source: string;
+  tint?: string;
+  title?: string;
 };
 
 export function PageDecorationLayer({
@@ -198,6 +207,27 @@ function RenderedDecoration({
     return null;
   }
 
+  if (decoration.kind === "postmark") {
+    return (
+      <div
+        className="absolute block select-none mix-blend-multiply contrast-[1.18] saturate-[1.16]"
+        data-page-decoration={decoration.id}
+        data-page-decoration-kind={decoration.kind}
+        style={style}
+      >
+        <PostmarkComposite
+          decorationId={decoration.id}
+          height={placement.height}
+          source={asset.source}
+          text={decoration.text}
+          textBox={asset.postmarkTextBox}
+          tint={decoration.tint ?? asset.tint}
+          width={placement.width}
+        />
+      </div>
+    );
+  }
+
   if (decoration.kind === "tape") {
     const mask = getTapeMaskAsset(decoration.maskId);
     const tapeStyle: TapeStyle = {
@@ -227,12 +257,7 @@ function RenderedDecoration({
   return (
     <img
       alt=""
-      className={cn(
-        "absolute block select-none object-contain",
-        decoration.kind === "postmark"
-          ? "mix-blend-multiply contrast-[1.18] saturate-[1.16]"
-          : "drop-shadow-[0_1px_1px_rgba(70,48,27,0.06)]"
-      )}
+      className="absolute block select-none object-contain drop-shadow-[0_1px_1px_rgba(70,48,27,0.06)]"
       data-page-decoration={decoration.id}
       data-page-decoration-kind={decoration.kind}
       draggable={false}
@@ -270,7 +295,7 @@ function getResolvedProjectDecorationAsset(
 function getResolvedDecorationAsset(
   decoration: PageDecoration,
   assets: Asset[]
-) {
+): ResolvedDecorationAsset | undefined {
   const assetRef = decoration.assetRef;
 
   if (assetRef?.source === "project") {

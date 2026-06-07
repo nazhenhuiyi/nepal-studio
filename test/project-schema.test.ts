@@ -608,6 +608,59 @@ content: {},
     );
   });
 
+  it("accepts editable postmark text without stamp composition", () => {
+    const ajv = new Ajv2020({ allErrors: true });
+    addFormats(ajv);
+    const validate = ajv.compile(schema);
+    const now = "2026-05-17T00:00:00.000Z";
+    const project = {
+      schemaVersion: 2,
+      assets: [],
+      pages: [
+        {
+          id: "page-with-postmark",
+          order: 0,
+          title: field("邮戳页"),
+          chapter: field("章节"),
+          story: field("故事"),
+          layout: {
+            decorations: [
+              {
+                id: "decoration-postmark",
+                kind: "postmark",
+                decorationAssetId: "postmark-01",
+                placement: {
+                  x: 120,
+                  y: 160,
+                  width: 128,
+                  height: 128,
+                  rotation: -4,
+                  zIndex: 80,
+                },
+                text: "2026.06.18",
+                title: "蓝色航空邮戳",
+                createdAt: now,
+                updatedAt: now,
+              },
+            ],
+          },
+          mechanism: {
+            id: "mechanism-1",
+            templateId: "emotion-static-letter",
+            variantId: "default",
+            content: {},
+          },
+          createdAt: now,
+          updatedAt: now,
+        },
+      ],
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    expect(validate(project), JSON.stringify(validate.errors)).toBe(true);
+  });
+
   it("rejects invalid page text style values", () => {
     const ajv = new Ajv2020({ allErrors: true });
     addFormats(ajv);

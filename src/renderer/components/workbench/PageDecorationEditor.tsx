@@ -17,6 +17,11 @@ import { Button } from "@/components/ui/button";
 import { projectAssetImageSource } from "@/lib/project-asset-source";
 import { clamp } from "@/lib/math";
 import { cn } from "@/lib/utils";
+import { PostmarkComposite } from "@/components/decorations/PostmarkComposite";
+import {
+  defaultPostmarkDateText,
+  limitPostmarkText,
+} from "@/components/decorations/postmark-text";
 import { PostageStampComposite } from "@/components/decorations/PostageStampComposite";
 import type { ActiveTapeTool } from "@/components/decorations/decoration-edit";
 import { usePageDecorationTool } from "@/components/decorations/page-decoration-tool-context";
@@ -124,7 +129,7 @@ const birthdayDecorationOptions = [
     label: "邮票",
     outputCapability: "stamp",
     size: defaultStampSizeForTemplate("square-commemorative"),
-    userRequest: "把项目源图生成虚构生日纪念邮票风小物。",
+    userRequest: "把项目源图生成虚构生日纪念邮票内容图，用于套入页面邮票模板。",
   },
   {
     kind: "postmark",
@@ -266,6 +271,8 @@ export function PageDecorationEditor({
       asset.kind === "postage-stamp" && isProjectDecorationAsset(asset)
         ? asset.stampComposition ?? createDefaultStampComposition()
         : undefined;
+    const postmarkText =
+      asset.kind === "postmark" ? defaultPostmarkDateText(new Date()) : undefined;
 
     if (asset.kind === "postage-stamp" && !projectAssetRef) {
       return;
@@ -291,6 +298,7 @@ export function PageDecorationEditor({
         stampComposition?.templateId ??
         (isProjectDecorationAsset(asset) ? asset.projectAssetId : asset.id),
       ...(projectAssetRef ? { assetRef: projectAssetRef } : {}),
+      ...(postmarkText ? { text: postmarkText } : {}),
       ...(stampComposition ? { stampComposition } : {}),
     };
 
@@ -468,6 +476,20 @@ export function PageDecorationEditor({
     });
   }
 
+  function updatePostmarkText(decoration: PageDecoration, text: string) {
+    const nextText = limitPostmarkText(text);
+    const nextDecoration = {
+      ...decoration,
+      text: nextText || undefined,
+    };
+
+    if (!nextText) {
+      delete nextDecoration.text;
+    }
+
+    updateDecoration(nextDecoration);
+  }
+
   const resolvedActiveAnchor = activeDecoration
     ? resolveDecorationAnchor(page, activeDecoration)
     : pageDecorationAnchor;
@@ -575,10 +597,10 @@ export function PageDecorationEditor({
 
             {activeDecoration || activeTapeTool ? (
               <section className="grid gap-4 border-t border-border pt-4">
-		                <div className="grid gap-2">
-		                  <h5 className="m-0 text-sm font-semibold tracking-normal">
-		                    {activeTapeTool ? "铺贴到哪里" : "贴到哪里"}
-		                  </h5>
+                <div className="grid gap-2">
+                  <h5 className="m-0 text-sm font-semibold tracking-normal">
+                    {activeTapeTool ? "铺贴到哪里" : "贴到哪里"}
+                  </h5>
                   {activeDecoration && activeAnchorFallback ? (
                     <p className="m-0 rounded-md border border-amber-300/60 bg-amber-100/40 px-3 py-2 text-xs leading-5 text-amber-900">
                       原绑定区域已不可用，当前按整页渲染。
@@ -587,48 +609,48 @@ export function PageDecorationEditor({
                   <div className="grid gap-2">
                     {anchors.map((option) => (
                       <button
-	                        key={decorationAnchorKey(option.anchor)}
-	                        aria-pressed={isSameDecorationAnchor(
-	                          anchorControlAnchor,
-	                          option.anchor
-	                        )}
-	                        className={cn(
-	                          "rounded-md border px-3 py-2 text-left text-xs transition-colors",
-	                          isSameDecorationAnchor(anchorControlAnchor, option.anchor)
-	                            ? "border-primary/40 bg-primary/10 text-foreground"
-	                            : "border-border bg-background/75 text-muted-foreground hover:bg-muted/45"
-	                        )}
-	                        type="button"
-		                        onBlur={() => onHighlightAnchor?.(anchorControlResolvedAnchor)}
-		                        onClick={() => {
-		                          if (activeTapeTool) {
-		                            requestStartTapeTool({
-		                              ...activeTapeTool,
-		                              anchor: option.anchor,
-		                            });
-		                            return;
-		                          }
+                        key={decorationAnchorKey(option.anchor)}
+                        aria-pressed={isSameDecorationAnchor(
+                          anchorControlAnchor,
+                          option.anchor
+                        )}
+                        className={cn(
+                          "rounded-md border px-3 py-2 text-left text-xs transition-colors",
+                          isSameDecorationAnchor(anchorControlAnchor, option.anchor)
+                            ? "border-primary/40 bg-primary/10 text-foreground"
+                            : "border-border bg-background/75 text-muted-foreground hover:bg-muted/45"
+                        )}
+                        type="button"
+                        onBlur={() => onHighlightAnchor?.(anchorControlResolvedAnchor)}
+                        onClick={() => {
+                          if (activeTapeTool) {
+                            requestStartTapeTool({
+                              ...activeTapeTool,
+                              anchor: option.anchor,
+                            });
+                            return;
+                          }
 
-		                          if (activeDecoration) {
-		                            changeAnchor(activeDecoration, option.anchor);
-		                          }
-		                        }}
-		                        onFocus={() => onHighlightAnchor?.(option.anchor)}
-		                        onMouseEnter={() => onHighlightAnchor?.(option.anchor)}
-		                        onMouseLeave={() =>
-	                          onHighlightAnchor?.(anchorControlResolvedAnchor)
-	                        }
+                          if (activeDecoration) {
+                            changeAnchor(activeDecoration, option.anchor);
+                          }
+                        }}
+                        onFocus={() => onHighlightAnchor?.(option.anchor)}
+                        onMouseEnter={() => onHighlightAnchor?.(option.anchor)}
+                        onMouseLeave={() =>
+                          onHighlightAnchor?.(anchorControlResolvedAnchor)
+                        }
                       >
                         {option.label}
                       </button>
                     ))}
-	                  </div>
-	                </div>
+                  </div>
+                </div>
 
                 {activeDecoration?.kind === "tape" ? (
-	                  <div className="grid gap-2">
-	                    <h5 className="m-0 text-sm font-semibold tracking-normal">
-	                      胶带撕边
+                  <div className="grid gap-2">
+                    <h5 className="m-0 text-sm font-semibold tracking-normal">
+                      胶带撕边
                     </h5>
                     <div className="grid grid-cols-3 gap-2">
                       {tapeMaskAssets.map((mask) => (
@@ -658,8 +680,26 @@ export function PageDecorationEditor({
                         </button>
                       ))}
                     </div>
-	                  </div>
-	                ) : null}
+                  </div>
+                ) : null}
+
+                {activeDecoration?.kind === "postmark" ? (
+                  <div className="grid gap-2">
+                    <h5 className="m-0 text-sm font-semibold tracking-normal">
+                      邮戳日期
+                    </h5>
+                    <input
+                      aria-label="邮戳日期"
+                      className="h-9 rounded-md border border-border bg-background/75 px-3 text-sm text-foreground outline-none transition-colors focus:border-primary/40"
+                      maxLength={16}
+                      type="text"
+                      value={activeDecoration.text ?? ""}
+                      onChange={(event) =>
+                        updatePostmarkText(activeDecoration, event.target.value)
+                      }
+                    />
+                  </div>
+                ) : null}
 
                 {activeDecoration?.kind === "postage-stamp" ? (
                   <div className="grid gap-3">
@@ -1147,6 +1187,30 @@ function DecorationAssetPreview({
     );
   }
 
+  if (asset.kind === "postmark") {
+    return (
+      <span
+        className={cn(
+          "grid place-items-center rounded bg-muted/35",
+          compact ? "h-10" : "h-20"
+        )}
+      >
+        <span className={cn("block", compact ? "size-9" : "size-[4.5rem]")}>
+          <PostmarkComposite
+            decorationId={asset.id}
+            height={asset.defaultHeight}
+            source={asset.source}
+            textBox={
+              "postmarkTextBox" in asset ? asset.postmarkTextBox : undefined
+            }
+            tint={"tint" in asset ? asset.tint : undefined}
+            width={asset.defaultWidth}
+          />
+        </span>
+      </span>
+    );
+  }
+
   if (asset.kind === "postage-stamp") {
     const composition =
       isProjectDecorationAsset(asset) && asset.stampComposition
@@ -1231,6 +1295,9 @@ function DecorationListItem({
   const shouldRenderCompositeStamp =
     decoration.kind === "postage-stamp" &&
     isStampTemplateId(decoration.stampComposition?.templateId);
+  const shouldRenderCompositePostmark =
+    decoration.kind === "postmark" && Boolean(projectAssetSource || asset?.source);
+  const postmarkAsset = asset?.kind === "postmark" ? asset : undefined;
 
   return (
     <div
@@ -1244,7 +1311,21 @@ function DecorationListItem({
         type="button"
         onClick={onSelect}
       >
-        {shouldRenderCompositeStamp ? (
+        {shouldRenderCompositePostmark ? (
+          <span className="grid h-10 place-items-center rounded bg-muted/35">
+            <span className="block size-9">
+              <PostmarkComposite
+                decorationId={decoration.id}
+                height={decoration.placement.height}
+                source={projectAssetSource ?? asset?.source ?? ""}
+                text={decoration.text}
+                textBox={postmarkAsset?.postmarkTextBox}
+                tint={decoration.tint ?? postmarkAsset?.tint}
+                width={decoration.placement.width}
+              />
+            </span>
+          </span>
+        ) : shouldRenderCompositeStamp ? (
           <span className="grid h-10 place-items-center rounded bg-muted/35">
             <span
               className="block max-h-9 max-w-full"
