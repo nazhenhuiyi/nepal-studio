@@ -29,6 +29,8 @@ type Circle = {
   r: number;
 };
 
+const CONTENT_TO_PERFORATION_GUTTER = 6;
+
 export function PostageStampComposite({
   className,
   composition,
@@ -320,12 +322,22 @@ function contentRect(
   width: number,
   height: number
 ): Rect {
+  const safeInset = perforationSafeContentInset(width, height);
+  const rawX = spec.x * width;
+  const rawY = spec.y * height;
+  const rawRight = rawX + spec.width * width;
+  const rawBottom = rawY + spec.height * height;
+  const x = Math.min(Math.max(rawX, safeInset), width / 2);
+  const y = Math.min(Math.max(rawY, safeInset), height / 2);
+  const right = Math.max(Math.min(rawRight, width - safeInset), x);
+  const bottom = Math.max(Math.min(rawBottom, height - safeInset), y);
+
   return {
-    height: spec.height * height,
+    height: bottom - y,
     radius: (spec.radius ?? 0) * Math.min(width, height),
-    width: spec.width * width,
-    x: spec.x * width,
-    y: spec.y * height,
+    width: right - x,
+    x,
+    y,
   };
 }
 
@@ -366,6 +378,19 @@ function paperEdgeBand(width: number, height: number) {
   return Math.max(3.5, Math.min(8, shortSide * 0.04));
 }
 
+function perforationSafeContentInset(width: number, height: number) {
+  const shortSide = Math.min(width, height);
+  const radius = perforationBaseRadius(shortSide);
+  const maxPerforationRadius = radius * 1.05;
+  const maxCutDepth = maxPerforationRadius + 0.95;
+
+  return maxCutDepth + CONTENT_TO_PERFORATION_GUTTER;
+}
+
+function perforationBaseRadius(shortSide: number) {
+  return Math.max(3.2, Math.min(8.2, shortSide * 0.038));
+}
+
 function perforationHoles({
   height,
   seed,
@@ -376,8 +401,8 @@ function perforationHoles({
   width: number;
 }): Circle[] {
   const shortSide = Math.min(width, height);
-  const radius = Math.max(2.2, Math.min(4.35, shortSide * 0.025));
-  const targetSpacing = radius * 3.15;
+  const radius = perforationBaseRadius(shortSide);
+  const targetSpacing = radius * 2.72;
   const holes: Circle[] = [];
 
   addEdgeHoles({
@@ -437,8 +462,8 @@ function perforationHoles({
     seed?: number;
   }) {
     const cornerInset = Math.min(
-      edgeLength * 0.09,
-      Math.max(holeRadius * 1.25, targetSpacing * 0.45)
+      edgeLength * 0.075,
+      Math.max(holeRadius * 1.1, targetSpacing * 0.38)
     );
     const usableLength = Math.max(holeRadius * 4, edgeLength - cornerInset * 2);
     const count = Math.max(4, Math.round(usableLength / targetSpacing));
@@ -446,22 +471,24 @@ function perforationHoles({
 
     for (let index = 0; index < count; index += 1) {
       const perforationRadius = clampNumber(
-        holeRadius + stableStampJitter(edgeSeed, index + 17, holeRadius * 0.11),
-        holeRadius * 0.86,
-        holeRadius * 1.08
+        holeRadius + stableStampJitter(edgeSeed, index + 17, holeRadius * 0.04),
+        holeRadius * 0.94,
+        holeRadius * 1.05
       );
-      const cutDepthRatio = clampNumber(
-        0.58 + stableStampJitter(edgeSeed, index + 101, 0.08),
-        0.5,
-        0.68
+      const cutDepth = clampNumber(
+        perforationRadius *
+          (0.94 + stableStampJitter(edgeSeed, index + 101, 0.035)) +
+          Math.min(0.85, shortSide * 0.004),
+        perforationRadius * 0.88,
+        perforationRadius + 0.95
       );
-      const cutOffset = perforationRadius * (1 - cutDepthRatio);
+      const cutOffset = perforationRadius - cutDepth;
       const fixedCoordinate =
         edgeSide === "start" ? -cutOffset : crossLength + cutOffset;
       const movingCoordinate =
         cornerInset +
         (index + 0.5) * spacing +
-        stableStampJitter(edgeSeed, index, Math.min(1.4, spacing * 0.045));
+        stableStampJitter(edgeSeed, index, Math.min(0.55, spacing * 0.025));
 
       target.push(
         horizontal

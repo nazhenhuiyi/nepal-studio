@@ -53,7 +53,7 @@ export const stampTemplates: StampTemplate[] = [
   {
     accentColor: "#bb6f53",
     aspectRatioRange: [0.86, 1.18],
-    contentWindow: { x: 0.14, y: 0.16, width: 0.72, height: 0.62, radius: 0.03 },
+    contentWindow: { x: 0.04, y: 0.045, width: 0.92, height: 0.91, radius: 0 },
     defaultLongSide: 168,
     fallbackRatio: 1,
     family: "perforated",
@@ -66,7 +66,7 @@ export const stampTemplates: StampTemplate[] = [
   {
     accentColor: "#4d7f8d",
     aspectRatioRange: [1.18, 1.9],
-    contentWindow: { x: 0.11, y: 0.15, width: 0.78, height: 0.62, radius: 0.025 },
+    contentWindow: { x: 0.04, y: 0.07, width: 0.92, height: 0.86, radius: 0 },
     defaultLongSide: 204,
     fallbackRatio: 4 / 3,
     family: "perforated",
@@ -79,7 +79,7 @@ export const stampTemplates: StampTemplate[] = [
   {
     accentColor: "#94608a",
     aspectRatioRange: [0.55, 0.86],
-    contentWindow: { x: 0.14, y: 0.13, width: 0.72, height: 0.68, radius: 0.026 },
+    contentWindow: { x: 0.04, y: 0.04, width: 0.92, height: 0.92, radius: 0 },
     defaultLongSide: 184,
     fallbackRatio: 3 / 4,
     family: "perforated",
@@ -92,7 +92,7 @@ export const stampTemplates: StampTemplate[] = [
   {
     accentColor: "#9b6c33",
     aspectRatioRange: [1.9, Number.POSITIVE_INFINITY],
-    contentWindow: { x: 0.09, y: 0.2, width: 0.82, height: 0.58, radius: 0.018 },
+    contentWindow: { x: 0.04, y: 0.07, width: 0.92, height: 0.86, radius: 0 },
     defaultLongSide: 240,
     fallbackRatio: 7 / 3,
     family: "ticket",
@@ -105,7 +105,7 @@ export const stampTemplates: StampTemplate[] = [
   {
     accentColor: "#5f7d5b",
     aspectRatioRange: [0, 0.55],
-    contentWindow: { x: 0.18, y: 0.1, width: 0.64, height: 0.76, radius: 0.022 },
+    contentWindow: { x: 0.05, y: 0.035, width: 0.9, height: 0.93, radius: 0 },
     defaultLongSide: 198,
     fallbackRatio: 0.44,
     family: "rounded",
