@@ -10,6 +10,8 @@
     "build": "tsc -b && vite build",
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",
+    "setup:cutout": "bash scripts/setup-cutout-env.sh",
+    "test:cutout:e2e": "vitest run --config vitest.cutout-e2e.config.ts",
     "lint": "eslint .",
     "dist": "pnpm build && electron-builder",
     "eval:agent": "node scripts/agent-eval-summary.mjs"
