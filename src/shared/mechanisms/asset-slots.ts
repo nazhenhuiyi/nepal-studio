@@ -222,7 +222,10 @@ export function removeAssetFromMechanismAssetCollection({
       return item;
     }
 
-    const { asset: _asset, ...itemWithoutAsset } = item;
+    const itemWithoutAsset = { ...item };
+
+    delete itemWithoutAsset.asset;
+
     return itemWithoutAsset;
   });
 

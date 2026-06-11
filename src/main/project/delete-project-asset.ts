@@ -235,7 +235,10 @@ function stripSlotAssetReference(
           item.asset.ref.assetId === assetId
         ) {
           removed += 1;
-          const { asset: _asset, ...itemWithoutAsset } = item;
+          const itemWithoutAsset = { ...item };
+
+          delete itemWithoutAsset.asset;
+
           return itemWithoutAsset;
         }
 
