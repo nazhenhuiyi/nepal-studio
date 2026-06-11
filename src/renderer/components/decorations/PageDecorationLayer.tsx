@@ -33,7 +33,10 @@ import {
 import {
   getDecorationAsset,
   getTapeMaskAsset,
+  type PostmarkTextBox,
 } from "./decoration-assets";
+import { PostmarkComposite } from "./PostmarkComposite";
+import { PostageStampComposite } from "./PostageStampComposite";
 
 type PageDecorationLayerProps = {
   anchor?: PageDecorationAnchor;
@@ -51,6 +54,13 @@ type TapeStyle = CSSProperties & {
   maskImage?: string;
   maskRepeat?: string;
   maskSize?: string;
+};
+
+type ResolvedDecorationAsset = {
+  postmarkTextBox?: PostmarkTextBox;
+  source: string;
+  tint?: string;
+  title?: string;
 };
 
 export function PageDecorationLayer({
@@ -159,12 +169,6 @@ function RenderedDecoration({
   assets: Asset[];
   decoration: PageDecoration;
 }) {
-  const asset = getResolvedDecorationAsset(decoration, assets);
-
-  if (!asset) {
-    return null;
-  }
-
   const { placement } = decoration;
   const style: CSSProperties = {
     height: placement.height,
@@ -175,6 +179,54 @@ function RenderedDecoration({
     width: placement.width,
     zIndex: 100 + placement.zIndex,
   };
+
+  if (decoration.kind === "postage-stamp") {
+    const asset = getResolvedProjectDecorationAsset(decoration, assets);
+
+    return (
+      <div
+        className="absolute block select-none drop-shadow-[1px_2px_2px_rgba(70,48,27,0.055)]"
+        data-page-decoration={decoration.id}
+        data-page-decoration-kind={decoration.kind}
+        style={style}
+      >
+        <PostageStampComposite
+          composition={decoration.stampComposition}
+          contentSource={asset?.source}
+          decorationId={decoration.id}
+          height={placement.height}
+          width={placement.width}
+        />
+      </div>
+    );
+  }
+
+  const asset = getResolvedDecorationAsset(decoration, assets);
+
+  if (!asset) {
+    return null;
+  }
+
+  if (decoration.kind === "postmark") {
+    return (
+      <div
+        className="absolute block select-none mix-blend-multiply contrast-[1.18] saturate-[1.16]"
+        data-page-decoration={decoration.id}
+        data-page-decoration-kind={decoration.kind}
+        style={style}
+      >
+        <PostmarkComposite
+          decorationId={decoration.id}
+          height={placement.height}
+          source={asset.source}
+          text={decoration.text}
+          textBox={asset.postmarkTextBox}
+          tint={decoration.tint ?? asset.tint}
+          width={placement.width}
+        />
+      </div>
+    );
+  }
 
   if (decoration.kind === "tape") {
     const mask = getTapeMaskAsset(decoration.maskId);
@@ -189,7 +241,7 @@ function RenderedDecoration({
       maskImage: `url(${mask.source})`,
       maskRepeat: "no-repeat",
       maskSize: "100% 100%",
-      opacity: 0.86,
+      opacity: 1,
     };
 
     return (
@@ -205,12 +257,7 @@ function RenderedDecoration({
   return (
     <img
       alt=""
-      className={cn(
-        "absolute block select-none object-contain",
-        decoration.kind === "postmark"
-          ? "opacity-[0.76] mix-blend-multiply"
-          : "drop-shadow-[0_1px_2px_rgba(70,48,27,0.1)]"
-      )}
+      className="absolute block select-none object-contain drop-shadow-[0_1px_1px_rgba(70,48,27,0.06)]"
       data-page-decoration={decoration.id}
       data-page-decoration-kind={decoration.kind}
       draggable={false}
@@ -220,10 +267,35 @@ function RenderedDecoration({
   );
 }
 
-function getResolvedDecorationAsset(
+function getResolvedProjectDecorationAsset(
   decoration: PageDecoration,
   assets: Asset[]
 ) {
+  const assetRef = decoration.assetRef;
+
+  if (assetRef?.source !== "project") {
+    return null;
+  }
+
+  const projectAsset = assets.find(
+    (asset) => asset.id === assetRef.assetId
+  );
+  const source = projectAssetImageSource(projectAsset);
+
+  if (!source) {
+    return null;
+  }
+
+  return {
+    source,
+    title: decoration.title || fieldText(projectAsset?.title),
+  };
+}
+
+function getResolvedDecorationAsset(
+  decoration: PageDecoration,
+  assets: Asset[]
+): ResolvedDecorationAsset | undefined {
   const assetRef = decoration.assetRef;
 
   if (assetRef?.source === "project") {

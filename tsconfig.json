@@ -27,7 +27,10 @@
   "include": [
     "src",
     "test",
+    "playwright.config.ts",
     "vite.config.ts",
+    "vitest.unit.config.ts",
+    "vitest.integration.config.ts",
     "eslint.config.js"
   ],
   "references": []

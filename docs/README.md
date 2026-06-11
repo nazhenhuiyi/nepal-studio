@@ -21,6 +21,7 @@
 
 - [素材生成与抠图经验](./assets/asset-generation-and-cutout.md)
 - [图片生成架构记录](./assets/image-generation-architecture.md)
+- [自适应邮票组合渲染设计草案](./assets/adaptive-postage-stamp-composition.md)
 - [Chroma-key 抠图绿边问题记录（2026-06-02）](./assets/chroma-key-green-edge-issue-2026-06-02.md)
 - [透明抠图管线研究笔记（2026-06-02）](./assets/cutout-matting-research-2026-06-02.md)
 - [GPT Image 2 Prompt Collection](./assets/gpt-image-2-prompts/README.md)

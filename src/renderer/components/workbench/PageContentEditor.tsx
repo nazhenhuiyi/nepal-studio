@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Check, ImagePlus, Plus, Sparkles, Trash2, X } from "lucide-react";
 import type { RequestProjectAssetGenerationInput } from "@/app/WorkbenchContext";
 import { PageDecorationEditor } from "@/components/workbench/PageDecorationEditor";
@@ -43,6 +43,8 @@ import type {
   PageDecorationAnchor,
 } from "@shared/types";
 import { fieldText } from "./workbench-metrics";
+
+const CONTENT_DECORATION_FIELD_LABEL = "内容装饰";
 
 type PageContentEditorProps = {
   onGenerateAsset: (input: RequestProjectAssetGenerationInput) => Promise<void>;
@@ -99,7 +101,10 @@ export function PageContentEditor({
   );
   const activeGroup =
     groups.find((group) => group.id === activeGroupId) ?? groups[0] ?? null;
-  const groupFields = activeGroup ? fieldsForGroup(activeGroup, template) : [];
+  const groupFields = useMemo(
+    () => activeGroup ? fieldsForGroup(activeGroup, template) : [],
+    [activeGroup, template]
+  );
   const fieldKey = groupFields.map((field) => contentFieldKey(field)).join("\u0000");
   const [activeFieldKey, setActiveFieldKey] = useState(
     () => groupFields[0] ? contentFieldKey(groupFields[0]) : ""
@@ -121,6 +126,20 @@ export function PageContentEditor({
       ? preferredDecoration.anchor ?? pageDecorationAnchor
       : undefined;
   }, [page.layout?.decorations, preferredDecorationId]);
+  const preferredTargetKey = useMemo(() => {
+    if (preferredSlotId) {
+      return `slot:${preferredSlotId}`;
+    }
+
+    if (preferredDecorationId && preferredDecorationAnchor) {
+      return `decoration:${preferredDecorationId}:${pageDecorationAnchorKey(
+        preferredDecorationAnchor
+      )}`;
+    }
+
+    return "";
+  }, [preferredDecorationAnchor, preferredDecorationId, preferredSlotId]);
+  const appliedPreferredTargetKeyRef = useRef("");
 
   useEffect(() => {
     setActiveGroupId((currentId) =>
@@ -137,17 +156,26 @@ export function PageContentEditor({
   }, [groupKey, groups, preferredGroupId]);
 
   useEffect(() => {
-    const preferredField = preferredContentFieldForTarget({
-      fields: groupFields,
-      preferredDecorationAnchor,
-      preferredDecorationId,
-      preferredSlotId,
-    });
+    if (
+      preferredTargetKey &&
+      appliedPreferredTargetKeyRef.current !== preferredTargetKey
+    ) {
+      const preferredField = preferredContentFieldForTarget({
+        fields: groupFields,
+        preferredDecorationAnchor,
+        preferredDecorationId,
+        preferredSlotId,
+      });
+
+      if (preferredField) {
+        appliedPreferredTargetKeyRef.current = preferredTargetKey;
+        setActiveFieldKey(contentFieldKey(preferredField));
+        return;
+      }
+    }
 
     setActiveFieldKey((currentKey) =>
-      preferredField
-        ? contentFieldKey(preferredField)
-        : groupFields.some((field) => contentFieldKey(field) === currentKey)
+      groupFields.some((field) => contentFieldKey(field) === currentKey)
           ? currentKey
           : groupFields[0]
             ? contentFieldKey(groupFields[0])
@@ -158,6 +186,7 @@ export function PageContentEditor({
     groupFields,
     preferredDecorationAnchor,
     preferredDecorationId,
+    preferredTargetKey,
     preferredSlotId,
   ]);
 
@@ -317,12 +346,19 @@ function ContentFieldEditor({
   templateSlots: MechanismContentSlot[];
 }) {
   if (field.kind === "decorations") {
+    const isFlexibleDecorations = isFlexibleDecorationField(field);
+
     return (
       <PageDecorationEditor
-        anchorFilter={field.anchors}
+        anchorFilter={isFlexibleDecorations ? undefined : field.anchors}
         hideHeader
         headingLabel="内容装饰"
-        headingTitle={field.label ?? "贴纸、邮戳和胶带"}
+        headingTitle={
+          field.label ??
+          (isFlexibleDecorations
+            ? "贴纸、邮戳、邮票和胶带"
+            : "贴纸、邮戳和胶带")
+        }
         page={page}
         preferredDecorationId={preferredDecorationId}
         projectDocument={projectDocument}
@@ -863,13 +899,18 @@ export function contentGroupIdForDecorationAnchor(
   isSameAnchor: (left: PageDecorationAnchor, right: PageDecorationAnchor) => boolean,
   anchor: PageDecorationAnchor
 ) {
-  return groups.find((group) =>
-    group.fields.some(
-      (field) =>
-        field.kind === "decorations" &&
-        field.anchors.some((candidate) => isSameAnchor(candidate, anchor))
-    )
-  )?.id;
+  return (
+    groups.find((group) =>
+      group.fields.some(
+        (field) =>
+          field.kind === "decorations" &&
+          field.anchors.some((candidate) => isSameAnchor(candidate, anchor))
+      )
+    )?.id ??
+    groups.find((group) =>
+      group.fields.some((field) => isFlexibleDecorationField(field))
+    )?.id
+  );
 }
 
 export function preferredContentFieldForTarget({
@@ -897,13 +938,19 @@ export function preferredContentFieldForTarget({
     return undefined;
   }
 
-  return fields.find(
-    (field) =>
-      field.kind === "decorations" &&
-      field.anchors.some((anchor) =>
-        isSamePageDecorationAnchor(anchor, preferredDecorationAnchor)
-      )
+  return (
+    fields.find(
+      (field) =>
+        field.kind === "decorations" &&
+        field.anchors.some((anchor) =>
+          isSamePageDecorationAnchor(anchor, preferredDecorationAnchor)
+        )
+    ) ?? fields.find((field) => isFlexibleDecorationField(field))
   );
+}
+
+function isFlexibleDecorationField(field: MechanismContentGroupField) {
+  return field.kind === "decorations" && field.anchorScope === "all";
 }
 
 export function contentGroupsForTemplate(
@@ -926,7 +973,7 @@ export function contentGroupsForTemplate(
           id: "content",
           label: "页面内容",
           primarySlotId: template.contentSlots[0]?.id,
-          purpose: "管理这一页的文字、素材和整页装饰。",
+          purpose: "管理这一页的文字、素材和可贴到任意位置的内容装饰。",
         },
       ];
   const groupedSlotIds = new Set(
@@ -960,9 +1007,10 @@ export function contentGroupsForTemplate(
 
   if (!groupedDecorationAnchorKeys.has(pageDecorationAnchorKey(pageDecorationAnchor))) {
     defaultFields.push({
+      anchorScope: "all",
       anchors: [pageDecorationAnchor],
       kind: "decorations",
-      label: "整页装饰",
+      label: CONTENT_DECORATION_FIELD_LABEL,
     });
   }
 
@@ -989,7 +1037,7 @@ export function contentGroupsForTemplate(
       label: "页面内容",
       primarySlotId:
         defaultFields.find((field) => field.kind === "slot")?.slotId,
-      purpose: "管理不属于具体机关部件的整页文字、素材和留白装饰。",
+      purpose: "管理不属于具体机关部件的文字、素材和可贴到任意位置的内容装饰。",
     },
   ];
 }

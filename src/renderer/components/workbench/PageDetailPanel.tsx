@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useState,
 } from "react";
 import { useWorkbenchDocumentWriter } from "@/app/WorkbenchContext";
@@ -30,6 +31,8 @@ import {
   resolveCanvasPaperPreset,
 } from "@/components/mechanisms/canvas/canvas-paper";
 import type { CanvasNodeRef } from "@/components/mechanisms/canvas/canvas-node-placement";
+import type { ActiveTapeTool } from "@/components/decorations/decoration-edit";
+import { PageDecorationToolContext } from "@/components/decorations/page-decoration-tool-context";
 import { deletePageDecoration } from "@/components/mechanisms/canvas/page-decoration-layout";
 import {
   PageEditDock,
@@ -98,6 +101,8 @@ export function PageDetailPanel({
   const [requestedSlotId, setRequestedSlotId] = useState("");
   const [selectedCanvasNode, setSelectedCanvasNode] =
     useState<CanvasNodeRef | null>(null);
+  const [activeTapeTool, setActiveTapeTool] =
+    useState<ActiveTapeTool | null>(null);
   const paperPreset = resolveCanvasPaperPreset(page, projectDocument);
   const projectPaperPreset = getCanvasPaperPreset(projectDocument?.theme?.paperPresetId);
   const activeEditorTitle = getPageEditorTitle(activeEditor);
@@ -119,12 +124,34 @@ export function PageDetailPanel({
     setRequestedDecorationId("");
     setRequestedSlotId("");
     setSelectedCanvasNode(null);
+    setActiveTapeTool(null);
     setViewMode("preview");
   }, [page?.id]);
 
   const handleSelectCanvasNode = useCallback((node: CanvasNodeRef | null) => {
     setSelectedCanvasNode(node);
   }, []);
+  const startTapeTool = useCallback((tool: ActiveTapeTool) => {
+    setViewMode("edit");
+    setActiveTapeTool(tool);
+  }, []);
+  const stopTapeTool = useCallback(() => {
+    setActiveTapeTool(null);
+  }, []);
+  const decorationToolContextValue = useMemo(
+    () => ({
+      activeTapeTool,
+      startTapeTool,
+      stopTapeTool,
+    }),
+    [activeTapeTool, startTapeTool, stopTapeTool]
+  );
+
+  useEffect(() => {
+    if (viewMode !== "edit" && activeTapeTool) {
+      setActiveTapeTool(null);
+    }
+  }, [activeTapeTool, viewMode]);
 
   if (!page) {
     return (
@@ -181,11 +208,13 @@ export function PageDetailPanel({
   function openPaperEditor() {
     setViewMode("edit");
     setActiveEditor("paper");
+    setActiveTapeTool(null);
   }
 
   function openMechanismEditor() {
     setViewMode("edit");
     setActiveEditor("mechanism");
+    setActiveTapeTool(null);
   }
 
   function openSlotEditor(slotId?: string) {
@@ -219,6 +248,7 @@ export function PageDetailPanel({
   function handleEditorOpenChange(open: boolean) {
     if (!open) {
       setActiveEditor(null);
+      setActiveTapeTool(null);
     }
   }
 
@@ -236,7 +266,8 @@ export function PageDetailPanel({
   const hasSideEditorOpen = Boolean(activeEditor);
 
   return (
-    <section className="grid min-h-0 gap-4">
+    <PageDecorationToolContext.Provider value={decorationToolContextValue}>
+      <section className="grid min-h-0 gap-4">
       <header className="-mx-6 flex flex-wrap items-start justify-between gap-3 border-b border-border px-6 pb-3">
         <div className="grid min-w-0 flex-1 gap-1">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -360,6 +391,7 @@ export function PageDetailPanel({
           onPageChange={canEditCanvas ? writePage : undefined}
           onSelectCanvasNode={handleSelectCanvasNode}
           onTapeToolCommit={(decorationId) => {
+            stopTapeTool();
             setRequestedDecorationId(decorationId);
             setSelectedCanvasNode({ type: "decoration", decorationId });
           }}
@@ -416,7 +448,8 @@ export function PageDetailPanel({
           </SheetContent>
         </Sheet>
       ) : null}
-    </section>
+      </section>
+    </PageDecorationToolContext.Provider>
   );
 }
 

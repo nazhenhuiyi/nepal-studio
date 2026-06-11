@@ -1,8 +1,10 @@
 node_modules
+.venv-cutout/
 dist
 dist-electron
 release
 coverage
+test-output/
 eval/
 .DS_Store
 *.local

@@ -25,6 +25,9 @@ export function buildAssetVariantCodexRequest(
           input.decorationTarget.placement
             ? `- pageDecorationPlacementBox: ${JSON.stringify(input.decorationTarget.placement)}`
             : "- pageDecorationPlacementBox: 由页面布局工具选择",
+          input.decorationTarget.kind === "postage-stamp"
+            ? "- postageStampComposition: assetRef 指向生成内容图；decorationAssetId 写模板 id；stampComposition 使用内容图比例选择模板。"
+            : "",
         ].join("\n")
       : "- pageDecorationPlacement: 无",
   ].join("\n");

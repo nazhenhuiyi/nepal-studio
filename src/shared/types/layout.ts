@@ -73,6 +73,26 @@ export const PAGE_DECORATION_KINDS = [
 ] as const;
 export type PageDecorationKind = (typeof PAGE_DECORATION_KINDS)[number];
 
+export type StampTemplateId =
+  | "square-commemorative"
+  | "landscape-classic"
+  | "portrait-classic"
+  | "wide-ticket"
+  | "narrow-portrait";
+
+export type StampImageFit = "contain" | "cover";
+
+export type StampComposition = {
+  backgroundColor?: string;
+  imageFit?: StampImageFit;
+  imagePosition?: {
+    x: number;
+    y: number;
+  };
+  seed?: number;
+  templateId: StampTemplateId;
+};
+
 export type PageDecoration = {
   anchor?: PageDecorationAnchor;
   assetRef?: AssetRef;
@@ -84,6 +104,7 @@ export type PageDecoration = {
   text?: string;
   tint?: string;
   maskId?: string;
+  stampComposition?: StampComposition;
   createdAt: string;
   updatedAt: string;
 };

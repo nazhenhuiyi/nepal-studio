@@ -401,6 +401,21 @@
     "pageDecoration": {
       "type": "object",
       "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "required": ["kind"],
+            "properties": {
+              "kind": {
+                "const": "postage-stamp"
+              }
+            }
+          },
+          "then": {
+            "required": ["assetRef", "stampComposition"]
+          }
+        }
+      ],
       "required": [
         "id",
         "kind",
@@ -440,6 +455,9 @@
         "maskId": {
           "type": "string"
         },
+        "stampComposition": {
+          "$ref": "#/$defs/stampComposition"
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time"
@@ -447,6 +465,49 @@
         "updatedAt": {
           "type": "string",
           "format": "date-time"
+        }
+      }
+    },
+    "stampComposition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["templateId"],
+      "properties": {
+        "templateId": {
+          "enum": [
+            "square-commemorative",
+            "landscape-classic",
+            "portrait-classic",
+            "wide-ticket",
+            "narrow-portrait"
+          ]
+        },
+        "imageFit": {
+          "enum": ["contain", "cover"]
+        },
+        "imagePosition": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["x", "y"],
+          "properties": {
+            "x": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "y": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          }
+        },
+        "backgroundColor": {
+          "type": "string"
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     },

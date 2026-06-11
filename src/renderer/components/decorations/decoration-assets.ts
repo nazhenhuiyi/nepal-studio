@@ -4,14 +4,6 @@ import postmark03 from "@/assets/decorations/postmarks/postmark-03.png";
 import postmark04 from "@/assets/decorations/postmarks/postmark-04.png";
 import postmark05 from "@/assets/decorations/postmarks/postmark-05.png";
 import postmark06 from "@/assets/decorations/postmarks/postmark-06.png";
-import postageStamp01 from "@/assets/decorations/postage-stamps/postage-stamp-01.png";
-import postageStamp02 from "@/assets/decorations/postage-stamps/postage-stamp-02.png";
-import postageStamp03 from "@/assets/decorations/postage-stamps/postage-stamp-03.png";
-import postageStamp04 from "@/assets/decorations/postage-stamps/postage-stamp-04.png";
-import postageStamp05 from "@/assets/decorations/postage-stamps/postage-stamp-05.png";
-import postageStamp06 from "@/assets/decorations/postage-stamps/postage-stamp-06.png";
-import postageStamp07 from "@/assets/decorations/postage-stamps/postage-stamp-07.png";
-import postageStamp08 from "@/assets/decorations/postage-stamps/postage-stamp-08.png";
 import sticker01 from "@/assets/decorations/stickers/sticker-01.png";
 import sticker02 from "@/assets/decorations/stickers/sticker-02.png";
 import sticker03 from "@/assets/decorations/stickers/sticker-03.png";
@@ -46,12 +38,21 @@ import tapePattern07 from "@/assets/decorations/tape-patterns/tape-pattern-07.pn
 import tapePattern08 from "@/assets/decorations/tape-patterns/tape-pattern-08.png";
 import type { PageDecorationKind } from "@shared/types";
 
+export type PostmarkTextBox = {
+  height: number;
+  width: number;
+  x: number;
+  y: number;
+};
+
 export type DecorationAsset = {
   defaultHeight: number;
   defaultWidth: number;
   id: string;
   kind: Exclude<PageDecorationKind, "tape">;
+  postmarkTextBox?: PostmarkTextBox;
   source: string;
+  tint?: string;
   title: string;
 };
 
@@ -71,23 +72,15 @@ export type TapeMaskAsset = {
 };
 
 export const postmarkAssets: DecorationAsset[] = [
-  asset("postmark-01", "postmark", "蓝色航空邮戳", postmark01, 128, 128),
-  asset("postmark-02", "postmark", "红棕旧城邮戳", postmark02, 128, 128),
-  asset("postmark-03", "postmark", "绿色纪念邮戳", postmark03, 128, 128),
-  asset("postmark-04", "postmark", "紫色私藏邮戳", postmark04, 128, 128),
-  asset("postmark-05", "postmark", "暖棕手作邮戳", postmark05, 128, 128),
-  asset("postmark-06", "postmark", "灰蓝归档邮戳", postmark06, 128, 128),
+  postmark("postmark-01", "蓝色航空邮戳", postmark01, "#275f9d"),
+  postmark("postmark-02", "红棕旧城邮戳", postmark02, "#a9574e"),
+  postmark("postmark-03", "绿色纪念邮戳", postmark03, "#45927c"),
+  postmark("postmark-04", "紫色私藏邮戳", postmark04, "#8063ac"),
+  postmark("postmark-05", "暖棕手作邮戳", postmark05, "#a56b2b"),
+  postmark("postmark-06", "灰蓝归档邮戳", postmark06, "#596979"),
 ];
 
 export const postageStampAssets: DecorationAsset[] = [
-  asset("postage-stamp-01", "postage-stamp", "金色星星邮票", postageStamp01, 116, 144),
-  asset("postage-stamp-02", "postage-stamp", "粉色爱心邮票", postageStamp02, 116, 144),
-  asset("postage-stamp-03", "postage-stamp", "绿色彩虹邮票", postageStamp03, 116, 144),
-  asset("postage-stamp-04", "postage-stamp", "橙色花朵邮票", postageStamp04, 116, 144),
-  asset("postage-stamp-05", "postage-stamp", "蓝色星星邮票", postageStamp05, 116, 144),
-  asset("postage-stamp-06", "postage-stamp", "紫粉爱心邮票", postageStamp06, 116, 144),
-  asset("postage-stamp-07", "postage-stamp", "草绿彩虹邮票", postageStamp07, 116, 144),
-  asset("postage-stamp-08", "postage-stamp", "复古花朵邮票", postageStamp08, 116, 144),
 ];
 
 export const stickerAssets: DecorationAsset[] = [
@@ -160,6 +153,29 @@ function asset(
   defaultHeight: number
 ): DecorationAsset {
   return { defaultHeight, defaultWidth, id, kind, source, title };
+}
+
+function postmark(
+  id: string,
+  title: string,
+  source: string,
+  tint: string
+): DecorationAsset {
+  return {
+    defaultHeight: 128,
+    defaultWidth: 128,
+    id,
+    kind: "postmark",
+    postmarkTextBox: {
+      height: 0.085,
+      width: 0.42,
+      x: 0.29,
+      y: 0.642,
+    },
+    source,
+    tint,
+    title,
+  };
 }
 
 function tapePattern(id: string, title: string, source: string): TapePatternAsset {

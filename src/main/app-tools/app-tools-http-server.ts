@@ -66,6 +66,41 @@ export async function ensureNepalAppToolsServer() {
   return serverPromise;
 }
 
+export async function closeNepalAppToolsServer() {
+  const currentServerPromise = serverPromise;
+
+  serverPromise = null;
+  serverUrl = null;
+  sessions.clear();
+
+  if (!currentServerPromise) {
+    return;
+  }
+
+  const server = await currentServerPromise.catch(() => null);
+
+  if (!server) {
+    return;
+  }
+
+  await new Promise<void>((resolve, reject) => {
+    server.close((error) => {
+      if (!error || serverCloseErrorCode(error) === "ERR_SERVER_NOT_RUNNING") {
+        resolve();
+        return;
+      }
+
+      reject(error);
+    });
+  });
+}
+
+function serverCloseErrorCode(error: Error) {
+  return "code" in error && typeof error.code === "string"
+    ? error.code
+    : undefined;
+}
+
 async function handleRequest(
   request: http.IncomingMessage,
   response: http.ServerResponse
